@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"piposmart/internal/utils"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -10,9 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"gorm.io/gorm"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
-	"gorm.io/gorm"
 )
 
 type AdminTenantService struct {
@@ -117,18 +116,23 @@ func (s *AdminTenantService) GetAllTenants(txStart, txEnd string) ([]map[string]
 
 	query := `
         SELECT
-            o.ot_id, o.ot_nama, o.ot_koin, o.ot_status, o.ot_created, o.ot_max_pegawai_base,
+            o.ot_id, o.ot_nama, o.ot_status, o.ot_created, o.ot_max_pegawai_base,
             o.ot_nohp, o.ot_alamat, o.ot_kecamatan, o.ot_kota, o.ot_provinsi,
             o.ot_tipe_lokasi_usaha,
             o.ot_user as owner_id,
             u.usr_nama as owner_name, u.usr_email as owner_email, u.usr_nohp as owner_nohp,
-            u.usr_referral_code as owner_code, u.usr_lead_source as owner_lead_source,
+            u.usr_lead_source as owner_lead_source,
             CASE
-                WHEN o.ot_activated_at IS NOT NULL THEN 'PRO'
+                WHEN o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > NOW() THEN 'ACTIVE'
                 WHEN o.ot_trial_at > NOW() THEN 'TRIAL'
                 ELSE 'EXPIRED'
             END as subscription_status,
-            COALESCE(o.ot_activated_at, o.ot_trial_at) as expiry_date,
+            o.ot_plan as plan_code,
+            CASE
+                WHEN o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > NOW() THEN o.ot_plan_expires_at
+                WHEN o.ot_trial_at > NOW() THEN o.ot_trial_at
+                ELSE COALESCE(o.ot_plan_expires_at, o.ot_trial_at)
+            END as expiry_date,
             -- AGREGASI DAILY
             (SELECT COUNT(*) FROM ac_transaksi WHERE tr_outlet = o.ot_id AND DATE(tr_created) = CURDATE()) as daily_tx_count,
             (SELECT COALESCE(SUM(tr_total), 0) FROM ac_transaksi WHERE tr_outlet = o.ot_id AND DATE(tr_created) = CURDATE()) as daily_tx_amount,
@@ -139,20 +143,9 @@ func (s *AdminTenantService) GetAllTenants(txStart, txEnd string) ([]map[string]
             tx.last_tx_at,
             COALESCE(tx.tx_count_7d, 0) as tx_count_7d,
             COALESCE(tx.tx_count_30d, 0) as tx_count_30d,
-            -- ADD-ON AKTIF: outlet punya minimal 1 add-on yang belum kedaluwarsa
-            CASE WHEN aa.ha_outlet IS NOT NULL THEN 1 ELSE 0 END as addon_active,
-            COALESCE(aa.addon_names, '') as addon_active_names,
-            -- Jumlah top up SUKSES (berbayar) sepanjang waktu. Apple IAP
-            -- tercatat langsung di ledger koin, bukan di ac_top_koin.
-            ((SELECT COUNT(*) FROM ac_top_koin
-                WHERE tk_outlet = o.ot_id AND LOWER(COALESCE(tk_status, '')) IN ('success','completed','accepted'))
-             +
-             (SELECT COUNT(*) FROM ac_history_koin h
-                WHERE h.hk_outlet = o.ot_id
-                  AND h.hk_jenis_transaksi = 'masuk'
-                  AND (LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%apple iap%'
-                       OR LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%app store%'
-                       OR LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%ios iap%'))) as topup_count
+            -- Jumlah pembelian membership dari store sepanjang waktu.
+            (SELECT COUNT(*) FROM pp_subscription_purchases sp
+                WHERE sp.sp_outlet = o.ot_id AND sp.sp_store <> 'ADMIN') as purchase_count
         FROM ac_outlet o
         JOIN ac_user u ON o.ot_user = u.usr_id
         LEFT JOIN (
@@ -182,15 +175,6 @@ func (s *AdminTenantService) GetAllTenants(txStart, txEnd string) ([]map[string]
             FROM ac_transaksi
             GROUP BY tr_outlet
         ) tx ON tx.tr_outlet = o.ot_id
-        LEFT JOIN (
-            SELECT
-                h.ha_outlet,
-                GROUP_CONCAT(DISTINCT COALESCE(a.ad_addons, h.ha_addons) SEPARATOR ', ') as addon_names
-            FROM ac_history_addons h
-            LEFT JOIN ac_addons a ON a.ad_id = h.ha_addons
-            WHERE h.ha_berakhir > NOW()
-            GROUP BY h.ha_outlet
-        ) aa ON aa.ha_outlet = o.ot_id
         WHERE ((? = '' AND ? = '') OR EXISTS (
             SELECT 1 FROM ac_transaksi period_tx
             WHERE period_tx.tr_outlet = o.ot_id
@@ -241,21 +225,6 @@ func deleteOutletTransactionTrees(tx *gorm.DB, outletID string) error {
 		return fmt.Errorf("gagal menghapus transaksi: %w", err)
 	}
 
-	if err := tx.Exec(`
-		DELETE dt FROM ac_detail_transaksi_addons dt
-		JOIN ac_transaksi_addons t ON t.ha_id = dt.dha_transaksi
-		WHERE t.ha_outlet = ?`, outletID).Error; err != nil {
-		return fmt.Errorf("gagal menghapus detail transaksi addon: %w", err)
-	}
-
-	if err := tx.Where("ha_outlet = ?", outletID).Delete(&model.TransaksiAddon{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus transaksi addon: %w", err)
-	}
-
-	if err := tx.Where("ha_outlet = ?", outletID).Delete(&model.HistoryAddon{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus histori addon: %w", err)
-	}
-
 	return nil
 }
 
@@ -265,12 +234,6 @@ func deleteOutletOperationalData(tx *gorm.DB, outletID string) error {
 	}
 	if err := tx.Where("pg_outlet = ?", outletID).Delete(&model.Pengeluaran{}).Error; err != nil {
 		return fmt.Errorf("gagal menghapus pengeluaran: %w", err)
-	}
-	if err := tx.Where("hk_outlet = ?", outletID).Delete(&model.HistoryKoin{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus histori koin: %w", err)
-	}
-	if err := tx.Where("tk_outlet = ?", outletID).Delete(&model.TopupKoin{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus top up koin: %w", err)
 	}
 	if err := tx.Where("dis_outlet = ?", outletID).Delete(&model.Diskon{}).Error; err != nil {
 		return fmt.Errorf("gagal menghapus diskon: %w", err)
@@ -514,9 +477,7 @@ func (c *regionCacheStore) lookupDistrict(code string) string {
 // GetTenantDetail mengambil detail lengkap outlet beserta seluruh riwayat finansial & operasional
 func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{}, error) {
 	var profile map[string]interface{}
-	var koinHistory []map[string]interface{}
-	var topupHistory []map[string]interface{}
-	var addonHistory []map[string]interface{}
+	var membershipHistory []map[string]interface{}
 	var trxHistory []map[string]interface{}
 	var staffAccounts []map[string]interface{}
 	var staffRoles []map[string]interface{}
@@ -528,12 +489,16 @@ func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{},
             u.usr_nama as owner_name, 
             u.usr_email as owner_email,
             u.usr_lead_source as owner_lead_source,
-            CASE 
-                WHEN o.ot_activated_at IS NOT NULL THEN 'PRO'
+            CASE
+                WHEN o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > NOW() THEN 'ACTIVE'
                 WHEN o.ot_trial_at > NOW() THEN 'TRIAL'
                 ELSE 'EXPIRED'
             END as subscription_status,
-            COALESCE(o.ot_activated_at, o.ot_trial_at) as expiry_date
+            CASE
+                WHEN o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > NOW() THEN o.ot_plan_expires_at
+                WHEN o.ot_trial_at > NOW() THEN o.ot_trial_at
+                ELSE COALESCE(o.ot_plan_expires_at, o.ot_trial_at)
+            END as expiry_date
         FROM ac_outlet o
         JOIN ac_user u ON o.ot_user = u.usr_id
         WHERE o.ot_id = ? 
@@ -547,73 +512,13 @@ func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{},
 	}
 
 	// Fetch Histories
-	s.db.Raw("SELECT hk_id, hk_jenis_transaksi, hk_jumlah, hk_keterangan, hk_created FROM ac_history_koin WHERE hk_outlet = ? ORDER BY hk_created DESC LIMIT 20", id).Scan(&koinHistory)
-	queryTopup := `
-		SELECT tk_id, tk_jumlah, tk_total, tk_metode_bayar, tk_status, tk_created, tk_bukti, tk_lastupdate, tk_tanggal_validasi, tk_staf_validasi, keterangan, tk_internal_note, tk_customer_message
-		FROM (
-			SELECT id as tk_id, tk_jumlah, tk_total, tk_metode_bayar, tk_status, tk_created, tk_bukti, tk_lastupdate, tk_tanggal_validasi, tk_staf_validasi, '' as keterangan, tk_internal_note, ` + utils.AdminCoinMessageSelect + `
-			FROM ac_top_koin t
-			WHERE tk_outlet = ?
-
-			UNION ALL
-
-			SELECT h.hk_id as tk_id, h.hk_jumlah as tk_jumlah,
-				CASE
-					WHEN LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%apple iap%'
-					  OR LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%app store%'
-					  OR LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%ios iap%'
-					THEN ROUND(
-						h.hk_jumlah * COALESCE(CAST(cfg.cfg_value AS DECIMAL(18,2)), 200)
-						* (100 - COALESCE(pkg.pk_discount, 0)) / 100,
-						0
-					)
-					ELSE 0
-				END as tk_total,
-				CASE
-					WHEN LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%apple iap%'
-					  OR LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%app store%'
-					  OR LOWER(COALESCE(h.hk_keterangan, '')) LIKE '%ios iap%'
-					THEN 'iap_topup'
-					ELSE 'bonus'
-				END as tk_metode_bayar,
-				'success' as tk_status, h.hk_created as tk_created, '' as tk_bukti,
-				h.hk_created as tk_lastupdate, h.hk_created as tk_tanggal_validasi,
-				'SYSTEM' as tk_staf_validasi, h.hk_keterangan as keterangan, NULL as tk_internal_note, NULL as tk_customer_message
-			FROM ac_history_koin h
-			LEFT JOIN (
-				SELECT pk_jumlah, MAX(pk_discount) AS pk_discount
-				FROM ac_koin_packages WHERE pk_status = 1 GROUP BY pk_jumlah
-			) pkg ON pkg.pk_jumlah = h.hk_jumlah
-			LEFT JOIN ac_config_economy cfg ON cfg.cfg_key = 'price_per_coin'
-			WHERE h.hk_outlet = ? AND h.hk_jenis_transaksi = 'masuk' AND h.hk_keterangan NOT LIKE '%TK-%' AND h.hk_keterangan NOT LIKE 'Tambahan % Koin dari Piposmart Pro%'
-		) t
-		ORDER BY tk_created DESC`
-	s.db.Raw(queryTopup, id, id).Scan(&topupHistory)
-
-	queryAddon := `
-		SELECT 
-			t.ha_id,
-			COALESCE(d.dha_harga, t.ha_total) AS ha_total,
-			t.ha_metode_bayar,
-			t.ha_status,
-			COALESCE(a.ad_addons, CASE WHEN d.dha_addons = 'OUTLET_ACTIVATION' THEN 'Aktivasi Lisensi PRO' ELSE t.ha_item_names END) AS ha_item_names,
-			t.ha_created,
-			t.ha_bukti,
-			h.ha_berakhir,
-			CASE 
-				WHEN t.ha_status != 'SUCCESS' THEN 'INACTIVE'
-				WHEN d.dha_addons = 'OUTLET_ACTIVATION' OR t.ha_item_names LIKE '%Aktivasi%' THEN 'ACTIVE'
-				WHEN h.ha_berakhir > NOW() THEN 'ACTIVE'
-				ELSE 'EXPIRED'
-			END AS feature_status
-		FROM ac_transaksi_addons t
-		LEFT JOIN ac_detail_transaksi_addons d ON d.dha_transaksi = t.ha_id
-		LEFT JOIN ac_addons a ON d.dha_addons = a.ad_id
-		LEFT JOIN ac_history_addons h ON h.ha_outlet = t.ha_outlet AND h.ha_addons = d.dha_addons AND h.ha_target_id = d.dha_target_id
-		WHERE t.ha_outlet = ?
-		ORDER BY t.ha_created DESC
-		LIMIT 30`
-	s.db.Raw(queryAddon, id).Scan(&addonHistory)
+	s.db.Raw(`
+		SELECT sp_id, sp_transaction_id, sp_product_id, sp_plan, sp_duration_months, sp_store,
+			sp_period_start, sp_period_end, sp_actor, sp_created
+		FROM pp_subscription_purchases
+		WHERE sp_outlet = ?
+		ORDER BY sp_created DESC
+		LIMIT 30`, id).Scan(&membershipHistory)
 
 	// Fetch Latest Laundry Transactions
 	s.db.Raw(`
@@ -703,14 +608,12 @@ func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{},
 	}
 
 	return map[string]interface{}{
-		"profile":        profile,
-		"koin_history":   koinHistory,
-		"topup_history":  topupHistory,
-		"addon_history":  addonHistory,
-		"trx_history":    trxHistory,
-		"staff_accounts": staffAccounts,
-		"staff_roles":    staffRoles,
-		"metrics":        metrics,
+		"profile":            profile,
+		"membership_history": membershipHistory,
+		"trx_history":        trxHistory,
+		"staff_accounts":     staffAccounts,
+		"staff_roles":        staffRoles,
+		"metrics":            metrics,
 	}, nil
 }
 

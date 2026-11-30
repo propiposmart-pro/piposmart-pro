@@ -47,27 +47,14 @@ func (s *OutletService) Create(p model.Outlet) (model.Outlet, error) {
 		now := time.Now()
 		ownerIDStr := strconv.FormatUint(uint64(p.UserID), 10)
 		var existingOutlets int64
-		var cfgBase model.EconomyConfig
-		seedBonusKoin := 20
 
 		if err := tx.Model(&model.Outlet{}).Where("ot_user = ?", p.UserID).Count(&existingOutlets).Error; err != nil {
 			return fmt.Errorf("gagal mengecek outlet user: %v", err)
 		}
 
 		isAdditionalOutlet := existingOutlets > 0
-		if err := tx.Where("cfg_key = ?", "bonus_koin_new_user").First(&cfgBase).Error; err == nil {
-			if parsed, errParse := strconv.Atoi(cfgBase.Value); errParse == nil && parsed > 0 {
-				seedBonusKoin = parsed
-			}
-		}
-
-		// 1. Setup ID Outlet & Saldo Koin
+		// 1. Setup ID Outlet
 		p.ID = utils.GenOutletID(tx, p.UserID)
-		if isAdditionalOutlet {
-			p.Koin = 0
-		} else {
-			p.Koin = seedBonusKoin // Bonus pendaftaran outlet pertama mengikuti economy config
-		}
 		p.IsMetodePembayaran = 1
 		p.IsFiturDiskon = 1
 
@@ -87,22 +74,6 @@ func (s *OutletService) Create(p model.Outlet) (model.Outlet, error) {
 			return fmt.Errorf("gagal simpan outlet: %v", err)
 		}
 
-		// 4. Simpan Riwayat Mutasi Koin Awal hanya untuk outlet pertama
-		if !isAdditionalOutlet {
-			historyKoin := model.HistoryKoin{
-				ID:             utils.GenHistoryKoinID(tx, p.ID),
-				OutletID:       p.ID,
-				JenisTransaksi: "masuk",
-				Keterangan:     "Bonus pendaftaran outlet baru",
-				Status:         1,
-				Jumlah:         seedBonusKoin,
-				CreatedAt:      now,
-				UserUpdate:     ownerIDStr,
-			}
-			if err := tx.Create(&historyKoin).Error; err != nil {
-				return fmt.Errorf("gagal mencatat riwayat koin: %v", err)
-			}
-		}
 
 		// 5. KIRIM NOTIFIKASI SELAMAT DATANG
 		if err := s.createOutletWelcomeNotification(tx, p.ID, isAdditionalOutlet, now); err != nil {

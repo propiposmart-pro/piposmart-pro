@@ -28,7 +28,6 @@ type accountDeletionSnapshot struct {
 	ActorStatus        *int     `json:"actor_status,omitempty"`
 	ActorCreatedAt     *string  `json:"actor_created_at,omitempty"`
 	LeadSource         *string  `json:"lead_source,omitempty"`
-	ReferralCode       *string  `json:"referral_code,omitempty"`
 	RoleID             *string  `json:"role_id,omitempty"`
 	RoleName           *string  `json:"role_name,omitempty"`
 	OutletID           *string  `json:"outlet_id,omitempty"`
@@ -37,7 +36,6 @@ type accountDeletionSnapshot struct {
 	OutletIDs          []string `json:"outlet_ids,omitempty"`
 	OutletNames        []string `json:"outlet_names,omitempty"`
 	PegawaiCount       int64    `json:"pegawai_count,omitempty"`
-	TotalKoin          int64    `json:"total_koin,omitempty"`
 	AccountType        *string  `json:"account_type,omitempty"`
 	ActiveUntil        *string  `json:"active_until,omitempty"`
 	IsMasterAdmin      *bool    `json:"is_master_admin,omitempty"`
@@ -100,21 +98,6 @@ func deleteAccountOutletCommerceData(tx *gorm.DB, outletID string) error {
 		return fmt.Errorf("gagal menghapus transaksi: %w", err)
 	}
 
-	if err := tx.Exec(`
-		DELETE dt FROM ac_detail_transaksi_addons dt
-		JOIN ac_transaksi_addons t ON t.ha_id = dt.dha_transaksi
-		WHERE t.ha_outlet = ?`, outletID).Error; err != nil {
-		return fmt.Errorf("gagal menghapus detail transaksi addon: %w", err)
-	}
-
-	if err := tx.Where("ha_outlet = ?", outletID).Delete(&model.TransaksiAddon{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus transaksi addon: %w", err)
-	}
-
-	if err := tx.Where("ha_outlet = ?", outletID).Delete(&model.HistoryAddon{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus histori addon: %w", err)
-	}
-
 	return nil
 }
 
@@ -124,12 +107,6 @@ func deleteAccountOutletOperationalData(tx *gorm.DB, outletID string) error {
 	}
 	if err := tx.Where("pg_outlet = ?", outletID).Delete(&model.Pengeluaran{}).Error; err != nil {
 		return fmt.Errorf("gagal menghapus pengeluaran: %w", err)
-	}
-	if err := tx.Where("hk_outlet = ?", outletID).Delete(&model.HistoryKoin{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus histori koin: %w", err)
-	}
-	if err := tx.Where("tk_outlet = ?", outletID).Delete(&model.TopupKoin{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus top up koin: %w", err)
 	}
 	if err := tx.Where("dis_outlet = ?", outletID).Delete(&model.Diskon{}).Error; err != nil {
 		return fmt.Errorf("gagal menghapus diskon: %w", err)
@@ -167,34 +144,6 @@ func deleteAccountOutletOperationalData(tx *gorm.DB, outletID string) error {
 	return nil
 }
 
-func deleteUserReferralData(tx *gorm.DB, userID uint) error {
-	if err := tx.Exec(`
-		DELETE rpi FROM ac_referral_payout_items rpi
-		JOIN ac_referral_rewards rr ON rr.rr_id = rpi.rpi_reward_id
-		WHERE rr.rr_referrer_user = ? OR rr.rr_referred_user = ?`, userID, userID).Error; err != nil {
-		return fmt.Errorf("gagal menghapus item payout referral: %w", err)
-	}
-	if err := tx.Exec(`
-		DELETE rpi FROM ac_referral_payout_items rpi
-		JOIN ac_referral_payout_requests rp ON rp.rp_id = rpi.rpi_payout_id
-		WHERE rp.rp_user = ?`, userID).Error; err != nil {
-		return fmt.Errorf("gagal menghapus item payout request referral: %w", err)
-	}
-	if err := tx.Where("rr_referrer_user = ? OR rr_referred_user = ?", userID, userID).Delete(&model.ReferralReward{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus reward referral: %w", err)
-	}
-	if err := tx.Where("rwh_user = ?", userID).Delete(&model.ReferralWalletHistory{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus wallet history referral: %w", err)
-	}
-	if err := tx.Where("rp_user = ?", userID).Delete(&model.ReferralPayoutRequest{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus payout referral: %w", err)
-	}
-	if err := tx.Where("rpa_user = ?", userID).Delete(&model.ReferralPayoutAccount{}).Error; err != nil {
-		return fmt.Errorf("gagal menghapus rekening payout referral: %w", err)
-	}
-	return nil
-}
-
 func (s *AuthService) buildAccountDeletionRecord(tx *gorm.DB, actorID string, actorType string) (*accountDeletionRecord, error) {
 	switch actorType {
 	case "user":
@@ -210,11 +159,9 @@ func (s *AuthService) buildAccountDeletionRecord(tx *gorm.DB, actorID string, ac
 
 		outletIDs := make([]string, 0, len(outlets))
 		outletNames := make([]string, 0, len(outlets))
-		var totalKoin int64
 		for _, outlet := range outlets {
 			outletIDs = append(outletIDs, outlet.ID)
 			outletNames = append(outletNames, outlet.Nama)
-			totalKoin += int64(outlet.Koin)
 		}
 
 		var pegawaiCount int64
@@ -230,12 +177,10 @@ func (s *AuthService) buildAccountDeletionRecord(tx *gorm.DB, actorID string, ac
 			ActorStatus:        &status,
 			ActorCreatedAt:     &createdAt,
 			LeadSource:         user.LeadSource,
-			ReferralCode:       optionalString(user.ReferralCode),
 			OutletCount:        len(outlets),
 			OutletIDs:          outletIDs,
 			OutletNames:        outletNames,
 			PegawaiCount:       pegawaiCount,
-			TotalKoin:          totalKoin,
 			AffectedOutletData: len(outlets) > 0,
 		})
 		if err != nil {
@@ -1045,9 +990,6 @@ func (s *AuthService) DeleteAccount(actorID string, actorType string, reason str
 
 			var ownerUser model.User
 			if err := tx.Where("usr_id = ?", actorID).First(&ownerUser).Error; err != nil {
-				return err
-			}
-			if err := deleteUserReferralData(tx, ownerUser.ID); err != nil {
 				return err
 			}
 			if err := tx.Where("pt_actor_id = ? AND pt_actor_type = ?", actorID, actorType).Delete(&model.PushToken{}).Error; err != nil {

@@ -2,8 +2,6 @@ package admin
 
 import (
 	"piposmart/internal/database"
-	"piposmart/internal/model"
-	"fmt"
 	"time"
 
 	"gorm.io/gorm"
@@ -18,94 +16,63 @@ func NewAdminSummaryService(db *gorm.DB) *AdminSummaryService {
 }
 
 func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, error) {
-	cacheKey := "admin:summary:platform:v3"
+	cacheKey := "admin:summary:platform:v4"
 	var cached map[string]interface{}
 	if database.GetCache(cacheKey, &cached) {
 		return cached, nil
 	}
 
 	var res struct {
-		TotalOutlets             int64 `gorm:"column:total_outlets"`
-		ActiveOutlets            int64 `gorm:"column:active_outlets"`
-		InactiveOutlets          int64 `gorm:"column:inactive_outlets"`
-		TrialOutlets             int64 `gorm:"column:trial_outlets"`
-		ProOutlets               int64 `gorm:"column:pro_outlets"`
-		ExpiredOutlets           int64 `gorm:"column:expired_outlets"`
-		TotalKoinIdle            int64 `gorm:"column:total_koin_idle"`
-		TotalKoinPurchased       int64 `gorm:"column:total_koin_purchased"`
-		TotalKoinUsed            int64 `gorm:"column:total_koin_used"`
-		KoinUsedToday            int64 `gorm:"column:koin_used_today"`
-		KoinUsedTransactionToday int64 `gorm:"column:koin_used_transaction_today"`
-		KoinUsedAddonToday       int64 `gorm:"column:koin_used_addon_today"`
-		NewUsersToday            int64 `gorm:"column:new_users_today"`
-		TransactionsToday        int64 `gorm:"column:transactions_today"`
+		TotalOutlets      int64 `gorm:"column:total_outlets"`
+		ActiveOutlets     int64 `gorm:"column:active_outlets"`
+		InactiveOutlets   int64 `gorm:"column:inactive_outlets"`
+		TrialOutlets      int64 `gorm:"column:trial_outlets"`
+		PaidOutlets       int64 `gorm:"column:paid_outlets"`
+		ExpiredOutlets    int64 `gorm:"column:expired_outlets"`
+		BasicOutlets      int64 `gorm:"column:basic_outlets"`
+		BusinessOutlets   int64 `gorm:"column:business_outlets"`
+		ProOutlets        int64 `gorm:"column:pro_outlets"`
+		ExpiringOutlets7d int64 `gorm:"column:expiring_outlets_7d"`
+		PurchasesToday    int64 `gorm:"column:purchases_today"`
+		Purchases30d      int64 `gorm:"column:purchases_30d"`
+		NewUsersToday     int64 `gorm:"column:new_users_today"`
+		TransactionsToday int64 `gorm:"column:transactions_today"`
 		// Status keaktifan nasabah (outlet) berbasis transaksi terakhir
 		NasabahAktif7d        int64 `gorm:"column:nasabah_aktif_7d"`
 		NasabahAktif30d       int64 `gorm:"column:nasabah_aktif_30d"`
 		NasabahPasif          int64 `gorm:"column:nasabah_pasif"`
 		NasabahDorman         int64 `gorm:"column:nasabah_dorman"`
 		NasabahBelumTransaksi int64 `gorm:"column:nasabah_belum_transaksi"`
-		OutletsAddonActive    int64 `gorm:"column:outlets_addon_active"`
 	}
 
-	coinPerTransaction := 1
-	var coinCfg model.EconomyConfig
-	if err := s.db.Where("cfg_key = ?", "coin_per_transaction").First(&coinCfg).Error; err == nil {
-		switch coinCfg.Value {
-		case "0":
-			coinPerTransaction = 0
-		case "1":
-			coinPerTransaction = 1
-		default:
-			var parsed int
-			if _, scanErr := fmt.Sscanf(coinCfg.Value, "%d", &parsed); scanErr == nil && parsed >= 0 {
-				coinPerTransaction = parsed
-			}
-		}
-	}
-
+	// "paid" = paket membership masih berlaku; "trial" = belum/tidak ada paket
+	// aktif tetapi trial masih berjalan; selain itu expired.
+	const paid = "(ot_plan IS NOT NULL AND ot_plan_expires_at > NOW())"
+	const trial = "(NOT " + paid + " AND ot_trial_at > NOW())"
 	query := `
-		SELECT 
-			outlet.total_outlets,
-			outlet.active_outlets,
-			outlet.inactive_outlets,
-			outlet.trial_outlets,
-			outlet.pro_outlets,
-			outlet.expired_outlets,
-			outlet.total_koin_idle,
-			COALESCE(topup.total_koin_purchased, 0) as total_koin_purchased,
-			COALESCE(coin_usage.total_transaction_koin_used, 0) +
-				COALESCE(coin_usage.total_addon_koin_used, 0) as total_koin_used,
-			COALESCE(coin_usage.transaction_koin_used_today, 0) +
-				COALESCE(coin_usage.addon_koin_used_today, 0) as koin_used_today,
-			COALESCE(coin_usage.transaction_koin_used_today, 0) as koin_used_transaction_today,
-			COALESCE(coin_usage.addon_koin_used_today, 0) as koin_used_addon_today,
+		SELECT
+			outlet.*,
 			COALESCE(users.new_users_today, 0) as new_users_today,
 			COALESCE(trx.transactions_today, 0) as transactions_today,
+			COALESCE(purchases.purchases_today, 0) as purchases_today,
+			COALESCE(purchases.purchases_30d, 0) as purchases_30d,
 			COALESCE(keaktifan.nasabah_aktif_7d, 0) as nasabah_aktif_7d,
 			COALESCE(keaktifan.nasabah_aktif_30d, 0) as nasabah_aktif_30d,
 			COALESCE(keaktifan.nasabah_pasif, 0) as nasabah_pasif,
 			COALESCE(keaktifan.nasabah_dorman, 0) as nasabah_dorman,
-			COALESCE(keaktifan.nasabah_belum_transaksi, 0) as nasabah_belum_transaksi,
-			COALESCE(addon_active.outlets_addon_active, 0) as outlets_addon_active
+			COALESCE(keaktifan.nasabah_belum_transaksi, 0) as nasabah_belum_transaksi
 		FROM (
-			SELECT 
+			SELECT
 				COUNT(*) as total_outlets,
-				SUM(CASE 
-					WHEN ot_status = 1 AND (ot_activated_at IS NOT NULL OR ot_trial_at > NOW()) THEN 1
-					ELSE 0
-				END) as active_outlets,
-				SUM(CASE 
-					WHEN ot_status = 1 AND (ot_activated_at IS NOT NULL OR ot_trial_at > NOW()) THEN 0
-					ELSE 1
-				END) as inactive_outlets,
-				SUM(CASE WHEN ot_status = 1 AND ot_activated_at IS NULL AND ot_trial_at > NOW() THEN 1 ELSE 0 END) as trial_outlets,
-				SUM(CASE WHEN ot_status = 1 AND ot_activated_at IS NOT NULL THEN 1 ELSE 0 END) as pro_outlets,
-				SUM(CASE WHEN ot_activated_at IS NULL AND ot_trial_at <= NOW() THEN 1 ELSE 0 END) as expired_outlets,
-				COALESCE(SUM(CASE
-					WHEN ot_status = 1 AND (ot_activated_at IS NOT NULL OR ot_trial_at > NOW()) THEN ot_koin
-					ELSE 0
-				END), 0) as total_koin_idle
+				SUM(CASE WHEN ot_status = 1 AND (` + paid + ` OR ot_trial_at > NOW()) THEN 1 ELSE 0 END) as active_outlets,
+				SUM(CASE WHEN ot_status = 1 AND (` + paid + ` OR ot_trial_at > NOW()) THEN 0 ELSE 1 END) as inactive_outlets,
+				SUM(CASE WHEN ot_status = 1 AND ` + trial + ` THEN 1 ELSE 0 END) as trial_outlets,
+				SUM(CASE WHEN ot_status = 1 AND ` + paid + ` THEN 1 ELSE 0 END) as paid_outlets,
+				SUM(CASE WHEN NOT ` + paid + ` AND ot_trial_at <= NOW() THEN 1 ELSE 0 END) as expired_outlets,
+				SUM(CASE WHEN ` + paid + ` AND ot_plan = 'BASIC' THEN 1 ELSE 0 END) as basic_outlets,
+				SUM(CASE WHEN ` + paid + ` AND ot_plan = 'BUSINESS' THEN 1 ELSE 0 END) as business_outlets,
+				SUM(CASE WHEN ` + paid + ` AND ot_plan = 'PRO' THEN 1 ELSE 0 END) as pro_outlets,
+				SUM(CASE WHEN ` + paid + ` AND ot_plan_expires_at <= NOW() + INTERVAL 7 DAY THEN 1 ELSE 0 END) as expiring_outlets_7d
 			FROM ac_outlet
 		) outlet
 		CROSS JOIN (
@@ -121,49 +88,12 @@ func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, err
 			  AND tr_created < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
 		) trx
 		CROSS JOIN (
-			SELECT COALESCE(SUM(tk_jumlah), 0) as total_koin_purchased
-			FROM ac_top_koin
-			WHERE LOWER(COALESCE(tk_status, '')) IN ('success', 'completed', 'accepted')
-			  AND LOWER(COALESCE(tk_metode_bayar, '')) <> 'bonus'
-		) topup
-		CROSS JOIN (
 			SELECT
-				CAST(COALESCE(laundry.total_laundry_orders, 0) * ? AS SIGNED)
-					as total_transaction_koin_used,
-				CAST(COALESCE(laundry.today_laundry_orders, 0) * ? AS SIGNED)
-					as transaction_koin_used_today,
-				COALESCE(addon.total_addon_koin_used, 0) as total_addon_koin_used,
-				COALESCE(addon.today_addon_koin_used, 0) as addon_koin_used_today
-			FROM (
-				SELECT
-					COUNT(*) as total_laundry_orders,
-					SUM(CASE
-						WHEN tr_created >= CURDATE()
-						 AND tr_created < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
-						THEN 1
-						ELSE 0
-					END) as today_laundry_orders
-				FROM ac_transaksi
-			) laundry
-			CROSS JOIN (
-				SELECT
-					COALESCE(SUM(CASE
-						WHEN UPPER(COALESCE(ha_metode_bayar, '')) = 'KOIN'
-						 AND UPPER(COALESCE(ha_status, '')) = 'SUCCESS'
-						THEN ha_total
-						ELSE 0
-					END), 0) as total_addon_koin_used,
-					COALESCE(SUM(CASE
-						WHEN UPPER(COALESCE(ha_metode_bayar, '')) = 'KOIN'
-						 AND UPPER(COALESCE(ha_status, '')) = 'SUCCESS'
-						 AND ha_created >= CURDATE()
-						 AND ha_created < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
-						THEN ha_total
-						ELSE 0
-					END), 0) as today_addon_koin_used
-				FROM ac_transaksi_addons
-			) addon
-		) coin_usage
+				SUM(CASE WHEN sp_created >= CURDATE() THEN 1 ELSE 0 END) as purchases_today,
+				COUNT(*) as purchases_30d
+			FROM pp_subscription_purchases
+			WHERE sp_store <> 'ADMIN' AND sp_created >= NOW() - INTERVAL 30 DAY
+		) purchases
 		CROSS JOIN (
 			SELECT
 				SUM(CASE WHEN last_tx >= NOW() - INTERVAL 7 DAY THEN 1 ELSE 0 END) as nasabah_aktif_7d,
@@ -179,42 +109,34 @@ func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, err
 					FROM ac_transaksi GROUP BY tr_outlet
 				) tx ON tx.tr_outlet = o.ot_id
 			) outlet_last_tx
-		) keaktifan
-		CROSS JOIN (
-			SELECT COUNT(DISTINCT ha_outlet) as outlets_addon_active
-			FROM ac_history_addons
-			WHERE ha_berakhir > NOW()
-		) addon_active`
+		) keaktifan`
 
-	err := s.db.Raw(query, coinPerTransaction, coinPerTransaction).Scan(&res).Error
-	if err != nil {
+	if err := s.db.Raw(query).Scan(&res).Error; err != nil {
 		return nil, err
 	}
 
 	finalRes := map[string]interface{}{
-		"total_outlets":               res.TotalOutlets,
-		"total_koin":                  res.TotalKoinIdle,
-		"total_koin_idle":             res.TotalKoinIdle,
-		"total_koin_purchased":        res.TotalKoinPurchased,
-		"total_koin_used":             res.TotalKoinUsed,
-		"koin_used_today":             res.KoinUsedToday,
-		"koin_used_transaction_today": res.KoinUsedTransactionToday,
-		"koin_used_addon_today":       res.KoinUsedAddonToday,
-		"new_users_today":             res.NewUsersToday,
-		"transactions_today":          res.TransactionsToday,
-		"active_tenant":               res.ActiveOutlets,
-		"active_outlets":              res.ActiveOutlets,
-		"inactive_outlets":            res.InactiveOutlets,
-		"trial_outlets":               res.TrialOutlets,
-		"pro_outlets":                 res.ProOutlets,
-		"expired_outlets":             res.ExpiredOutlets,
+		"total_outlets":       res.TotalOutlets,
+		"active_tenant":       res.ActiveOutlets,
+		"active_outlets":      res.ActiveOutlets,
+		"inactive_outlets":    res.InactiveOutlets,
+		"trial_outlets":       res.TrialOutlets,
+		"paid_outlets":        res.PaidOutlets,
+		"expired_outlets":     res.ExpiredOutlets,
+		"basic_outlets":       res.BasicOutlets,
+		"business_outlets":    res.BusinessOutlets,
+		"pro_outlets":         res.ProOutlets,
+		"expiring_outlets_7d": res.ExpiringOutlets7d,
+		"purchases_today":     res.PurchasesToday,
+		"purchases_30d":       res.Purchases30d,
+		"new_users_today":     res.NewUsersToday,
+		"transactions_today":  res.TransactionsToday,
 		// Status keaktifan nasabah (outlet)
 		"nasabah_aktif_7d":        res.NasabahAktif7d,
 		"nasabah_aktif_30d":       res.NasabahAktif30d,
 		"nasabah_pasif":           res.NasabahPasif,
 		"nasabah_dorman":          res.NasabahDorman,
 		"nasabah_belum_transaksi": res.NasabahBelumTransaksi,
-		"outlets_addon_active":    res.OutletsAddonActive,
 	}
 
 	database.SetCache(cacheKey, finalRes, 20*time.Second)

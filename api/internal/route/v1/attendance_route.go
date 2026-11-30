@@ -10,7 +10,7 @@ import (
 
 func RegisterAttendanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewAttendanceController(service.NewAttendanceService(db))
-	addonSvc := service.NewAddonService(db, service.NewKoinService(db), service.NewPegawaiService(db))
+	addonSvc := service.NewSubscriptionService(db)
 	group := rg.Group("/attendance", middleware.JWTAuth(), middleware.RequireAddon("ATTENDANCE", addonSvc))
 	group.GET("/configuration", middleware.AuthPermission("pegawai", "read"), ctrl.GetConfiguration)
 	group.PUT("/configuration", middleware.AuthPermission("pegawai", "update"), ctrl.SaveConfiguration)

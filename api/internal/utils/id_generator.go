@@ -31,44 +31,8 @@ func getLastSeq(db *gorm.DB, tableName, idColumn, pattern string, seqLen int) in
 }
 
 // ---------------------------------------------------------
-// MODUL ADD-ON & AKTIVASI (NEW)
+// MODUL NOTIFIKASI
 // ---------------------------------------------------------
-
-// ac_transaksi_addon (ADD/YYYYMMDD/XXXX) -> e.g. ADD/20260413/0001
-func GenAddonTrxID(db *gorm.DB) string {
-	datePart := time.Now().Format("20060102")
-	prefix := fmt.Sprintf("ADD/%s/", datePart)
-	seq := getLastSeq(db, "ac_transaksi_addon", "ta_id", prefix, 4) + 1
-	return fmt.Sprintf("%s%04d", prefix, seq)
-}
-
-// ---------------------------------------------------------
-// MODUL SISTEM KOIN & NOTIFIKASI
-// ---------------------------------------------------------
-
-// 1. ac_voucher (VC.YYYYMM.XXX) -> e.g. VC.202603.001
-func GenVoucherID(db *gorm.DB) string {
-	datePart := time.Now().Format("200601")
-	prefix := fmt.Sprintf("VC.%s.", datePart)
-	seq := getLastSeq(db, "ac_voucher", "vc_id", prefix, 3) + 1
-	return fmt.Sprintf("%s%03d", prefix, seq)
-}
-
-// 2. ac_top_koin (TK/OUTLETID/YYYYMMDD/XXX) -> e.g. TK/7.001/20260310/001
-func GenTopupKoinID(db *gorm.DB, outletID string) string {
-	datePart := time.Now().Format("20060102")
-	prefix := fmt.Sprintf("TK/%s/%s/", outletID, datePart)
-	seq := getLastSeq(db, "ac_top_koin", "tk_id", prefix, 3) + 1
-	return fmt.Sprintf("%s%03d", prefix, seq)
-}
-
-// 3. ac_history_koin (HK/OUTLETID/YYYYMMDDXXXX) -> e.g. HK/7.001/202603100001
-func GenHistoryKoinID(db *gorm.DB, outletID string) string {
-	datePart := time.Now().Format("20060102")
-	prefix := fmt.Sprintf("HK/%s/%s", outletID, datePart)
-	seq := getLastSeq(db, "ac_history_koin", "hk_id", prefix, 4) + 1
-	return fmt.Sprintf("%s%04d", prefix, seq)
-}
 
 // 4. ac_notif (NT/OUTLETID/YYYYMMXXXX) -> e.g. NT/7.001/2026030001
 // GenNotifID menghasilkan ID yang bener-bener random menggunakan UUID v4.

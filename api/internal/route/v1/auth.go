@@ -19,8 +19,6 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 	itemSvc := service.NewItemService(db)
 
 	locSvc := service.NewLocationService()
-	koinSvc := service.NewKoinService(db) // Untuk akses bonus referral
-	referralSvc := service.NewReferralService(db, koinSvc)
 
 	// OTP Service digunakan bersama oleh Register dan Auth (Forgot Password)
 	otpSvc := service.NewOTPService(db)
@@ -34,8 +32,6 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 		katExpSvc,
 		paySvc,
 		itemSvc,
-		koinSvc,
-		referralSvc,
 	)
 
 	// 3. Inisialisasi Controller
@@ -64,7 +60,6 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 			register.POST("/send-otp", regCtrl.SendOTP)
 			register.POST("/verify-otp", regCtrl.VerifyOTP)
 			register.POST("/validate-account", regCtrl.ValidateAccount)
-			register.POST("/validate-referral", regCtrl.ValidateReferral)
 			register.POST("/validate-outlet", regCtrl.ValidateOutlet)
 			register.POST("/final", regCtrl.FinalRegister)
 		}

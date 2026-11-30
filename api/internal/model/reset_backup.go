@@ -36,14 +36,9 @@ type DeletedStats struct {
 	DPTransaksi          int64 `json:"dp_transaksi"`
 	ItemTransaksi        int64 `json:"item_transaksi"`
 	LogTransaksi         int64 `json:"log_transaksi"`
-	HistoryKoin          int64 `json:"history_koin"`
-	TopupKoin            int64 `json:"topup_koin"`
 	Diskon               int64 `json:"diskon"`
 	HistoryDiskon        int64 `json:"history_diskon"`
 	DPOutlet             int64 `json:"dp_outlet"`
-	AddonTransaksi       int64 `json:"addon_transaksi"`
-	AddonDetailTransaksi int64 `json:"addon_detail_transaksi"`
-	AddonHistory         int64 `json:"addon_history"`
 	Pegawai              int64 `json:"pegawai"`
 	Roles                int64 `json:"roles"`
 	Layanan              int64 `json:"layanan"`

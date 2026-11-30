@@ -1,14 +1,14 @@
 package admin
 
 import (
-	"piposmart/internal/database"
-	"piposmart/internal/model"
-	"piposmart/internal/push"
-	"piposmart/internal/utils"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"piposmart/internal/database"
+	"piposmart/internal/model"
+	"piposmart/internal/push"
+	"piposmart/internal/utils"
 	"strings"
 
 	"github.com/google/uuid"
@@ -106,7 +106,7 @@ func (s *adminNotifService) UpdateLifecycleRule(key string, rule model.Lifecycle
 	if rule.Title == "" || rule.Message == "" {
 		return rule, errors.New("judul dan pesan wajib diisi")
 	}
-	allowed := map[string]bool{"home": true, "service-list": true, "coin_management": true, "coin_topup_detail": true, "pro_activation": true, "addon_shop": true}
+	allowed := map[string]bool{"home": true, "service-list": true, "membership": true}
 	if !allowed[rule.Target] {
 		return rule, errors.New("target lifecycle tidak valid")
 	}
@@ -231,32 +231,22 @@ var ErrInvalidNotificationEntity = errors.New("entity notifikasi tidak valid unt
 
 var allowedBroadcastTargets = map[string]struct{}{
 	"notification_detail":    {},
-	"coin_management":        {},
-	"addon_purchases":        {},
-	"pro_activation":         {},
-	"referral_dashboard":     {},
+	"membership":             {},
 	"transaction_list":       {},
 	"transaction_detail":     {},
 	"customer_list":          {},
 	"customer_detail":        {},
 	"customer_deposit":       {},
 	"customer_deposit_entry": {},
-	"coin_topup_detail":      {},
-	"addon_purchase_detail":  {},
 	"expense_list":           {},
 	"expense_detail":         {},
 	"report_dashboard":       {},
 }
 
 var allowedAdminBroadcastTargets = map[string]struct{}{
-	"notification_detail":   {},
-	"coin_management":       {},
-	"coin_topup_detail":     {},
-	"addon_purchases":       {},
-	"addon_purchase_detail": {},
-	"pro_activation":        {},
-	"referral_dashboard":    {},
-	"report_dashboard":      {},
+	"notification_detail": {},
+	"membership":          {},
+	"report_dashboard":    {},
 }
 
 func NewAdminNotificationService(db *gorm.DB) AdminNotifService {
@@ -434,7 +424,7 @@ func (s *adminNotifService) Broadcast(judul, pesan, kategori string, targetOutle
 
 func requiresEntityTarget(target string) bool {
 	switch target {
-	case "transaction_detail", "customer_detail", "customer_deposit", "customer_deposit_entry", "coin_topup_detail", "addon_purchase_detail", "expense_detail":
+	case "transaction_detail", "customer_detail", "customer_deposit", "customer_deposit_entry", "expense_detail":
 		return true
 	default:
 		return false
@@ -454,10 +444,6 @@ func (s *adminNotifService) entityBelongsToOutlet(target, entityID, parentID, ou
 			return false, nil
 		}
 		query = s.db.Model(&model.CustomerDepositLedger{}).Where("cdl_id = ? AND cdl_customer = ? AND cdl_outlet = ?", entityID, parentID, outletID)
-	case "coin_topup_detail":
-		query = s.db.Model(&model.TopupKoin{}).Where("id = ? AND tk_outlet = ?", entityID, outletID)
-	case "addon_purchase_detail":
-		query = s.db.Model(&model.TransaksiAddon{}).Where("ha_id = ? AND ha_outlet = ?", entityID, outletID)
 	case "expense_detail":
 		query = s.db.Model(&model.Pengeluaran{}).Where("pg_id = ? AND pg_outlet = ?", entityID, outletID)
 	default:

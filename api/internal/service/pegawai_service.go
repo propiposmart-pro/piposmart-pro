@@ -214,32 +214,6 @@ func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[s
 	})
 }
 
-// Fungsi Perpanjangan Addon Pegawai (Dipanggil oleh AddonService setelah payment success)
-func (s *PegawaiService) ExtendAddon(pegawaiID string, months int) error {
-	return s.db.Transaction(func(tx *gorm.DB) error {
-		var p model.Pegawai
-		if err := tx.Where("pg_id = ? AND pg_deleted_at IS NULL", pegawaiID).First(&p).Error; err != nil {
-			return err
-		}
-
-		now := time.Now()
-		var newExpiry time.Time
-
-		// Jika sudah punya ActiveUntil dan belum expired, tambahkan dari tgl tersebut
-		if p.ActiveUntil != nil && p.ActiveUntil.After(now) {
-			newExpiry = p.ActiveUntil.AddDate(0, months, 0)
-		} else {
-			// Jika baru atau sudah expired, tambahkan dari hari ini
-			newExpiry = now.AddDate(0, months, 0)
-		}
-
-		return tx.Model(&p).Updates(map[string]interface{}{
-			"pg_active_until": newExpiry,
-			"pg_status":       1, // Otomatis aktifkan kembali
-		}).Error
-	})
-}
-
 // Check Expired Addons (Bisa dijalankan via Cron Job)
 func (s *PegawaiService) CheckExpiredAddons() error {
 	// Non-aktifkan semua pegawai addon yang masa aktifnya lewat hari ini

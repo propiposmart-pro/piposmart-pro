@@ -12,7 +12,6 @@ import (
 func RegisterNotaRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	svc := service.NewNotaService(db)
 	ctrl := controller.NewNotaController(svc)
-	koinSvc := service.NewKoinService(db)
 
 	nota := rg.Group("/nota-setting", middleware.JWTAuth())
 	{
@@ -24,7 +23,7 @@ func RegisterNotaRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 
 	// Public route — tanpa auth
 	notaPublicCtrl := controller.NewNotaPublicController(
-		service.NewTransaksiService(db, koinSvc),
+		service.NewTransaksiService(db),
 		service.NewNotaService(db),
 	)
 	rg.GET("/nota/public/:encodedId", notaPublicCtrl.GetNotaJSON)

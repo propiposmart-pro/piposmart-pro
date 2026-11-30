@@ -54,7 +54,7 @@ func TestTransactionDeletionRecoveryIntegration(t *testing.T) {
 		}
 	}
 	suffix := fmt.Sprint(time.Now().UnixNano() % 1000000000)
-	outlet := model.Outlet{ID: "DEL" + suffix, UserID: 54, Nama: "Deletion fixture", Koin: 42, TrialExpiresAt: time.Now()}
+	outlet := model.Outlet{ID: "DEL" + suffix, UserID: 54, Nama: "Deletion fixture", TrialExpiresAt: time.Now()}
 	must(tx.Create(&outlet).Error)
 	customer := model.Pelanggan{ID: "PC" + suffix, OutletID: outlet.ID, Nama: "Recovery test"}
 	must(tx.Create(&customer).Error)
@@ -176,11 +176,6 @@ func TestTransactionDeletionRecoveryIntegration(t *testing.T) {
 	must(tx.First(&dp, "dptr_id = ?", payment.ID).Error)
 	if dp.JumlahDP != 15400 {
 		t.Fatal("payment lost")
-	}
-	var unchanged model.Outlet
-	must(tx.First(&unchanged, "ot_id = ?", outlet.ID).Error)
-	if unchanged.Koin != 42 {
-		t.Fatal("coin balance changed")
 	}
 	if _, err := svc.RestoreTransaction(outlet.ID, backup.ID, "Duplicate restore", "admin-test"); err == nil {
 		t.Fatal("duplicate restore accepted")

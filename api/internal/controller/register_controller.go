@@ -120,28 +120,6 @@ func (ctrl *RegisterController) VerifyOTP(c *gin.Context) {
 	})
 }
 
-// internal/controller/register_controller.go
-
-func (ctrl *RegisterController) ValidateReferral(c *gin.Context) {
-	code := c.Query("code")
-	if code == "" {
-		// Balikin suksess tapi data kosong kalau user gak input apa-apa
-		utils.JSONResponse(c, http.StatusOK, "Kode kosong", nil)
-		return
-	}
-
-	// Panggil service, jangan panggil GetDB() langsung di sini
-	referrer, err := ctrl.regService.CheckReferralCode(code)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusNotFound, "Kode referral tidak valid")
-		return
-	}
-
-	utils.JSONResponse(c, http.StatusOK, "Kode referral valid", gin.H{
-		"referrer_name": referrer.Nama,
-	})
-}
-
 func (ctrl *RegisterController) ValidateAccount(c *gin.Context) {
 	var user model.User
 	if err := c.ShouldBindJSON(&user); err != nil {
@@ -190,7 +168,6 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 		AppleToken      string  `json:"apple_registration_token"`
 		PhoneToken      string  `json:"phone_verification_token"`
 		OTPToken        string  `json:"otp_verification_token"`
-		ReferralCode    string  `json:"referral_code"`
 		Outlet          struct {
 			NamaOutlet      string `json:"nama_outlet" binding:"required"`
 			NomorHP         string `json:"nomor_hp"`
@@ -335,7 +312,7 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 		}(),
 	}
 
-	result, err := ctrl.regService.FinalRegister(user, outlet, req.ReferralCode)
+	result, err := ctrl.regService.FinalRegister(user, outlet)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal menyelesaikan pendaftaran: "+err.Error())
 		return

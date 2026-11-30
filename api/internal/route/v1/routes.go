@@ -83,7 +83,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 	r.StaticFile("/privacy-policy", "./web/html/privacy_policy.html")
 
 	notaPublicCtrl := controller.NewNotaPublicController(
-		service.NewTransaksiService(db, service.NewKoinService(db)),
+		service.NewTransaksiService(db),
 		service.NewNotaService(db),
 	)
 	r.GET("/nota/:encodedId", notaPublicCtrl.ServeNotaPage)
@@ -93,12 +93,6 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		v1.GET("/ping", func(c *gin.Context) {
 			c.JSON(200, gin.H{"message": "ping"})
 		})
-		koinSvc := service.NewKoinService(db)
-		pegawaiSvc := service.NewPegawaiService(db)
-		addonSvc := service.NewAddonService(db, koinSvc, pegawaiSvc)
-		midSvc := service.NewMidtransService(koinSvc, addonSvc)
-		midCtrl := controller.NewMidtransController(midSvc)
-		v1.POST("/callback/midtrans", midCtrl.HandleNotification)
 		nobuCtrl := controller.NewNobuController(service.NewNobuPaymentService(db))
 		v1.POST("/callback/nobu/qris", nobuCtrl.Notify)
 		// ASPI-standard callback path registered with Nobu. Keep the legacy path
@@ -128,19 +122,15 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		RegisterNotaRoutes(v1, db)
 		RegisterStatusRoutes(v1, db)
 		SetupSummaryRoutes(v1, db)
-		KoinRoutes(v1, db)
-		RegisterIapRoutes(v1, db)
 		RegisterSubscriptionRoutes(v1, db)
 		SetupAdminRoutes(v1, db)
 		RegisterFinanceRoutes(v1, db)
 		SetupNotifRoutes(v1, db)
 		SetupLifecycleRoutes(v1, db)
-		RegisterAddonRoutes(v1, db)
 		RegisterCustomerReportRoutes(v1, db)
 		SetupContentRoutes(v1, db)
 		SetupTutorialRoutes(v1, db)
 		SetupLegalDocumentRoutes(v1, db)
-		SetupReferralRoutes(v1, db)
 		SetupAppSettingRoutes(v1, db)
 		SetupLeadOpsRoutes(v1, db)
 		SetupFeatureRequestRoutes(v1, db)

@@ -16,14 +16,10 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// 1. Initialize Services
 	summarySvc := adminSvc.NewAdminSummaryService(db)
 	tenantSvc := adminSvc.NewAdminTenantService(db)
-	economySvc := adminSvc.NewAdminEconomyService(db)
 	userSvc := adminSvc.NewAdminUserService(db)
 	customerSvc := adminSvc.NewAdminCustomerService(db)
 	notifSvc := adminSvc.NewAdminNotificationService(db)
 	otpLogSvc := adminSvc.NewAdminOTPLogService(db)
-	vSvc := adminSvc.NewAdminVoucherService(db)
-	bankSvc := adminSvc.NewAdminBankService(db)
-	kSvc := service.NewKoinService(db)
 	roleSvc := service.NewRoleService(db)
 	parfumSvc := service.NewParfumService(db)
 	layananSvc := service.NewLayananService(db)
@@ -31,27 +27,21 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	paySvc := service.NewMetodePembayaranService(db)
 	itemSvc := service.NewItemService(db)
 	pgwSvc := service.NewPegawaiService(db)
-	addonSvc := service.NewAddonService(db, kSvc, pgwSvc)
 	acctSvc := adminSvc.NewAdminAccountService(db)
 	analyticsSvc := adminSvc.NewAdminAnalyticsService(db)
 	salesTargetSvc := adminSvc.NewAdminSalesTargetService(db)
 	trxAdminSvc := adminSvc.NewAdminTransactionService(db)
-	resetDataSvc := adminSvc.NewResetDataService(db, roleSvc, parfumSvc, layananSvc, katExpSvc, paySvc, itemSvc, kSvc)
+	resetDataSvc := adminSvc.NewResetDataService(db, roleSvc, parfumSvc, layananSvc, katExpSvc, paySvc, itemSvc)
 	accountDeletionSvc := adminSvc.NewAdminAccountDeletionService(db)
 	featureRequestSvc := service.NewFeatureRequestService(db)
 
 	// 2. Initialize Controllers
 	summaryCtrl := adminCtrl.NewAdminSummaryController(summarySvc)
 	tenantCtrl := adminCtrl.NewAdminTenantController(tenantSvc)
-	economyCtrl := adminCtrl.NewAdminEconomyController(economySvc, db) // DB diinject untuk Seeding
 	userCtrl := adminCtrl.NewAdminUserController(userSvc)
 	customerCtrl := adminCtrl.NewAdminCustomerController(customerSvc)
 	notifCtrl := adminCtrl.NewAdminNotificationController(notifSvc)
 	otpLogCtrl := adminCtrl.NewOTPLogController(otpLogSvc)
-	vCtrl := adminCtrl.NewAdminVoucherController(vSvc)
-	bankCtrl := adminCtrl.NewAdminBankController(bankSvc)
-	koinCtrl := controller.NewKoinController(kSvc, economySvc, addonSvc)
-	addonCtrl := controller.NewAddonController(addonSvc)
 	acctCtrl := adminCtrl.NewAdminAccountController(acctSvc)
 	analyticsCtrl := adminCtrl.NewAdminAnalyticsController(analyticsSvc)
 	salesTargetCtrl := adminCtrl.NewAdminSalesTargetController(salesTargetSvc)
@@ -119,7 +109,6 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		adminGroup.POST("/tenants/:id/staff-accounts", middleware.AdminPermission("staff-accounts", "create"), staffAccountCtrl.Create)
 		adminGroup.PUT("/tenants/:id/staff-accounts/:staff_id", middleware.AdminPermission("staff-accounts", "update"), staffAccountCtrl.Update)
 		adminGroup.DELETE("/tenants/:id/staff-accounts/:staff_id", middleware.AdminPermission("staff-accounts", "delete"), staffAccountCtrl.Delete)
-		adminGroup.POST("/tenants/:id/inject-koin", middleware.AdminPermission("topups", "confirm"), koinCtrl.AdminInjectCoin)
 
 		// 2.1. Outlet Data Management & Reset
 		adminGroup.POST("/tenants/:id/data/reset", middleware.AdminPermission("tenants", "reset_data"), resetDataCtrl.ResetOutletData)
@@ -132,8 +121,6 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		adminGroup.GET("/users/:id", middleware.AdminPermission("users", "read"), userCtrl.GetOwnerDetail)
 		adminGroup.GET("/users/:id/devices", middleware.AdminPermission("users", "read"), controller.AdminDeviceSessions(db, false))
 		adminGroup.GET("/tenants/:id/devices", middleware.AdminPermission("tenants", "read"), controller.AdminDeviceSessions(db, true))
-		adminGroup.GET("/users/:id/coin-catalog", middleware.AdminPermission("users", "read"), adminCtrl.OwnerCoinCatalogGet(db))
-		adminGroup.PUT("/users/:id/coin-catalog", middleware.AdminPermission("users", "update"), adminCtrl.OwnerCoinCatalogPut(db))
 		adminGroup.PATCH("/users/:id", middleware.AdminPermission("users", "update"), userCtrl.UpdateOwnerProfile)
 		adminGroup.DELETE("/users/:id", middleware.AdminPermission("users", "delete"), userCtrl.DeleteOwner)
 
@@ -155,83 +142,14 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		adminGroup.POST("/nobu/settlements", middleware.AdminPermission("finance", "update"), nobuFinanceCtrl.CreateSettlement)
 		adminGroup.PATCH("/nobu/settlements/:id", middleware.AdminPermission("finance", "update"), nobuFinanceCtrl.UpdateSettlement)
 
-		// 5. Economy & Subscriptions Management
-		economy := adminGroup.Group("/economy")
-		economy.Use(middleware.AdminPermission("economy", "read"))
-		{
-			// Configs & Fees
-			economy.GET("/configs", economyCtrl.GetAllConfigs)
-			economy.PATCH("/configs", middleware.AdminPermission("economy", "update"), economyCtrl.UpdateConfig)
-
-			// Seeder: Inisialisasi biaya aktivasi & bonus
-			economy.POST("/seed", middleware.AdminPermission("economy", "create"), economyCtrl.SeedConfigs)
-
-			// Subscription per outlet
-			subAdminCtrl := controller.NewSubscriptionController(service.NewSubscriptionService(db))
-			adminGroup.GET("/subscriptions/outlets", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminListSubscribers)
-			adminGroup.GET("/subscriptions/outlets/:id", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminOutletStatus)
-			adminGroup.POST("/subscriptions/grant", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminGrant)
-			adminGroup.GET("/subscriptions/plans", middleware.AdminPermission("packages", "read"), subAdminCtrl.AdminPlans)
-			adminGroup.PUT("/subscriptions/plans/:code", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminUpdatePlan)
-			adminGroup.PATCH("/subscriptions/products/:id", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminSetProductActive)
-
-			// Koin Packages
-			economy.GET("/packages", middleware.AdminPermission("packages", "read"), economyCtrl.GetPackages)
-			economy.POST("/packages", middleware.AdminPermission("packages", "create"), economyCtrl.CreatePackage)
-			economy.PUT("/packages/:id", middleware.AdminPermission("packages", "update"), economyCtrl.UpdatePackage)
-			economy.PATCH("/packages/:id/status", middleware.AdminPermission("packages", "update"), economyCtrl.UpdatePackageStatus)
-			economy.DELETE("/packages/:id", middleware.AdminPermission("packages", "delete"), economyCtrl.DeletePackage)
-
-			// Addon Catalog
-			economy.GET("/addons", middleware.AdminPermission("packages", "read"), economyCtrl.GetAddons)
-			economy.POST("/addons", middleware.AdminPermission("packages", "create"), economyCtrl.CreateAddon)
-			economy.PATCH("/addons/:id", middleware.AdminPermission("packages", "update"), economyCtrl.UpdateAddon)
-			economy.DELETE("/addons/:id", middleware.AdminPermission("packages", "delete"), economyCtrl.DeleteAddon)
-		}
-
-		// 6. Management Vouchers
-		vouchers := adminGroup.Group("/vouchers")
-		vouchers.Use(middleware.AdminPermission("vouchers", "read"))
-		{
-			vouchers.GET("", vCtrl.List)
-			vouchers.POST("", middleware.AdminPermission("vouchers", "create"), vCtrl.Create)
-			vouchers.PATCH("/:id/status", middleware.AdminPermission("vouchers", "activate"), vCtrl.ToggleStatus)
-			vouchers.PUT("/:id", middleware.AdminPermission("vouchers", "update"), vCtrl.Update)
-			vouchers.DELETE("/:id", middleware.AdminPermission("vouchers", "delete"), vCtrl.Delete)
-		}
-
-		// 7. Management Bank Accounts (Rekening Pusat)
-		banks := adminGroup.Group("/banks")
-		banks.Use(middleware.AdminPermission("economy", "read"))
-		{
-			banks.GET("", bankCtrl.GetAll)
-			banks.POST("", middleware.AdminPermission("economy", "create"), bankCtrl.Create)
-			banks.PUT("/:id", middleware.AdminPermission("economy", "update"), bankCtrl.Update)
-			banks.PATCH("/:id/status", middleware.AdminPermission("economy", "update"), bankCtrl.ToggleStatus)
-			banks.DELETE("/:id", middleware.AdminPermission("economy", "delete"), bankCtrl.Delete)
-		}
-
-		// 8. Management Topups & Billing (Topup Koin)
-		topups := adminGroup.Group("/topup-koin")
-		topups.Use(middleware.AdminPermission("topups", "read"))
-		{
-			topups.GET("/incoming", koinCtrl.AdminListAllPemasukan)
-			topups.GET("/ledger", koinCtrl.AdminCoinLedger)
-			topups.GET("", koinCtrl.AdminListTopups)
-			topups.GET("/:id", koinCtrl.AdminGetTopupDetail)
-			topups.PATCH("/confirm", middleware.AdminPermission("topups", "confirm"), koinCtrl.AdminConfirmTopup)
-			topups.PATCH("/cancel-midtrans", middleware.AdminPermission("topups", "cancel"), koinCtrl.AdminCancelMidtrans)
-		}
-
-		// 10. Management Addons & Activation Billing
-		addons := adminGroup.Group("/topup-addon")
-		addons.Use(middleware.AdminPermission("subscriptions", "read"))
-		{
-			addons.GET("", addonCtrl.AdminListTransactions)
-			addons.GET("/:id", addonCtrl.AdminGetDetail)
-			addons.PATCH("/confirm", middleware.AdminPermission("topups", "confirm"), addonCtrl.AdminApprove)
-			addons.PATCH("/cancel", middleware.AdminPermission("topups", "cancel"), addonCtrl.AdminCancel)
-		}
+		// 5. Subscription per outlet (membership)
+		subAdminCtrl := controller.NewSubscriptionController(service.NewSubscriptionService(db))
+		adminGroup.GET("/subscriptions/outlets", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminListSubscribers)
+		adminGroup.GET("/subscriptions/outlets/:id", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminOutletStatus)
+		adminGroup.POST("/subscriptions/grant", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminGrant)
+		adminGroup.GET("/subscriptions/plans", middleware.AdminPermission("packages", "read"), subAdminCtrl.AdminPlans)
+		adminGroup.PUT("/subscriptions/plans/:code", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminUpdatePlan)
+		adminGroup.PATCH("/subscriptions/products/:id", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminSetProductActive)
 
 		// 9. Notifications & Broadcast Logs
 		adminGroup.POST("/notifications/broadcast", middleware.AdminPermission("notifications", "broadcast"), notifCtrl.SendBroadcast)
@@ -254,7 +172,6 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		SetupAdminContentRoutes(adminGroup, db)
 		SetupAdminTutorialRoutes(adminGroup, db)
 		SetupAdminLegalDocumentRoutes(adminGroup, db)
-		SetupAdminReferralRoutes(adminGroup, db)
 		SetupAdminAppSettingRoutes(adminGroup, db)
 		SetupLeadOpsRoutes(adminGroup, db)
 
@@ -286,8 +203,6 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			analytics.GET("/growth", analyticsCtrl.GetGrowth)
 			analytics.GET("/geography", analyticsCtrl.GetGeography)
 			analytics.GET("/activity", analyticsCtrl.GetActivity)
-			analytics.GET("/referral", analyticsCtrl.GetReferral)
-			analytics.GET("/referral-topup-details", analyticsCtrl.GetReferralTopupDetails)
 			analytics.GET("/inactive-owners", analyticsCtrl.GetInactiveOwners)
 		}
 	}

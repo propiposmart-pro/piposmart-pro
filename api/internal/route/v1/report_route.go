@@ -10,9 +10,7 @@ import (
 )
 
 func RegisterReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
-	koinSvc := service.NewKoinService(db)
-	pegawaiSvc := service.NewPegawaiService(db)
-	addonSvc := service.NewAddonService(db, koinSvc, pegawaiSvc)
+	addonSvc := service.NewSubscriptionService(db)
 	reportSvc := service.NewReportService(db)
 	ctrl := controller.NewReportController(reportSvc)
 

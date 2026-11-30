@@ -20,8 +20,6 @@ type RegisterService struct {
 	katExpSvc   *KategoriPengeluaranService
 	paySvc      *MetodePembayaranService
 	itemSvc     *ItemService
-	koinSvc     *KoinService
-	referralSvc *ReferralService
 	emailSvc    *EmailService
 }
 
@@ -33,8 +31,6 @@ func NewRegisterService(
 	k *KategoriPengeluaranService,
 	pay *MetodePembayaranService,
 	i *ItemService,
-	koin *KoinService,
-	referral *ReferralService,
 ) *RegisterService {
 	return &RegisterService{
 		db:          db,
@@ -44,8 +40,6 @@ func NewRegisterService(
 		katExpSvc:   k,
 		paySvc:      pay,
 		itemSvc:     i,
-		koinSvc:     koin,
-		referralSvc: referral,
 		emailSvc:    NewEmailService(),
 	}
 }
@@ -53,48 +47,21 @@ func NewRegisterService(
 type RegisterResult struct {
 	User      model.User
 	Outlet    model.Outlet
-	BaseBonus int
 }
 
-func (s *RegisterService) FinalRegister(userData model.User, outletData model.Outlet, refCode string) (*RegisterResult, error) {
+func (s *RegisterService) FinalRegister(userData model.User, outletData model.Outlet) (*RegisterResult, error) {
 	result := &RegisterResult{}
 
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		now := time.Now()
-		var referrer *model.User
-
-		// 1. VALIDASI & SIMPAN REFERRAL (hanya simpan ReferredBy, tidak ada reward saat daftar)
-		if refCode != "" {
-			var foundReferrer model.User
-			if err := tx.Where("usr_referral_code = ?", strings.ToUpper(refCode)).First(&foundReferrer).Error; err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					return fmt.Errorf("kode referral '%s' tidak valid", refCode)
-				}
-				return fmt.Errorf("error validasi referral: %v", err)
-			}
-			userData.ReferredBy = &foundReferrer.ID
-			referrer = &foundReferrer
-		}
-
-		userData.ReferralCode = strings.ToUpper(utils.GenerateReferralCode(6))
-
 		// 2. SIMPAN USER (OWNER)
 		if err := tx.Create(&userData).Error; err != nil {
 			return fmt.Errorf("gagal simpan user: %v", err)
 		}
 
-		// 3. HITUNG BONUS KOIN DARI CONFIG (flat, tidak ada tambahan bonus referral)
-		var cfgBase model.EconomyConfig
-		tx.Where("cfg_key = ?", "bonus_koin_new_user").First(&cfgBase)
-		baseBonus := utils.StringToInt(cfgBase.Value)
-		if baseBonus == 0 {
-			baseBonus = 20
-		}
-
 		// 4. SETUP OUTLET (Trial & Limitasi Dasar)
 		outletData.UserID = userData.ID
 		outletData.ID = utils.GenOutletID(tx, userData.ID)
-		outletData.Koin = baseBonus
 		outletData.IsMetodePembayaran = 1
 		outletData.IsFiturDiskon = 1
 		outletData.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays+1)
@@ -105,19 +72,13 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 			return fmt.Errorf("gagal simpan outlet: %v", err)
 		}
 
-		// 5. SIMPAN RIWAYAT KOIN UNTUK USER BARU
 		ownerIDStr := strconv.FormatUint(uint64(userData.ID), 10)
-		ketKoin := fmt.Sprintf("Bonus pendaftaran outlet baru (+%d)", baseBonus)
-
-		if err := s.koinSvc.AddHistoryKoin(tx, outletData.ID, "masuk", baseBonus, ketKoin, ownerIDStr); err != nil {
-			return fmt.Errorf("gagal mencatat riwayat koin: %v", err)
-		}
 
 		// 6. NOTIFIKASI SELAMAT DATANG USER BARU
 		welcomeNotifID := utils.GenNotifID()
 		welcomeTitle := utils.CleanNotificationText("Akun Piposmart Pro Siap Digunakan", "Notifikasi Piposmart Pro")
 		welcomeMessage := utils.CleanNotificationText(
-			fmt.Sprintf("Akun laundry kamu sudah aktif. Kamu mendapat %d koin bonus dan trial 30 hari. Mulai atur layanan, pelanggan, dan transaksi dari satu aplikasi.", baseBonus),
+			fmt.Sprintf("Akun laundry kamu sudah aktif dengan trial %d hari (akses Pro). Mulai atur layanan, pelanggan, dan transaksi dari satu aplikasi.", model.TrialDays),
 			"Akun laundry kamu sudah aktif. Mulai kelola operasional laundry dari Piposmart Pro.",
 		)
 		tx.Exec(`INSERT INTO ac_notif_master (nm_id, nm_kategori, nm_judul, nm_pesan, nm_userupdate, nm_created) 
@@ -127,12 +88,6 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 			welcomeMessage,
 		)
 		tx.Exec(`INSERT INTO ac_notif_receiver (nr_nm_id, nr_outlet, nr_status) VALUES (?, ?, 0)`, welcomeNotifID, outletData.ID)
-
-		if referrer != nil {
-			if err := s.referralSvc.NotifyReferralCodeUsed(tx, referrer.ID, userData.Nama); err != nil {
-				fmt.Printf("Gagal membuat notifikasi referral digunakan: %v\n", err)
-			}
-		}
 
 		// 7. SEEDER DATA DEFAULT
 		if err := s.roleSvc.CreateDefaultRoles(tx, outletData.ID, ownerIDStr); err != nil {
@@ -156,7 +111,6 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 
 		result.User = userData
 		result.Outlet = outletData
-		result.BaseBonus = baseBonus
 
 		return nil
 	})
@@ -194,7 +148,7 @@ func (s *RegisterService) SendWelcomeEmail(result *RegisterResult) error {
 		email,
 		result.User.Nama,
 		result.Outlet.Nama,
-		result.BaseBonus,
+		model.TrialDays,
 	)
 
 	logStatus := "sent"
@@ -240,15 +194,6 @@ func (s *RegisterService) SendWelcomeEmail(result *RegisterResult) error {
 	}
 
 	return sendErr
-}
-
-func (s *RegisterService) CheckReferralCode(code string) (model.User, error) {
-	var referrer model.User
-	err := s.db.Where("usr_referral_code = ?", strings.ToUpper(code)).First(&referrer).Error
-	if err != nil {
-		return referrer, errors.New("kode referral tidak ditemukan")
-	}
-	return referrer, nil
 }
 
 func candidatePhoneDigits(phone string) []string {

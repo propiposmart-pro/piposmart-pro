@@ -37,9 +37,9 @@ func TestDeviceSessionsAndMultiDevicePushIntegration(t *testing.T) {
 		}
 	}
 	suffix := time.Now().UnixNano() % 1000000000
-	owner := model.User{Nama: "Device test", Email: fmt.Sprintf("devices-%d@example.invalid", suffix), ReferralCode: fmt.Sprintf("DT%d", suffix), Status: 1}
+	owner := model.User{Nama: "Device test", Email: fmt.Sprintf("devices-%d@example.invalid", suffix), Status: 1}
 	must(tx.Create(&owner).Error)
-	other := model.User{Nama: "Device control", Email: fmt.Sprintf("control-%d@example.invalid", suffix), ReferralCode: fmt.Sprintf("DC%d", suffix), Status: 1}
+	other := model.User{Nama: "Device control", Email: fmt.Sprintf("control-%d@example.invalid", suffix), Status: 1}
 	must(tx.Create(&other).Error)
 	outlet := model.Outlet{ID: fmt.Sprintf("DT%d", suffix), UserID: owner.ID, Nama: "Device test", TrialExpiresAt: time.Now()}
 	must(tx.Create(&outlet).Error)

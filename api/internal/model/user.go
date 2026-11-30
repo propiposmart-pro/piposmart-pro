@@ -15,8 +15,6 @@ type User struct {
 	// Field untuk Fitur Ingat Outlet Terakhir
 	LastOutletID *string `gorm:"column:usr_last_outlet;size:20" json:"usr_last_outlet"`
 
-	ReferralCode string     `gorm:"column:usr_referral_code;unique" json:"usr_referral_code"` // Kode milik user ini
-	ReferredBy   *uint      `gorm:"column:usr_referred_by" json:"usr_referred_by"`            // ID user pengajak
 	Status       int        `gorm:"column:usr_status;default:1" json:"usr_status"`
 	CreatedAt    time.Time  `gorm:"column:usr_created;autoCreateTime" json:"usr_created"`
 	UpdatedAt    *time.Time `gorm:"column:usr_lastupdate;autoUpdateTime" json:"usr_lastupdate"`

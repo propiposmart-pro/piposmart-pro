@@ -11,7 +11,7 @@ import (
 
 func RegisterPayrollRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewPayrollController(service.NewPayrollService(db))
-	addonSvc := service.NewAddonService(db, service.NewKoinService(db), service.NewPegawaiService(db))
+	addonSvc := service.NewSubscriptionService(db)
 
 	payroll := rg.Group("/payroll", middleware.JWTAuth(), middleware.RequireAddon("PAYROLL", addonSvc))
 	{

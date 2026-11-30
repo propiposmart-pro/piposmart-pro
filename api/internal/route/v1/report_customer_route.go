@@ -11,9 +11,7 @@ import (
 
 func RegisterCustomerReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// Inisialisasi Service & Controller
-	koinSvc := service.NewKoinService(db)
-	pegawaiSvc := service.NewPegawaiService(db)
-	addonSvc := service.NewAddonService(db, koinSvc, pegawaiSvc)
+	addonSvc := service.NewSubscriptionService(db)
 	customerReportSvc := service.NewCustomerReportService(db)
 	ctrl := controller.NewCustomerReportController(customerReportSvc)
 

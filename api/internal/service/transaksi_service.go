@@ -58,13 +58,11 @@ var TerminalStatus = map[string]bool{
 
 type TransaksiService struct {
 	db      *gorm.DB
-	koinSvc *KoinService
 }
 
-func NewTransaksiService(db *gorm.DB, koin *KoinService) *TransaksiService {
+func NewTransaksiService(db *gorm.DB) *TransaksiService {
 	return &TransaksiService{
 		db:      db,
-		koinSvc: koin,
 	}
 }
 
@@ -515,7 +513,6 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 		}
 
 		// 10. LOG KOIN SYNC
-		tx.Table("ac_history_koin").Where("hk_outlet = ? AND hk_keterangan = ?", input.OutletID, "Pemakaian koin untuk transaksi: TEMP_ID").Update("hk_keterangan", "Pemakaian koin untuk transaksi: "+input.ID)
 
 		msg := "Nota Dibuat"
 		s.createLog(tx, input.ID, "header", "status_order", nil, &msg, *input.UserUpdate, *input.UserUpdateType)

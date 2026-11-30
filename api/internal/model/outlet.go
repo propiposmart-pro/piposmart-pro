@@ -20,7 +20,6 @@ type Outlet struct {
 	JumlahKaryawan  *string  `gorm:"column:ot_jumlah_karyawan;size:30" json:"ot_jumlah_karyawan"`
 	JumlahMesin     *string  `gorm:"column:ot_jumlah_mesin;size:30" json:"ot_jumlah_mesin"`
 	TanggalBerjalan *string  `gorm:"column:ot_tanggal_berjalan" json:"ot_tanggal_berjalan"`
-	Koin            int      `gorm:"column:ot_koin;default:0" json:"ot_koin"`
 	Timezone        string   `gorm:"column:ot_timezone;size:20;default:'WIB'" json:"ot_timezone"` // WIB, WITA, WIT
 	Status          int      `gorm:"column:ot_status;default:1;index:idx_outlet_owner_status_created,priority:2" json:"ot_status"`
 
@@ -57,8 +56,6 @@ type Outlet struct {
 	Discounts      []Diskon           `gorm:"foreignKey:OutletID;references:ID" json:"discounts,omitempty"`
 	PaymentMethods []MetodePembayaran `gorm:"foreignKey:OutletID;references:ID" json:"payment_methods,omitempty"`
 	Customers      []Pelanggan        `gorm:"foreignKey:OutletID;references:ID" json:"customers,omitempty"`
-	TopupKoin      []TopupKoin        `gorm:"foreignKey:OutletID;references:ID" json:"topup_koin,omitempty"`
-	HistoryKoin    []HistoryKoin      `gorm:"foreignKey:OutletID;references:ID" json:"history_koin,omitempty"`
 	Notifications  []NotifReceiver    `gorm:"foreignKey:OutletID;references:ID" json:"notifications,omitempty"`
 }
 

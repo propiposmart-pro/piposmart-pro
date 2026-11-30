@@ -27,7 +27,6 @@ type resetDataService struct {
 	katExpSvc  *baseService.KategoriPengeluaranService
 	paySvc     *baseService.MetodePembayaranService
 	itemSvc    *baseService.ItemService
-	koinSvc    *baseService.KoinService
 }
 
 func NewResetDataService(
@@ -38,7 +37,6 @@ func NewResetDataService(
 	katExpSvc *baseService.KategoriPengeluaranService,
 	paySvc *baseService.MetodePembayaranService,
 	itemSvc *baseService.ItemService,
-	koinSvc *baseService.KoinService,
 ) ResetDataService {
 	return &resetDataService{
 		db:         db,
@@ -48,12 +46,11 @@ func NewResetDataService(
 		katExpSvc:  katExpSvc,
 		paySvc:     paySvc,
 		itemSvc:    itemSvc,
-		koinSvc:    koinSvc,
 	}
 }
 
 // ResetOutletData resets outlet operational state while keeping outlet metadata intact.
-// full              => factory reset: wipe outlet operational data, reset license/koin state, and reseed default master data
+// full              => factory reset: wipe outlet operational data, reset trial state, and reseed default master data
 // transactions_only => only transaction trees
 // customers_only    => only customers
 func (s *resetDataService) ResetOutletData(outletID, resetType, reason, actorID string) (*model.ResetBackup, error) {
@@ -152,7 +149,6 @@ func (s *resetDataService) createBackupSnapshot(tx *gorm.DB, outlet *model.Outle
 	type outletSnapshot struct {
 		ID               string     `json:"ot_id"`
 		Nama             string     `json:"ot_nama"`
-		Koin             int        `json:"ot_koin"`
 		Status           int        `json:"ot_status"`
 		ActivatedAt      *time.Time `json:"ot_activated_at"`
 		TrialExpiresAt   time.Time  `json:"ot_trial_at"`
@@ -168,7 +164,6 @@ func (s *resetDataService) createBackupSnapshot(tx *gorm.DB, outlet *model.Outle
 	snapshot["outlet"] = outletSnapshot{
 		ID:             outlet.ID,
 		Nama:           outlet.Nama,
-		Koin:           outlet.Koin,
 		Status:         outlet.Status,
 		ActivatedAt:    outlet.ActivatedAt,
 		TrialExpiresAt: outlet.TrialExpiresAt,
@@ -199,13 +194,6 @@ func (s *resetDataService) createBackupSnapshot(tx *gorm.DB, outlet *model.Outle
 			Joins("JOIN ac_transaksi t ON t.tr_id = lt.lr_transaksi").
 			Where("t.tr_outlet = ?", outlet.ID).
 			Count(&stats.LogTransaksi)
-
-		tx.Table("ac_transaksi_addons").Where("ha_outlet = ?", outlet.ID).Count(&stats.AddonTransaksi)
-		tx.Table("ac_detail_transaksi_addons dt").
-			Joins("JOIN ac_transaksi_addons t ON t.ha_id = dt.dha_transaksi").
-			Where("t.ha_outlet = ?", outlet.ID).
-			Count(&stats.AddonDetailTransaksi)
-		tx.Table("ac_history_addons").Where("ha_outlet = ?", outlet.ID).Count(&stats.AddonHistory)
 	}
 
 	if resetType == "full" || resetType == "customers_only" {
@@ -214,8 +202,6 @@ func (s *resetDataService) createBackupSnapshot(tx *gorm.DB, outlet *model.Outle
 
 	if resetType == "full" {
 		tx.Table("ac_pengeluaran").Where("pg_outlet = ?", outlet.ID).Count(&stats.Expenses)
-		tx.Table("ac_history_koin").Where("hk_outlet = ?", outlet.ID).Count(&stats.HistoryKoin)
-		tx.Table("ac_top_koin").Where("tk_outlet = ?", outlet.ID).Count(&stats.TopupKoin)
 		tx.Table("ac_diskon").Where("dis_outlet = ?", outlet.ID).Count(&stats.Diskon)
 		tx.Table("ac_pegawai").Where("pg_outlet = ?", outlet.ID).Count(&stats.Pegawai)
 		tx.Table("ac_role").Where("rl_outlet = ?", outlet.ID).Count(&stats.Roles)
@@ -263,12 +249,6 @@ func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, reset
 		}
 		if err := tx.Where("pg_outlet = ?", outlet.ID).Delete(&model.Pengeluaran{}).Error; err != nil {
 			return fmt.Errorf("failed to delete pengeluaran: %w", err)
-		}
-		if err := tx.Where("hk_outlet = ?", outlet.ID).Delete(&model.HistoryKoin{}).Error; err != nil {
-			return fmt.Errorf("failed to delete history koin: %w", err)
-		}
-		if err := tx.Where("tk_outlet = ?", outlet.ID).Delete(&model.TopupKoin{}).Error; err != nil {
-			return fmt.Errorf("failed to delete topup koin: %w", err)
 		}
 		if err := tx.Where("dis_outlet = ?", outlet.ID).Delete(&model.Diskon{}).Error; err != nil {
 			return fmt.Errorf("failed to delete diskon: %w", err)
@@ -341,18 +321,7 @@ func (s *resetDataService) deleteTransactionTrees(tx *gorm.DB, outletID string) 
 		return fmt.Errorf("failed to delete transaksi: %w", err)
 	}
 
-	if err := tx.Exec(`
-		DELETE dt FROM ac_detail_transaksi_addons dt
-		JOIN ac_transaksi_addons t ON t.ha_id = dt.dha_transaksi
-		WHERE t.ha_outlet = ?`, outletID).Error; err != nil {
-		return fmt.Errorf("failed to delete detail transaksi addons: %w", err)
-	}
-
-	if err := tx.Where("ha_outlet = ?", outletID).Delete(&model.TransaksiAddon{}).Error; err != nil {
-		return fmt.Errorf("failed to delete transaksi addons: %w", err)
-	}
-
-	return tx.Where("ha_outlet = ?", outletID).Delete(&model.HistoryAddon{}).Error
+	return nil
 }
 
 func (s *resetDataService) resetOutletStateAndSeed(tx *gorm.DB, outlet *model.Outlet, actorID string) error {
@@ -362,20 +331,10 @@ func (s *resetDataService) resetOutletStateAndSeed(tx *gorm.DB, outlet *model.Ou
 		operatorID = ownerID
 	}
 
-	bonusKoin := 20
-	var cfg model.EconomyConfig
-	if err := tx.Where("cfg_key = ?", "bonus_koin_new_user").First(&cfg).Error; err == nil {
-		var parsed int
-		if _, scanErr := fmt.Sscanf(cfg.Value, "%d", &parsed); scanErr == nil && parsed > 0 {
-			bonusKoin = parsed
-		}
-	}
-
 	now := time.Now()
 	if err := tx.Model(&model.Outlet{}).
 		Where("ot_id = ?", outlet.ID).
 		Updates(map[string]interface{}{
-			"ot_koin":              bonusKoin,
 			"ot_status":            1,
 			"ot_activated_at":      nil,
 			"ot_trial_at":          now.AddDate(0, 0, model.TrialDays+1),
@@ -385,13 +344,6 @@ func (s *resetDataService) resetOutletStateAndSeed(tx *gorm.DB, outlet *model.Ou
 			"ot_fitur_diskon":      1,
 		}).Error; err != nil {
 		return fmt.Errorf("failed to reset outlet state: %w", err)
-	}
-
-	if bonusKoin > 0 && s.koinSvc != nil {
-		ket := fmt.Sprintf("Bonus pendaftaran outlet baru (+%d) setelah reset", bonusKoin)
-		if err := s.koinSvc.AddHistoryKoin(tx, outlet.ID, "masuk", bonusKoin, ket, operatorID); err != nil {
-			return fmt.Errorf("failed to create initial coin history: %w", err)
-		}
 	}
 
 	if s.roleSvc == nil || s.parfumSvc == nil || s.layananSvc == nil || s.katExpSvc == nil || s.paySvc == nil || s.itemSvc == nil {

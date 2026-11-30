@@ -11,9 +11,9 @@ import (
 
 func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// Inisialisasi Service & Controller khusus Transaksi
-	trxSvc := service.NewTransaksiService(db, service.NewKoinService(db))
+	trxSvc := service.NewTransaksiService(db)
 	notaSvc := service.NewNotaService(db)
-	addonSvc := service.NewAddonService(db, service.NewKoinService(db), service.NewPegawaiService(db))
+	addonSvc := service.NewSubscriptionService(db)
 	ctrl := controller.NewTransaksiController(trxSvc, notaSvc)
 
 	// Grouping dengan Middleware Stack

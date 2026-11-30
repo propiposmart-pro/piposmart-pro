@@ -72,22 +72,26 @@ func analyticsDateSeriesSubquery() string {
 // ────────────────────────────────────────────────────────────
 
 type RevenuePoint struct {
-	Date         string  `json:"date" gorm:"column:date"`
-	TopupRevenue float64 `json:"topup_revenue" gorm:"column:topup_revenue"`
-	AddonRevenue float64 `json:"addon_revenue" gorm:"column:addon_revenue"`
-	TotalRevenue float64 `json:"total_revenue" gorm:"column:total_revenue"`
+	Date     string `json:"date" gorm:"column:date"`
+	Basic    int    `json:"basic" gorm:"column:basic"`
+	Business int    `json:"business" gorm:"column:business"`
+	Pro      int    `json:"pro" gorm:"column:pro"`
+	Total    int    `json:"total" gorm:"column:total"`
 }
 
+// RevenueSummary kini menghitung pembelian membership dari store (bukan
+// nominal rupiah: harga diatur di App Store / Play Store). Pemberian manual
+// admin tidak dihitung.
 type RevenueSummary struct {
-	TotalRevenue    float64        `json:"total_revenue"`
-	TopupRevenue    float64        `json:"topup_revenue"`
-	AddonRevenue    float64        `json:"addon_revenue"`
-	AvgDailyRevenue float64        `json:"avg_daily_revenue"`
-	Series          []RevenuePoint `json:"series"`
+	TotalPurchases    int            `json:"total_purchases"`
+	BasicPurchases    int            `json:"basic_purchases"`
+	BusinessPurchases int            `json:"business_purchases"`
+	ProPurchases      int            `json:"pro_purchases"`
+	AvgDailyPurchases float64        `json:"avg_daily_purchases"`
+	Series            []RevenuePoint `json:"series"`
 
-	// Retensi (all-time, tidak tergantung rentang tanggal): pembagian outlet
-	// yang pernah top up SUKSES menjadi pelanggan baru (tepat 1x) vs repeat
-	// (>=2x). RepeatRate = repeat / total outlet berbayar.
+	// Retensi (all-time): outlet yang pernah membeli membership, dibagi
+	// pembeli sekali vs perpanjang (>=2x).
 	PaidOutlets       int     `json:"paid_outlets"`
 	NewPaidOutlets    int     `json:"new_paid_outlets"`
 	RepeatPaidOutlets int     `json:"repeat_paid_outlets"`
@@ -100,49 +104,44 @@ func (s *AdminAnalyticsService) GetRevenueStream(dateRange AnalyticsDateRange) (
 	query := fmt.Sprintf(`
 		SELECT
 			dates.date,
-			COALESCE(t.topup_revenue, 0) AS topup_revenue,
-			COALESCE(a.addon_revenue, 0) AS addon_revenue,
-			COALESCE(t.topup_revenue, 0) + COALESCE(a.addon_revenue, 0) AS total_revenue
+			COALESCE(p.basic, 0) AS basic,
+			COALESCE(p.business, 0) AS business,
+			COALESCE(p.pro, 0) AS pro,
+			COALESCE(p.total, 0) AS total
 		FROM (%s) dates
 		LEFT JOIN (
-			SELECT DATE(tk_created) AS d, SUM(tk_total) AS topup_revenue
-			FROM ac_top_koin
-			WHERE tk_status IN ('success', 'completed')
-			  AND DATE(tk_created) BETWEEN ? AND ?
-			GROUP BY DATE(tk_created)
-		) t ON t.d = dates.date
-		LEFT JOIN (
-			SELECT DATE(ha_created) AS d, SUM(ha_total) AS addon_revenue
-			FROM ac_transaksi_addons
-			WHERE ha_status = 'SUCCESS'
-			  AND DATE(ha_created) BETWEEN ? AND ?
-			GROUP BY DATE(ha_created)
-		) a ON a.d = dates.date
+			SELECT DATE(sp_created) AS d,
+				SUM(CASE WHEN sp_plan = 'BASIC' THEN 1 ELSE 0 END) AS basic,
+				SUM(CASE WHEN sp_plan = 'BUSINESS' THEN 1 ELSE 0 END) AS business,
+				SUM(CASE WHEN sp_plan = 'PRO' THEN 1 ELSE 0 END) AS pro,
+				COUNT(*) AS total
+			FROM pp_subscription_purchases
+			WHERE sp_store <> 'ADMIN'
+			  AND DATE(sp_created) BETWEEN ? AND ?
+			GROUP BY DATE(sp_created)
+		) p ON p.d = dates.date
 		ORDER BY dates.date ASC`, analyticsDateSeriesSubquery())
 
 	err := s.db.Raw(
 		query,
 		dateRange.StartSQL(), dateRange.Days(),
 		dateRange.StartSQL(), dateRange.EndSQL(),
-		dateRange.StartSQL(), dateRange.EndSQL(),
 	).Scan(&series).Error
 	if err != nil {
 		return RevenueSummary{}, err
 	}
 
-	var totalTopup, totalAddon float64
+	var sum RevenueSummary
 	for _, point := range series {
-		totalTopup += point.TopupRevenue
-		totalAddon += point.AddonRevenue
+		sum.BasicPurchases += point.Basic
+		sum.BusinessPurchases += point.Business
+		sum.ProPurchases += point.Pro
+		sum.TotalPurchases += point.Total
 	}
-
-	total := totalTopup + totalAddon
-	avg := 0.0
 	if dateRange.Days() > 0 {
-		avg = total / float64(dateRange.Days())
+		sum.AvgDailyPurchases = float64(sum.TotalPurchases) / float64(dateRange.Days())
 	}
 
-	// Metrik retensi all-time: outlet berbayar dibagi baru (1x) vs repeat (>=2x).
 	var retensi struct {
 		PaidOutlets int `gorm:"column:paid_outlets"`
 		NewPaid     int `gorm:"column:new_paid"`
@@ -154,28 +153,20 @@ func (s *AdminAnalyticsService) GetRevenueStream(dateRange AnalyticsDateRange) (
 			SUM(CASE WHEN c = 1 THEN 1 ELSE 0 END) AS new_paid,
 			SUM(CASE WHEN c >= 2 THEN 1 ELSE 0 END) AS repeat_paid
 		FROM (
-			SELECT tk_outlet, COUNT(*) AS c
-			FROM ac_top_koin
-			WHERE tk_status IN ('success', 'completed')
-			GROUP BY tk_outlet
+			SELECT sp_outlet, COUNT(*) AS c
+			FROM pp_subscription_purchases
+			WHERE sp_store <> 'ADMIN'
+			GROUP BY sp_outlet
 		) x`).Scan(&retensi)
 
-	repeatRate := 0.0
+	sum.Series = series
+	sum.PaidOutlets = retensi.PaidOutlets
+	sum.NewPaidOutlets = retensi.NewPaid
+	sum.RepeatPaidOutlets = retensi.RepeatPaid
 	if retensi.PaidOutlets > 0 {
-		repeatRate = float64(retensi.RepeatPaid) / float64(retensi.PaidOutlets)
+		sum.RepeatRate = float64(retensi.RepeatPaid) / float64(retensi.PaidOutlets)
 	}
-
-	return RevenueSummary{
-		TotalRevenue:      total,
-		TopupRevenue:      totalTopup,
-		AddonRevenue:      totalAddon,
-		AvgDailyRevenue:   avg,
-		Series:            series,
-		PaidOutlets:       retensi.PaidOutlets,
-		NewPaidOutlets:    retensi.NewPaid,
-		RepeatPaidOutlets: retensi.RepeatPaid,
-		RepeatRate:        repeatRate,
-	}, nil
+	return sum, nil
 }
 
 // ────────────────────────────────────────────────────────────
@@ -185,15 +176,11 @@ func (s *AdminAnalyticsService) GetRevenueStream(dateRange AnalyticsDateRange) (
 type GrowthPoint struct {
 	Date           string `json:"date" gorm:"column:date"`
 	NewOwners      int    `json:"new_owners" gorm:"column:new_owners"`
-	OrganicOwners  int    `json:"organic_owners" gorm:"column:organic_owners"`
-	ReferralOwners int    `json:"referral_owners" gorm:"column:referral_owners"`
 	NewOutlets     int    `json:"new_outlets" gorm:"column:new_outlets"`
 }
 
 type GrowthSummary struct {
 	TotalNewOwners      int           `json:"total_new_owners"`
-	TotalOrganicOwners  int           `json:"total_organic_owners"`
-	TotalReferralOwners int           `json:"total_referral_owners"`
 	TotalNewOutlets     int           `json:"total_new_outlets"`
 	RecentNewOwners     int           `json:"recent_new_owners"`
 	TrialOutlets        int           `json:"trial_outlets"`
@@ -210,16 +197,12 @@ func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (
 		SELECT
 			dates.date,
 			COALESCE(u.new_owners, 0) AS new_owners,
-			COALESCE(u.organic_owners, 0) AS organic_owners,
-			COALESCE(u.referral_owners, 0) AS referral_owners,
 			COALESCE(o.new_outlets, 0) AS new_outlets
 		FROM (%s) dates
 		LEFT JOIN (
 			SELECT
 				DATE(usr_created) AS d,
-				COUNT(*) AS new_owners,
-				SUM(CASE WHEN usr_referred_by IS NULL THEN 1 ELSE 0 END) AS organic_owners,
-				SUM(CASE WHEN usr_referred_by IS NOT NULL THEN 1 ELSE 0 END) AS referral_owners
+				COUNT(*) AS new_owners
 			FROM ac_user
 			WHERE DATE(usr_created) BETWEEN ? AND ?
 			GROUP BY DATE(usr_created)
@@ -242,19 +225,17 @@ func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (
 		return GrowthSummary{}, err
 	}
 
-	var totalOwners, totalOrganic, totalReferral, totalOutlets int
+	var totalOwners, totalOutlets int
 	for _, point := range series {
 		totalOwners += point.NewOwners
-		totalOrganic += point.OrganicOwners
-		totalReferral += point.ReferralOwners
 		totalOutlets += point.NewOutlets
 	}
 
 	var trialCount, proCount, expiredCount int64
 	s.db.Raw(`SELECT
-		SUM(CASE WHEN ot_activated_at IS NOT NULL THEN 1 ELSE 0 END) as pro,
-		SUM(CASE WHEN ot_activated_at IS NULL AND ot_trial_at > NOW() THEN 1 ELSE 0 END) as trial,
-		SUM(CASE WHEN ot_activated_at IS NULL AND ot_trial_at <= NOW() THEN 1 ELSE 0 END) as expired
+		COALESCE(SUM(CASE WHEN ot_plan IS NOT NULL AND ot_plan_expires_at > NOW() THEN 1 ELSE 0 END), 0) as pro,
+		COALESCE(SUM(CASE WHEN NOT (ot_plan IS NOT NULL AND ot_plan_expires_at > NOW()) AND ot_trial_at > NOW() THEN 1 ELSE 0 END), 0) as trial,
+		COALESCE(SUM(CASE WHEN NOT (ot_plan IS NOT NULL AND ot_plan_expires_at > NOW()) AND ot_trial_at <= NOW() THEN 1 ELSE 0 END), 0) as expired
 		FROM ac_outlet`).Row().Scan(&proCount, &trialCount, &expiredCount)
 
 	totalSubscriptionOutlets := proCount + trialCount + expiredCount
@@ -273,8 +254,6 @@ func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (
 
 	return GrowthSummary{
 		TotalNewOwners:      totalOwners,
-		TotalOrganicOwners:  totalOrganic,
-		TotalReferralOwners: totalReferral,
 		TotalNewOutlets:     totalOutlets,
 		RecentNewOwners:     int(recentNewOwners),
 		TrialOutlets:        int(trialCount),
@@ -460,162 +439,6 @@ func (s *AdminAnalyticsService) GetPlatformActivity(dateRange AnalyticsDateRange
 		AvgOrdersPerOutlet: avgOrders,
 		Series:             series,
 	}, nil
-}
-
-// ────────────────────────────────────────────────────────────
-// 5. REFERRAL ECONOMY
-// ────────────────────────────────────────────────────────────
-
-type TopReferrer struct {
-	Name        string `json:"name" gorm:"column:name"`
-	Email       string `json:"email" gorm:"column:email"`
-	Recruits    int    `json:"recruits" gorm:"column:recruits"`
-	TotalReward int    `json:"total_reward" gorm:"column:total_reward"`
-}
-
-type ReferralSummary struct {
-	TotalRewardDistributed  int           `json:"total_reward_distributed"`
-	TotalReferralUsers      int           `json:"total_referral_users"`
-	PendingPayouts          int           `json:"pending_payouts"`
-	PendingPayoutAmount     int           `json:"pending_payout_amount"`
-	ReferralTopupRevenue    int           `json:"referral_topup_revenue"`
-	ReferralTopupOwners     int           `json:"referral_topup_owners"`
-	NonReferralTopupRevenue int           `json:"non_referral_topup_revenue"`
-	NonReferralTopupOwners  int           `json:"non_referral_topup_owners"`
-	TotalTopupRevenue       int           `json:"total_topup_revenue"`
-	TopReferrers            []TopReferrer `json:"top_referrers"`
-}
-
-func (s *AdminAnalyticsService) GetReferralEconomy(dateRange AnalyticsDateRange) (ReferralSummary, error) {
-	var totalReward int64
-	var totalReferralUsers int64
-	var pendingPayouts int64
-	var pendingAmount int64
-	var topReferrers []TopReferrer
-	var topupBreakdown struct {
-		ReferralRevenue    float64 `gorm:"column:referral_revenue"`
-		ReferralOwners     int64   `gorm:"column:referral_owners"`
-		NonReferralRevenue float64 `gorm:"column:non_referral_revenue"`
-		NonReferralOwners  int64   `gorm:"column:non_referral_owners"`
-		TotalRevenue       float64 `gorm:"column:total_revenue"`
-	}
-
-	s.db.Raw(`
-		SELECT COALESCE(SUM(rr_reward_amount), 0)
-		FROM ac_referral_rewards
-		WHERE DATE(rr_created) BETWEEN ? AND ?`, dateRange.StartSQL(), dateRange.EndSQL()).Scan(&totalReward)
-
-	s.db.Raw(`
-		SELECT COUNT(*)
-		FROM ac_user
-		WHERE usr_referred_by IS NOT NULL
-		  AND DATE(usr_created) BETWEEN ? AND ?`, dateRange.StartSQL(), dateRange.EndSQL()).Scan(&totalReferralUsers)
-
-	s.db.Raw(`
-		SELECT COUNT(*), COALESCE(SUM(rp_amount), 0)
-		FROM ac_referral_payout_requests
-		WHERE rp_status = 'pending'
-		  AND DATE(rp_created) BETWEEN ? AND ?`, dateRange.StartSQL(), dateRange.EndSQL()).Row().Scan(&pendingPayouts, &pendingAmount)
-
-	if err := s.db.Raw(`
-		SELECT
-			COALESCE(SUM(CASE WHEN u.usr_referred_by IS NOT NULL THEN t.tk_total ELSE 0 END), 0) as referral_revenue,
-			COUNT(DISTINCT CASE WHEN u.usr_referred_by IS NOT NULL THEN u.usr_id END) as referral_owners,
-			COALESCE(SUM(CASE WHEN u.usr_referred_by IS NULL THEN t.tk_total ELSE 0 END), 0) as non_referral_revenue,
-			COUNT(DISTINCT CASE WHEN u.usr_referred_by IS NULL THEN u.usr_id END) as non_referral_owners,
-			COALESCE(SUM(t.tk_total), 0) as total_revenue
-		FROM ac_top_koin t
-		JOIN ac_outlet o ON t.tk_outlet = o.ot_id
-		JOIN ac_user u ON o.ot_user = u.usr_id
-		WHERE t.tk_status IN ('success', 'completed')
-		  AND DATE(t.tk_created) BETWEEN ? AND ?`, dateRange.StartSQL(), dateRange.EndSQL()).Scan(&topupBreakdown).Error; err != nil {
-		return ReferralSummary{}, err
-	}
-
-	s.db.Raw(`
-		SELECT
-			u.usr_nama AS name,
-			u.usr_email AS email,
-			COALESCE(rc.recruits, 0) AS recruits,
-			COALESCE(rr.total_reward, 0) AS total_reward
-		FROM ac_user u
-		LEFT JOIN (
-			SELECT usr_referred_by AS referrer_id, COUNT(*) AS recruits
-			FROM ac_user
-			WHERE usr_referred_by IS NOT NULL
-			  AND DATE(usr_created) BETWEEN ? AND ?
-			GROUP BY usr_referred_by
-		) rc ON rc.referrer_id = u.usr_id
-		LEFT JOIN (
-			SELECT rr_referrer_user AS referrer_id, SUM(rr_reward_amount) AS total_reward
-			FROM ac_referral_rewards
-			WHERE DATE(rr_created) BETWEEN ? AND ?
-			GROUP BY rr_referrer_user
-		) rr ON rr.referrer_id = u.usr_id
-		WHERE COALESCE(rc.recruits, 0) > 0 OR COALESCE(rr.total_reward, 0) > 0
-		ORDER BY recruits DESC, total_reward DESC
-		LIMIT 10`,
-		dateRange.StartSQL(), dateRange.EndSQL(),
-		dateRange.StartSQL(), dateRange.EndSQL(),
-	).Scan(&topReferrers)
-
-	return ReferralSummary{
-		TotalRewardDistributed:  int(totalReward),
-		TotalReferralUsers:      int(totalReferralUsers),
-		PendingPayouts:          int(pendingPayouts),
-		PendingPayoutAmount:     int(pendingAmount),
-		ReferralTopupRevenue:    int(topupBreakdown.ReferralRevenue),
-		ReferralTopupOwners:     int(topupBreakdown.ReferralOwners),
-		NonReferralTopupRevenue: int(topupBreakdown.NonReferralRevenue),
-		NonReferralTopupOwners:  int(topupBreakdown.NonReferralOwners),
-		TotalTopupRevenue:       int(topupBreakdown.TotalRevenue),
-		TopReferrers:            topReferrers,
-	}, nil
-}
-
-type TopupExportRow struct {
-	Category         string  `json:"category" gorm:"column:category"`
-	OwnerCode        string  `json:"owner_code" gorm:"column:owner_code"`
-	OwnerName        string  `json:"owner_name" gorm:"column:owner_name"`
-	TotalOutlets     int     `json:"total_outlets" gorm:"column:total_outlets"`
-	RegistrationDate string  `json:"registration_date" gorm:"column:registration_date"`
-	TotalTopup       float64 `json:"total_topup" gorm:"column:total_topup"`
-	AvgTopup         float64 `json:"avg_topup" gorm:"column:avg_topup"`
-	ReferrerName     *string `json:"referrer_name" gorm:"column:referrer_name"`
-	ReferrerCode     *string `json:"referrer_code" gorm:"column:referrer_code"`
-	ReferralCode     *string `json:"referral_code" gorm:"column:referral_code"`
-}
-
-func (s *AdminAnalyticsService) GetReferralTopupDetails(dateRange AnalyticsDateRange) ([]TopupExportRow, error) {
-	var results []TopupExportRow
-
-	query := `
-		SELECT
-			CASE WHEN u.usr_referred_by IS NOT NULL THEN 'Referral' ELSE 'Non Referral' END as category,
-			CAST(u.usr_id AS CHAR) as owner_code,
-			u.usr_nama as owner_name,
-			(SELECT COUNT(*) FROM ac_outlet o2 WHERE o2.ot_user = u.usr_id) as total_outlets,
-			DATE_FORMAT(u.usr_created, '%Y-%m-%d') as registration_date,
-			SUM(t.tk_total) as total_topup,
-			AVG(t.tk_total) as avg_topup,
-			ref.usr_nama as referrer_name,
-			CAST(ref.usr_id AS CHAR) as referrer_code,
-			u.usr_referral_code as referral_code
-		FROM ac_top_koin t
-		JOIN ac_outlet o ON t.tk_outlet = o.ot_id
-		JOIN ac_user u ON o.ot_user = u.usr_id
-		LEFT JOIN ac_user ref ON u.usr_referred_by = ref.usr_id
-		WHERE t.tk_status IN ('success', 'completed')
-		  AND DATE(t.tk_created) BETWEEN ? AND ?
-		GROUP BY u.usr_id, u.usr_nama, u.usr_created, ref.usr_nama, ref.usr_id, u.usr_referral_code
-		ORDER BY category DESC, total_topup DESC`
-
-	err := s.db.Raw(query, dateRange.StartSQL(), dateRange.EndSQL()).Scan(&results).Error
-	if err != nil {
-		return nil, err
-	}
-
-	return results, nil
 }
 
 // ────────────────────────────────────────────────────────────

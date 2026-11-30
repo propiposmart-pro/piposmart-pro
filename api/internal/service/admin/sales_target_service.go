@@ -12,7 +12,7 @@ import (
 
 // AdminSalesTargetService menghitung "peluang closing" (lead score) untuk
 // outlet yang BELUM pernah top up sukses, murni dari sinyal pemakaian live
-// (jumlah transaksi, recency, sisa koin, momentum, plan). Read-only.
+// (jumlah transaksi, recency, sisa masa aktif, momentum). Read-only.
 type AdminSalesTargetService struct {
 	db *gorm.DB
 }
@@ -32,7 +32,7 @@ type salesTargetRow struct {
 	LeadSource  string     `json:"lead_source"`
 	City        string     `json:"city"`
 	Plan        string     `json:"plan"`
-	Koin        int        `json:"koin"`
+	DaysLeft    int        `json:"days_left"` // sisa hari trial/paket; negatif = sudah habis
 	CreatedAt   *time.Time `json:"created_at"`
 	TotalTx     int        `json:"total_tx"`
 	Omzet       float64    `json:"omzet"`
@@ -76,8 +76,15 @@ func (s *AdminSalesTargetService) GetSalesTargets(f SalesTargetFilter) (map[stri
 			COALESCE(o.ot_nohp, '')                   AS outlet_phone,
 			COALESCE(u.usr_lead_source, '')           AS lead_source,
 			COALESCE(o.ot_kota, '')                   AS city,
-			CASE WHEN o.ot_activated_at IS NOT NULL THEN 'PRO' ELSE 'FREE' END AS plan,
-			o.ot_koin                                 AS koin,
+			CASE
+				WHEN o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > NOW() THEN o.ot_plan
+				WHEN o.ot_trial_at > NOW() THEN 'TRIAL'
+				ELSE 'EXPIRED'
+			END AS plan,
+			DATEDIFF(
+				CASE WHEN o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > NOW() THEN o.ot_plan_expires_at ELSE o.ot_trial_at END,
+				NOW()
+			) AS days_left,
 			o.ot_created                              AS created_at,
 			COALESCE(tx.total_tx, 0)                  AS total_tx,
 			COALESCE(tx.omzet, 0)                     AS omzet,
@@ -98,7 +105,7 @@ func (s *AdminSalesTargetService) GetSalesTargets(f SalesTargetFilter) (map[stri
 			GROUP BY tr_outlet
 		) tx ON tx.tr_outlet = o.ot_id
 		WHERE o.ot_id NOT IN (
-			SELECT DISTINCT tk_outlet FROM ac_top_koin WHERE tk_status IN ('success','completed')
+			SELECT DISTINCT sp_outlet FROM pp_subscription_purchases WHERE sp_store <> 'ADMIN'
 		)
 	`
 
@@ -222,7 +229,7 @@ func (s *AdminSalesTargetService) GetSalesTargets(f SalesTargetFilter) (map[stri
 }
 
 // scoreTarget menghitung skor 0-100 + tier + alasan untuk outlet belum-topup.
-// Bobot: aktivitas 30, urgensi koin 25, recency 20, momentum 15, plan PRO 10.
+// Bobot: aktivitas 30, urgensi masa aktif 35, recency 20, momentum 15.
 func scoreTarget(r salesTargetRow, daysSince *int) (int, string, []string, string) {
 	reasons := []string{}
 	dataFlag := ""
@@ -238,20 +245,22 @@ func scoreTarget(r salesTargetRow, daysSince *int) (int, string, []string, strin
 		reasons = append(reasons, plural(r.TotalTx, "transaksi"))
 	}
 
-	// 2. Urgensi koin (maks 25) — hanya relevan bila outlet aktif.
+	// 2. Urgensi masa aktif (maks 35) — trial/paket yang hampir atau sudah
+	// habis adalah momen terbaik untuk ditawari membership. Hanya relevan
+	// bila outlet benar-benar dipakai.
 	if r.TotalTx > 0 {
 		switch {
-		case r.Koin <= 5:
-			score += 25
-			reasons = append(reasons, "koin kritis (sisa "+itoa(r.Koin)+")")
-		case r.Koin <= 10:
-			score += 18
-			reasons = append(reasons, "koin menipis (sisa "+itoa(r.Koin)+")")
-		case r.Koin <= 15:
-			score += 10
-			reasons = append(reasons, "koin mulai menipis (sisa "+itoa(r.Koin)+")")
+		case r.DaysLeft < 0:
+			score += 35
+			reasons = append(reasons, "masa aktif sudah habis")
+		case r.DaysLeft <= 3:
+			score += 30
+			reasons = append(reasons, "masa aktif habis "+itoa(r.DaysLeft)+" hari lagi")
+		case r.DaysLeft <= 7:
+			score += 20
+			reasons = append(reasons, "masa aktif habis "+itoa(r.DaysLeft)+" hari lagi")
 		default:
-			score += 3
+			score += 5
 		}
 	}
 
@@ -281,12 +290,6 @@ func scoreTarget(r salesTargetRow, daysSince *int) (int, string, []string, strin
 		reasons = append(reasons, "momentum kuat ("+itoa(r.TxCount7d)+" trx/7hr)")
 	case r.TxCount7d >= 1:
 		score += 8
-	}
-
-	// 5. Plan PRO (10) — sudah bayar aktivasi = lebih berkomitmen.
-	if r.Plan == "PRO" {
-		score += 10
-		reasons = append(reasons, "sudah PRO")
 	}
 
 	// Penalti kualitas data: transaksi ada tapi omzet 0 (kemungkinan salah input).

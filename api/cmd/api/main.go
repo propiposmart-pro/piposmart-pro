@@ -40,11 +40,6 @@ func main() {
 	// ---------------------------------------------------------
 	// 🚀 SEEDER ZONE
 	// ---------------------------------------------------------
-	// 🚀 SEEDER ZONE (Sekarang nge-seed Config + Addon Katalog)
-	economySvc := admin.NewAdminEconomyService(db)
-	if errSeed := economySvc.SeedEconomyConfig(); errSeed != nil {
-		log.Printf("⚠️ Warning: Failed to seed data: %v", errSeed)
-	}
 	legalSvc := admin.NewAdminLegalDocumentService(db)
 	if errSeed := legalSvc.SeedDefaults(); errSeed != nil {
 		log.Printf("⚠️ Warning: Failed to seed legal documents: %v", errSeed)

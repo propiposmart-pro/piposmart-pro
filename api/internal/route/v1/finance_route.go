@@ -12,9 +12,7 @@ import (
 func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// 1. Inisialisasi Service & Dependency
 	// Kita butuh AddonService untuk dikirim ke middleware pengecekan
-	koinSvc := service.NewKoinService(db)
-	pegawaiSvc := service.NewPegawaiService(db)
-	addonSvc := service.NewAddonService(db, koinSvc, pegawaiSvc)
+	addonSvc := service.NewSubscriptionService(db)
 
 	financeSvc := service.NewFinanceService(db)
 	ctrl := controller.NewFinanceController(financeSvc)

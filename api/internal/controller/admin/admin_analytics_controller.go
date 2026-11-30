@@ -160,54 +160,6 @@ func (ctrl *AdminAnalyticsController) GetActivity(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Platform activity", data)
 }
 
-// GET /admin/analytics/referral?days=30
-func (ctrl *AdminAnalyticsController) GetReferral(c *gin.Context) {
-	dateRange, err := parseAnalyticsRange(c, 30)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "Format tanggal tidak valid. Gunakan YYYY-MM-DD")
-		return
-	}
-
-	cacheKey := analyticsCacheKey("referral:v1", dateRange)
-	var cached adminSvc.ReferralSummary
-	if database.GetCache(cacheKey, &cached) {
-		utils.JSONResponse(c, http.StatusOK, "Referral economy", cached)
-		return
-	}
-
-	data, err := ctrl.svc.GetReferralEconomy(dateRange)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil data referral: "+err.Error())
-		return
-	}
-	database.SetCache(cacheKey, data, 45*time.Second)
-	utils.JSONResponse(c, http.StatusOK, "Referral economy", data)
-}
-
-// GET /admin/analytics/referral-topup-details?days=30
-func (ctrl *AdminAnalyticsController) GetReferralTopupDetails(c *gin.Context) {
-	dateRange, err := parseAnalyticsRange(c, 30)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "Format tanggal tidak valid. Gunakan YYYY-MM-DD")
-		return
-	}
-
-	cacheKey := analyticsCacheKey("referral-topup-details:v1", dateRange)
-	var cached []adminSvc.TopupExportRow
-	if database.GetCache(cacheKey, &cached) {
-		utils.JSONResponse(c, http.StatusOK, "Referral topup details", cached)
-		return
-	}
-
-	data, err := ctrl.svc.GetReferralTopupDetails(dateRange)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil data detail top up: "+err.Error())
-		return
-	}
-	database.SetCache(cacheKey, data, 45*time.Second)
-	utils.JSONResponse(c, http.StatusOK, "Referral topup details", data)
-}
-
 // GET /admin/analytics/inactive-owners?days=30
 func (ctrl *AdminAnalyticsController) GetInactiveOwners(c *gin.Context) {
 	dateRange, err := parseAnalyticsRange(c, 30)

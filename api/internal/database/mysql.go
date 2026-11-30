@@ -69,17 +69,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.KategoriPengeluaran{}, // Ditambahkan jika sebelumnya tertinggal
 		&model.Pengeluaran{},
 
-		// --- SISTEM ADD-ON & AKTIVASI (FULL UPDATE) ---
-		&model.Addon{},                // Tabel ac_addons (Katalog)
-		&model.TransaksiAddon{},       // Tabel ac_transaksi_addons (Header)
-		&model.DetailTransaksiAddon{}, // Tabel ac_detail_transaksi_addons (Item Belanja)
-		&model.HistoryAddon{},         // Tabel ac_history_addons (Akses Fitur)
 
-		// --- SISTEM TOPUP KOIN ---
-		&model.Voucher{},
-		&model.TopupKoin{},
-		&model.HistoryKoin{},
-		&model.StoreTransaction{},
 
 		// --- SISTEM NOTIFIKASI (NORMALIZED) ---
 		&model.NotifMaster{},   // Tabel ac_notif_master
@@ -113,16 +103,10 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.NotaSetting{},
 		&model.OTPRequestLog{},
 		&model.EmailDispatchLog{},
-		&model.EconomyConfig{},
 		&model.AdminRole{}, // Harus sebelum Admin karena Admin punya FK ke AdminRole
 		&model.Admin{},
-		&model.BankAccount{},
-		&model.KoinPackage{},
 		&model.DeviceSession{},
 		&model.TransactionDeletion{},
-		&model.OwnerCoinCatalog{},
-		&model.OwnerCoinCatalogPackage{},
-		&model.OwnerCoinCatalogAudit{},
 		&model.InventoryCategory{},
 		&model.InventoryItem{},
 		&model.InventoryStockMovement{},
@@ -132,11 +116,6 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.ContentBanner{},
 		&model.Tutorial{},
 		&model.LegalDocument{},
-		&model.ReferralReward{},
-		&model.ReferralPayoutItem{},
-		&model.ReferralWalletHistory{},
-		&model.ReferralPayoutRequest{},
-		&model.ReferralPayoutAccount{},
 		&model.AccountDeletion{},
 		&model.AppSetting{},
 		&model.SalesLeadStatus{}, // Status tindak-lanjut sales (halaman Target Sales)

@@ -5,11 +5,11 @@ go 1.25.0
 require (
 	cloud.google.com/go/auth v0.18.0
 	github.com/aliyun/aliyun-oss-go-sdk v3.0.2+incompatible
+	github.com/chai2010/webp v1.4.0
 	github.com/disintegration/imaging v1.6.2
 	github.com/gin-gonic/gin v1.12.0
 	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/joho/godotenv v1.5.1
-	github.com/midtrans/midtrans-go v1.3.8
 	github.com/redis/go-redis/v9 v9.19.0
 	golang.org/x/crypto v0.48.0
 	gorm.io/datatypes v1.2.7
@@ -19,7 +19,6 @@ require (
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/chai2010/webp v1.4.0 // indirect
 	go.uber.org/atomic v1.11.0 // indirect
 	golang.org/x/time v0.14.0 // indirect
 )

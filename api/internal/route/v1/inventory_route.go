@@ -10,7 +10,7 @@ import (
 
 func RegisterInventoryRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewInventoryController(service.NewInventoryService(db))
-	addonSvc := service.NewAddonService(db, service.NewKoinService(db), service.NewPegawaiService(db))
+	addonSvc := service.NewSubscriptionService(db)
 	group := rg.Group(
 		"/inventory",
 		middleware.JWTAuth(),
