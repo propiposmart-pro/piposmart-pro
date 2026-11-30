@@ -9,7 +9,6 @@ bool shouldEnforceAddonLock(BuildContext context) {
   if (context.read<AddonProvider>().hasPlanFeatures) return true;
   final outlet = context.read<AppProvider>().outlet;
   if (outlet == null) return true;
-  if (outlet.activatedAt != null) return true;
   return !DateTime.now().isBefore(outlet.trialExpiresAt);
 }
 

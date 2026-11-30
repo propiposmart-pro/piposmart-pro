@@ -168,10 +168,7 @@ class LaporanProvider extends ChangeNotifier {
           event is ExpenseChanged ||
           event is DepositChanged ||
           event is OutletSwitched ||
-          event is AddonActivated ||
-          event is OutletActivated ||
-          (event is AddonPaymentStatusChanged &&
-              event.status.toUpperCase() == 'SUCCESS')) {
+          event is MembershipChanged) {
         debugPrint(
           "📡 Real-time Laporan: Event ${event.runtimeType} dideteksi. Menyegarkan laporan...",
         );

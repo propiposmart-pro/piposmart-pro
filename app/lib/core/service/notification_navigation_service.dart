@@ -13,15 +13,11 @@ import '../../shared/widgets/custom_toast.dart';
 import '../utils/auth_storage.dart';
 import '../utils/api_client.dart';
 import '../../screens/status/detail/detail_orderan_sereen.dart';
-import '../../data/models/addon_model.dart';
 import '../../data/models/customer_model.dart';
 import '../../screens/operational/customer/customer_deposit_screen.dart';
 import '../../screens/operational/customer/customer_deposit_history_screen.dart';
 import '../../data/models/customer_deposit_model.dart';
 import '../../screens/operational/customer/customer_detail_screen.dart';
-import '../../screens/settings/aktivasi/widgets/detail_addon_trx_screen.dart';
-import '../../screens/settings/koin/detail_topup_screen.dart';
-import '../../screens/settings/referral/hadiah/reward_history_screen.dart';
 import '../../data/models/pengeluaran_model.dart';
 import '../../screens/operational/pengeluaran/pengeluaran_item_detail_screen.dart';
 
@@ -75,9 +71,7 @@ class NotificationNavigationService {
     final payload = normalize(raw);
     final target = payload['target']?.toString();
     return target != null &&
-        (target == 'transaction_detail' ||
-            target == 'referral_payout_detail' ||
-            _isResolvedEntityTarget(target)) &&
+        (target == 'transaction_detail' || _isResolvedEntityTarget(target)) &&
         _entityID(payload) != null;
   }
 
@@ -92,9 +86,7 @@ class NotificationNavigationService {
       return false;
     }
     return _routeForTarget(target) != null &&
-        (!(_isResolvedEntityTarget(target) ||
-                target == 'transaction_detail' ||
-                target == 'referral_payout_detail') ||
+        (!(_isResolvedEntityTarget(target) || target == 'transaction_detail') ||
             _entityID(payload) != null);
   }
 
@@ -159,19 +151,6 @@ class NotificationNavigationService {
         navigator.push(
           MaterialPageRoute(
             builder: (_) => DetailPesananScreen(transactionId: transactionID),
-          ),
-        );
-        await _rememberNavigation(navigationKey);
-        unawaited(_recordEvent(payload, 'navigation_success'));
-        return true;
-      }
-    }
-    if (target == 'referral_payout_detail') {
-      final payoutID = _entityID(payload);
-      if (payoutID != null) {
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => RewardHistoryScreen(initialPayoutId: payoutID),
           ),
         );
         await _rememberNavigation(navigationKey);
@@ -279,16 +258,10 @@ class NotificationNavigationService {
   }
 
   static String _legacyTarget(Map<String, dynamic> data) {
-    if (data.containsKey('topup_id')) return 'coin_topup_detail';
-    if (data.containsKey('payout_id')) return 'referral_payout_detail';
     final category = data['category']?.toString().toUpperCase();
     switch (category) {
-      case 'KOIN':
-        return 'coin_management';
-      case 'ADDON':
-        return 'addon_purchases';
-      case 'REFERRAL':
-        return 'referral_dashboard';
+      case 'MEMBERSHIP':
+        return 'membership';
       default:
         return 'notification_detail';
     }
@@ -303,19 +276,13 @@ class NotificationNavigationService {
       case 'notification_detail':
       case 'notification_inbox':
         return '/notifications';
+      case 'membership':
+      // Target lama (koin/add-on/aktivasi) dari notifikasi yang sudah terkirim.
       case 'coin_management':
-      case 'coin_topup_detail':
-        return '/coin-management';
       case 'addon_purchases':
-      case 'addon_purchase_detail':
-        return '/addon-purchases';
       case 'addon_shop':
-        return '/aktivasi-akun';
       case 'pro_activation':
-        return '/aktivasi-akun';
-      case 'referral_dashboard':
-      case 'referral_payout_detail':
-        return '/referral';
+        return '/membership';
       case 'transaction_list':
       case 'transaction_detail':
         return '/all-transactions';
@@ -351,12 +318,9 @@ class NotificationNavigationService {
       case 'transaction_list':
       case 'transaction_detail':
         return auth.canAccess('transaksi', 'read');
-      case 'referral_dashboard':
-      case 'referral_payout_detail':
+      case 'membership':
       case 'coin_management':
-      case 'coin_topup_detail':
       case 'addon_purchases':
-      case 'addon_purchase_detail':
       case 'addon_shop':
       case 'pro_activation':
         return auth.isOwnerOrAdmin;
@@ -380,8 +344,6 @@ class NotificationNavigationService {
     'customer_detail',
     'customer_deposit',
     'customer_deposit_entry',
-    'coin_topup_detail',
-    'addon_purchase_detail',
     'expense_detail',
   }.contains(target);
 
@@ -446,54 +408,6 @@ class NotificationNavigationService {
           MaterialPageRoute(
             builder: (_) =>
                 CustomerDepositDetailScreen(customer: customer, entry: entry),
-          ),
-        );
-        return true;
-      }
-
-      if (target == 'addon_purchase_detail') {
-        final response = await ApiClient.get(
-          '/addons/history/$entityID',
-          token: token,
-        );
-        if (response.statusCode != 200) return false;
-        final body = jsonDecode(response.body);
-        final data = body['data'];
-        if (data is! Map || data['header'] is! Map) return false;
-        final transaction = TransaksiAddon.fromJson(
-          Map<String, dynamic>.from(data['header']),
-        );
-        final expectedStatus = payload['status']?.toString().toUpperCase();
-        if (transaction.id != entityID ||
-            transaction.metodeBayar.trim().isEmpty ||
-            (expectedStatus != null &&
-                expectedStatus.isNotEmpty &&
-                transaction.status.toUpperCase() != expectedStatus)) {
-          return false;
-        }
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => DetailAddonTrxScreen(transaction: transaction),
-          ),
-        );
-        return true;
-      }
-
-      if (target == 'coin_topup_detail') {
-        final response = await ApiClient.get('/koin/all-topups', token: token);
-        if (response.statusCode != 200) return false;
-        final body = jsonDecode(response.body);
-        final rows = body['data'];
-        if (rows is! List) return false;
-        final match = rows.cast<dynamic>().whereType<Map>().firstWhere(
-          (row) => row['tk_id']?.toString() == entityID,
-          orElse: () => <String, dynamic>{},
-        );
-        if (match.isEmpty) return false;
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) =>
-                DetailTopupScreen(topup: Map<String, dynamic>.from(match)),
           ),
         );
         return true;

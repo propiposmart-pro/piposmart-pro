@@ -1,7 +1,6 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
-import 'package:piposmart_pro/screens/settings/referral/referral_page.dart';
 import 'package:piposmart_pro/screens/settings/tentangKami/tutorial_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -589,16 +588,6 @@ class _SettingScreenState extends State<SettingScreen> {
                 ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(height: 15),
-        _buildMenuItem(
-          _getIconPath("ic_referal.webp"),
-          "Undang Teman",
-          "Dapatkan bonus jutaan rupiah",
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ReferralPage()),
           ),
         ),
       ],

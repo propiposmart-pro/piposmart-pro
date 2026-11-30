@@ -19,6 +19,7 @@ import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_activity_history_screen.dart';
 import 'deposit_analytics_screen.dart';
 import 'widgets/deposit_activity_card.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class DepositReportScreen extends StatefulWidget {
   const DepositReportScreen({super.key});
@@ -96,7 +97,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
   Future<void> _openAddonActivation() async {
     await Navigator.pushNamed(context, '/aktivasi-akun');
     if (!mounted) return;
-    await context.read<AddonProvider>().fetchActiveAddons();
+    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   @override

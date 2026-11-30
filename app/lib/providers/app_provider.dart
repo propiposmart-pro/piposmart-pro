@@ -15,7 +15,7 @@ import '../core/events/app_events.dart';
 import '../data/models/outlet_model.dart';
 import './notification_provider.dart';
 import './auth_provider.dart';
-import './addon_provider.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class AppProvider extends ChangeNotifier {
   // FlutterSecureStorage dipertahankan hanya untuk write (current_outlet_id & token switch)
@@ -81,9 +81,7 @@ class AppProvider extends ChangeNotifier {
           event is ExpenseChanged ||
           event is DepositChanged) {
         fetchDashboardSummary(forceRefresh: true);
-      } else if (event is CoinBalanceChanged) {
-        fetchOutletProfile(force: true);
-      } else if (event is OutletActivated || event is AddonActivated) {
+      } else if (event is MembershipChanged) {
         fetchAppData(force: true);
         if (_context != null) {
           FCMService.ensureNotificationReadiness(
@@ -92,9 +90,6 @@ class AppProvider extends ChangeNotifier {
             reason: event.runtimeType.toString(),
           );
         }
-      } else if (event is AddonPaymentStatusChanged &&
-          event.status.toUpperCase() == 'SUCCESS') {
-        fetchAppData(force: true);
       } else if (event is OutletSwitched ||
           event is SystemNotificationReceived) {
         fetchAppData(force: true);
@@ -175,7 +170,7 @@ class AppProvider extends ChangeNotifier {
         if (_context != null)
           _context!.read<NotificationProvider>().fetchNotifications(),
         if (_context != null)
-          _context!.read<AddonProvider>().fetchActiveAddons(),
+          _context!.read<SubscriptionProvider>().loadStatus(),
       ]);
       appEventBus.add(AppDataReady());
     } catch (e) {

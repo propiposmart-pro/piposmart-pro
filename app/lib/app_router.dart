@@ -27,7 +27,6 @@ import 'package:piposmart_pro/screens/settings/parfum/parfum_list_screen.dart';
 import 'package:piposmart_pro/screens/settings/role/role_list_screen.dart';
 import 'package:piposmart_pro/screens/settings/setting_screen.dart';
 import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
-import 'package:piposmart_pro/screens/settings/referral/referral_page.dart';
 import 'package:piposmart_pro/screens/report/report_screen.dart';
 import 'package:piposmart_pro/screens/report/finance_report_screen.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/customer_detail_report_screen.dart';
@@ -69,7 +68,6 @@ class AppRouter {
     '/aktivasi-akun': (context) => const MembershipScreen(),
     '/coin-management': (context) => const MembershipScreen(),
     '/addon-purchases': (context) => const MembershipScreen(),
-    '/referral': (context) => const ReferralPage(),
     '/finance-report': (context) => const FinanceReportScreen(),
     '/all-transactions': (context) => const AllTransactionsScreen(),
     '/service-report': (context) => const TransaksiPerLayananScreen(),

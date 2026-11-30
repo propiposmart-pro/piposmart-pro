@@ -26,6 +26,7 @@ import 'widgets/piutang_search_bar.dart';
 import 'widgets/piutang_tab_bar.dart';
 import 'widgets/piutang_tile.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class LaporanPiutangScreen extends StatefulWidget {
   final String token;
@@ -96,7 +97,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   Future<void> _openAddonActivation() async {
     await Navigator.pushNamed(context, '/aktivasi-akun');
     if (!mounted) return;
-    await context.read<AddonProvider>().fetchActiveAddons();
+    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   @override

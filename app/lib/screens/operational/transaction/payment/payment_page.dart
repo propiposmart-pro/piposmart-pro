@@ -2,7 +2,6 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
-import 'package:piposmart_pro/providers/koin_provider.dart';
 import 'package:piposmart_pro/providers/metode_pembayaran_provider.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/antar_jemput.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/discount_section.dart';
@@ -36,8 +35,6 @@ class _PaymentPageState extends State<PaymentPage> {
       final paymentMethodProvider = context.read<PaymentMethodProvider>();
       final isPaymentFeatureActive =
           context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
-
-      context.read<KoinProvider>().fetchEconomyConfig();
 
       paymentMethodProvider.fetchPaymentMethods().then((_) {
         if (!mounted || isPaymentFeatureActive) return;

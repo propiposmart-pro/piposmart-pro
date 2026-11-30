@@ -38,7 +38,7 @@ class InventoryProvider extends ChangeNotifier {
         _isLoading = false;
         notifyListeners();
       }
-      if (event is AddonActivated ||
+      if (event is MembershipChanged ||
           event is OutletSwitched ||
           event is AddonEntitlementsRefreshed) {
         if (!_addonRequired && event is AddonEntitlementsRefreshed) return;

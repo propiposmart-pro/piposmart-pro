@@ -26,6 +26,7 @@ import 'widgets/layanan_empty_state.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class TransaksiPerLayananScreen extends StatefulWidget {
   const TransaksiPerLayananScreen({super.key});
@@ -89,7 +90,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   Future<void> _openAddonActivation() async {
     await Navigator.pushNamed(context, '/aktivasi-akun');
     if (!mounted) return;
-    await context.read<AddonProvider>().fetchActiveAddons();
+    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   Future<void> _fetchData() async {

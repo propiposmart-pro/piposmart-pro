@@ -43,17 +43,12 @@ class SettingProvider extends ChangeNotifier {
         });
       } else if (event is AppDataReady ||
           event is OutletProfileUpdated ||
-          event is OutletActivated) {
+          event is MembershipChanged) {
         debugPrint("SettingProvider: App data ready, syncing settings...");
         fetchSettingsData(silent: _outletData != null);
       } else if (event is SystemNotificationReceived) {
         debugPrint("SettingProvider: Refreshing full data...");
         fetchSettingsData(silent: true);
-      }
-
-      if (event is CoinBalanceChanged) {
-        debugPrint("💰 SettingProvider: Real-time balance update triggered!");
-        refreshBalanceOnly();
       }
     });
   }

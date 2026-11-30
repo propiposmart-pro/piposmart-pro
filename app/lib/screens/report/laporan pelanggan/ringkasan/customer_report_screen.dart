@@ -29,6 +29,7 @@ import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class CustomerReportScreen extends StatefulWidget {
   const CustomerReportScreen({super.key});
@@ -90,7 +91,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
   Future<void> _openAddonActivation() async {
     await Navigator.pushNamed(context, '/aktivasi-akun');
     if (!mounted) return;
-    await context.read<AddonProvider>().fetchActiveAddons();
+    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   String _formatDateParam(DateTime dt) {

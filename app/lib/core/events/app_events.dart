@@ -13,34 +13,10 @@ class AppDataReady extends AppEvent {}
 
 class ExpenseChanged extends AppEvent {}
 
-class CoinBalanceChanged extends AppEvent {}
+/// Membership outlet berubah (pembelian, perpanjangan, atau pemberian admin).
+class MembershipChanged extends AppEvent {}
 
-class CoinCatalogChanged extends AppEvent {}
-
-class TopupSucceeded extends AppEvent {
-  final String? topupId;
-  TopupSucceeded({this.topupId});
-}
-
-// --- [NEW] EVENT ADDON & AKTIVASI PRO ---
-
-/// Dipicu saat outlet berhasil diaktivasi menjadi PRO (Permanen)
-class OutletActivated extends AppEvent {
-  final String outletId;
-  OutletActivated({required this.outletId});
-}
-
-/// Dipicu saat status pembayaran addon berubah (PENDING -> SUCCESS/FAILED)
-class AddonPaymentStatusChanged extends AppEvent {
-  final String addonId;
-  final String status;
-  AddonPaymentStatusChanged({required this.addonId, required this.status});
-}
-
-/// Dipicu saat ada addon baru yang aktif (Eceran)
-class AddonActivated extends AppEvent {}
-
-/// Otoritas server menolak akses karena add-on untuk fitur ini belum aktif.
+/// Server menolak akses karena paket membership outlet tidak membuka fitur ini.
 /// Event ini membuat UI berhenti memperlakukan HTTP 402 sebagai error jaringan
 /// atau data kosong.
 class AddonAccessRequired extends AppEvent {
@@ -50,9 +26,8 @@ class AddonAccessRequired extends AppEvent {
   AddonAccessRequired({required this.feature, required this.message});
 }
 
-/// Daftar add-on aktif baru saja dimuat ulang dari server (sumber kebenaran).
-/// Dipakai untuk membuka kembali lock 402 yang mungkin sudah stale, misalnya
-/// add-on diaktifkan dari luar app.
+/// Status membership baru saja dimuat ulang dari server (sumber kebenaran).
+/// Dipakai untuk membuka kembali lock 402 yang mungkin sudah stale.
 class AddonEntitlementsRefreshed extends AppEvent {}
 
 /// Pengguna logout; state per-akun di provider wajib di-reset.

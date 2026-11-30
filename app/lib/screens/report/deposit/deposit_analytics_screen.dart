@@ -13,6 +13,7 @@ import '../../../shared/widgets/addon_locked_placeholder.dart';
 import '../../../shared/widgets/app_shimmer.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../widgets/report_error_view.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class DepositAnalyticsScreen extends StatelessWidget {
   final Customer? customer;
@@ -22,7 +23,7 @@ class DepositAnalyticsScreen extends StatelessWidget {
   Future<void> _openAddonActivation(BuildContext context) async {
     await Navigator.pushNamed(context, '/aktivasi-akun');
     if (!context.mounted) return;
-    await context.read<AddonProvider>().fetchActiveAddons();
+    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   @override

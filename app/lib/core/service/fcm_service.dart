@@ -93,8 +93,7 @@ class FCMService {
       const AndroidNotificationChannel channel = AndroidNotificationChannel(
         _channelId,
         'Aktivitas penting',
-        description:
-            'Status top up, add-on, aktivasi outlet, referral, dan informasi akun.',
+        description: 'Status membership outlet dan informasi akun.',
         importance: Importance.max,
         enableVibration: true,
         playSound: true,
@@ -390,9 +389,6 @@ class FCMService {
 
     final data = Map<String, dynamic>.from(rawData);
     final category = data['category']?.toString().toUpperCase();
-    final status = data['status']?.toString().toUpperCase();
-    final outletId = data['outlet_id']?.toString() ?? '';
-    final entityId = data['id']?.toString() ?? '';
     final resolvedTitle = title ?? 'Notifikasi Piposmart Pro';
     final resolvedBody = body ?? 'Ada pembaruan data dari Piposmart Pro.';
 
@@ -404,18 +400,8 @@ class FCMService {
       ),
     );
 
-    if (category == 'ADDON' && status != null && status.isNotEmpty) {
-      appEventBus.add(
-        AddonPaymentStatusChanged(addonId: entityId, status: status),
-      );
-
-      if (status == 'SUCCESS') {
-        if (entityId.toUpperCase().startsWith('PRO-') || outletId.isNotEmpty) {
-          appEventBus.add(OutletActivated(outletId: outletId));
-        } else {
-          appEventBus.add(AddonActivated());
-        }
-      }
+    if (category == 'MEMBERSHIP') {
+      appEventBus.add(MembershipChanged());
     }
   }
 
@@ -599,8 +585,7 @@ class FCMService {
           android: AndroidNotificationDetails(
             _channelId,
             'Aktivitas penting',
-            channelDescription:
-                'Status top up, add-on, aktivasi outlet, referral, dan informasi akun.',
+            channelDescription: 'Status membership outlet dan informasi akun.',
             icon: android?.smallIcon ?? 'ic_notification',
             sound: const RawResourceAndroidNotificationSound(_channelSound),
             color: const Color(0xFFFF5A36),

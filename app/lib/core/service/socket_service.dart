@@ -111,55 +111,9 @@ class SocketService {
       final payload = data['payload'] ?? {};
 
       switch (type) {
-        case 'COIN_CATALOG_UPDATED':
-          appEventBus.add(CoinCatalogChanged());
-          break;
-        // --- KOIN & BILLING ---
-        case 'TOPUP_SUCCESS':
-          appEventBus.add(
-            TopupSucceeded(topupId: payload['topup_id']?.toString()),
-          );
-          appEventBus.add(CoinBalanceChanged());
-          _broadcastSystemNotif(data);
-          break;
-
-        case 'COIN_UPDATED':
-          appEventBus.add(CoinBalanceChanged());
-          _broadcastSystemNotif(data);
-          break;
-
-        case 'TOPUP_STATUS_CHANGED':
-          appEventBus.add(
-            TopupStatusChanged(
-              topupId: payload['topup_id'] ?? '',
-              status: payload['status'] ?? '',
-            ),
-          );
-          _broadcastSystemNotif(data);
-          break;
-
-        // --- [NEW] ADDON & PRO SIGNALS ---
-        case 'OUTLET_ACTIVATED':
-          debugPrint("🌟 Socket: Outlet Berhasil Jadi PRO!");
-          appEventBus.add(
-            OutletActivated(outletId: payload['outlet_id'] ?? ''),
-          );
-          _broadcastSystemNotif(data);
-          break;
-
-        case 'ADDON_PAYMENT_STATUS':
-          debugPrint("💳 Socket: Status Pembayaran Addon Berubah!");
-          appEventBus.add(
-            AddonPaymentStatusChanged(
-              addonId: payload['id'] ?? '',
-              status: payload['status'] ?? '',
-            ),
-          );
-          break;
-
-        case 'ADDON_ACTIVATED':
-          debugPrint("🚀 Socket: Fitur Addon Eceran Telah Aktif!");
-          appEventBus.add(AddonActivated());
+        // --- MEMBERSHIP ---
+        case 'SUBSCRIPTION_UPDATED':
+          appEventBus.add(MembershipChanged());
           _broadcastSystemNotif(data);
           break;
 

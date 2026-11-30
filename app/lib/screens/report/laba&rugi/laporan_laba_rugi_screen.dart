@@ -30,6 +30,7 @@ import 'widgets/transaksi_tile.dart';
 import 'widgets/metode_pembayaran_tile.dart';
 import 'widgets/pengeluaran_kategori_tile.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class LaporanLabaRugiScreen extends StatefulWidget {
   final String token;
@@ -129,7 +130,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   Future<void> _openAddonActivation() async {
     await Navigator.pushNamed(context, '/aktivasi-akun');
     if (!mounted) return;
-    await context.read<AddonProvider>().fetchActiveAddons();
+    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   Future<void> _fetchData() async {

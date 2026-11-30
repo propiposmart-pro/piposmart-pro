@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../core/events/app_events.dart';
 import '../core/utils/api_client.dart';
 import '../core/utils/auth_storage.dart';
 import '../data/models/subscription_model.dart';
@@ -18,6 +20,23 @@ enum PurchaseOutcome { success, cancelled, failed }
 /// `revenuecat_user` dari API -> [buy] membeli produk store lalu
 /// mengklaimnya ke API (`POST /subscriptions/claim`) untuk outlet aktif.
 class SubscriptionProvider with ChangeNotifier {
+  SubscriptionProvider() {
+    _eventSub = appEventBus.stream.where((e) => e is MembershipChanged).listen((
+      _,
+    ) {
+      loadStatus(outletId: _watchedOutletId);
+      appEventBus.add(AddonEntitlementsRefreshed());
+    });
+  }
+
+  StreamSubscription<AppEvent>? _eventSub;
+
+  @override
+  void dispose() {
+    _eventSub?.cancel();
+    super.dispose();
+  }
+
   static const _iosKey = String.fromEnvironment('REVENUECAT_IOS_API_KEY');
   static const _androidKey = String.fromEnvironment(
     'REVENUECAT_ANDROID_API_KEY',
