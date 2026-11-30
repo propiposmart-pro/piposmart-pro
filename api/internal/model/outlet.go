@@ -26,7 +26,11 @@ type Outlet struct {
 
 	// --- SISTEM AKTIVASI & TRIAL ---
 	ActivatedAt    *time.Time `gorm:"column:ot_activated_at" json:"ot_activated_at"` // Null = Belum Aktivasi One-time
-	TrialExpiresAt time.Time  `gorm:"column:ot_trial_at" json:"ot_trial_at"`         // Regis + 30 Hari
+	TrialExpiresAt time.Time  `gorm:"column:ot_trial_at" json:"ot_trial_at"` // Regis + TrialDays
+
+	// --- SUBSCRIPTION PER OUTLET (lihat model/subscription.go) ---
+	PlanCode      *string    `gorm:"column:ot_plan;size:20" json:"ot_plan"`
+	PlanExpiresAt *time.Time `gorm:"column:ot_plan_expires_at;index" json:"ot_plan_expires_at"`
 
 	// --- KONTROL LIMITASI DASAR ---
 	// Default 2. Pegawai ke-3 dst akan dicek status addon-nya di masing-masing record pegawai

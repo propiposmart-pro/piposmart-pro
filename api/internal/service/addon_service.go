@@ -804,22 +804,8 @@ func (s *AddonService) executeOutletActivation(tx *gorm.DB, outletID string) err
 // ==========================================
 
 func (s *AddonService) CheckFeatureAccess(outletID string, featureLink string) (bool, error) {
-	// Cek apakah outlet masih dalam masa trial
-	var outlet model.Outlet
-	err := s.db.Select("ot_id, ot_activated_at, ot_trial_at").First(&outlet, "ot_id = ?", outletID).Error
-	if err == nil {
-		// Jika belum aktivasi PRO dan trial belum expired, beri akses penuh ke Addon
-		if outlet.ActivatedAt == nil && time.Now().Before(outlet.TrialExpiresAt) {
-			return true, nil
-		}
-	}
-
-	var count int64
-	query := `SELECT COUNT(*) FROM ac_history_addons h 
-              JOIN ac_addons a ON h.ha_addons = a.ad_id 
-              WHERE h.ha_outlet = ? AND a.ad_link = ? AND h.ha_berakhir > NOW()`
-	err = s.db.Raw(query, outletID, featureLink).Scan(&count).Error
-	return count > 0, err
+	// Akses fitur kini ditentukan tier subscription outlet (lihat SubscriptionService).
+	return NewSubscriptionService(s.db).CheckFeatureAccess(outletID, featureLink)
 }
 
 // PENTING: Transaksi FAILED sekarang masuk "PendingOrders" di Flutter biar bisa di-retry/re-upload

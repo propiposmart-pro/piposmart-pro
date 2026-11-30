@@ -42,7 +42,11 @@ func (s *PegawaiService) Create(p model.Pegawai, actorID string) (model.Pegawai,
 		tx.Model(&model.Pegawai{}).Where("pg_outlet = ? AND pg_type = ? AND pg_deleted_at IS NULL", p.OutletID, "base").Count(&baseStaffCount)
 
 		// 3. LOGIKA KUOTA & FLAGGING TYPE (Independen per Pegawai)
-		if baseStaffCount < int64(outlet.MaxPegawaiBase) {
+		maxPegawai, err := NewSubscriptionService(s.db).MaxPegawai(tx, p.OutletID)
+		if err != nil {
+			return err
+		}
+		if maxPegawai == 0 || baseStaffCount < int64(maxPegawai) {
 			p.Type = "base"
 			p.ActiveUntil = nil // Base staff aktif selamanya (selama status=1)
 		} else {
@@ -168,11 +172,12 @@ func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[s
 				var baseActiveCount int64
 				tx.Model(&model.Pegawai{}).Where("pg_outlet = ? AND pg_type = ? AND pg_status = 1", outletID, "base").Count(&baseActiveCount)
 
-				var outlet model.Outlet
-				tx.Where("ot_id = ?", outletID).First(&outlet)
-
-				if baseActiveCount >= int64(outlet.MaxPegawaiBase) {
-					return errors.New("kuota pegawai gratis sudah penuh. Silakan ubah pegawai lain menjadi non-aktif terlebih dahulu")
+				maxPegawai, err := NewSubscriptionService(s.db).MaxPegawai(tx, outletID)
+				if err != nil {
+					return err
+				}
+				if maxPegawai > 0 && baseActiveCount >= int64(maxPegawai) {
+					return errors.New("kuota pegawai paket langganan outlet sudah penuh. Upgrade paket atau nonaktifkan pegawai lain terlebih dahulu")
 				}
 			}
 		}

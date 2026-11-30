@@ -38,6 +38,9 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.MasterLoginAudit{},
 		&model.User{},
 		&model.Outlet{},
+		&model.Plan{},
+		&model.PlanProduct{},
+		&model.SubscriptionPurchase{},
 		&model.OutletHistoryNama{}, // Riwayat perubahan nama outlet
 		&model.Role{},
 		&model.DataMigration{},
@@ -217,7 +220,10 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedSchemaMigration(db, depositCashEventsViewMigration, depositCashEventsViewChecksum, createDepositCashEventsView); err != nil {
 		return err
 	}
-	return applyTrackedSchemaMigration(db, payrollIDWidthMigration, payrollIDWidthChecksum, widenPayrollIDs)
+	if err := applyTrackedSchemaMigration(db, payrollIDWidthMigration, payrollIDWidthChecksum, widenPayrollIDs); err != nil {
+		return err
+	}
+	return applyTrackedMigration(db, subscriptionPlanSeedMigration, subscriptionPlanSeedChecksum, seedSubscriptionPlans)
 }
 
 func applyTrackedMigration(db *gorm.DB, key, checksum string, run func(*gorm.DB) (migrationResult, error)) error {

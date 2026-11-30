@@ -283,21 +283,11 @@ func (s *TransaksiService) GetAll(outletID string) ([]model.Transaksi, error) {
 func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		// 1. VALIDASI AKSES TRIAL / PRO
-		var outlet model.Outlet
-		if err := tx.Select("ot_id, ot_activated_at, ot_trial_at").First(&outlet, "ot_id = ?", input.OutletID).Error; err != nil {
-			return fmt.Errorf("outlet tidak ditemukan")
+		// 1. VALIDASI MASA AKTIF (trial / subscription outlet)
+		if err := NewSubscriptionService(s.db).EnsureCanTransact(tx, input.OutletID); err != nil {
+			return err
 		}
-
 		now := time.Now()
-		if outlet.ActivatedAt == nil && !outlet.TrialExpiresAt.After(now) {
-			return fmt.Errorf("trial outlet sudah habis. silakan aktivasi PRO terlebih dahulu")
-		}
-
-		// 2. POTONG KOIN
-		if errKoin := s.koinSvc.DeductCoinForTransaction(tx, input.OutletID, *input.UserUpdate, "TEMP_ID"); errKoin != nil {
-			return fmt.Errorf("ekonomi: %v", errKoin)
-		}
 
 		input.ID = utils.GenTransaksiID(tx, input.OutletID)
 		input.StatusOrder = "Antrian"

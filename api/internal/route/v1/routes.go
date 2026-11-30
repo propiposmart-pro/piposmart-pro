@@ -130,6 +130,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		SetupSummaryRoutes(v1, db)
 		KoinRoutes(v1, db)
 		RegisterIapRoutes(v1, db)
+		RegisterSubscriptionRoutes(v1, db)
 		SetupAdminRoutes(v1, db)
 		RegisterFinanceRoutes(v1, db)
 		SetupNotifRoutes(v1, db)

@@ -137,3 +137,15 @@ Catatan: menu `subscriptions/` & `packages/` sudah ada di admin-web — perlu di
 | `CHANGE_ME` di `.env` | password DB |
 
 `grep -rn "PLACEHOLDER\|piposmart.example\|OWNER/" api app admin-web` untuk lihat semua.
+
+## 8. Subscription per outlet (RevenueCat)
+| Env | Lokasi | Isi |
+|---|---|---|
+| `REVENUECAT_SECRET_API_KEY` | api | Secret API key (v1) dari RevenueCat → Project settings → API keys. Dipakai untuk verifikasi klaim pembelian |
+| `REVENUECAT_API_BASE_URL` | api | default `https://api.revenuecat.com/v1` |
+| `REVENUECAT_IOS_API_KEY` | app dart_defines | public SDK key `appl_...` (dev boleh pakai `test_...` Test Store) |
+| `REVENUECAT_ANDROID_API_KEY` | app dart_defines | public SDK key `goog_...` |
+
+Produk store (consumable / non-renewing), harus sama di App Store Connect, Play Console, dan RevenueCat:
+`id.piposmart.pro.basic_1m`, `basic_12m`, `business_1m`, `business_12m`, `pro_1m`, `pro_12m`.
+App wajib memanggil `Purchases.logIn("owner_<user_id>")` (nilai dikembalikan `GET /subscriptions/status` sebagai `revenuecat_user`).

@@ -314,7 +314,7 @@ func invalidateKoinPackageCache() {
 	utils.AppHub.BroadcastAll(map[string]interface{}{"type": "COIN_CATALOG_UPDATED"})
 }
 
-var appleCoinProductIDPattern = regexp.MustCompile(`^com\.piposmart\.coin_[1-9][0-9]*$`)
+var appleCoinProductIDPattern = regexp.MustCompile(`^id\.piposmart\.pro\.coin_[1-9][0-9]*$`)
 
 func validateKoinPackage(jumlah, discount int, appleProductID string) (*string, error) {
 	if jumlah <= 0 {

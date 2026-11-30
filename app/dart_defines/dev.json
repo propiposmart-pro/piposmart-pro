@@ -4,5 +4,7 @@
   "API_PLAIN_URL": "https://api-dev.piposmart.example",
   "WS_BASE_URL": "wss://api-dev.piposmart.example/ws",
   "APP_IS_ANDROID": "true",
-  "GOOGLE_CLIENT_ID": "GOOGLE_WEB_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com"
+  "GOOGLE_CLIENT_ID": "GOOGLE_WEB_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+  "REVENUECAT_IOS_API_KEY": "REVENUECAT_IOS_API_KEY_PLACEHOLDER",
+  "REVENUECAT_ANDROID_API_KEY": "REVENUECAT_ANDROID_API_KEY_PLACEHOLDER"
 }

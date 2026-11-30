@@ -378,7 +378,7 @@ func (s *resetDataService) resetOutletStateAndSeed(tx *gorm.DB, outlet *model.Ou
 			"ot_koin":              bonusKoin,
 			"ot_status":            1,
 			"ot_activated_at":      nil,
-			"ot_trial_at":          now.AddDate(0, 0, 31),
+			"ot_trial_at":          now.AddDate(0, 0, model.TrialDays+1),
 			"ot_max_pegawai_base":  2,
 			"ot_skip_proses":       0,
 			"ot_metode_pembayaran": 1,

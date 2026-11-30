@@ -78,7 +78,7 @@ func (s *OutletService) Create(p model.Outlet) (model.Outlet, error) {
 			p.TrialExpiresAt = now
 			p.ActivatedAt = nil
 		} else {
-			p.TrialExpiresAt = now.AddDate(0, 0, 31) // Masa trial 30 hari (+1 hari toleransi)
+			p.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays+1) // Masa trial 14 hari (+1 hari toleransi)
 			p.ActivatedAt = nil                      // Status permanent: Belum (Null)
 		}
 

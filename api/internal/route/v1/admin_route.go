@@ -166,6 +166,11 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			// Seeder: Inisialisasi biaya aktivasi & bonus
 			economy.POST("/seed", middleware.AdminPermission("economy", "create"), economyCtrl.SeedConfigs)
 
+			// Subscription per outlet
+			subAdminCtrl := controller.NewSubscriptionController(service.NewSubscriptionService(db))
+			adminGroup.GET("/subscriptions/outlets/:id", middleware.AdminPermission("tenants", "read"), subAdminCtrl.AdminOutletStatus)
+			adminGroup.POST("/subscriptions/grant", middleware.AdminPermission("tenants", "update"), subAdminCtrl.AdminGrant)
+
 			// Koin Packages
 			economy.GET("/packages", middleware.AdminPermission("packages", "read"), economyCtrl.GetPackages)
 			economy.POST("/packages", middleware.AdminPermission("packages", "create"), economyCtrl.CreatePackage)
