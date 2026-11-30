@@ -15,9 +15,7 @@ import (
 
 var allowedLifecycleEvents = map[string]struct{}{
 	"app_opened":         {},
-	"coin_topup_viewed":  {},
-	"pro_viewed":         {},
-	"addon_store_viewed": {},
+	"membership_viewed":  {},
 	"report_viewed":      {},
 }
 

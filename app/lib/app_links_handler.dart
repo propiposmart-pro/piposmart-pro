@@ -42,7 +42,7 @@ class AppLinksHandler {
     debugPrint('🔗 Deep Link Terdeteksi: $uri');
     if (uri.scheme != 'piposmart') return;
 
-    // Deep link pembayaran (Midtrans) sudah tidak dipakai: pembelian
-    // membership lewat App Store / Play Store (RevenueCat).
+    // Pembelian membership lewat App Store / Play Store (RevenueCat),
+    // jadi tidak ada deep link pembayaran.
   }
 }

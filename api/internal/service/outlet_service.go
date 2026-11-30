@@ -122,8 +122,8 @@ func (s *OutletService) createOutletWelcomeNotification(tx *gorm.DB, outletID st
 	} else {
 		judulNotif = utils.CleanNotificationText("Outlet Tambahan Siap", "Notifikasi Piposmart Pro")
 		pesanNotif = utils.CleanNotificationText(
-			"Outlet tambahan sudah dibuat. Lakukan aktivasi PRO dan top up koin sebelum mulai transaksi.",
-			"Outlet tambahan sudah dibuat. Lakukan aktivasi dan top up dulu sebelum transaksi.",
+			"Outlet tambahan sudah dibuat. Pilih paket membership untuk outlet ini sebelum mulai transaksi.",
+			"Outlet tambahan sudah dibuat. Pilih paket membership dulu sebelum transaksi.",
 		)
 	}
 

@@ -17,7 +17,6 @@ class Outlet {
   final String? jumlahMesin;
   final String? tanggalBerjalan;
   final int status;
-  final int koin;
 
   // Fitur Aktivasi & Trial
   final DateTime? activatedAt;
@@ -50,7 +49,6 @@ class Outlet {
     this.jumlahMesin,
     this.tanggalBerjalan,
     required this.status,
-    required this.koin,
     this.activatedAt,
     required this.trialExpiresAt,
     required this.maxPegawaiBase,
@@ -83,7 +81,6 @@ class Outlet {
       jumlahMesin: json['ot_jumlah_mesin'],
       tanggalBerjalan: json['ot_tanggal_berjalan'],
       status: json['ot_status'] ?? 1,
-      koin: json['ot_koin'] ?? 0,
       activatedAt: json['ot_activated_at'] != null
           ? DateTime.parse(json['ot_activated_at']).toLocal()
           : null,

@@ -9,11 +9,9 @@ func TestNormalizedNotificationPayloadTargets(t *testing.T) {
 		payload  map[string]interface{}
 		want     string
 	}{
-		{name: "coin topup detail", category: "KOIN", payload: map[string]interface{}{"topup_id": "TOP-1"}, want: "coin_topup_detail"},
-		{name: "coin management", category: "KOIN", payload: map[string]interface{}{}, want: "coin_management"},
-		{name: "addon purchases", category: "ADDON", payload: map[string]interface{}{}, want: "addon_purchases"},
-		{name: "referral", category: "REFERRAL", payload: map[string]interface{}{}, want: "referral_dashboard"},
-		{name: "activation action", category: "SISTEM", payload: map[string]interface{}{"action": "aktivasi_pro"}, want: "pro_activation"},
+		{name: "membership category", category: "MEMBERSHIP", payload: map[string]interface{}{}, want: "membership"},
+		{name: "unknown category", category: "SISTEM", payload: map[string]interface{}{}, want: "notification_detail"},
+		{name: "activation action", category: "SISTEM", payload: map[string]interface{}{"action": "aktivasi_pro"}, want: "membership"},
 		{name: "explicit target wins", category: "SISTEM", payload: map[string]interface{}{"target": "report_dashboard"}, want: "report_dashboard"},
 	}
 

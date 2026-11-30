@@ -152,7 +152,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       decoration: BoxDecoration(
-        // Gradiasi Koin Piposmart Pro (Sesuai Screenshot lo Puh)
+        // Gradien brand Piposmart Pro
         gradient: const LinearGradient(
           colors: [AppPalette.primary, AppPalette.primaryWarm],
           begin: Alignment.centerLeft,

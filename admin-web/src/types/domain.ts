@@ -30,7 +30,6 @@ export interface OwnerOutlet {
   ot_id: string;
   ot_nama: string;
   ot_kota?: string;
-  ot_koin?: number;
   ot_status?: number;
 }
 

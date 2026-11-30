@@ -190,7 +190,7 @@ export default function SalesTargetsPage() {
           label="🔥 Hot"
           value={s?.hot}
           description="Skor 70–100 · prioritas utama"
-          explanation="Peluang closing tertinggi. Biasanya outlet aktif bertransaksi, koinnya mendesak, baru aktif, memiliki momentum transaksi, atau sudah PRO. Prioritaskan untuk dihubungi."
+          explanation="Peluang closing tertinggi. Biasanya outlet aktif bertransaksi, membership-nya hampir habis, baru aktif, memiliki momentum transaksi, atau sudah PRO. Prioritaskan untuk dihubungi."
           tone="red"
         />
         <SummaryTile

@@ -31,13 +31,12 @@ var validTutorialTypes = map[string]bool{
 }
 
 var validTutorialCategories = map[string]bool{
-	"TRANSAKSI": true,
-	"LAPORAN":   true,
-	"PELANGGAN": true,
-	"OUTLET":    true,
-	"PRINTER":   true,
-	"KOIN":      true,
-	"REFERRAL":  true,
+	"TRANSAKSI":  true,
+	"LAPORAN":    true,
+	"PELANGGAN":  true,
+	"OUTLET":     true,
+	"PRINTER":    true,
+	"MEMBERSHIP": true,
 }
 
 func NewAdminTutorialService(db *gorm.DB) AdminTutorialService {

@@ -35,8 +35,7 @@ class _TutorialScreenState extends State<TutorialScreen>
     'Pelanggan',
     'Outlet',
     'Printer',
-    'Koin',
-    'Referral',
+    'Membership',
   ];
 
   List<TutorialVideo> _videos = const [
@@ -116,33 +115,18 @@ class _TutorialScreenState extends State<TutorialScreen>
       videoUrl: null,
     ),
     TutorialVideo(
-      title: 'Top up koin dan aktivasi fitur',
-      category: 'Koin',
+      title: 'Memilih paket membership outlet',
+      category: 'Membership',
       duration: '3 menit',
       summary:
-          'Cara top up koin, melihat mutasi, membeli addon, dan memahami pemakaian koin operasional.',
+          'Cara memilih paket Basic, Business, atau Pro untuk tiap outlet, berlangganan, dan memperpanjang membership.',
       lessons: [
-        'Pilih paket koin dan metode pembayaran',
-        'Pantau status top up dan mutasi koin',
-        'Aktifkan addon sesuai kebutuhan outlet',
+        'Bandingkan fitur paket Basic, Business, dan Pro',
+        'Berlangganan lewat App Store atau Play Store',
+        'Cek status dan masa aktif membership outlet',
       ],
       youtubeId: null,
       accentColor: AppPalette.warning,
-      videoUrl: null,
-    ),
-    TutorialVideo(
-      title: 'Menggunakan referral owner',
-      category: 'Referral',
-      duration: '3 menit',
-      summary:
-          'Panduan membagikan kode referral, melihat bonus, menukar saldo ke koin, dan mengajukan pencairan.',
-      lessons: [
-        'Bagikan kode referral ke owner laundry lain',
-        'Pantau bonus top up yang tersedia',
-        'Pilih bonus untuk ditukar ke koin atau dicairkan',
-      ],
-      youtubeId: null,
-      accentColor: Color(0xFF00A889),
       videoUrl: null,
     ),
   ];
@@ -179,14 +163,14 @@ class _TutorialScreenState extends State<TutorialScreen>
       icon: Icons.print_rounded,
     ),
     GuideBook(
-      title: 'Panduan Koin dan Referral',
-      category: 'Referral',
+      title: 'Panduan Membership Outlet',
+      category: 'Membership',
       description:
-          'Alur top up koin, bonus referral, penukaran saldo, pencairan, dan status pengajuan.',
-      pageCount: 14,
+          'Perbedaan paket, cara berlangganan per outlet, perpanjangan, dan pemulihan pembelian.',
+      pageCount: 8,
       updatedLabel: 'Perlu file PDF',
       pdfUrl: null,
-      icon: Icons.card_giftcard_rounded,
+      icon: Icons.workspace_premium_rounded,
     ),
   ];
 
@@ -217,16 +201,10 @@ class _TutorialScreenState extends State<TutorialScreen>
           'Pastikan printer menyala, sudah pairing Bluetooth, permission aktif, ukuran kertas benar, dan printer dipilih dari pengaturan printer Piposmart Pro.',
     ),
     TutorialFaq(
-      category: 'Koin',
-      question: 'Kenapa saldo koin berkurang?',
+      category: 'Membership',
+      question: 'Apakah membership berlaku untuk semua outlet?',
       answer:
-          'Koin dipakai untuk transaksi laundry, addon, atau fitur premium sesuai konfigurasi outlet dan paket aktif.',
-    ),
-    TutorialFaq(
-      category: 'Referral',
-      question: 'Kapan bonus referral bisa ditukar atau dicairkan?',
-      answer:
-          'Bonus bisa dipakai ketika statusnya tersedia. Bonus yang sudah masuk pengajuan akan berubah menjadi menunggu sampai proses selesai.',
+          'Tidak. Membership berlaku per outlet, jadi setiap outlet bisa memakai paket yang berbeda sesuai kebutuhannya.',
     ),
   ];
 
@@ -388,10 +366,8 @@ class _TutorialScreenState extends State<TutorialScreen>
         return 'Outlet';
       case 'PRINTER':
         return 'Printer';
-      case 'KOIN':
-        return 'Koin';
-      case 'REFERRAL':
-        return 'Referral';
+      case 'MEMBERSHIP':
+        return 'Membership';
       default:
         return value.isEmpty ? 'Transaksi' : value;
     }
@@ -407,10 +383,8 @@ class _TutorialScreenState extends State<TutorialScreen>
         return const Color(0xFF23B26D);
       case 'Printer':
         return const Color(0xFF7C6CFF);
-      case 'Koin':
+      case 'Membership':
         return AppPalette.warning;
-      case 'Referral':
-        return const Color(0xFF00A889);
       default:
         return AppPalette.primary;
     }
@@ -426,10 +400,8 @@ class _TutorialScreenState extends State<TutorialScreen>
         return Icons.storefront_rounded;
       case 'Printer':
         return Icons.print_rounded;
-      case 'Koin':
-        return Icons.paid_rounded;
-      case 'Referral':
-        return Icons.card_giftcard_rounded;
+      case 'Membership':
+        return Icons.workspace_premium_rounded;
       default:
         return Icons.route_rounded;
     }
@@ -520,7 +492,7 @@ class _TutorialScreenState extends State<TutorialScreen>
                       ),
                       SizedBox(height: 5),
                       Text(
-                        'Cari tutorial operasional, laporan, printer, koin, dan referral.',
+                        'Cari tutorial operasional, laporan, printer, dan membership.',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 12,

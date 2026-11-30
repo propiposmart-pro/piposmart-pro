@@ -18,13 +18,11 @@ class AppImages {
   // ========== FEATURE ICONS ==========
   static const String icParfume = 'assets/icons/ic_parfume.webp';
   static const String icDiskon = 'assets/icons/ic_diskon.webp';
-  static const String icMidtrans = 'assets/icons/ic_midtrans.webp';
   static const String icStatusSelesai = 'assets/icons/ic_status_selesai.webp';
 
   // Backward-compatible aliases
   static const String icparfume = icParfume;
   static const String icdiskon = icDiskon;
-  static const String icmidtrans = icMidtrans;
   static const String icstatusselesai = icStatusSelesai;
 
   // ========== TOP CUSTOMERS ICONS ==========

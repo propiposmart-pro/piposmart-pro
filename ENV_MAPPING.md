@@ -37,7 +37,6 @@ Template siap isi: `api/.env.example`, `app/dart_defines/{dev,prod}.json`, `admi
 ### Pembayaran
 | Env | Fungsi | Catatan |
 |---|---|---|
-| `MIDTRANS_MERCHANT_ID` `MIDTRANS_CLIENT_KEY` `MIDTRANS_SERVER_KEY` `MIDTRANS_IS_PRODUCTION` | bayar subscription (Android/web) | akun merchant Midtrans baru; set webhook ke `https://<api>/api/v1/.../notification` |
 | `APPLE_SHARED_SECRET` `APPLE_BUNDLE_ID` `APPLE_IAP_PRODUCT_IDS` | IAP iOS (wajib di App Store) | App Store Connect — untuk subscription pakai **auto-renewable subscription**, product id baru |
 | `NOBU_QRIS_ENABLED` | toggle QRIS kasir (pembayaran pelanggan laundry) | `false` sampai merchant Nobu siap |
 | `NOBU_BASE_URL` `NOBU_CLIENT_ID` `NOBU_CLIENT_SECRET` `NOBU_PARTNER_ID` `NOBU_MERCHANT_ID` `NOBU_SUB_MERCHANT_ID` `NOBU_STORE_ID` `NOBU_TERMINAL_ID` `NOBU_CHANNEL_ID` `NOBU_IP_ADDRESS` | Nobu SNAP QRIS | onboarding merchant Nobu baru |
@@ -101,7 +100,6 @@ Workflow sudah dimatikan (`*.yml.disabled`). Saat repo baru siap, isi:
 - [ ] Google Cloud OAuth clients
 - [ ] Fonnte device
 - [ ] Resend + verifikasi domain
-- [ ] Midtrans merchant
 - [ ] Apple Developer + App Store Connect (subscription products)
 - [ ] Google Play Console (+ Play Billing kalau subscription Android lewat Play)
 - [ ] Nobu QRIS merchant (opsional di awal)
@@ -117,7 +115,7 @@ Footprint koin: **api 72 file, app 70 file, admin-web 40 file**. Saldo disimpan 
 |---|---|---|
 | Model | `koin_paket`, `top_up`, `history_koin`, `owner_coin_catalog`, `economy_config`, `outlet.ot_koin` | `plan` (nama, harga, periode, fitur/limit), `subscription` (outlet, plan, status, `started_at`, `expires_at`, auto-renew), `subscription_payment` |
 | Gate akses | cek saldo koin & potong per pemakaian | middleware cek `subscription.status = active && expires_at > now` per outlet + grace period |
-| Pembayaran | top-up Midtrans / transfer manual + kode unik / IAP consumable | Midtrans (Android/web), **IAP auto-renewable** (iOS), opsional Google Play Billing; webhook perpanjang `expires_at` |
+| Pembayaran | top-up Midtrans / transfer manual + kode unik / IAP consumable | RevenueCat: **IAP auto-renewable** (iOS) + Google Play Billing (Android); webhook RevenueCat perpanjang `expires_at` |
 | App | `screens/settings/koin/*` (10 screen) | halaman pilih plan, status membership, riwayat tagihan, renew |
 | Admin web | `economy`, `coin-ledger`, `topups`, `packages` | kelola plan, daftar subscriber, perpanjang/override manual |
 | Lain | voucher, referral, trial, reset data, laporan admin ikut pakai koin | disesuaikan ke diskon plan / bonus hari aktif |

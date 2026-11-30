@@ -7,8 +7,7 @@ export type TutorialCategory =
   | "PELANGGAN"
   | "OUTLET"
   | "PRINTER"
-  | "KOIN"
-  | "REFERRAL";
+  | "MEMBERSHIP";
 
 export interface TutorialItem {
   id: number;
@@ -55,8 +54,7 @@ export const tutorialCategories: Array<{
   { value: "PELANGGAN", label: "Pelanggan" },
   { value: "OUTLET", label: "Outlet" },
   { value: "PRINTER", label: "Printer" },
-  { value: "KOIN", label: "Koin" },
-  { value: "REFERRAL", label: "Referral" },
+  { value: "MEMBERSHIP", label: "Membership" },
 ];
 
 export const tutorialService = {

@@ -185,7 +185,7 @@ class _SettingScreenState extends State<SettingScreen> {
                           ),
                         ],
                       ),
-                      // Koin & Langganan/Aktivasi = OWNER-ONLY (billing).
+                      // Membership = OWNER-ONLY (billing).
                       if (authProv.isOwnerOrAdmin) ...[
                         const SizedBox(height: 16),
                         _buildMembershipCard(),

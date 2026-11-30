@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../core/utils/api_client.dart';
 import '../core/utils/auth_storage.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -54,15 +53,6 @@ class SettingProvider extends ChangeNotifier {
   }
 
   // --- GETTERS ---
-
-  String get formattedKoin {
-    final koin = _outletData?['ot_koin'] ?? 0;
-    return NumberFormat.currency(
-      locale: 'id',
-      symbol: '',
-      decimalDigits: 0,
-    ).format(koin).trim();
-  }
 
   String get daysLeft {
     if (_outletData == null) return "-";

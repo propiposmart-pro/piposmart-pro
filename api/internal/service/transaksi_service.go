@@ -512,8 +512,6 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 			}
 		}
 
-		// 10. LOG KOIN SYNC
-
 		msg := "Nota Dibuat"
 		s.createLog(tx, input.ID, "header", "status_order", nil, &msg, *input.UserUpdate, *input.UserUpdateType)
 		return nil

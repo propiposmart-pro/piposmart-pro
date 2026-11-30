@@ -30,7 +30,6 @@ class AppImageCache {
     'assets/icons/icon_qris.webp',
     'assets/icons/icon_bank.webp',
     'assets/icons/icon_Ewallet.webp',
-    'assets/icons/ic_koin.webp',
     'assets/icons/ic_tgl_masuk.webp',
     'assets/icons/ic_estimasi_selesai.webp',
     'assets/icons/ic_status_selesai.webp',

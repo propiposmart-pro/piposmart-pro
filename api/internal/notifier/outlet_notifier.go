@@ -34,28 +34,12 @@ func normalizedNotificationPayload(category, masterID string, payload map[string
 
 func defaultNotificationTarget(category string, payload map[string]interface{}) string {
 	action := strings.ToLower(strings.TrimSpace(fmt.Sprint(payload["action"])))
-	if action == "aktivasi_pro" {
-		return "pro_activation"
-	}
-	if action == "topup_koin" {
-		return "coin_management"
+	if action == "aktivasi_pro" || action == "membership" {
+		return "membership"
 	}
 	switch strings.ToUpper(category) {
-	case "KOIN":
-		if _, ok := payload["topup_id"]; ok {
-			return "coin_topup_detail"
-		}
-		return "coin_management"
-	case "ADDON":
-		if _, ok := payload["id"]; ok {
-			return "addon_purchase_detail"
-		}
-		return "addon_purchases"
-	case "REFERRAL":
-		if _, ok := payload["payout_id"]; ok {
-			return "referral_payout_detail"
-		}
-		return "referral_dashboard"
+	case "MEMBERSHIP":
+		return "membership"
 	default:
 		return "notification_detail"
 	}

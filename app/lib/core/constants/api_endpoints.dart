@@ -11,22 +11,6 @@ class ApiEndpoints {
   static String get sendOTP => '/auth/send-otp';
   static String get verifyOTP => '/auth/verify-otp';
 
-  // Koin
-  static String get koinTopup => '/koin/request-topup';
-  static String get koinHistory => '/koin/history';
-  static String get koinActiveTopups => '/koin/active-topups';
-  static String get validateVoucher => '/koin/check-voucher';
-  static String get koinEconomyConfig => '/koin/economy-config';
-
-  // Referral
-  static String get referralSummary => '/referral/summary';
-  static String get referralApply => '/referral/apply';
-  static String get referralConvertToKoin => '/referral/convert-to-koin';
-  static String get referralPayoutRequests => '/referral/payout-requests';
-  static String get referralPayoutAccounts => '/referral/payout-accounts';
-  static String get referralTopRankOwner => '/referral/top-rank-owner';
-  static String get referralRecruitedOwners => '/referral/recruited-owners';
-
   // Core Business
   static String get createOutlet => '/outlet/create';
   static String get outlet => '/outlet';
