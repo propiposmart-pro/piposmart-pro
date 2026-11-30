@@ -1,45 +1,167 @@
 {
   "project_info": {
-    "project_number": "180553054441",
-    "project_id": "piposmart-pro",
-    "storage_bucket": "piposmart-pro.firebasestorage.app"
+    "project_number": "240320715651",
+    "project_id": "piposmart-pro-ea032",
+    "storage_bucket": "piposmart-pro-ea032.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:180553054441:android:0713c8f2479fb4f9dd9878",
+        "mobilesdk_app_id": "1:240320715651:android:0c0801722e358541e5b4b6",
         "android_client_info": {
           "package_name": "id.piposmart.pro.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyAUF2McXf-maQiHqFS-UWhoGk_ZMV2HrFQ"
+          "current_key": "AIzaSyAesS9_1YLmHWrVc0yEj-vxZ7lDtE3T9dI"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "240320715651-15akjlu39r65e2k43pb34c4dov2bf5mo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.piposmart.pro.app"
+              }
+            }
+          ]
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:180553054441:android:835ccd60c0e4385cdd9878",
+        "mobilesdk_app_id": "1:240320715651:android:0dcff823dc7bcd6ce5b4b6",
         "android_client_info": {
           "package_name": "id.piposmart.pro.app.dev"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyAUF2McXf-maQiHqFS-UWhoGk_ZMV2HrFQ"
+          "current_key": "AIzaSyAesS9_1YLmHWrVc0yEj-vxZ7lDtE3T9dI"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "240320715651-15akjlu39r65e2k43pb34c4dov2bf5mo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.piposmart.pro.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:240320715651:android:19f265305f688b6ce5b4b6",
+        "android_client_info": {
+          "package_name": "id.piposmart.pro.apps"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "240320715651-n5l8uok9ks3s5mjrkb33jfmsrfvlje16.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.apps",
+            "certificate_hash": "b0312951ffe0e43f3c45010ba5f2f2b938bfd825"
+          }
+        },
+        {
+          "client_id": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAesS9_1YLmHWrVc0yEj-vxZ7lDtE3T9dI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "240320715651-15akjlu39r65e2k43pb34c4dov2bf5mo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.piposmart.pro.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:240320715651:android:c2607059c00665a9e5b4b6",
+        "android_client_info": {
+          "package_name": "id.piposmart.pro.apps.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.apps.dev",
+            "certificate_hash": "b0312951ffe0e43f3c45010ba5f2f2b938bfd825"
+          }
+        },
+        {
+          "client_id": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAesS9_1YLmHWrVc0yEj-vxZ7lDtE3T9dI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "240320715651-15akjlu39r65e2k43pb34c4dov2bf5mo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.piposmart.pro.app"
+              }
+            }
+          ]
         }
       }
     }

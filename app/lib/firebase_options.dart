@@ -40,30 +40,34 @@ class DefaultFirebaseOptions {
     }
   }
 
-
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyAUF2McXf-maQiHqFS-UWhoGk_ZMV2HrFQ',
-    appId: '1:180553054441:android:0713c8f2479fb4f9dd9878',
-    messagingSenderId: '180553054441',
-    projectId: 'piposmart-pro',
-    storageBucket: 'piposmart-pro.firebasestorage.app',
+    apiKey: 'AIzaSyAesS9_1YLmHWrVc0yEj-vxZ7lDtE3T9dI',
+    appId: '1:240320715651:android:0c0801722e358541e5b4b6',
+    messagingSenderId: '240320715651',
+    projectId: 'piposmart-pro-ea032',
+    storageBucket: 'piposmart-pro-ea032.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCBDgfU0V6P3TCAwx0vdmqnosHoaLCHRSM',
-    appId: '1:180553054441:ios:4b3e6e28464ab40ddd9878',
-    messagingSenderId: '180553054441',
-    projectId: 'piposmart-pro',
-    storageBucket: 'piposmart-pro.firebasestorage.app',
+    apiKey: 'AIzaSyBXojD2O9K2BqoSsHf0rYksIU1VrZR49rE',
+    appId: '1:240320715651:ios:fb24e085b3a4ab38e5b4b6',
+    messagingSenderId: '240320715651',
+    projectId: 'piposmart-pro-ea032',
+    storageBucket: 'piposmart-pro-ea032.firebasestorage.app',
+    androidClientId: '240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com',
+    iosClientId: '240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com',
     iosBundleId: 'id.piposmart.pro.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyCBDgfU0V6P3TCAwx0vdmqnosHoaLCHRSM',
-    appId: '1:180553054441:ios:4b3e6e28464ab40ddd9878',
-    messagingSenderId: '180553054441',
-    projectId: 'piposmart-pro',
-    storageBucket: 'piposmart-pro.firebasestorage.app',
+    apiKey: 'AIzaSyBXojD2O9K2BqoSsHf0rYksIU1VrZR49rE',
+    appId: '1:240320715651:ios:fb24e085b3a4ab38e5b4b6',
+    messagingSenderId: '240320715651',
+    projectId: 'piposmart-pro-ea032',
+    storageBucket: 'piposmart-pro-ea032.firebasestorage.app',
+    androidClientId: '240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com',
+    iosClientId: '240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com',
     iosBundleId: 'id.piposmart.pro.app',
   );
+
 }
