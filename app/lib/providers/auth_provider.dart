@@ -853,21 +853,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> validateReferral(String code) async {
-    try {
-      final response = await ApiClient.post(
-        '/auth/register/validate-referral?code=$code',
-      );
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        return {'success': true, 'data': data['data']};
-      }
-      return {'success': false};
-    } catch (e) {
-      return {'success': false};
-    }
-  }
-
   Future<Map<String, dynamic>> validateAccount({
     required String nama,
     required String email,

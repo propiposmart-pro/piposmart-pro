@@ -47,7 +47,6 @@ function LegalDocumentsContent() {
   const [docs, setDocs] = useState<Record<LegalDocumentType, LegalDocument | null>>({
     TERMS: null,
     PRIVACY: null,
-    REFERRAL_TERMS: null,
   });
   const [activeType, setActiveType] = useState<LegalDocumentType>("TERMS");
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -76,7 +75,6 @@ function LegalDocumentsContent() {
       const mapped: Record<LegalDocumentType, LegalDocument | null> = {
         TERMS: raw.find((item) => item.type === "TERMS") || null,
         PRIVACY: raw.find((item) => item.type === "PRIVACY") || null,
-        REFERRAL_TERMS: raw.find((item) => item.type === "REFERRAL_TERMS") || null,
       };
       setDocs(mapped);
       syncForm(activeType, mapped);

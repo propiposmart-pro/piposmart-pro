@@ -1,6 +1,6 @@
 import api from "@/lib/api-client";
 
-export type LegalDocumentType = "TERMS" | "PRIVACY" | "REFERRAL_TERMS";
+export type LegalDocumentType = "TERMS" | "PRIVACY";
 
 export interface LegalDocument {
   id: number;

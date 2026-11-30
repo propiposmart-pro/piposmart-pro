@@ -243,7 +243,7 @@ export const ADMIN_ROLE_PRESETS: AdminPermissionPreset[] = [
   {
     key: "growth",
     label: "Growth / Marketing",
-    description: "Untuk tim growth yang memantau kampanye, konten, promo, aktivasi, dan referral.",
+    description: "Untuk tim growth yang memantau kampanye, konten, promo, dan aktivasi.",
     permissions: {
       ...BASELINE_READ_PERMISSIONS,
       dashboard: ["read", "export"],

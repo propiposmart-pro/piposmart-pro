@@ -36,12 +36,6 @@ class NotificationDetailScreen extends StatelessWidget {
           'color': AppPalette.primaryDeep,
           'bg': AppPalette.primarySoft,
         };
-      case 'REFERRAL':
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'color': const Color(0xFF16A34A),
-          'bg': const Color(0xFFEAFBF0),
-        };
       default:
         return {
           'asset': 'assets/icons/notification/Notif.webp',

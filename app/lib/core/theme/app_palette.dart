@@ -31,13 +31,6 @@ class AppPalette {
   static const brandGradient = [primary, primaryWarm];
   static const heroGradient = [primaryDeep, primary];
   static const softGradient = [primarySoft, primaryPale];
-
-  // Gradient hero kanonik untuk seluruh modul referral (warm orange → peach).
-  // Dipakai bersama oleh hero utama & kartu-kartu di dalamnya agar seragam.
-  // Mengikuti gaya header standar (brandGradient) — oranye pekat tanpa
-  // fade terang, supaya konsisten dengan header lain di aplikasi.
-  static const referralHeroGradient = [primary, primaryWarm];
-  static const referralHeroStops = [0.0, 1.0];
 }
 
 class AppShadows {

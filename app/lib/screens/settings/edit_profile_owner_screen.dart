@@ -36,7 +36,6 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
   final _namaController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _referralController = TextEditingController(); // Controller baru
   bool _isInitialLoading = true;
 
   @override
@@ -67,8 +66,6 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
         _namaController.text = data['usr_nama'] ?? '';
         _emailController.text = data['usr_email'] ?? '';
         _phoneController.text = data['usr_nohp'] ?? '';
-        _referralController.text =
-            data['usr_referral_code'] ?? ''; // Set referral code
         _isInitialLoading = false;
       });
     }
@@ -147,32 +144,6 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
                     hintText: "Masukkan nomor WhatsApp Anda",
                     readOnly: !isEditMode,
                     fillColor: isEditMode ? null : Colors.grey[50],
-                  ),
-                  const SizedBox(height: 16),
-                  // Field Referral Code (Read Only)
-                  CustomTextField(
-                    controller: _referralController,
-                    labelText: "Kode Referral Anda",
-                    readOnly: true, // Membuat field tidak bisa diedit
-                    prefixIcon: const Icon(Icons.confirmation_number_outlined),
-                    suffixIcon: IconButton(
-                      icon: const Icon(
-                        Icons.copy_rounded,
-                        size: 20,
-                        color: Colors.blue,
-                      ),
-                      onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(text: _referralController.text),
-                        );
-                        CustomToast.show(
-                          context,
-                          message: "Kode referral disalin!",
-                        );
-                      },
-                    ),
-                    hintText: "-",
-                    fillColor: Colors.grey[100],
                   ),
                   if (isEditMode) ...[
                     const SizedBox(height: 30),

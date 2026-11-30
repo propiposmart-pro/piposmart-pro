@@ -1,5 +1,4 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'dart:async';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
@@ -22,11 +21,6 @@ class StepAccount extends StatefulWidget {
 
 class _StepAccountState extends State<StepAccount> {
   bool _isLoading = false;
-  bool _isCheckingReferral = false;
-  bool? _isReferralValid;
-  String? _referralMessage;
-  Timer? _debounce;
-  bool _showReferralTooltip = false;
 
   // List sumber informasi yang diperbanyak
   final List<String> _leadSources = [
@@ -39,54 +33,11 @@ class _StepAccountState extends State<StepAccount> {
     "Sales / Agen Piposmart Pro",
   ];
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
   // --- LOGIKA VALIDASI EMAIL ---
   bool _isValidEmail(String email) {
     return RegExp(
       r"^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+",
     ).hasMatch(email);
-  }
-
-  // --- LOGIKA REFERRAL ---
-  void _onReferralChanged(String code) {
-    if (_debounce?.isActive ?? false) _debounce?.cancel();
-    if (code.isEmpty) {
-      setState(() {
-        _isReferralValid = null;
-        _referralMessage = null;
-        _isCheckingReferral = false;
-      });
-      return;
-    }
-    setState(() {
-      _isCheckingReferral = true;
-      _isReferralValid = null;
-    });
-    _debounce = Timer(const Duration(milliseconds: 600), () {
-      _checkReferral(code);
-    });
-  }
-
-  void _checkReferral(String code) async {
-    final res = await context.read<AuthProvider>().validateReferral(code);
-    if (mounted) {
-      setState(() {
-        _isCheckingReferral = false;
-        if (res['success']) {
-          _isReferralValid = true;
-          _referralMessage =
-              "✓ Kode referral valid: ${res['data']['referrer_name']}";
-        } else {
-          _isReferralValid = false;
-          _referralMessage = "✕ Kode referral tidak ditemukan";
-        }
-      });
-    }
   }
 
   // --- UI PICKER SUMBER INFORMASI ---
@@ -189,7 +140,6 @@ class _StepAccountState extends State<StepAccount> {
     final regProv = context.read<RegisterProvider>();
     final name = regProv.nameController.text.trim();
     final email = regProv.emailController.text.trim();
-    final referralCode = regProv.referralController.text.trim();
 
     // 1. Validasi Nama
     if (name.length < 3) {
@@ -211,17 +161,7 @@ class _StepAccountState extends State<StepAccount> {
       return;
     }
 
-    // 3. Validasi Referral (Jika diisi harus valid)
-    if (referralCode.isNotEmpty && _isReferralValid == false) {
-      CustomToast.show(
-        context,
-        message: "Kode referral tidak valid, silahkan hapus",
-        isError: true,
-      );
-      return;
-    }
-
-    // 4. Validasi Sumber Lead
+    // 3. Validasi Sumber Lead
     if (regProv.selectedLeadSource == null) {
       CustomToast.show(
         context,
@@ -230,8 +170,6 @@ class _StepAccountState extends State<StepAccount> {
       );
       return;
     }
-
-    if (_isCheckingReferral) return;
 
     setState(() => _isLoading = true);
     try {
@@ -281,63 +219,6 @@ class _StepAccountState extends State<StepAccount> {
                     enabled: !regProv.isSocialLogin,
                     prefixIcon: const Icon(Icons.email_outlined, size: 20),
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: regProv.referralController,
-                    onChanged: _onReferralChanged,
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [
-                      UpperCaseTextFormatter(),
-                      LengthLimitingTextInputFormatter(
-                        10,
-                      ), // Memperketat panjang kode
-                    ],
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: AppFont.w600,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: 'Kode referral',
-                      hintText: 'Tulis kode referral jika ada',
-                      filled: true,
-                      fillColor: const Color(0xFFF9F9F9),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: const BorderSide(
-                          color: AppPalette.primary,
-                          width: 1.5,
-                        ),
-                      ),
-                      suffixIcon: _buildReferralSuffix(),
-                    ),
-                  ),
-                  if (_showReferralTooltip) _buildTooltip(),
-                  if (_referralMessage != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, left: 12),
-                      child: Text(
-                        _referralMessage!,
-                        style: TextStyle(
-                          color: _isReferralValid == true
-                              ? Colors.green
-                              : Colors.red,
-                          fontSize: 11,
-                          fontWeight: AppFont.w700,
-                        ),
-                      ),
-                    ),
                   const SizedBox(height: 24),
                   const Text(
                     "Tahu aplikasi ini dari mana?",
@@ -428,7 +309,7 @@ class _StepAccountState extends State<StepAccount> {
                 const SizedBox(width: 15),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: (_isLoading || (_isReferralValid == false))
+                    onPressed: _isLoading
                         ? null
                         : _handleStepAccount,
                     style: ElevatedButton.styleFrom(
@@ -462,73 +343,6 @@ class _StepAccountState extends State<StepAccount> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget? _buildReferralSuffix() {
-    if (_isCheckingReferral) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: SizedBox(
-          height: 10,
-          width: 10,
-          child: AppCircularLoader(strokeWidth: 2, color: AppPalette.primary),
-        ),
-      );
-    }
-    return IconButton(
-      icon: Icon(
-        Icons.help_outline,
-        size: 20,
-        color: _showReferralTooltip ? AppPalette.primary : Colors.grey,
-      ),
-      onPressed: () {
-        HapticFeedback.lightImpact();
-        setState(() => _showReferralTooltip = !_showReferralTooltip);
-      },
-    );
-  }
-
-  Widget _buildTooltip() {
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2C3E50).withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFF2C3E50).withValues(alpha: 0.1),
-        ),
-      ),
-      child: const Row(
-        children: [
-          Icon(Icons.info, size: 16, color: Color(0xFF2C3E50)),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Masukkan kode referral jika ada untuk mendapatkan benefit tambahan.',
-              style: TextStyle(
-                fontSize: 11,
-                color: Color(0xFF2C3E50),
-                height: 1.4,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class UpperCaseTextFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    return TextEditingValue(
-      text: newValue.text.toUpperCase(),
-      selection: newValue.selection,
     );
   }
 }

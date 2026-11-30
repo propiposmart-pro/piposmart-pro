@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	LegalTypeTerms         = "TERMS"
-	LegalTypePrivacy       = "PRIVACY"
-	LegalTypeReferralTerms = "REFERRAL_TERMS"
+	LegalTypeTerms   = "TERMS"
+	LegalTypePrivacy = "PRIVACY"
 )
 
 type AdminLegalDocumentService interface {
@@ -34,7 +33,7 @@ func normalizeLegalType(docType string) string {
 }
 
 func isAllowedLegalType(docType string) bool {
-	return docType == LegalTypeTerms || docType == LegalTypePrivacy || docType == LegalTypeReferralTerms
+	return docType == LegalTypeTerms || docType == LegalTypePrivacy
 }
 
 func defaultLegalDocuments() []model.LegalDocument {
@@ -182,37 +181,6 @@ Jika Anda memiliki pertanyaan tentang kebijakan privasi ini, silakan hubungi kam
 
 Email: ayucuci@gmail.com
 WhatsApp: 089587387236`,
-		},
-		{
-			Type:           LegalTypeReferralTerms,
-			Title:          "Syarat Referral",
-			EffectiveLabel: "Terakhir diperbarui: Juli 2026",
-			Body: `## Program Referral Piposmart Pro
-Program referral Piposmart Pro membantu owner mengajak owner lain bergabung dan mendapatkan benefit sesuai konfigurasi yang berlaku.
-
-## Cara Kerja
-• Setiap owner memiliki kode referral pribadi
-• Kode referral dipakai saat owner baru mendaftar
-• Benefit referral aktif setelah owner yang diajak melakukan top up sesuai ketentuan
-
-## Benefit Pengajak
-• Owner yang mengajak mendapat komisi dari top up owner yang diajak
-• Besaran komisi top up pertama dan top up berikutnya mengikuti konfigurasi aktif dari Piposmart Pro
-• Komisi masuk ke saldo referral dan mengikuti aturan pencairan yang berlaku
-
-## Benefit Owner Yang Diajak
-• Owner yang diajak bisa mendapat bonus saat top up pertama
-• Besaran bonus mengikuti konfigurasi aktif dari Piposmart Pro
-• Bonus hanya berlaku untuk top up pertama yang berhasil
-
-## Ketentuan Penggunaan
-• Kode referral tidak boleh digunakan untuk akun sendiri
-• Kode referral tidak bisa dipasang setelah owner melakukan top up pertama
-• Piposmart Pro berhak meninjau aktivitas referral yang terindikasi tidak wajar
-• Benefit referral dapat dibatalkan jika ditemukan penyalahgunaan
-
-## Perubahan Program
-Piposmart Pro dapat menyesuaikan benefit, batasan, dan aturan referral sewaktu-waktu. Perubahan berlaku mengikuti konfigurasi dan kebijakan terbaru yang ditetapkan Piposmart Pro.`,
 		},
 	}
 }

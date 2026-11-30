@@ -8,7 +8,7 @@ import 'package:piposmart_pro/data/models/legal_document_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/material.dart';
 
-enum LegalDocumentType { terms, privacy, referralTerms }
+enum LegalDocumentType { terms, privacy }
 
 class LegalDocumentPage extends StatelessWidget {
   final LegalDocumentType type;
@@ -21,8 +21,6 @@ class LegalDocumentPage extends StatelessWidget {
         return 'terms';
       case LegalDocumentType.privacy:
         return 'privacy';
-      case LegalDocumentType.referralTerms:
-        return 'referral_terms';
     }
   }
 
@@ -32,8 +30,6 @@ class LegalDocumentPage extends StatelessWidget {
         return 'SYARAT & KETENTUAN';
       case LegalDocumentType.privacy:
         return 'KEBIJAKAN PRIVASI';
-      case LegalDocumentType.referralTerms:
-        return 'SYARAT REFERRAL';
     }
   }
 

@@ -7,7 +7,6 @@ class RegisterProvider extends ChangeNotifier {
   final phoneController = TextEditingController();
   final nameController = TextEditingController();
   final emailController = TextEditingController();
-  final referralController = TextEditingController();
 
   // 2. Controller Data Outlet
   final outletNameController = TextEditingController();
@@ -43,7 +42,6 @@ class RegisterProvider extends ChangeNotifier {
     phoneController.clear();
     nameController.clear();
     emailController.clear();
-    referralController.clear();
     outletNameController.clear();
     outletPhoneController.clear();
     outletAddressController.clear();
@@ -156,7 +154,6 @@ class RegisterProvider extends ChangeNotifier {
       'apple_id': appleId,
       'apple_registration_token': appleRegistrationToken,
       'otp_verification_token': otpVerificationToken,
-      'referral_code': referralController.text.trim(),
       'lead_source': selectedLeadSource,
       'outlet': {
         'nama_outlet': outletNameController.text.trim(),
@@ -181,7 +178,6 @@ class RegisterProvider extends ChangeNotifier {
     phoneController.dispose();
     nameController.dispose();
     emailController.dispose();
-    referralController.dispose();
     outletNameController.dispose();
     outletPhoneController.dispose();
     outletAddressController.dispose();

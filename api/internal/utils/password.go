@@ -3,7 +3,6 @@ package utils
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"math/big"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -29,18 +28,4 @@ func GenerateRandomString(n int) string {
 		return "DefaultPassword123!" // Fallback
 	}
 	return hex.EncodeToString(bytes)
-}
-
-func GenerateReferralCode(n int) string {
-	const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // Menghilangkan I, O, 0, 1 untuk menghindari kebingungan pembacaan
-	result := make([]byte, n)
-	for i := range result {
-		num, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
-		if err != nil {
-			// Fallback jika crypto/rand gagal
-			return "REF999" 
-		}
-		result[i] = charset[num.Int64()]
-	}
-	return string(result)
 }
