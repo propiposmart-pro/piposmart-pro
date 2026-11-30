@@ -2,7 +2,7 @@
   "APP_ENV": "production",
   "API_BASE_URL": "https://api.piposmart.com/api/v1",
   "API_PLAIN_URL": "https://api.piposmart.com",
-  "WS_BASE_URL": "wss://api.piposmart.com/ws",
+  "WS_BASE_URL": "wss://api.piposmart.com/api/v1/ws",
   "APP_IS_ANDROID": "true",
   "GOOGLE_CLIENT_ID": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
   "REVENUECAT_IOS_API_KEY": "REVENUECAT_IOS_API_KEY_PLACEHOLDER",

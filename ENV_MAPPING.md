@@ -65,7 +65,7 @@ Template siap isi: `api/.env.example`, `app/dart_defines/{dev,prod}.json`, `admi
 | `APP_ENV` | `development` | `production` |
 | `API_BASE_URL` | `https://api-dev.piposmart.example/api/v1` | `https://api.piposmart.example/api/v1` |
 | `API_PLAIN_URL` | `https://api-dev.piposmart.example` | `https://api.piposmart.example` |
-| `WS_BASE_URL` | `wss://api-dev.piposmart.example/ws` | `wss://api.piposmart.example/ws` |
+| `WS_BASE_URL` | `wss://api-dev.piposmart.example/api/v1/ws` | `wss://api.piposmart.example/api/v1/ws` |
 | `APP_IS_ANDROID` | `true`/`false` per build | sama |
 
 ✅ Default hardcode domain di `lib/core/utils/api_client.dart` & `lib/core/service/socket_service.dart` sudah diganti ke placeholder `api.piposmart.example`; header cache jadi `x-piposmart-cache`. `GOOGLE_CLIENT_ID` juga bisa di-set lewat dart-define.
