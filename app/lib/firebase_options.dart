@@ -17,7 +17,9 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      return web;
+      throw UnsupportedError(
+        'DefaultFirebaseOptions have not been configured for web.',
+      );
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -26,8 +28,6 @@ class DefaultFirebaseOptions {
         return ios;
       case TargetPlatform.macOS:
         return macos;
-      case TargetPlatform.windows:
-        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -40,57 +40,30 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'FIREBASE_API_KEY_PLACEHOLDER',
-    appId: '1:000000000000:web:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'piposmart-pro-placeholder',
-    authDomain: 'piposmart-pro-placeholder.firebaseapp.com',
-    storageBucket: 'piposmart-pro-placeholder.firebasestorage.app',
-    measurementId: 'G-X5TM1C9C7R',
-  );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'FIREBASE_API_KEY_PLACEHOLDER',
-    appId: '1:000000000000:android:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'piposmart-pro-placeholder',
-    storageBucket: 'piposmart-pro-placeholder.firebasestorage.app',
+    apiKey: 'AIzaSyAUF2McXf-maQiHqFS-UWhoGk_ZMV2HrFQ',
+    appId: '1:180553054441:android:0713c8f2479fb4f9dd9878',
+    messagingSenderId: '180553054441',
+    projectId: 'piposmart-pro',
+    storageBucket: 'piposmart-pro.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'FIREBASE_API_KEY_PLACEHOLDER',
-    appId: '1:000000000000:ios:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'piposmart-pro-placeholder',
-    storageBucket: 'piposmart-pro-placeholder.firebasestorage.app',
-    androidClientId:
-        'GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com',
-    iosClientId:
-        'GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com',
+    apiKey: 'AIzaSyCBDgfU0V6P3TCAwx0vdmqnosHoaLCHRSM',
+    appId: '1:180553054441:ios:4b3e6e28464ab40ddd9878',
+    messagingSenderId: '180553054441',
+    projectId: 'piposmart-pro',
+    storageBucket: 'piposmart-pro.firebasestorage.app',
     iosBundleId: 'id.piposmart.pro.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'FIREBASE_API_KEY_PLACEHOLDER',
-    appId: '1:000000000000:ios:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'piposmart-pro-placeholder',
-    storageBucket: 'piposmart-pro-placeholder.firebasestorage.app',
-    androidClientId:
-        'GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com',
-    iosClientId:
-        'GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com',
-    iosBundleId: 'id.piposmart.pro',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'FIREBASE_API_KEY_PLACEHOLDER',
-    appId: '1:000000000000:web:0000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'piposmart-pro-placeholder',
-    authDomain: 'piposmart-pro-placeholder.firebaseapp.com',
-    storageBucket: 'piposmart-pro-placeholder.firebasestorage.app',
-    measurementId: 'G-7Y47NYX0ZG',
+    apiKey: 'AIzaSyCBDgfU0V6P3TCAwx0vdmqnosHoaLCHRSM',
+    appId: '1:180553054441:ios:4b3e6e28464ab40ddd9878',
+    messagingSenderId: '180553054441',
+    projectId: 'piposmart-pro',
+    storageBucket: 'piposmart-pro.firebasestorage.app',
+    iosBundleId: 'id.piposmart.pro.app',
   );
 }
