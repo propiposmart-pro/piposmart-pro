@@ -64,12 +64,9 @@ export const adminMenus: MenuGroup[] = [
   {
     group: "Keuangan & Pendapatan",
     items: [
-      { label: "Aktivasi Lisensi",  href: "/subscriptions", icon: ShieldCheck, module: "subscriptions" },
-      { label: "Top Up & Penagihan",  href: "/topups",        icon: Wallet2,     module: "topups" },
-      { label: "Ledger Koin",       href: "/coin-ledger",  icon: Coins,       module: "topups" },
-      { label: "QRIS Nobu Finance", href: "/nobu-finance", icon: Wallet2, module: "finance" },
-      { label: "Paket Koin (SKU)",   href: "/packages",      icon: Package,     module: "packages" },
-      { label: "Katalog Addon", href: "/addons",      icon: Zap,         module: "packages" },
+      { label: "Membership Outlet", href: "/memberships",  icon: ShieldCheck, module: "subscriptions" },
+      { label: "Paket Membership",  href: "/plans",        icon: Package,     module: "packages" },
+      { label: "QRIS Nobu Finance", href: "/nobu-finance", icon: Wallet2,     module: "finance" },
     ],
   },
   {
@@ -87,7 +84,6 @@ export const adminMenus: MenuGroup[] = [
   {
     group: "Konfigurasi",
     items: [
-      { label: "Pengaturan Ekonomi",   href: "/economy",  icon: Coins,    module: "economy" },
       { label: "Syarat & Privasi",    href: "/legal",    icon: FileText, module: "legal" },
       { label: "Pengaturan Umum",  href: "/settings", icon: Settings, module: "settings" },
       { label: "Sistem Pemulihan",       href: "/fixer",    icon: Wrench,   module: "fixer" },

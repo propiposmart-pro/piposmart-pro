@@ -168,8 +168,12 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 
 			// Subscription per outlet
 			subAdminCtrl := controller.NewSubscriptionController(service.NewSubscriptionService(db))
-			adminGroup.GET("/subscriptions/outlets/:id", middleware.AdminPermission("tenants", "read"), subAdminCtrl.AdminOutletStatus)
-			adminGroup.POST("/subscriptions/grant", middleware.AdminPermission("tenants", "update"), subAdminCtrl.AdminGrant)
+			adminGroup.GET("/subscriptions/outlets", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminListSubscribers)
+			adminGroup.GET("/subscriptions/outlets/:id", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminOutletStatus)
+			adminGroup.POST("/subscriptions/grant", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminGrant)
+			adminGroup.GET("/subscriptions/plans", middleware.AdminPermission("packages", "read"), subAdminCtrl.AdminPlans)
+			adminGroup.PUT("/subscriptions/plans/:code", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminUpdatePlan)
+			adminGroup.PATCH("/subscriptions/products/:id", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminSetProductActive)
 
 			// Koin Packages
 			economy.GET("/packages", middleware.AdminPermission("packages", "read"), economyCtrl.GetPackages)

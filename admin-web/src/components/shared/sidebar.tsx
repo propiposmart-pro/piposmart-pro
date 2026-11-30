@@ -61,12 +61,12 @@ export default function Sidebar({
         )}
       >
         <div className="h-8 w-8 min-w-[32px] bg-slate-900 rounded-lg flex items-center justify-center text-white font-bold text-sm">
-          AC
+          PP
         </div>
         {showFull && (
           <div className="flex flex-col leading-tight">
             <span className="font-bold text-sm text-slate-900 tracking-tight uppercase font-heading">
-              Ayo<span className="text-primary">Cuci</span>
+              Piposmart <span className="text-primary">Pro</span>
             </span>
             <span className="text-[8px] font-bold text-slate-400 tracking-widest uppercase">
               Control Panel

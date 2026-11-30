@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -334,4 +335,147 @@ func (s *SubscriptionService) OwnsOutlet(ownerUserID uint, outletID string) bool
 	var count int64
 	s.db.Model(&model.Outlet{}).Where("ot_id = ? AND ot_user = ?", outletID, ownerUserID).Count(&count)
 	return count > 0
+}
+
+// ===== ADMIN =====
+
+type AdminSubscriberRow struct {
+	OutletID      string     `json:"outlet_id"`
+	OutletNama    string     `json:"outlet_nama"`
+	OwnerID       uint       `json:"owner_id"`
+	OwnerNama     string     `json:"owner_nama"`
+	OwnerEmail    string     `json:"owner_email"`
+	PlanCode      *string    `json:"plan_code"`
+	PlanExpiresAt *time.Time `json:"plan_expires_at"`
+	TrialExpires  time.Time  `json:"trial_expires_at"`
+	Status        string     `json:"status"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+type AdminSubscriberQuery struct {
+	Status string // TRIAL, ACTIVE, EXPIRED, EXPIRING (aktif <= 7 hari)
+	Plan   string
+	Search string
+	Page   int
+	Limit  int
+}
+
+// AdminListSubscribers: daftar outlet beserta status membership.
+func (s *SubscriptionService) AdminListSubscribers(q AdminSubscriberQuery) ([]AdminSubscriberRow, int64, error) {
+	if q.Page < 1 {
+		q.Page = 1
+	}
+	if q.Limit < 1 || q.Limit > 100 {
+		q.Limit = 20
+	}
+	now := s.now()
+	active := "(o.ot_plan IS NOT NULL AND o.ot_plan_expires_at > ?)"
+	trial := "(NOT " + active + " AND o.ot_trial_at > ?)"
+
+	base := s.db.Table("ac_outlet o").
+		Joins("LEFT JOIN ac_user u ON u.usr_id = o.ot_user").
+		Where("o.ot_status = 1")
+	switch strings.ToUpper(q.Status) {
+	case model.SubscriptionStatusActive:
+		base = base.Where(active, now)
+	case "EXPIRING":
+		base = base.Where(active, now).Where("o.ot_plan_expires_at <= ?", now.AddDate(0, 0, 7))
+	case model.SubscriptionStatusTrial:
+		base = base.Where(trial, now, now)
+	case model.SubscriptionStatusExpired:
+		base = base.Where("NOT "+active+" AND o.ot_trial_at <= ?", now, now)
+	}
+	if q.Plan != "" {
+		base = base.Where("o.ot_plan = ?", strings.ToUpper(q.Plan))
+	}
+	if s := strings.TrimSpace(q.Search); s != "" {
+		like := "%" + s + "%"
+		base = base.Where("(o.ot_id LIKE ? OR o.ot_nama LIKE ? OR u.usr_nama LIKE ? OR u.usr_email LIKE ?)", like, like, like, like)
+	}
+
+	var total int64
+	if err := base.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var rows []AdminSubscriberRow
+	err := base.Select(`o.ot_id AS outlet_id, o.ot_nama AS outlet_nama, o.ot_user AS owner_id,
+			u.usr_nama AS owner_nama, u.usr_email AS owner_email, o.ot_plan AS plan_code,
+			o.ot_plan_expires_at AS plan_expires_at, o.ot_trial_at AS trial_expires,
+			o.ot_created AS created_at`).
+		Order("o.ot_created DESC").
+		Offset((q.Page - 1) * q.Limit).Limit(q.Limit).
+		Scan(&rows).Error
+	for i := range rows {
+		r := &rows[i]
+		switch {
+		case r.PlanCode != nil && r.PlanExpiresAt != nil && r.PlanExpiresAt.After(now):
+			r.Status = model.SubscriptionStatusActive
+		case r.TrialExpires.After(now):
+			r.Status = model.SubscriptionStatusTrial
+		default:
+			r.Status = model.SubscriptionStatusExpired
+		}
+	}
+	return rows, total, err
+}
+
+// AdminPlans: semua plan (termasuk nonaktif) beserta produknya.
+func (s *SubscriptionService) AdminPlans() ([]model.Plan, error) {
+	var plans []model.Plan
+	err := s.db.Preload("Products").Order("pl_urutan ASC").Find(&plans).Error
+	return plans, err
+}
+
+type AdminPlanUpdate struct {
+	Nama       string   `json:"nama"`
+	Deskripsi  string   `json:"deskripsi"`
+	Features   []string `json:"features"`
+	MaxPegawai int      `json:"max_pegawai"`
+	IsActive   bool     `json:"is_active"`
+}
+
+func (s *SubscriptionService) AdminUpdatePlan(code string, in AdminPlanUpdate) (model.Plan, error) {
+	if strings.TrimSpace(in.Nama) == "" {
+		return model.Plan{}, errors.New("nama paket wajib diisi")
+	}
+	if in.MaxPegawai < 0 {
+		return model.Plan{}, errors.New("maksimal pegawai tidak boleh negatif")
+	}
+	if in.Features == nil {
+		in.Features = []string{}
+	}
+	feat, _ := json.Marshal(in.Features)
+	res := s.db.Model(&model.Plan{}).Where("pl_code = ?", code).Updates(map[string]interface{}{
+		"pl_nama":        strings.TrimSpace(in.Nama),
+		"pl_deskripsi":   in.Deskripsi,
+		"pl_features":    string(feat),
+		"pl_max_pegawai": in.MaxPegawai,
+		"pl_is_active":   in.IsActive,
+	})
+	if res.Error != nil {
+		return model.Plan{}, res.Error
+	}
+	if res.RowsAffected == 0 {
+		if _, err := s.loadPlan(s.db, code); err != nil {
+			return model.Plan{}, errors.New("paket tidak ditemukan")
+		}
+	}
+	var p model.Plan
+	err := s.db.Preload("Products").Where("pl_code = ?", code).First(&p).Error
+	return p, err
+}
+
+func (s *SubscriptionService) AdminSetProductActive(productID string, active bool) error {
+	res := s.db.Model(&model.PlanProduct{}).Where("pp_product_id = ?", productID).Update("pp_is_active", active)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		var n int64
+		s.db.Model(&model.PlanProduct{}).Where("pp_product_id = ?", productID).Count(&n)
+		if n == 0 {
+			return errors.New("produk tidak ditemukan")
+		}
+	}
+	return nil
 }

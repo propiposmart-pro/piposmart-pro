@@ -158,3 +158,62 @@ func ownerAppUserID(c *gin.Context) string {
 	ownerID, _ := strconv.ParseUint(c.GetString("actor_id"), 10, 64)
 	return revenuecat.AppUserIDForOwner(uint(ownerID))
 }
+
+// GET /admin/subscriptions/outlets?status=&plan=&q=&page=&limit=
+func (ctrl *SubscriptionController) AdminListSubscribers(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	rows, total, err := ctrl.svc.AdminListSubscribers(service.AdminSubscriberQuery{
+		Status: c.Query("status"),
+		Plan:   c.Query("plan"),
+		Search: c.Query("q"),
+		Page:   page,
+		Limit:  limit,
+	})
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal memuat data membership")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", gin.H{"items": rows, "total": total, "page": page, "limit": limit})
+}
+
+// GET /admin/subscriptions/plans
+func (ctrl *SubscriptionController) AdminPlans(c *gin.Context) {
+	plans, err := ctrl.svc.AdminPlans()
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal memuat paket")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", plans)
+}
+
+// PUT /admin/subscriptions/plans/:code
+func (ctrl *SubscriptionController) AdminUpdatePlan(c *gin.Context) {
+	var req service.AdminPlanUpdate
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data paket tidak valid")
+		return
+	}
+	plan, err := ctrl.svc.AdminUpdatePlan(c.Param("code"), req)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Paket berhasil diperbarui", plan)
+}
+
+// PATCH /admin/subscriptions/products/:id {is_active}
+func (ctrl *SubscriptionController) AdminSetProductActive(c *gin.Context) {
+	var req struct {
+		IsActive *bool `json:"is_active" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "is_active wajib diisi")
+		return
+	}
+	if err := ctrl.svc.AdminSetProductActive(c.Param("id"), *req.IsActive); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Status produk diperbarui", nil)
+}
