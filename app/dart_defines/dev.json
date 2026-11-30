@@ -5,6 +5,6 @@
   "WS_BASE_URL": "wss://api-dev.piposmart.com/ws",
   "APP_IS_ANDROID": "true",
   "GOOGLE_CLIENT_ID": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
-  "REVENUECAT_IOS_API_KEY": "REVENUECAT_IOS_API_KEY_PLACEHOLDER",
-  "REVENUECAT_ANDROID_API_KEY": "REVENUECAT_ANDROID_API_KEY_PLACEHOLDER"
+  "REVENUECAT_IOS_API_KEY": "test_hCYuulgyfNuXRTquUqaeypxpuaH",
+  "REVENUECAT_ANDROID_API_KEY": "test_hCYuulgyfNuXRTquUqaeypxpuaH"
 }
