@@ -5,7 +5,11 @@
 *.so
 *.dylib
 bin/
-api
+/api
+/main
+/api_server
+/app
+/tmp_build
 
 # Dependency directories
 vendor/
