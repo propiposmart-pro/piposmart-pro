@@ -1,0 +1,39 @@
+name: piposmart_admin_api
+
+services:
+  admin-api:
+    image: ${API_IMAGE:-ghcr.io/OWNER/piposmart-api:main}
+    container_name: ${CONTAINER_NAME:-Piposmart-Admin-API}
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    networks:
+      - traefik-network
+      - piposmart-network
+      - mysql-database
+    volumes:
+      # Menggunakan ./ memastikan file tersimpan di folder host saat ini
+      - ./uploads:/app/uploads
+      - ./log:/app/log
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.admin-api.rule=Host(`${PIPOSMART_API_HOST:-api.piposmart.example}`)"
+      - "traefik.http.routers.admin-api.entrypoints=websecure"
+      - "traefik.http.routers.admin-api.tls=true"
+      - "traefik.http.routers.admin-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.admin-api.loadbalancer.server.port=8080"
+      - "traefik.docker.network=traefik-network"
+
+networks:
+  piposmart-network:
+    external: true
+  traefik-network:
+    external: true
+  mysql-database:
+    name: ${MYSQL_NETWORK_NAME:-msyql-database_default}
+    external: true
+
+# Bagian volumes: piposmart-uploads di bawah ini bisa dihapus jika tidak digunakan lagi

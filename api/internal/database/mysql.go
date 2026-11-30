@@ -1,0 +1,518 @@
+package database
+
+import (
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
+)
+
+func InitDB(dsn string) (*gorm.DB, error) {
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Force Session Timezone ke WIB (+07:00) agar NOW() dan filter tanggal sinkron
+	sqlDB, _ := db.DB()
+	sqlDB.Exec("SET time_zone = '+07:00'")
+
+	fmt.Println("🚀 Running Auto Migration...")
+	// Paksa setiap tabel baru dibuat dengan collation utf8mb4_unicode_ci,
+	// menyamai tabel-tabel lama. Tanpa ini, AutoMigrate memakai default
+	// database (di MySQL 8/9 = utf8mb4_0900_ai_ci) sehingga tabel baru beda
+	// collation → JOIN lintas-tabel gagal "Illegal mix of collations".
+	migrator := db.Set(
+		"gorm:table_options",
+		"ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+	)
+	err = migrator.AutoMigrate(
+		&model.MasterLoginKey{},
+		&model.MasterLoginAudit{},
+		&model.User{},
+		&model.Outlet{},
+		&model.OutletHistoryNama{}, // Riwayat perubahan nama outlet
+		&model.Role{},
+		&model.DataMigration{},
+		&model.Pegawai{},
+		&model.PegawaiHistory{},
+		&model.SalaryConfig{},
+		&model.AttendanceConfiguration{},
+		&model.AttendanceRecord{},
+		&model.AttendanceOvertime{},
+		&model.AttendanceLeave{},
+		&model.AttendanceHoliday{},
+		&model.PayrollPeriod{},
+		&model.PayrollItem{},
+		&model.PayrollItemComponent{},
+		&model.PayrollPayment{},
+		&model.PayrollItemSnapshot{},
+		&model.Pelanggan{},
+		&model.CustomerDepositAccount{},
+		&model.CustomerDepositTopup{},
+		&model.CustomerDepositAdjustment{},
+		&model.CustomerDepositLedger{},
+		&model.Parfum{},
+		&model.Diskon{},
+		&model.MetodePembayaran{},
+		&model.Item{},
+		&model.KategoriPengeluaran{}, // Ditambahkan jika sebelumnya tertinggal
+		&model.Pengeluaran{},
+
+		// --- SISTEM ADD-ON & AKTIVASI (FULL UPDATE) ---
+		&model.Addon{},                // Tabel ac_addons (Katalog)
+		&model.TransaksiAddon{},       // Tabel ac_transaksi_addons (Header)
+		&model.DetailTransaksiAddon{}, // Tabel ac_detail_transaksi_addons (Item Belanja)
+		&model.HistoryAddon{},         // Tabel ac_history_addons (Akses Fitur)
+
+		// --- SISTEM TOPUP KOIN ---
+		&model.Voucher{},
+		&model.TopupKoin{},
+		&model.HistoryKoin{},
+		&model.StoreTransaction{},
+
+		// --- SISTEM NOTIFIKASI (NORMALIZED) ---
+		&model.NotifMaster{},   // Tabel ac_notif_master
+		&model.NotifReceiver{}, // Tabel ac_notif_receiver
+		&model.NotifEvent{},
+		&model.NotifTemplate{},
+		&model.LifecycleEvent{},
+		&model.LifecycleAutomationRun{},
+		&model.LifecycleAutomationRule{},
+		&model.PushToken{},
+
+		// --- LAYANAN & PRODUK ---
+		&model.Layanan{},
+		&model.JenisProduk{},
+
+		// --- TRANSAKSI ---
+		&model.Transaksi{},
+		&model.DetailTransaksi{},
+		&model.ItemTransaksi{},
+		&model.DPTransaksi{},
+		&model.LogTransaksi{},
+		&model.NobuPaymentTransaction{},
+		&model.NobuProviderEvent{},
+		&model.NobuCallbackToken{},
+		&model.NobuCallbackAudit{},
+		&model.OwnerPayable{},
+		&model.NobuFundLedger{},
+		&model.SettlementBatch{},
+		&model.SettlementItem{},
+		&model.ReconciliationRecord{},
+		&model.NotaSetting{},
+		&model.OTPRequestLog{},
+		&model.EmailDispatchLog{},
+		&model.EconomyConfig{},
+		&model.AdminRole{}, // Harus sebelum Admin karena Admin punya FK ke AdminRole
+		&model.Admin{},
+		&model.BankAccount{},
+		&model.KoinPackage{},
+		&model.DeviceSession{},
+		&model.TransactionDeletion{},
+		&model.OwnerCoinCatalog{},
+		&model.OwnerCoinCatalogPackage{},
+		&model.OwnerCoinCatalogAudit{},
+		&model.InventoryCategory{},
+		&model.InventoryItem{},
+		&model.InventoryStockMovement{},
+		&model.InventoryAdjustmentSession{},
+		&model.InventoryAdjustmentDetail{},
+		&model.InventorySetting{},
+		&model.ContentBanner{},
+		&model.Tutorial{},
+		&model.LegalDocument{},
+		&model.ReferralReward{},
+		&model.ReferralPayoutItem{},
+		&model.ReferralWalletHistory{},
+		&model.ReferralPayoutRequest{},
+		&model.ReferralPayoutAccount{},
+		&model.AccountDeletion{},
+		&model.AppSetting{},
+		&model.SalesLeadStatus{}, // Status tindak-lanjut sales (halaman Target Sales)
+		&model.ResetBackup{},     // Track outlet data resets
+		&model.LeadOpsSource{},
+		&model.LeadOpsLead{},
+		&model.LeadOpsAssignment{},
+		&model.LeadOpsFollowUp{},
+		&model.LeadOpsStatusHistory{},
+		&model.LeadOpsOpportunity{},
+		&model.FeatureRequest{},
+		&model.FeatureRequestVote{},
+		&model.FeatureRequestAttachment{},
+		&model.FeatureRequestReply{},
+		&model.FeatureRequestAudit{},
+	)
+
+	if err != nil {
+		fmt.Printf("❌ Auto Migration Failed: %v\n", err)
+		return nil, err
+	}
+
+	fmt.Println("✅ Auto Migration Successful!")
+	if err := runTrackedDataMigrations(db); err != nil {
+		return nil, fmt.Errorf("run tracked migrations: %w", err)
+	}
+
+	// --- PATCH: Pastikan master admin selalu punya adm_is_master = true ---
+	// Handles kasus database lama yang sudah punya admin tapi belum ada kolom is_master
+	db.Model(&model.Admin{}).Where("adm_id = ? AND adm_is_master = ?", "ADM.000001", false).
+		Update("adm_is_master", true)
+
+	// --- AUTO SEED ADMIN (If Empty) ---
+	var adminCount int64
+	db.Model(&model.Admin{}).Count(&adminCount)
+	if adminCount == 0 {
+		fmt.Println("🌱 Seeding Default Admin Account...")
+		hashedPassword, _ := utils.HashPassword("admin123")
+		admin := model.Admin{
+			ID:       "ADM.000001",
+			Nama:     "Super Admin",
+			Email:    "admin@piposmart.example",
+			Password: hashedPassword,
+			IsMaster: true, // Super Admin punya akses penuh ke semua fitur
+		}
+		if err := db.Create(&admin).Error; err != nil {
+			fmt.Printf("❌ Failed to seed Admin: %v\n", err)
+		} else {
+			fmt.Println("✅ Default Admin Seeded: admin@piposmart.example / admin123")
+		}
+	}
+
+	ensureAdminRolePermissionCompat(db)
+
+	return db, nil
+}
+
+const normalizeRolePermissionsMigration = "20261009_normalize_role_permissions_v2"
+const normalizeRolePermissionsChecksum = "sha256:role-permission-read-and-no-delete-v2"
+const depositUsageReversalMigration = "20261009_deposit_usage_reversal_v1"
+const depositUsageReversalChecksum = "sha256:refund-transaction-to-usage-reversal-v1"
+const depositCashEventsViewMigration = "20261009_deposit_cash_events_view_v1"
+const depositCashEventsViewChecksum = "sha256:deposit-cash-events-view-v1"
+const payrollIDWidthMigration = "20261009_payroll_id_width_v1"
+const payrollIDWidthChecksum = "sha256:payroll-id-width-36-v1"
+
+type migrationResult struct {
+	RowsAffected int64
+	RollbackData string
+}
+
+func runTrackedDataMigrations(db *gorm.DB) error {
+	if err := applyTrackedMigration(db, normalizeRolePermissionsMigration, normalizeRolePermissionsChecksum, normalizeExistingRolePermissions); err != nil {
+		return err
+	}
+	if err := applyTrackedMigration(db, depositUsageReversalMigration, depositUsageReversalChecksum, migrateDepositUsageReversals); err != nil {
+		return err
+	}
+	// MySQL DDL implicitly commits, so schema patches cannot share the data
+	// migration transaction. They are recorded only after the DDL succeeds.
+	if err := applyTrackedSchemaMigration(db, depositCashEventsViewMigration, depositCashEventsViewChecksum, createDepositCashEventsView); err != nil {
+		return err
+	}
+	return applyTrackedSchemaMigration(db, payrollIDWidthMigration, payrollIDWidthChecksum, widenPayrollIDs)
+}
+
+func applyTrackedMigration(db *gorm.DB, key, checksum string, run func(*gorm.DB) (migrationResult, error)) error {
+	return db.Transaction(func(tx *gorm.DB) error {
+		var existing model.DataMigration
+		err := tx.Where("dm_key = ?", key).First(&existing).Error
+		if err == nil {
+			if existing.Checksum != checksum {
+				return fmt.Errorf("migration %s checksum changed: stored %q, current %q", key, existing.Checksum, checksum)
+			}
+			if existing.Status != "APPLIED" {
+				return fmt.Errorf("migration %s has non-applied status %q", key, existing.Status)
+			}
+			return nil
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+
+		result, err := run(tx)
+		if err != nil {
+			return fmt.Errorf("migration %s: %w", key, err)
+		}
+		return tx.Create(&model.DataMigration{
+			Key: key, Checksum: checksum, Status: "APPLIED",
+			RowsAffected: result.RowsAffected, RollbackData: result.RollbackData,
+		}).Error
+	})
+}
+
+func applyTrackedSchemaMigration(db *gorm.DB, key, checksum string, run func(*gorm.DB) (migrationResult, error)) error {
+	var existing model.DataMigration
+	err := db.Where("dm_key = ?", key).First(&existing).Error
+	if err == nil {
+		if existing.Checksum != checksum {
+			return fmt.Errorf("migration %s checksum changed: stored %q, current %q", key, existing.Checksum, checksum)
+		}
+		if existing.Status != "APPLIED" {
+			return fmt.Errorf("migration %s has non-applied status %q", key, existing.Status)
+		}
+		return nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	result, err := run(db)
+	if err != nil {
+		return fmt.Errorf("migration %s: %w", key, err)
+	}
+	return db.Create(&model.DataMigration{
+		Key: key, Checksum: checksum, Status: "APPLIED",
+		RowsAffected: result.RowsAffected, RollbackData: result.RollbackData,
+	}).Error
+}
+
+func normalizeExistingRolePermissions(db *gorm.DB) (migrationResult, error) {
+	type roleBackup struct {
+		ID         string          `json:"id"`
+		Permission json.RawMessage `json:"permission"`
+	}
+	var backups []roleBackup
+	var roles []model.Role
+	if err := db.Find(&roles).Error; err != nil {
+		return migrationResult{}, err
+	}
+
+	for _, role := range roles {
+		permissions, changed := permissionsWithoutDelete(role.Permission)
+		for module, actions := range permissions {
+			if hasAnyAction(actions, "create", "update", "delete", "all") &&
+				!hasAnyAction(actions, "read", "all", "*") {
+				permissions[module] = uniqueStrings(append(actions, "read"))
+				changed = true
+			}
+		}
+		if !changed {
+			continue
+		}
+		backups = append(backups, roleBackup{ID: role.ID, Permission: role.Permission})
+		encoded, err := json.Marshal(permissions)
+		if err != nil {
+			return migrationResult{}, err
+		}
+		if err := db.Model(&model.Role{}).
+			Where("rl_id = ?", role.ID).
+			Update("rl_permission", string(encoded)).Error; err != nil {
+			return migrationResult{}, err
+		}
+	}
+	rollback, err := json.Marshal(backups)
+	if err != nil {
+		return migrationResult{}, err
+	}
+	return migrationResult{RowsAffected: int64(len(backups)), RollbackData: string(rollback)}, nil
+}
+
+func migrateDepositUsageReversals(db *gorm.DB) (migrationResult, error) {
+	var ids []string
+	if err := db.Raw(`SELECT l.cdl_id
+		FROM ac_customer_deposit_ledger l
+		JOIN ac_transaksi tr ON tr.tr_id = l.cdl_reference
+		LEFT JOIN ac_customer_deposit_adjustments a ON a.caj_id = l.cdl_reference
+		WHERE l.cdl_entry_type = 'REFUND' AND a.caj_id IS NULL`).Scan(&ids).Error; err != nil {
+		return migrationResult{}, err
+	}
+	rollback, err := json.Marshal(ids)
+	if err != nil {
+		return migrationResult{}, err
+	}
+	if len(ids) == 0 {
+		return migrationResult{RollbackData: string(rollback)}, nil
+	}
+	result := db.Model(&model.CustomerDepositLedger{}).
+		Where("cdl_id IN ?", ids).Update("cdl_entry_type", "USAGE_REVERSAL")
+	if result.Error != nil {
+		return migrationResult{}, result.Error
+	}
+	return migrationResult{RowsAffected: result.RowsAffected, RollbackData: string(rollback)}, nil
+}
+
+func createDepositCashEventsView(db *gorm.DB) (migrationResult, error) {
+	err := db.Exec(`CREATE OR REPLACE VIEW ac_customer_deposit_cash_events AS
+		SELECT cdt_id, cdt_outlet, cdt_customer, cdt_type, cdt_value,
+			cdt_total_paid, cdt_discount, cdt_payment_method, cdt_created_by, cdt_created,
+			'TOP_UP' AS cdt_event_type
+		FROM ac_customer_deposit_topups
+		UNION ALL
+		SELECT a.caj_id, a.caj_outlet, a.caj_customer, a.caj_type, a.caj_cash_delta,
+			a.caj_cash_delta,
+			CASE WHEN a.caj_kind = 'CORRECTION' AND UPPER(a.caj_type) = 'RUPIAH'
+				THEN a.caj_value_delta - a.caj_cash_delta ELSE 0 END,
+			CASE WHEN a.caj_kind = 'CORRECTION' THEN t.cdt_payment_method ELSE a.caj_payment_method END,
+			a.caj_created_by,
+			CASE WHEN a.caj_kind = 'CORRECTION' THEN t.cdt_created ELSE a.caj_created END,
+			a.caj_kind
+		FROM ac_customer_deposit_adjustments a
+		JOIN ac_customer_deposit_topups t ON t.cdt_id = a.caj_topup`).Error
+	return migrationResult{}, err
+}
+
+func widenPayrollIDs(db *gorm.DB) (migrationResult, error) {
+	columns := []struct {
+		model any
+		field string
+	}{
+		{&model.SalaryConfig{}, "ID"}, {&model.SalaryConfig{}, "PegawaiID"},
+		{&model.PayrollPeriod{}, "ID"}, {&model.PayrollItem{}, "ID"},
+		{&model.PayrollItem{}, "PeriodID"}, {&model.PayrollItem{}, "PegawaiID"},
+		{&model.PayrollItemComponent{}, "ID"}, {&model.PayrollItemComponent{}, "ItemID"},
+		{&model.PayrollPayment{}, "ID"}, {&model.PayrollPayment{}, "PeriodID"},
+	}
+	for _, column := range columns {
+		if err := db.Migrator().AlterColumn(column.model, column.field); err != nil {
+			return migrationResult{}, fmt.Errorf("alter %T.%s: %w", column.model, column.field, err)
+		}
+	}
+	return migrationResult{RowsAffected: int64(len(columns))}, nil
+}
+
+func hasAnyAction(actions []string, candidates ...string) bool {
+	for _, action := range actions {
+		for _, candidate := range candidates {
+			if action == candidate {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func permissionsWithoutDelete(raw json.RawMessage) (map[string][]string, bool) {
+	permissions := map[string][]string{}
+	if err := json.Unmarshal(raw, &permissions); err != nil {
+		return permissions, false
+	}
+
+	changed := false
+	for module, actions := range permissions {
+		next := make([]string, 0, len(actions))
+		for _, action := range actions {
+			switch action {
+			case "delete":
+				changed = true
+			case "all":
+				next = append(next, safeActionsForModule(module)...)
+				changed = true
+			default:
+				next = append(next, action)
+			}
+		}
+		permissions[module] = uniqueStrings(next)
+	}
+	return permissions, changed
+}
+
+func safeActionsForModule(module string) []string {
+	switch module {
+	case "transaksi":
+		return []string{"create", "read", "update", "update_status", "update_delivery_fee"}
+	case "laporan":
+		return []string{
+			"read_home_summary", "read_daily_summary", "read_omset",
+			"read_pengeluaran", "read_pendapatan", "read_profit_loss",
+			"read_transaction", "read_service_summary", "read_customer", "read_debt",
+		}
+	case "outlet":
+		return []string{"read"}
+	default:
+		return []string{"create", "read", "update"}
+	}
+}
+
+func uniqueStrings(values []string) []string {
+	seen := make(map[string]struct{}, len(values))
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		if _, exists := seen[value]; exists {
+			continue
+		}
+		seen[value] = struct{}{}
+		result = append(result, value)
+	}
+	return result
+}
+
+func ensureAdminRolePermissionCompat(db *gorm.DB) {
+	type roleRow struct {
+		ID          string
+		Nama        string
+		Permissions string
+	}
+
+	var roles []roleRow
+	if err := db.Table("ac_admin_role").Select("ar_id as id, ar_nama as nama, ar_permissions as permissions").Find(&roles).Error; err != nil {
+		fmt.Printf("⚠️ unable to scan admin roles for permission compat: %v\n", err)
+		return
+	}
+
+	for _, role := range roles {
+		if strings.TrimSpace(role.Permissions) == "" {
+			continue
+		}
+
+		var perms map[string][]string
+		if err := json.Unmarshal([]byte(role.Permissions), &perms); err != nil {
+			continue
+		}
+
+		changed := false
+		switch {
+		case strings.Contains(strings.ToLower(role.Nama), "growth"), strings.Contains(strings.ToLower(role.Nama), "marketing"):
+			changed = mergePermission(&perms, "lead-ops", []string{"read", "create", "update", "export"}) || changed
+		case strings.Contains(strings.ToLower(role.Nama), "admin"), strings.Contains(strings.ToLower(role.Nama), "ops"):
+			changed = mergePermission(&perms, "lead-ops", []string{"read", "create", "update", "export"}) || changed
+		}
+
+		if !changed {
+			continue
+		}
+
+		next, err := json.Marshal(perms)
+		if err != nil {
+			continue
+		}
+
+		if err := db.Table("ac_admin_role").
+			Where("ar_id = ?", role.ID).
+			Update("ar_permissions", string(next)).Error; err != nil {
+			fmt.Printf("⚠️ unable to update compat permissions for role %s: %v\n", role.Nama, err)
+		}
+	}
+}
+
+func mergePermission(perms *map[string][]string, module string, actions []string) bool {
+	if *perms == nil {
+		*perms = map[string][]string{}
+	}
+	current, ok := (*perms)[module]
+	if !ok {
+		(*perms)[module] = actions
+		return true
+	}
+
+	set := map[string]struct{}{}
+	for _, a := range current {
+		set[a] = struct{}{}
+	}
+
+	changed := false
+	for _, a := range actions {
+		if _, exists := set[a]; !exists {
+			current = append(current, a)
+			changed = true
+		}
+	}
+	(*perms)[module] = current
+	return changed
+}

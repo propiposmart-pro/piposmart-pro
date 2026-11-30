@@ -1,0 +1,122 @@
+{
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "piposmart-pro-placeholder",
+    "storage_bucket": "piposmart-pro-placeholder.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": {
+          "package_name": "id.piposmart.pro.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app",
+            "certificate_hash": "SHA1_PLACEHOLDER"
+          }
+        },
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app",
+            "certificate_hash": "SHA1_PLACEHOLDER"
+          }
+        },
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app",
+            "certificate_hash": "SHA1_PLACEHOLDER"
+          }
+        },
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app",
+            "certificate_hash": "SHA1_PLACEHOLDER"
+          }
+        },
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "FIREBASE_API_KEY_PLACEHOLDER"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.piposmart.pro.app"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+        "android_client_info": {
+          "package_name": "id.piposmart.pro.app.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app.dev",
+            "certificate_hash": "SHA1_PLACEHOLDER"
+          }
+        },
+        {
+          "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "FIREBASE_API_KEY_PLACEHOLDER"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "GOOGLE_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.piposmart.pro.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
