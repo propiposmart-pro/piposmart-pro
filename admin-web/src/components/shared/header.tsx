@@ -30,13 +30,10 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
       tenants: "Manajemen Outlet",
       users: "Daftar Owner",
       customers: "Database Pelanggan",
-      economy: "Konfigurasi Ekonomi",
-      referrals: "Referral Owner",
-      vouchers: "Voucher & Promo",
       notifications: "Siaran Notifikasi",
       "otp-logs": "Log OTP",
-      packages: "Paket Layanan",
-      subscriptions: "Aktivasi Lisensi",
+      plans: "Paket Membership",
+      memberships: "Membership Outlet",
       "feature-requests": "Request Fitur",
     };
 

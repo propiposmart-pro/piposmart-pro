@@ -89,6 +89,20 @@ function MembershipsContent() {
   const [grantTarget, setGrantTarget] = useState<SubscriberRow | null>(null);
   const [detailTarget, setDetailTarget] = useState<SubscriberRow | null>(null);
 
+  // Filter awal dari URL (?status=&plan=&q=), mis. dari dashboard atau detail outlet.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const st = params.get("status");
+    const pl = params.get("plan");
+    const q = params.get("q");
+    if (st) setStatus(st);
+    if (pl) setPlan(pl);
+    if (q) {
+      setSearch(q);
+      setQuery(q);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {

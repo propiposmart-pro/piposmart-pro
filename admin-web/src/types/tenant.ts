@@ -1,7 +1,6 @@
 export interface Tenant {
   ot_id: string;
   ot_nama: string;
-  ot_koin: number;
   ot_status: number;
   ot_created: string;
   ot_alamat?: string;
@@ -24,18 +23,20 @@ export interface Tenant {
   owner_name: string;
   owner_email: string;
   owner_nohp?: string;
-  owner_code?: string;
   owner_lead_source?: string;
-  subscription_status: string;
+  /** ACTIVE (paket berlaku), TRIAL, atau EXPIRED. */
+  subscription_status: "ACTIVE" | "TRIAL" | "EXPIRED" | string;
   expiry_date: string;
+  /** Paket membership terakhir (BASIC/BUSINESS/PRO). */
+  plan_code?: string | null;
 
   // Performance Metrics
   daily_tx_count: number;
   daily_tx_amount: number;
   total_tx_count: number;
   total_tx_amount: number;
-  /** Jumlah top up SUKSES (berbayar) outlet ini sepanjang waktu. */
-  topup_count?: number;
+  /** Jumlah pembelian membership dari store sepanjang waktu. */
+  purchase_count?: number;
 
   // Keaktifan Nasabah (berbasis transaksi laundry)
   /** Timestamp transaksi laundry terakhir. Null = belum pernah transaksi. */
@@ -45,15 +46,10 @@ export interface Tenant {
   /** Jumlah nota 30 hari terakhir. */
   tx_count_30d?: number;
 
-  // Add-On
-  /** 1 = outlet punya minimal 1 add-on yang belum kedaluwarsa. */
-  addon_active?: number;
-  /** Nama add-on aktif, dipisah koma. */
-  addon_active_names?: string;
-
   // Subscription & Guardrails
-  ot_activated_at?: string;
   ot_trial_at?: string;
+  ot_plan?: string | null;
+  ot_plan_expires_at?: string | null;
   ot_max_pegawai_base: number;
 
   // Feature Flags

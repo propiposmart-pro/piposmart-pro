@@ -1,40 +1,27 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useCallback } from "react";
+import { membershipService, type SubscriberPage } from "@/services/membership.service";
 import { useAuthStore } from "@/store/use-auth-store";
 
 
 import {
-  Store, Coins, Zap, Activity, ArrowRight, RefreshCw,
+  Store, Activity, ArrowRight, RefreshCw,
   LayoutGrid, AlertCircle, UserPlus, TrendingUp, Clock,
-  Users, ArrowUpRight, Info,
+  Users, Info, ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ApiErrorResponse, ApiResponse } from "@/types/api";
+import { ApiResponse } from "@/types/api";
 import { Owner } from "@/types/domain";
 import useSWR from "swr";
 import { apiFetcher } from "@/lib/fetcher";
 import Link from "next/link";
-import ActivityFeed from "@/components/modules/dashboard/activity-feed";
 import { cn } from "@/lib/utils";
-import { resolveUploadUrl } from "@/lib/upload-url";
-import { getTopupStatusUi, isTopupActionable } from "@/lib/topup-status";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { analyticsService, GrowthSummary, ActivitySummary } from "@/services/analytics.service";
-import { topupService } from "@/services/topup.service";
-import { addonService, AddonTransaction } from "@/services/addon.service";
-import { toast } from "sonner";
-import { AxiosError } from "axios";
-import {
-  Dialog, DialogContent, DialogTitle,
-} from "@/components/ui/dialog";
-import * as VisuallyHidden from "@radix-ui/react-visually-hidden";
 import { Badge } from "@/components/ui/badge";
-import { type ActivityFeedItem } from "@/components/modules/dashboard/activity-feed";
-import { Topup } from "@/types/topup";
-import PermissionGate from "@/components/shared/permission-gate";
 import {
   Tooltip,
   TooltipContent,
@@ -45,41 +32,27 @@ import {
 // ─── Tipe data summary platform ───────────────────────────
 interface DashboardSummary {
   total_outlets: number;
-  total_koin: number;
-  total_koin_idle?: number;
-  total_koin_purchased?: number;
-  total_koin_used?: number;
-  koin_used_today?: number;
-  koin_used_transaction_today?: number;
-  koin_used_addon_today?: number;
   new_users_today?: number;
   transactions_today?: number;
   active_tenant: number;
   active_outlets?: number;
   inactive_outlets?: number;
   trial_outlets?: number;
-  pro_outlets?: number;
+  paid_outlets?: number;
   expired_outlets?: number;
+  basic_outlets?: number;
+  business_outlets?: number;
+  pro_outlets?: number;
+  expiring_outlets_7d?: number;
+  purchases_today?: number;
+  purchases_30d?: number;
   // Status Keaktifan Nasabah (outlet) — berbasis transaksi laundry terakhir
   nasabah_aktif_7d?: number;
   nasabah_aktif_30d?: number;
   nasabah_pasif?: number;
   nasabah_dorman?: number;
   nasabah_belum_transaksi?: number;
-  outlets_addon_active?: number;
 }
-
-type KoinFeedItem = ActivityFeedItem & {
-  tk_metode_bayar: "transfer" | "midtrans" | "bonus" | "manual" | "inject";
-  type: "koin";
-  date: Date;
-};
-
-type AddonFeedItem = ActivityFeedItem & {
-  tk_metode_bayar: string;
-  type: "addon";
-  date: Date;
-};
 
 // ─── Recent Owner Card ─────────────────────────────────────
 function RecentOwnerRow({ owner }: { owner: Owner }) {
@@ -93,9 +66,6 @@ function RecentOwnerRow({ owner }: { owner: Owner }) {
         <div>
           <p className="text-xs font-bold text-slate-800">{displayName}</p>
           <p className="text-[9px] text-slate-400">{owner.email}</p>
-          {owner.owner_code && (
-            <p className="text-[9px] text-slate-500 font-mono">Kode Referral: {owner.owner_code}</p>
-          )}
         </div>
       </div>
       <div className="text-right">
@@ -147,11 +117,7 @@ export default function DashboardPage() {
   const { hasPermission, _hasHydrated } = useAuthStore();
   const canReadAnalytics = _hasHydrated && hasPermission("analytics", "read");
   const canReadUsers = _hasHydrated && hasPermission("users", "read");
-  const canReadTopups = _hasHydrated && hasPermission("topups", "read");
-  const canReadPackages = _hasHydrated && hasPermission("packages", "read");
-  const canConfirmTopups = _hasHydrated && hasPermission("topups", "confirm");
-  const canCancelTopups = _hasHydrated && hasPermission("topups", "cancel");
-  const canTakeVerificationAction = canConfirmTopups || canCancelTopups;
+  const canReadMemberships = _hasHydrated && hasPermission("subscriptions", "read");
 
   const { data, error, isLoading, mutate } = useSWR<ApiResponse<DashboardSummary>>(
     "/summary", apiFetcher, {
@@ -159,12 +125,10 @@ export default function DashboardPage() {
     }
   );
 
-  const { data: activityData, isLoading: isActivityLoading, mutate: mutateActivity } = useSWR<ApiResponse<Topup[]>>(
-    canReadTopups ? "/topup-koin" : null, apiFetcher, { dedupingInterval: 30_000 }
-  );
-
-  const { data: addonData, isLoading: isAddonLoading } = useSWR<ApiResponse<AddonTransaction[]>>(
-    canReadPackages ? "/topup-addon" : null, apiFetcher, { dedupingInterval: 30_000 }
+  const { data: expiring, isLoading: isExpiringLoading, mutate: mutateExpiring } = useSWR<SubscriberPage>(
+    canReadMemberships ? "dashboard-expiring" : null,
+    () => membershipService.listSubscribers("status=EXPIRING&limit=10"),
+    { dedupingInterval: 60_000 }
   );
 
   // Recent registrations (3 hari) — pakai endpoint growth dari analytics
@@ -183,15 +147,6 @@ export default function DashboardPage() {
   );
 
 
-  // Modal & Verification States
-  const [selectedItem, setSelectedItem] = useState<ActivityFeedItem | null>(null);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
-
-  // Double Confirmation
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-
   // Filter owner yang daftar dalam 3 hari terakhir
   const threeDaysAgo = new Date();
   threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
@@ -199,90 +154,35 @@ export default function DashboardPage() {
     (o) => o.created_at && new Date(o.created_at) >= threeDaysAgo
   ).sort((a, b) => new Date(b.created_at!).getTime() - new Date(a.created_at!).getTime());
 
-  const stats = data?.data || { total_outlets: 0, total_koin: 0, active_tenant: 0 };
+  const stats = data?.data || { total_outlets: 0, active_tenant: 0 };
   const dashboardStats = {
-    totalOutlets: stats.total_outlets ?? 0,
-    activeOutlets: stats.active_outlets ?? stats.active_tenant ?? 0,
-    inactiveOutlets: stats.inactive_outlets ?? 0,
-    totalKoinIdle: stats.total_koin_idle ?? stats.total_koin ?? 0,
-    totalKoinPurchased: stats.total_koin_purchased ?? 0,
-    totalKoinUsed: stats.total_koin_used ?? 0,
-    koinUsedToday: stats.koin_used_today ?? 0,
-    koinUsedTransactionToday: stats.koin_used_transaction_today ?? 0,
-    koinUsedAddonToday: stats.koin_used_addon_today ?? 0,
     newUsersToday: stats.new_users_today ?? 0,
     transactionsToday: stats.transactions_today ?? 0,
     trialOutlets: stats.trial_outlets ?? 0,
-    proOutlets: stats.pro_outlets ?? 0,
+    paidOutlets: stats.paid_outlets ?? 0,
     expiredOutlets: stats.expired_outlets ?? 0,
+    basicOutlets: stats.basic_outlets ?? 0,
+    businessOutlets: stats.business_outlets ?? 0,
+    proOutlets: stats.pro_outlets ?? 0,
+    expiring7d: stats.expiring_outlets_7d ?? 0,
+    purchasesToday: stats.purchases_today ?? 0,
+    purchases30d: stats.purchases_30d ?? 0,
     nasabahAktif7d: stats.nasabah_aktif_7d ?? 0,
     nasabahAktif30d: stats.nasabah_aktif_30d ?? 0,
     nasabahPasif: stats.nasabah_pasif ?? 0,
     nasabahDorman: stats.nasabah_dorman ?? 0,
     nasabahBelumTransaksi: stats.nasabah_belum_transaksi ?? 0,
-    outletsAddonActive: stats.outlets_addon_active ?? 0,
-  };
-  
-  // MERGE & SORT ACTIVITIES
-  const activities = useMemo<ActivityFeedItem[]>(() => {
-    const koinTrx: KoinFeedItem[] = (activityData?.data || []).map((t) => ({
-      ...t,
-      type: "koin",
-      date: new Date(t.tk_created),
-    }));
-    const addonTrx: AddonFeedItem[] = (addonData?.data || []).map((a) => ({
-      tk_id: a.ha_id,
-      tk_status: a.ha_status === "PENDING" || a.ha_status === "PENDING_VALIDATION"
-        ? "pending"
-        : a.ha_status === "SUCCESS"
-          ? "success"
-          : "failed",
-      tk_total: a.ha_total,
-      tk_jumlah: 0,
-      tk_metode_bayar: a.ha_metode_bayar,
-      tk_created: a.ha_created,
-      tk_bukti: a.ha_bukti,
-      outlet_name: a.outlet_name,
-      owner_name: a.owner_name,
-      owner_code: a.owner_code,
-      item_names: a.item_names,
-      type: "addon",
-      date: new Date(a.ha_created),
-    }));
-
-    return [...koinTrx, ...addonTrx].sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 12);
-  }, [activityData, addonData]);
-
-  const handleAction = async (status: 'success' | 'failed') => {
-    if (!selectedItem) return;
-    setConfirming(true);
-    try {
-      if (selectedItem.type === "koin") {
-        await topupService.confirm(selectedItem.tk_id, status);
-      } else {
-        if (status === "success") await addonService.approve(selectedItem.tk_id);
-        else await addonService.reject(selectedItem.tk_id);
-      }
-      toast.success("Verifikasi berhasil diproses");
-      setIsPreviewOpen(false);
-      mutateActivity();
-    } catch (error) {
-      const err = error as AxiosError<ApiErrorResponse>;
-      toast.error(err.response?.data?.message || "Gagal memproses verifikasi");
-    } finally {
-      setConfirming(false);
-    }
   };
 
   const handleRefresh = useCallback(async () => {
     await Promise.all([
       mutate(),
-      mutateActivity(),
+      mutateExpiring(),
       mutateGrowth(),
       mutateActivitySummary(),
       mutateOwners(),
     ]);
-  }, [mutate, mutateActivity, mutateGrowth, mutateActivitySummary, mutateOwners]);
+  }, [mutate, mutateExpiring, mutateGrowth, mutateActivitySummary, mutateOwners]);
 
   return (
     <div className="space-y-6">
@@ -294,7 +194,7 @@ export default function DashboardPage() {
             Pusat Kontrol
           </h1>
           <p className="text-xs font-medium text-slate-500">
-            Ringkasan growth harian untuk akuisisi, transaksi, dan pemakaian koin hari ini.
+            Ringkasan harian akuisisi, transaksi, dan membership outlet.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -332,7 +232,7 @@ export default function DashboardPage() {
             Growth Hari Ini
           </p>
           <p className="text-xs text-slate-500">
-            Fokus ke akuisisi baru, aktivitas transaksi, dan pemakaian koin hari ini.
+            Fokus ke akuisisi baru, aktivitas transaksi, dan pembelian membership.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -353,12 +253,12 @@ export default function DashboardPage() {
             href="/tenants?activity=today_tx"
           />
           <KpiCard
-            label="Koin Terpakai Hari Ini"
-            sub={`Transaksi ${dashboardStats.koinUsedTransactionToday.toLocaleString("id-ID")} · Add-On ${dashboardStats.koinUsedAddonToday.toLocaleString("id-ID")}`}
-            value={isLoading ? "—" : dashboardStats.koinUsedToday.toLocaleString("id-ID")}
-            icon={Coins}
+            label="Pembelian Membership Hari Ini"
+            sub={`${dashboardStats.purchases30d.toLocaleString("id-ID")} pembelian dalam 30 hari`}
+            value={isLoading ? "—" : dashboardStats.purchasesToday.toLocaleString("id-ID")}
+            icon={ShieldCheck}
             color="bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-orange-200"
-            href="/coin-ledger?jenis=keluar&date_preset=today"
+            href="/memberships"
           />
           <KpiCard
             label="Outlet Operasional Hari Ini"
@@ -371,6 +271,39 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* ── STATUS MEMBERSHIP ── */}
+      <div className="space-y-4">
+        <div className="space-y-1 px-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-slate-400">
+            Status Membership Outlet
+          </p>
+          <p className="text-xs text-slate-500">
+            Paket aktif per outlet. Trial = akses Pro selama masa uji coba.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {[
+            { label: "Trial", value: dashboardStats.trialOutlets, href: "/memberships?status=TRIAL", color: "text-sky-700 bg-sky-50 border-sky-200" },
+            { label: "Basic", value: dashboardStats.basicOutlets, href: "/memberships?status=ACTIVE&plan=BASIC", color: "text-slate-700 bg-slate-50 border-slate-200" },
+            { label: "Business", value: dashboardStats.businessOutlets, href: "/memberships?status=ACTIVE&plan=BUSINESS", color: "text-indigo-700 bg-indigo-50 border-indigo-200" },
+            { label: "Pro", value: dashboardStats.proOutlets, href: "/memberships?status=ACTIVE&plan=PRO", color: "text-violet-700 bg-violet-50 border-violet-200" },
+            { label: "Habis ≤ 7 hari", value: dashboardStats.expiring7d, href: "/memberships?status=EXPIRING", color: "text-amber-700 bg-amber-50 border-amber-200" },
+            { label: "Sudah habis", value: dashboardStats.expiredOutlets, href: "/memberships?status=EXPIRED", color: "text-rose-700 bg-rose-50 border-rose-200" },
+          ].map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className={`rounded-2xl border p-4 transition-colors hover:brightness-[0.97] focus:outline-none focus:ring-2 focus:ring-orange-200 ${item.color}`}
+            >
+              <p className="text-2xl font-extrabold tracking-tight tabular-nums">
+                {isLoading ? "—" : item.value.toLocaleString("id-ID")}
+              </p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-widest opacity-80">{item.label}</p>
+            </Link>
+          ))}
+        </div>
+      </div>
+
       {/* ── STATUS KEAKTIFAN NASABAH ── */}
       <div className="space-y-4">
         <div className="space-y-1 px-1">
@@ -378,18 +311,17 @@ export default function DashboardPage() {
             Status Keaktifan Nasabah
           </p>
           <p className="text-xs text-slate-500">
-            Klasifikasi outlet berdasarkan transaksi laundry terakhir &amp; kepemilikan Add-On.
+            Klasifikasi outlet berdasarkan transaksi laundry terakhir.
           </p>
         </div>
         <TooltipProvider>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {[
             { label: "Aktif (7 hari)", value: dashboardStats.nasabahAktif7d, href: "/tenants?keaktifan=aktif_7d", color: "text-emerald-700 bg-emerald-50 border-emerald-200", explanation: "Outlet yang transaksi laundry terakhirnya terjadi dalam 7 hari terakhir." },
             { label: "Aktif (30 hari)", value: dashboardStats.nasabahAktif30d, href: "/tenants?keaktifan=aktif_30d", color: "text-lime-700 bg-lime-50 border-lime-200", explanation: "Outlet yang terakhir bertransaksi lebih dari 7 hari hingga 30 hari lalu." },
             { label: "Pasif (31-60 hr)", value: dashboardStats.nasabahPasif, href: "/tenants?keaktifan=pasif", color: "text-amber-700 bg-amber-50 border-amber-200", explanation: "Outlet yang transaksi terakhirnya terjadi 31–60 hari lalu dan mulai perlu dihubungi kembali." },
             { label: "Dorman (>60 hr)", value: dashboardStats.nasabahDorman, href: "/tenants?keaktifan=dorman", color: "text-rose-700 bg-rose-50 border-rose-200", explanation: "Outlet yang sudah lebih dari 60 hari tidak mencatat transaksi laundry." },
             { label: "Belum Transaksi", value: dashboardStats.nasabahBelumTransaksi, href: "/tenants?keaktifan=belum", color: "text-slate-600 bg-slate-50 border-slate-200", explanation: "Outlet yang sudah terdaftar tetapi belum pernah mencatat transaksi laundry." },
-            { label: "Add-On Aktif", value: dashboardStats.outletsAddonActive, href: "/tenants?addon=addon_active", color: "text-violet-700 bg-violet-50 border-violet-200", explanation: "Outlet yang memiliki minimal satu Add-On dengan masa aktif yang belum berakhir." },
           ].map((item) => (
             <Tooltip key={item.label}>
               <TooltipTrigger asChild>
@@ -417,32 +349,59 @@ export default function DashboardPage() {
       {/* ── RECENT REGISTRATIONS + ACTIVITY FEED ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        {/* Transaction Activity Feed (2/3 lebar) */}
+        {/* Membership segera habis (2/3 lebar) */}
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-2">
-              <Activity className="h-3.5 w-3.5" />
-              Aktivitas Topup Terkini
+              <Clock className="h-3.5 w-3.5" />
+              Membership Habis ≤ 7 Hari
             </h3>
-              {canReadTopups && (
-                <Link href="/topups">
-                  <Button variant="ghost" size="sm" className="text-primary font-bold text-[9px] uppercase tracking-wider h-7">
-                    Lihat Semua <ArrowRight className="h-3 w-3 ml-1" />
-                  </Button>
-                </Link>
-              )}
-            </div>
-            <div className="min-h-[400px] rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-              <ActivityFeed 
-                activities={activities}
-                isLoading={isActivityLoading || isAddonLoading} 
-                onVerify={(item) => {
-                  setSelectedItem(item);
-                  setIsPreviewOpen(true);
-                }}
-              />
-            </div>
+            {canReadMemberships && (
+              <Link href="/memberships?status=EXPIRING">
+                <Button variant="ghost" size="sm" className="text-primary font-bold text-[9px] uppercase tracking-wider h-7">
+                  Lihat Semua <ArrowRight className="h-3 w-3 ml-1" />
+                </Button>
+              </Link>
+            )}
           </div>
+          <div className="min-h-[300px] rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            {!canReadMemberships ? (
+              <div className="py-16 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                Role ini tidak memiliki akses membership
+              </div>
+            ) : isExpiringLoading ? (
+              <div className="py-16 text-center text-xs text-slate-400">Memuat…</div>
+            ) : (expiring?.items ?? []).length === 0 ? (
+              <div className="py-16 text-center">
+                <ShieldCheck className="h-6 w-6 text-slate-200 mx-auto mb-2" />
+                <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+                  Tidak ada membership yang segera habis
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-50">
+                {(expiring?.items ?? []).map((row) => (
+                  <div key={row.outlet_id} className="flex items-center justify-between px-4 py-3">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">{row.outlet_nama}</p>
+                      <p className="text-[10px] text-slate-400">
+                        {row.owner_nama || "—"} · {row.owner_email}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold text-slate-600">{row.plan_code ?? "-"}</p>
+                      <p className="text-[10px] text-amber-600">
+                        {row.plan_expires_at
+                          ? format(new Date(row.plan_expires_at), "dd MMM yyyy", { locale: localeId })
+                          : "—"}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Sidebar kanan */}
         <div className="space-y-4">
@@ -497,11 +456,11 @@ export default function DashboardPage() {
               Akses Cepat
             </p>
             {[
-              { label: "Manajemen Topup", href: "/topups", icon: Coins },
+              { label: "Membership Outlet", href: "/memberships", icon: ShieldCheck },
               { label: "Outlet & Pemilik", href: "/tenants", icon: Store },
               { label: "Analytics Lengkap", href: "/analytics", icon: TrendingUp },
             ].filter(({ href }) => {
-              if (href === "/topups") return canReadTopups;
+              if (href === "/memberships") return canReadMemberships;
               if (href === "/analytics") return canReadAnalytics;
               if (href === "/tenants") return hasPermission("tenants", "read");
               return true;
@@ -523,194 +482,6 @@ export default function DashboardPage() {
       </div>
     
 
-      {/* ── VERIFICATION MODALS ── */}
-      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border border-slate-200 rounded-2xl shadow-2xl bg-white">
-          <VisuallyHidden.Root><DialogTitle>Detail Verifikasi</DialogTitle></VisuallyHidden.Root>
-          
-          <div className="p-5 border-b border-slate-100 bg-white">
-            <div className="flex items-center justify-between mb-3">
-              <Badge variant="outline" className="font-bold text-[9px] uppercase tracking-wider text-slate-400 border-slate-200">
-                {selectedItem?.tk_id}
-              </Badge>
-              <Badge className={cn(
-                "text-[8px] font-bold uppercase",
-                selectedItem?.type === "koin"
-                  ? getTopupStatusUi(selectedItem?.tk_status).className
-                  : "bg-orange-50 text-orange-600 border-orange-100"
-              )}>
-                {selectedItem?.type === "koin" ? "Topup Koin" : "Aktivasi Addon"}
-              </Badge>
-            </div>
-            <h3 className="text-base font-bold text-slate-900 tracking-tight leading-none mb-1 font-heading uppercase">
-              {selectedItem?.type === "koin"
-                ? `Topup ${selectedItem.tk_jumlah ?? 0} Koin`
-                : selectedItem?.item_names}
-            </h3>
-            <p className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-              <Store className="h-3 w-3" /> {selectedItem?.outlet_name}
-            </p>
-            <p className="mt-1 text-[10px] font-medium text-slate-400">
-              Owner: <span className="font-bold text-slate-600">{selectedItem?.owner_name || "Nama tidak tersedia"}</span>
-              {selectedItem?.owner_code ? (
-                <span className="ml-2 font-mono text-slate-500">#{selectedItem.owner_code}</span>
-              ) : null}
-            </p>
-          </div>
-
-          <div className="p-5 space-y-4 bg-slate-50/30">
-            <div className="space-y-2">
-              <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Bukti Pembayaran</label>
-              {selectedItem?.tk_bukti ? (
-                 <div className="group relative aspect-video rounded-xl border border-slate-200 overflow-hidden bg-slate-200">
-                  <img src={resolveUploadUrl(selectedItem.tk_bukti)} className="w-full h-full object-cover" alt="Proof" />
-                    <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]">
-                      <button
-                        type="button"
-                        onClick={() => setProofPreviewUrl(resolveUploadUrl(selectedItem.tk_bukti))}
-                        className="bg-white text-slate-900 px-3 py-1.5 rounded-lg font-bold text-[10px] flex items-center gap-2"
-                      >
-                        <ArrowUpRight className="h-3 w-3" /> Layar Penuh
-                      </button>
-                    </div>
-                 </div>
-              ) : (
-                <div className="aspect-video rounded-xl bg-slate-100 border border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400">
-                  <Clock className="h-6 w-6 mb-1 opacity-30" />
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-center px-10">Menunggu Bukti Transfer</p>
-                </div>
-              )}
-            </div>
-
-            {selectedItem?.type === "koin" && selectedItem.tk_internal_note && (
-              <div className="space-y-2 rounded-lg border border-amber-100 bg-amber-50/50 p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Alasan penambahan · Internal admin</p>
-                <p className="text-xs whitespace-pre-wrap break-words text-slate-700">{selectedItem.tk_internal_note}</p>
-                <p className="text-[10px] text-slate-500">Tidak ditampilkan kepada owner di aplikasi.</p>
-              </div>
-            )}
-            {selectedItem?.type === "koin" && selectedItem.tk_customer_message && (
-              <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 space-y-2">
-                <p className="text-[10px] font-bold uppercase text-blue-700">Pesan untuk Nasabah</p>
-                <p className="text-xs whitespace-pre-wrap break-words text-slate-700">{selectedItem.tk_customer_message}</p>
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
-                <p className="text-[8px] font-bold uppercase text-slate-400 mb-0.5">Metode</p>
-                <div className="font-bold text-xs text-slate-700 uppercase">{selectedItem?.tk_metode_bayar}</div>
-              </div>
-              <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
-                <p className="text-[8px] font-bold uppercase text-slate-400 mb-0.5">Nominal</p>
-                <div className="font-bold text-xs text-primary">Rp {selectedItem?.tk_total?.toLocaleString("id-ID")}</div>
-              </div>
-            </div>
-
-             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-inner mt-4 text-[10px] space-y-2">
-                <p className="font-bold uppercase text-slate-500 mb-2 border-b border-slate-200 pb-1 flex items-center gap-1">
-                   <Clock className="h-3 w-3" /> Audit Log
-                </p>
-                <div className="flex justify-between items-center">
-                   <span className="text-slate-500 font-medium">Tagihan Dibuat:</span>
-                   <span className="font-bold text-slate-800">
-                      {selectedItem?.tk_created ? format(new Date(selectedItem.tk_created), "dd MMM yyyy HH:mm") : "-"}
-                   </span>
-                </div>
-                <div className="flex justify-between items-center">
-                   <span className="text-slate-500 font-medium">Waktu Upload Bukti:</span>
-                   <span className="font-bold text-slate-800">
-                      {selectedItem?.tk_tanggal_upload_bukti ? format(new Date(selectedItem.tk_tanggal_upload_bukti), "dd MMM yyyy HH:mm") : "-"}
-                   </span>
-                </div>
-                {selectedItem?.tk_tanggal_validasi && (
-                   <div className="flex justify-between items-center">
-                      <span className="text-slate-500 font-medium">Divalidasi Pada:</span>
-                      <span className="font-bold text-emerald-600">
-                         {format(new Date(selectedItem.tk_tanggal_validasi), "dd MMM yyyy HH:mm")}
-                      </span>
-                   </div>
-                )}
-                {selectedItem?.tk_staf_validasi && (
-                   <div className="flex justify-between items-center">
-                      <span className="text-slate-500 font-medium">Divalidasi Oleh:</span>
-                      <span className="font-bold text-emerald-600">
-                         {selectedItem.tk_staf_validasi}
-                      </span>
-                   </div>
-                )}
-             </div>
-          </div>
-
-          <div className="p-5 bg-white border-t border-slate-100">
-            {selectedItem && isTopupActionable(selectedItem.tk_status) && canTakeVerificationAction ? (
-              <div className="flex gap-3">
-                <PermissionGate module="topups" action="confirm">
-                  <Button
-                    disabled={confirming || !selectedItem.tk_bukti}
-                    onClick={() => setIsConfirmModalOpen(true)}
-                    className="flex-1 h-11 rounded-xl font-bold text-[11px] uppercase tracking-wider bg-emerald-500 hover:bg-emerald-600 shadow-md"
-                  >
-                    {confirming ? <RefreshCw className="h-4 w-4 animate-spin" /> : "Setujui"}
-                  </Button>
-                </PermissionGate>
-                <PermissionGate module="topups" action="cancel">
-                  <Button
-                    variant="outline"
-                    disabled={confirming}
-                    onClick={() => handleAction('failed')}
-                    className="flex-1 h-11 rounded-xl font-bold text-[11px] uppercase tracking-wider text-rose-600 border-slate-200 hover:bg-rose-50"
-                  >
-                    Tolak
-                  </Button>
-                </PermissionGate>
-              </div>
-            ) : (
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-center">
-                 <p className="text-[10px] font-bold uppercase text-slate-400 tracking-widest italic">
-                   {canTakeVerificationAction
-                     ? `Locked: ${getTopupStatusUi(selectedItem?.tk_status).label}`
-                     : "Read only: role ini tidak memiliki izin verifikasi"}
-                 </p>
-              </div>
-            )}
-          </div>
-      </DialogContent>
-      </Dialog>
-
-      <Dialog open={Boolean(proofPreviewUrl)} onOpenChange={(open) => !open && setProofPreviewUrl(null)}>
-        <DialogContent className="max-w-5xl p-2 border border-slate-200 rounded-2xl bg-white">
-          <VisuallyHidden.Root><DialogTitle>Preview Bukti Pembayaran</DialogTitle></VisuallyHidden.Root>
-          {proofPreviewUrl ? (
-            <div className="overflow-hidden rounded-xl bg-slate-100">
-              <img src={proofPreviewUrl} alt="Preview bukti pembayaran" className="max-h-[85vh] w-full object-contain" />
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* DOUBLE CONFIRMATION */}
-      <Dialog open={isConfirmModalOpen} onOpenChange={setIsConfirmModalOpen}>
-        <DialogContent className="max-w-sm p-6 rounded-2xl border-none shadow-2xl">
-          <div className="text-center space-y-4">
-             <div className="h-14 w-14 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto border border-amber-100">
-                <AlertCircle className="h-8 w-8" />
-             </div>
-             <div className="space-y-1">
-                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight">Konfirmasi Ganda</h3>
-                <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
-                   Anda akan menyetujui transaksi senilai <b>Rp {selectedItem?.tk_total?.toLocaleString()}</b>. 
-                   Lanjutkan proses?
-                </p>
-             </div>
-             <div className="grid grid-cols-2 gap-3 pt-2">
-                <Button variant="outline" className="h-10 rounded-xl font-bold text-[10px] uppercase border-slate-200" onClick={() => setIsConfirmModalOpen(false)}>Batal</Button>
-                <PermissionGate module="topups" action="confirm">
-                  <Button className="h-10 rounded-xl font-bold text-[10px] uppercase bg-emerald-500 hover:bg-emerald-600" onClick={() => { setIsConfirmModalOpen(false); handleAction("success"); }}>Ya, Lanjutkan</Button>
-                </PermissionGate>
-             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

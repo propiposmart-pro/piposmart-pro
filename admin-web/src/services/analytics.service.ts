@@ -32,20 +32,23 @@ const buildAnalyticsQuery = (query: AnalyticsQueryInput = {}) => {
   return params.toString();
 };
 
+/** Jumlah pembelian membership dari store per hari (bukan rupiah: harga ada di store). */
 export interface RevenuePoint {
   date: string;
-  topup_revenue: number;
-  addon_revenue: number;
-  total_revenue: number;
+  basic: number;
+  business: number;
+  pro: number;
+  total: number;
 }
 
 export interface RevenueSummary {
-  total_revenue: number;
-  topup_revenue: number;
-  addon_revenue: number;
-  avg_daily_revenue: number;
+  total_purchases: number;
+  basic_purchases: number;
+  business_purchases: number;
+  pro_purchases: number;
+  avg_daily_purchases: number;
   series: RevenuePoint[];
-  // Retensi all-time: outlet berbayar dibagi baru (1x) vs repeat (>=2x).
+  // Retensi all-time: outlet pembeli dibagi sekali beli vs perpanjang (>=2x).
   paid_outlets?: number;
   new_paid_outlets?: number;
   repeat_paid_outlets?: number;
@@ -55,15 +58,11 @@ export interface RevenueSummary {
 export interface GrowthPoint {
   date: string;
   new_owners: number;
-  organic_owners: number;
-  referral_owners: number;
   new_outlets: number;
 }
 
 export interface GrowthSummary {
   total_new_owners: number;
-  total_organic_owners: number;
-  total_referral_owners: number;
   total_new_outlets: number;
   recent_new_owners: number; // 3 hari terakhir
   trial_outlets: number;
@@ -102,39 +101,6 @@ export interface ActivitySummary {
   series: ActivityPoint[];
 }
 
-export interface TopReferrer {
-  name: string;
-  email: string;
-  recruits: number;
-  total_reward: number;
-}
-
-export interface ReferralSummary {
-  total_reward_distributed: number;
-  total_referral_users: number;
-  pending_payouts: number;
-  pending_payout_amount: number;
-  referral_topup_revenue: number;
-  referral_topup_owners: number;
-  non_referral_topup_revenue: number;
-  non_referral_topup_owners: number;
-  total_topup_revenue: number;
-  top_referrers: TopReferrer[];
-}
-
-export interface TopupExportRow {
-  category: string;
-  owner_code: string;
-  owner_name: string;
-  total_outlets: number;
-  registration_date: string;
-  total_topup: number;
-  avg_topup: number;
-  referrer_name: string | null;
-  referrer_code: string | null;
-  referral_code: string | null;
-}
-
 export interface InactiveOwner {
   id: string;
   name: string;
@@ -164,14 +130,6 @@ export const analyticsService = {
   },
   getActivity: async (query: AnalyticsQueryInput = { days: 30 }) => {
     const res = await api.get<ApiResponse<ActivitySummary>>(`/analytics/activity?${buildAnalyticsQuery(query)}`);
-    return res.data.data;
-  },
-  getReferral: async (query: AnalyticsQueryInput = { days: 30 }) => {
-    const res = await api.get<ApiResponse<ReferralSummary>>(`/analytics/referral?${buildAnalyticsQuery(query)}`);
-    return res.data.data;
-  },
-  getReferralTopupDetails: async (query: AnalyticsQueryInput = { days: 30 }) => {
-    const res = await api.get<ApiResponse<TopupExportRow[]>>(`/analytics/referral-topup-details?${buildAnalyticsQuery(query)}`);
     return res.data.data;
   },
   getInactiveOwners: async (query: AnalyticsQueryInput = { days: 30 }) => {

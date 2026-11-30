@@ -15,8 +15,8 @@ interface ChatMsg {
 }
 
 const SAMPLES = [
-  "Daftar outlet PRO yang pernah transaksi > 5x dan sisa koin < 5",
-  "Total pendapatan top up (transfer + midtrans) bulan ini",
+  "Outlet dengan membership habis dalam 7 hari yang pernah transaksi > 5x",
+  "Jumlah pembelian membership per paket bulan ini",
   "10 outlet dengan penjualan tertinggi bulan ini",
   "Berapa outlet trial yang akan expired 7 hari ke depan?",
 ];
@@ -195,7 +195,7 @@ export default function AIAnalystPage() {
                 }
               }}
               rows={1}
-              placeholder="Tanyakan tentang data outlet, transaksi, top up..."
+              placeholder="Tanyakan tentang data outlet, transaksi, membership..."
               className="max-h-32 flex-1 resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
             />
             <Button onClick={() => send()} disabled={loading || !input.trim()} className="h-10 gap-1.5">

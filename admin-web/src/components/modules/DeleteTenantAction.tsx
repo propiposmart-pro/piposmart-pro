@@ -114,7 +114,7 @@ export function DeleteTenantAction({ outletId, outletName, onDeleted }: DeleteTe
                   <p className="text-sm font-semibold text-rose-900">Penghapusan permanen</p>
                   <p className="text-sm text-rose-700">
                     Outlet <span className="font-semibold">{outletName}</span> akan dihapus beserta
-                    transaksi, pelanggan, koin, addon, pegawai, dan data operasional terkait.
+                    transaksi, pelanggan, pegawai, dan data operasional terkait.
                   </p>
                 </div>
               </div>

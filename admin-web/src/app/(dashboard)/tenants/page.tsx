@@ -16,7 +16,6 @@ import {
   AlertCircle,
   Clock,
   Activity,
-  Sparkles,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -156,10 +155,9 @@ function TenantsPageContent() {
   const [selectedOwner, setSelectedOwner] = useState(searchParams.get("owner") || "all");
   const [selectedStatus, setSelectedStatus] = useState(searchParams.get("status") || "all");
   const [selectedActivity, setSelectedActivity] = useState(searchParams.get("activity") || "all");
-  const [koinThreshold, setKoinThreshold] = useState(searchParams.get("koin") || "all");
+  const [planFilter, setPlanFilter] = useState(searchParams.get("plan") || "all");
   const [selectedKeaktifan, setSelectedKeaktifan] = useState(searchParams.get("keaktifan") || "all");
   const [selectedTxTotal, setSelectedTxTotal] = useState(searchParams.get("tx_total") || "all");
-  const [selectedAddon, setSelectedAddon] = useState(searchParams.get("addon") || "all");
   const [dateRange, setDateRange] = useState<DateRange>({
     start: searchParams.get("start") || "",
     end: searchParams.get("end") || "",
@@ -177,10 +175,9 @@ function TenantsPageContent() {
     setSelectedOwner(searchParams.get("owner") || "all");
     setSelectedStatus(searchParams.get("status") || "all");
     setSelectedActivity(searchParams.get("activity") || "all");
-    setKoinThreshold(searchParams.get("koin") || "all");
+    setPlanFilter(searchParams.get("plan") || "all");
     setSelectedKeaktifan(searchParams.get("keaktifan") || "all");
     setSelectedTxTotal(searchParams.get("tx_total") || "all");
-    setSelectedAddon(searchParams.get("addon") || "all");
     setDateRange({
       start: searchParams.get("start") || "",
       end: searchParams.get("end") || "",
@@ -199,10 +196,9 @@ function TenantsPageContent() {
     if (selectedOwner !== "all") params.set("owner", selectedOwner);
     if (selectedStatus !== "all") params.set("status", selectedStatus);
     if (selectedActivity !== "all") params.set("activity", selectedActivity);
-    if (koinThreshold !== "all") params.set("koin", koinThreshold);
+    if (planFilter !== "all") params.set("plan", planFilter);
     if (selectedKeaktifan !== "all") params.set("keaktifan", selectedKeaktifan);
     if (selectedTxTotal !== "all") params.set("tx_total", selectedTxTotal);
-    if (selectedAddon !== "all") params.set("addon", selectedAddon);
     if (dateRange.start) params.set("start", dateRange.start);
     if (dateRange.end) params.set("end", dateRange.end);
     if (txDateRange.start) params.set("tx_start", txDateRange.start);
@@ -215,10 +211,9 @@ function TenantsPageContent() {
     dateRange.start,
     txDateRange.end,
     txDateRange.start,
-    koinThreshold,
+    planFilter,
     selectedKeaktifan,
     selectedTxTotal,
-    selectedAddon,
     page,
     pathname,
     router,
@@ -241,7 +236,7 @@ function TenantsPageContent() {
         selectedStatus === "all" ||
         (selectedStatus === "outlet_active" && Number(t.ot_status) === 1) ||
         (selectedStatus === "outlet_inactive" && Number(t.ot_status) !== 1) ||
-        (selectedStatus === "pro" && subscriptionStatus === "PRO") ||
+        (selectedStatus === "active" && subscriptionStatus === "ACTIVE") ||
         (selectedStatus === "trial" && subscriptionStatus === "TRIAL") ||
         (selectedStatus === "expired" && subscriptionStatus === "EXPIRED");
       const matchesActivity =
@@ -260,38 +255,19 @@ function TenantsPageContent() {
         selectedTxTotal,
       );
 
-      const isAddonActive = Number(t.addon_active || 0) === 1;
-      const matchesAddon =
-        selectedAddon === "all" ||
-        (selectedAddon === "addon_active" && isAddonActive) ||
-        (selectedAddon === "addon_none" && !isAddonActive);
-
-      const matchesKoin = (() => {
-        if (koinThreshold === "all") return true;
-        const koinValue = Number(t.ot_koin || 0);
-        
-        if (koinThreshold.startsWith("lt_")) {
-          return koinValue < Number(koinThreshold.replace("lt_", ""));
-        }
-        if (koinThreshold.startsWith("gt_")) {
-          return koinValue > Number(koinThreshold.replace("gt_", ""));
-        }
-        // Legacy fallback for old numeric URL params
-        if (!isNaN(Number(koinThreshold))) {
-          return koinValue < Number(koinThreshold);
-        }
-        return true;
-      })();
+      const matchesPlan =
+        planFilter === "all" ||
+        (String(t.subscription_status || "").toUpperCase() === "ACTIVE" &&
+          String(t.plan_code || "").toUpperCase() === planFilter);
 
       return (
         matchesSearch &&
         matchesOwner &&
         matchesStatus &&
         matchesActivity &&
-        matchesKoin &&
+        matchesPlan &&
         matchesKeaktifan &&
-        matchesTxTotalFilter &&
-        matchesAddon
+        matchesTxTotalFilter
       );
     });
     return filterByDateRange(byFilter, (t) => t.ot_created, dateRange);
@@ -300,10 +276,9 @@ function TenantsPageContent() {
     selectedOwner,
     selectedStatus,
     selectedActivity,
-    koinThreshold,
+    planFilter,
     selectedKeaktifan,
     selectedTxTotal,
-    selectedAddon,
     dateRange,
     txDateRange,
     tenants,
@@ -330,16 +305,14 @@ function TenantsPageContent() {
           ot_kota: regionNames.cityName(tenant.ot_kota),
           ot_provinsi: regionNames.provinceName(tenant.ot_provinsi),
           ot_alamat: tenant.ot_alamat ?? "",
-          ot_koin: tenant.ot_koin ?? 0,
-          topup_count: tenant.topup_count ?? 0,
+          plan_code: tenant.plan_code ?? "",
+          purchase_count: tenant.purchase_count ?? 0,
           ot_status: tenant.ot_status,
           subscription_status: tenant.subscription_status ?? "",
           keaktifan: k.label,
           last_tx_at: tenant.last_tx_at ?? "",
           tx_count_7d: tenant.tx_count_7d ?? 0,
           tx_count_30d: tenant.tx_count_30d ?? 0,
-          addon_active: Number(tenant.addon_active || 0) === 1 ? "Ya" : "Tidak",
-          addon_active_names: tenant.addon_active_names ?? "",
           ot_created: tenant.ot_created,
           expiry_date: tenant.expiry_date,
           daily_tx_count: tenant.daily_tx_count ?? 0,
@@ -358,10 +331,9 @@ function TenantsPageContent() {
   const handleOwnerFilter = (val: string) => { setSelectedOwner(val); setPage(1); };
   const handleStatusFilter = (val: string) => { setSelectedStatus(val); setPage(1); };
   const handleActivityFilter = (val: string) => { setSelectedActivity(val); setPage(1); };
-  const handleKoinThreshold = (val: string) => { setKoinThreshold(val); setPage(1); };
+  const handlePlanFilter = (val: string) => { setPlanFilter(val); setPage(1); };
   const handleKeaktifan = (val: string) => { setSelectedKeaktifan(val); setPage(1); };
   const handleTxTotal = (val: string) => { setSelectedTxTotal(val); setPage(1); };
-  const handleAddon = (val: string) => { setSelectedAddon(val); setPage(1); };
   const handleDateRange = (r: DateRange) => { setDateRange(r); setPage(1); };
   const handleTxDateRange = (r: DateRange) => { setTxDateRange(r); setPage(1); };
   const handleReset = () => {
@@ -369,17 +341,16 @@ function TenantsPageContent() {
     handleOwnerFilter("all");
     handleStatusFilter("all");
     handleActivityFilter("all");
-    handleKoinThreshold("all");
+    handlePlanFilter("all");
     handleKeaktifan("all");
     handleTxTotal("all");
-    handleAddon("all");
     setDateRange({ start: "", end: "" });
     setTxDateRange({ start: "", end: "" });
     setPage(1);
   };
   const isFiltered =
-    search || selectedOwner !== "all" || selectedStatus !== "all" || selectedActivity !== "all" || koinThreshold !== "all" ||
-    selectedKeaktifan !== "all" || selectedTxTotal !== "all" || selectedAddon !== "all" ||
+    search || selectedOwner !== "all" || selectedStatus !== "all" || selectedActivity !== "all" || planFilter !== "all" ||
+    selectedKeaktifan !== "all" || selectedTxTotal !== "all" ||
     dateRange.start || dateRange.end || txDateRange.start || txDateRange.end;
 
   const ownerLabel = useMemo(() => {
@@ -396,10 +367,9 @@ function TenantsPageContent() {
     if (selectedOwner !== "all") params.set("owner", selectedOwner);
     if (selectedStatus !== "all") params.set("status", selectedStatus);
     if (selectedActivity !== "all") params.set("activity", selectedActivity);
-    if (koinThreshold !== "all") params.set("koin", koinThreshold);
+    if (planFilter !== "all") params.set("plan", planFilter);
     if (selectedKeaktifan !== "all") params.set("keaktifan", selectedKeaktifan);
     if (selectedTxTotal !== "all") params.set("tx_total", selectedTxTotal);
-    if (selectedAddon !== "all") params.set("addon", selectedAddon);
     if (dateRange.start) params.set("start", dateRange.start);
     if (dateRange.end) params.set("end", dateRange.end);
     if (txDateRange.start) params.set("tx_start", txDateRange.start);
@@ -412,10 +382,9 @@ function TenantsPageContent() {
     dateRange.start,
     txDateRange.end,
     txDateRange.start,
-    koinThreshold,
+    planFilter,
     selectedKeaktifan,
     selectedTxTotal,
-    selectedAddon,
     page,
     search,
     selectedActivity,
@@ -425,7 +394,7 @@ function TenantsPageContent() {
 
   const getSubscriptionBadgeClass = (status?: string | null) => {
     switch ((status || "").toUpperCase()) {
-      case "PRO":
+      case "ACTIVE":
         return "bg-orange-50 text-orange-700 border-orange-200";
       case "TRIAL":
         return "bg-sky-50 text-sky-700 border-sky-200";
@@ -447,7 +416,7 @@ function TenantsPageContent() {
     return { total, active, inactive, expired };
   }, [filteredTenants]);
 
-  // Rekap Status Keaktifan Nasabah + Add-On aktif atas hasil filter aktif.
+  // Rekap Status Keaktifan Nasabah atas hasil filter aktif.
   const keaktifanSummary = useMemo(() => {
     const counts: Record<KeaktifanKey, number> = {
       aktif_7d: 0,
@@ -456,14 +425,12 @@ function TenantsPageContent() {
       dorman: 0,
       belum: 0,
     };
-    let addonActive = 0;
     for (const t of filteredTenants) {
       counts[
         deriveKeaktifan({ last_tx_at: t.last_tx_at, total_tx_count: t.total_tx_count }).key
       ] += 1;
-      if (Number(t.addon_active || 0) === 1) addonActive += 1;
     }
-    return { counts, addonActive };
+    return { counts };
   }, [filteredTenants]);
 
   return (
@@ -506,16 +473,14 @@ function TenantsPageContent() {
               { header: "Kota", key: "ot_kota", width: 18 },
               { header: "Provinsi", key: "ot_provinsi", width: 18 },
               { header: "Alamat Lengkap", key: "ot_alamat", width: 40 },
-              { header: "Saldo Koin", key: "ot_koin", width: 15 },
-              { header: "Jumlah Top Up", key: "topup_count", width: 15 },
+              { header: "Paket", key: "plan_code", width: 12 },
+              { header: "Pembelian Membership", key: "purchase_count", width: 18 },
               { header: "Status", key: "ot_status", width: 15, format: (v) => v === 1 ? "Aktif" : "Pending" },
               { header: "Subscription", key: "subscription_status", width: 15 },
               { header: "Status Keaktifan", key: "keaktifan", width: 22 },
               { header: "Transaksi Terakhir", key: "last_tx_at", width: 22, format: (v) => v ? format(new Date(v as string), "dd/MM/yyyy HH:mm") : "" },
               { header: "TX 7 Hari", key: "tx_count_7d", width: 12 },
               { header: "TX 30 Hari", key: "tx_count_30d", width: 12 },
-              { header: "Add-On Aktif", key: "addon_active", width: 14 },
-              { header: "Add-On Aktif (Detail)", key: "addon_active_names", width: 40 },
               { header: "Tanggal Daftar", key: "ot_created", width: 22, format: (v) => v ? format(new Date(v), "dd/MM/yyyy HH:mm") : "" },
               { header: "Expired At", key: "expiry_date", width: 20, format: (v) => v ? format(new Date(v), "dd/MM/yyyy") : "" },
               { header: "Daily TX", key: "daily_tx_count", width: 12 },
@@ -596,23 +561,6 @@ function TenantsPageContent() {
               </p>
             </button>
           ))}
-          <button
-            onClick={() => handleAddon(selectedAddon === "addon_active" ? "all" : "addon_active")}
-            className={cn(
-              "rounded-xl border px-3 py-2.5 text-left transition-colors",
-              selectedAddon === "addon_active"
-                ? "border-violet-300 bg-violet-50 ring-1 ring-violet-200"
-                : "border-slate-200 bg-white hover:bg-slate-50",
-            )}
-          >
-            <p className="flex items-center gap-1 text-xl font-extrabold text-slate-900 tabular-nums">
-              <Sparkles className="h-3.5 w-3.5 text-violet-500" />
-              {isLoading ? "—" : keaktifanSummary.addonActive.toLocaleString("id-ID")}
-            </p>
-            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-              Outlet Add-On Aktif
-            </p>
-          </button>
         </div>
       </Card>
 
@@ -683,7 +631,7 @@ function TenantsPageContent() {
                 <option value="all">Semua Status</option>
                 <option value="outlet_active">Outlet Aktif</option>
                 <option value="outlet_inactive">Outlet Nonaktif</option>
-                <option value="pro">PRO</option>
+                <option value="active">Membership Aktif</option>
                 <option value="trial">Trial</option>
                 <option value="expired">Expired</option>
               </select>
@@ -693,21 +641,14 @@ function TenantsPageContent() {
             <div className="h-4 w-px bg-slate-100 mx-0.5" />
             <div className="relative flex items-center">
               <select
-                value={koinThreshold}
-                onChange={(e) => handleKoinThreshold(e.target.value)}
+                value={planFilter}
+                onChange={(e) => handlePlanFilter(e.target.value)}
                 className="h-8 pl-2.5 pr-7 text-[10px] font-bold uppercase text-slate-600 bg-transparent border border-slate-200 rounded-md focus:ring-0 focus:outline-none cursor-pointer appearance-none hover:bg-slate-50 transition-colors"
               >
-                <option value="all">Semua Koin</option>
-                <option value="lt_5">Sisa &lt; 5</option>
-                <option value="lt_10">Sisa &lt; 10</option>
-                <option value="lt_20">Sisa &lt; 20</option>
-                <option value="lt_50">Sisa &lt; 50</option>
-                <option value="lt_100">Sisa &lt; 100</option>
-                <option disabled>────────</option>
-                <option value="gt_50">Sisa &gt; 50</option>
-                <option value="gt_100">Sisa &gt; 100</option>
-                <option value="gt_500">Sisa &gt; 500</option>
-                <option value="gt_1000">Sisa &gt; 1000</option>
+                <option value="all">Semua Paket</option>
+                <option value="BASIC">Basic</option>
+                <option value="BUSINESS">Business</option>
+                <option value="PRO">Pro</option>
               </select>
               <ChevronsUpDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400 pointer-events-none" />
             </div>
@@ -744,19 +685,6 @@ function TenantsPageContent() {
               <ChevronsUpDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400 pointer-events-none" />
             </div>
 
-            <div className="h-4 w-px bg-slate-100 mx-0.5" />
-            <div className="relative flex items-center">
-              <select
-                value={selectedAddon}
-                onChange={(e) => handleAddon(e.target.value)}
-                className="h-8 pl-2.5 pr-7 text-[10px] font-bold uppercase text-slate-600 bg-transparent border border-slate-200 rounded-md focus:ring-0 focus:outline-none cursor-pointer appearance-none hover:bg-slate-50 transition-colors"
-              >
-                <option value="all">Semua Add-On</option>
-                <option value="addon_active">Add-On Aktif</option>
-                <option value="addon_none">Tanpa Add-On</option>
-              </select>
-              <ChevronsUpDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400 pointer-events-none" />
-            </div>
 
             <div className="h-4 w-px bg-slate-100 mx-0.5" />
             <div className="flex items-center gap-1">
@@ -792,7 +720,7 @@ function TenantsPageContent() {
                 <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Kepemilikan</th>
                 <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Performa Harian</th>
                 <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Total Performa</th>
-                <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Likuiditas</th>
+                <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Membership</th>
                 <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Status</th>
                 <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Aksi</th>
               </tr>
@@ -843,12 +771,12 @@ function TenantsPageContent() {
                     </td>
                     <td className="px-5 py-3 text-center">
                       <div className="inline-flex flex-col items-center gap-0.5">
-                        <span className="font-bold text-slate-700 text-[10px]">{tenant.ot_koin} KOIN</span>
+                        <span className="font-bold text-slate-700 text-[10px]">{tenant.plan_code ?? "—"}</span>
                         <span className={cn(
                           "text-[9px] font-bold",
-                          (tenant.topup_count ?? 0) > 0 ? "text-blue-600" : "text-slate-400"
+                          (tenant.purchase_count ?? 0) > 0 ? "text-blue-600" : "text-slate-400"
                         )}>
-                          {(tenant.topup_count ?? 0)}× top up
+                          {(tenant.purchase_count ?? 0)}× beli
                         </span>
                       </div>
                     </td>
@@ -895,15 +823,6 @@ function TenantsPageContent() {
                             </Badge>
                           );
                         })()}
-                        {Number(tenant.addon_active || 0) === 1 && (
-                          <Badge
-                            variant="outline"
-                            title={tenant.addon_active_names || "Add-On aktif"}
-                            className="rounded-md px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide border shadow-none bg-violet-50 text-violet-700 border-violet-200 inline-flex items-center gap-1"
-                          >
-                            <Sparkles className="h-3 w-3" /> Add-On
-                          </Badge>
-                        )}
                       </div>
                     </td>
                     <td className="px-5 py-3 text-right">

@@ -35,11 +35,6 @@ const typeOptions: Array<{
     label: "Kebijakan Privasi",
     helper: "Dokumen yang tampil saat user membuka halaman privasi.",
   },
-  {
-    type: "REFERRAL_TERMS",
-    label: "Syarat Referral",
-    helper: "Dokumen khusus aturan program referral dan benefit referral.",
-  },
 ];
 
 const emptyForm: FormState = {

@@ -72,13 +72,10 @@ export const adminMenus: MenuGroup[] = [
   {
     group: "Pertumbuhan & Pemasaran",
     items: [
-      { label: "Voucher & Promo",    href: "/vouchers",      icon: Ticket,    module: "vouchers" },
       { label: "Siaran Notifikasi",  href: "/notifications", icon: Megaphone, module: "notifications" },
       { label: "Log OTP",            href: "/otp-logs",      icon: MessageSquareWarning, module: "notifications" },
       { label: "Konten & Banner",    href: "/content",       icon: Repeat,    module: "content" },
       { label: "Tutorial",           href: "/tutorials",     icon: BookOpen,  module: "tutorials" },
-      { label: "Pencairan Referral", href: "/referrals/payouts", icon: Wallet2,   module: "referrals" },
-      { label: "Komisi Referral",    href: "/referrals/rewards", icon: GitBranch, module: "referrals" },
     ],
   },
   {

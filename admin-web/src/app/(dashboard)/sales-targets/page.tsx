@@ -18,7 +18,7 @@ import {
   Info,
   AlertTriangle,
   CheckCircle2,
-  Coins,
+  Clock,
 } from "lucide-react";
 import {
   salesTargetService,
@@ -64,7 +64,7 @@ function waLink(phone: string, outletName: string, ownerName: string) {
   if (p.startsWith("0")) p = "62" + p.slice(1);
   if (p.startsWith("8")) p = "62" + p;
   const text = encodeURIComponent(
-    `Halo ${ownerName || ""}, kami dari tim Piposmart Pro. Kami lihat ${outletName || "outlet Anda"} sudah aktif bertransaksi 🎉 Mau bantu top up koin biar operasional lancar terus?`,
+    `Halo ${ownerName || ""}, kami dari tim Piposmart Pro. Kami lihat ${outletName || "outlet Anda"} sudah aktif bertransaksi 🎉 Mau kami bantu pilih paket membership biar operasional lancar terus?`,
   );
   return `https://wa.me/${p}?text=${text}`;
 }
@@ -131,11 +131,11 @@ export default function SalesTargetsPage() {
     if (!resp?.data.length) return;
     const head = [
       "Skor", "Tier", "Outlet", "Owner", "No HP", "Channel", "Kota", "Plan",
-      "Sisa Koin", "Total Trx", "Penjualan", "Trx 7hr", "Hari sejak trx", "Status", "Alasan",
+      "Sisa Hari", "Total Trx", "Penjualan", "Trx 7hr", "Hari sejak trx", "Status", "Alasan",
     ];
     const rows = resp.data.map((d) => [
       d.score, d.tier, d.outlet_name, d.owner_name, d.owner_phone || d.outlet_phone,
-      d.lead_source, d.city, d.plan, d.koin, d.total_tx, d.omzet, d.tx_count_7d,
+      d.lead_source, d.city, d.plan, d.days_left, d.total_tx, d.omzet, d.tx_count_7d,
       d.days_since_last_tx ?? "", d.contact_status, d.reasons.join("; "),
     ]);
     const csv = [head, ...rows]
@@ -163,7 +163,7 @@ export default function SalesTargetsPage() {
           <div>
             <h1 className="text-lg font-black text-slate-800">Target Sales</h1>
             <p className="text-xs text-slate-500">
-              Outlet aktif yang belum top up, diurutkan berdasarkan peluang closing.
+              Outlet aktif yang belum pernah membeli membership, diurutkan berdasarkan peluang closing.
             </p>
           </div>
         </div>
@@ -182,7 +182,7 @@ export default function SalesTargetsPage() {
         <SummaryTile
           label="Total target"
           value={s?.total}
-          description="Outlet aktif yang belum pernah top up"
+          description="Outlet aktif yang belum pernah membeli membership"
           icon={<Target className="h-4 w-4" />}
           tone="slate"
         />
@@ -204,7 +204,7 @@ export default function SalesTargetsPage() {
           label="🔵 Cold"
           value={s?.cold}
           description="Skor di bawah 40 · prioritas rendah"
-          explanation="Peluang closing masih rendah. Aktivitas outlet, kebutuhan koin, atau momentum transaksinya belum cukup kuat. Pantau dahulu dan hubungi setelah Hot serta Warm."
+          explanation="Peluang closing masih rendah. Aktivitas outlet, sisa masa aktif, atau momentum transaksinya belum cukup kuat. Pantau dahulu dan hubungi setelah Hot serta Warm."
           tone="sky"
         />
       </div>
@@ -212,10 +212,9 @@ export default function SalesTargetsPage() {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-orange-100 bg-orange-50/70 px-4 py-3 text-xs text-slate-600">
         <span className="font-semibold text-slate-700">Dasar penilaian:</span>
         <span>Transaksi <b className="text-slate-800">30 poin</b></span>
-        <span>Sisa koin <b className="text-slate-800">25 poin</b></span>
+        <span>Sisa masa aktif <b className="text-slate-800">35 poin</b></span>
         <span>Aktivitas terakhir <b className="text-slate-800">20 poin</b></span>
         <span>Momentum 7 hari <b className="text-slate-800">15 poin</b></span>
-        <span>Status PRO <b className="text-slate-800">10 poin</b></span>
       </div>
 
       {/* Filters */}
@@ -295,7 +294,7 @@ export default function SalesTargetsPage() {
                   <th className="px-3 py-2.5 font-semibold">Skor</th>
                   <th className="px-3 py-2.5 font-semibold">Outlet</th>
                   <th className="px-3 py-2.5 font-semibold">Sinyal</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Koin</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Sisa Hari</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Trx</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Penjualan</th>
                   <th className="px-3 py-2.5 font-semibold">Status</th>
@@ -315,8 +314,8 @@ export default function SalesTargetsPage() {
                       <div className="font-semibold text-slate-800">{t.outlet_name}</div>
                       <div className="text-xs text-slate-500">
                         {t.owner_name} · {t.lead_source || "—"}
-                        {t.plan === "PRO" && (
-                          <span className="ml-1 rounded bg-orange-100 px-1 text-[10px] font-bold text-primary">PRO</span>
+                        {t.plan && (
+                          <span className="ml-1 rounded bg-orange-100 px-1 text-[10px] font-bold text-primary">{t.plan}</span>
                         )}
                       </div>
                       {t.data_flag && (
@@ -337,8 +336,8 @@ export default function SalesTargetsPage() {
                     </td>
                     <td className="px-3 py-3 text-right">
                       <span className={cn("inline-flex items-center gap-1 font-semibold",
-                        t.koin <= 5 ? "text-red-600" : t.koin <= 10 ? "text-amber-600" : "text-slate-600")}>
-                        <Coins className="h-3.5 w-3.5" />{t.koin}
+                        t.days_left <= 3 ? "text-red-600" : t.days_left <= 7 ? "text-amber-600" : "text-slate-600")}>
+                        <Clock className="h-3.5 w-3.5" />{t.days_left < 0 ? "Habis" : `${t.days_left} hr`}
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right text-slate-700">
@@ -381,7 +380,7 @@ export default function SalesTargetsPage() {
 
       <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
         <Flame className="h-3.5 w-3.5" />
-        Skor = aktivitas transaksi + urgensi sisa koin + recency + momentum 7 hari + status PRO. Verifikasi sebelum menghubungi.
+        Skor = aktivitas transaksi + urgensi sisa masa aktif + recency + momentum 7 hari. Verifikasi sebelum menghubungi.
       </p>
     </div>
   );

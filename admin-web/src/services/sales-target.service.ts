@@ -13,8 +13,10 @@ export interface SalesTarget {
   outlet_phone: string;
   lead_source: string;
   city: string;
-  plan: "PRO" | "FREE";
-  koin: number;
+  /** Paket aktif (BASIC/BUSINESS/PRO), TRIAL, atau EXPIRED. */
+  plan: string;
+  /** Sisa hari trial/paket; negatif = sudah habis. */
+  days_left: number;
   created_at: string | null;
   total_tx: number;
   omzet: number;

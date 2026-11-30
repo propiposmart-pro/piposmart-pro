@@ -5,6 +5,7 @@ import { isAxiosError } from "axios";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
+  ShieldCheck,
   Store,
   ArrowLeft,
   User,
@@ -49,10 +50,6 @@ import {
 } from "lucide-react";
 import { tenantService } from "@/services/tenant.service";
 import { DeviceActivity } from "@/components/modules/device-activity";
-import { addonService } from "@/services/addon.service";
-import { topupService } from "@/services/topup.service";
-import { economyService } from "@/services/economy.service";
-import { KoinPackage } from "@/types/domain";
 import api from "@/lib/api-client";
 import { Tenant } from "@/types/tenant";
 import { Button } from "@/components/ui/button";
@@ -64,7 +61,6 @@ import { ScrollableTabsList } from "@/components/ui/scrollable-tabs-list";
 import { format, differenceInDays } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { getTopupStatusUi, isTopupActionable } from "@/lib/topup-status";
 import { resolveImageVariantUrl, resolveUploadUrl } from "@/lib/upload-url";
 import StatCard from "@/components/modules/dashboard/stat-card";
 import { ResetDataForm } from "@/components/modules/ResetDataForm";
@@ -82,14 +78,6 @@ import PermissionGate from "@/components/shared/permission-gate";
 import { useAuthStore } from "@/store/use-auth-store";
 import { loadTenantDetailResources, tenantDetailLoadError } from "@/lib/tenant-detail-loader";
 
-function isIapTopup(method?: string) {
-  const normalized = (method || "").trim().toLowerCase();
-  return normalized === "iap" || normalized === "iap_topup" || normalized === "apple_iap";
-}
-
-function topupMethodLabel(method?: string) {
-  return isIapTopup(method) ? "Apple IAP" : method || "-";
-}
 
 export default function TenantDetailPage() {
   const params = useParams();
@@ -102,9 +90,7 @@ export default function TenantDetailPage() {
   
   // Real Data State
   const [profile, setProfile] = useState<Tenant | null>(null);
-  const [koinHistory, setKoinHistory] = useState<any[]>([]);
-  const [topupHistory, setTopupHistory] = useState<any[]>([]);
-  const [addonHistory, setAddonHistory] = useState<any[]>([]);
+  const [membershipHistory, setMembershipHistory] = useState<any[]>([]);
   const [trxHistory, setTrxHistory] = useState<any[]>([]);
   const [staffAccounts, setStaffAccounts] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<any>({
@@ -115,70 +101,18 @@ export default function TenantDetailPage() {
     active_staff: 0
   });
 
-  const [pricePerCoin, setPricePerCoin] = useState(100);
-
   const [regionNames, setRegionNames] = useState({ provinsi: "", kota: "", kecamatan: "" });
 
   // Pagination States
   const [pages, setPages] = useState({
     transactions: 1,
-    addons: 1,
-    koin: 1,
-    topups: 1
   });
-  const [koinFilter, setKoinFilter] = useState<'all' | 'masuk' | 'keluar'>('all');
-  const filteredKoinHistory = useMemo(() => {
-    return koinHistory.filter(tx => {
-      if (koinFilter === 'all') return true;
-      return tx.hk_jenis_transaksi === koinFilter;
-    });
-  }, [koinHistory, koinFilter]);
-
   const itemsPerPage = 10;
 
   // Modal State
-  const [isKoinModalOpen, setIsKoinModalOpen] = useState(false);
-  const [selectedKoin, setSelectedKoin] = useState<any>(null);
-  const [isAddonModalOpen, setIsAddonModalOpen] = useState(false);
-  const [selectedAddon, setSelectedAddon] = useState<any>(null);
   const [isHistoryNameModalOpen, setIsHistoryNameModalOpen] = useState(false);
   const [historyNameData, setHistoryNameData] = useState<any[]>([]);
   const [historyNameLoading, setHistoryNameLoading] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
-
-  // Double Confirmation State
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-  const [confirmTarget, setConfirmTarget] = useState<{ type: 'koin' | 'addon', id: string, status: 'confirm' | 'cancel' } | null>(null);
-
-  // Inject Koin States
-  const [isInjectModalOpen, setIsInjectModalOpen] = useState(false);
-  const [injectAmount, setInjectAmount] = useState<number | "">("");
-  const [injectNominal, setInjectNominal] = useState<number | "">("");
-  const [injectNominalEdited, setInjectNominalEdited] = useState(false);
-  const [coinPackages, setCoinPackages] = useState<KoinPackage[]>([]);
-  const [pricingReady, setPricingReady] = useState(false);
-  const injectSuggestedNominal = useMemo(() => {
-    const pkg = coinPackages.find((p) => p.is_active && p.jumlah_koin === Number(injectAmount));
-    return Math.round(Number(injectAmount) * pricePerCoin * (1 - (pkg?.discount_pct || 0) / 100));
-  }, [injectAmount, coinPackages, pricePerCoin]);
-  useEffect(() => {
-    if (!injectNominalEdited && pricingReady) setInjectNominal(injectAmount === "" ? "" : injectSuggestedNominal);
-  }, [injectAmount, injectSuggestedNominal, injectNominalEdited, pricingReady]);
-  useEffect(() => {
-    if (!isInjectModalOpen) {
-      setInjectNominalEdited(false);
-      setInjectNominal("");
-    }
-  }, [isInjectModalOpen]);
-  const [injectReason, setInjectReason] = useState("");
-  const [injectCustomerMessage, setInjectCustomerMessage] = useState("");
-  useEffect(() => {
-    if (!isInjectModalOpen) setInjectCustomerMessage("");
-  }, [isInjectModalOpen]);
-  const [injectMethod, setInjectMethod] = useState<"transfer" | "bonus">("transfer");
-  const [injectBukti, setInjectBukti] = useState<File | null>(null);
-  const [injectLoading, setInjectLoading] = useState(false);
 
   // Status Update State
   const [isStatusUpdateModalOpen, setIsStatusUpdateModalOpen] = useState(false);
@@ -193,25 +127,11 @@ export default function TenantDetailPage() {
   const fetchDetail = async () => {
     setLoadError(null);
     try {
-      const { detail: res, configs: configRes, packages: packagesRes } = await loadTenantDetailResources({
-        getDetail: () => tenantService.getTenantDetail(params.id as string),
-        getConfigs: economyService.getConfigs,
-        getPackages: economyService.getPackages,
-        canReadEconomy: hasPermission("economy", "read"),
-        canReadPackages: hasPermission("packages", "read"),
-      });
-      
-      const configs = configRes?.data?.data || [];
-      const priceConfig = configs.find((c: any) => c.cfg_key === "price_per_coin");
-      if (priceConfig) setPricePerCoin(Number(priceConfig.cfg_value));
-      setCoinPackages(packagesRes?.data?.data || []);
-      setPricingReady(!!priceConfig && Number(priceConfig.cfg_value) > 0);
+      const res = await tenantService.getTenantDetail(params.id as string);
 
       if (res.status && res.data?.profile) {
         setProfile(res.data.profile);
-        setKoinHistory(res.data.koin_history || []);
-        setTopupHistory(res.data.topup_history || []);
-        setAddonHistory(res.data.addon_history || []);
+        setMembershipHistory(res.data.membership_history || []);
         setTrxHistory(res.data.trx_history || []);
         setStaffAccounts(res.data.staff_accounts || []);
         setMetrics(res.data.metrics || { today_orders: 0, today_revenue: 0, active_staff: 0 });
@@ -286,7 +206,7 @@ export default function TenantDetailPage() {
 
     if (!staff.active_until) {
       return {
-        label: "Addon Belum Aktif",
+        label: "Nonaktif (Kuota Penuh)",
         className: "bg-slate-100 text-slate-700 border-slate-200",
       };
     }
@@ -294,7 +214,7 @@ export default function TenantDetailPage() {
     const remainingDays = differenceInDays(new Date(staff.active_until), new Date());
     if (remainingDays < 0) {
       return {
-        label: "Addon Expired",
+        label: "Nonaktif",
         className: "bg-rose-50 text-rose-700 border-rose-200",
       };
     }
@@ -305,7 +225,7 @@ export default function TenantDetailPage() {
       };
     }
     return {
-      label: "Addon Aktif",
+      label: "Aktif di Luar Kuota",
       className: "bg-violet-50 text-violet-700 border-violet-200",
     };
   };
@@ -326,23 +246,23 @@ export default function TenantDetailPage() {
         return {
           label: "Belum Bisa Login",
           className: "bg-amber-50 text-amber-700 border-amber-200",
-          description: "Addon pegawai belum diaktifkan atau belum dibeli.",
+          description: "Melebihi batas pegawai paket membership; upgrade paket untuk mengaktifkan.",
         };
       }
 
       const remainingDays = differenceInDays(new Date(staff.active_until), new Date());
       if (remainingDays < 0) {
         return {
-          label: "Addon Habis",
+          label: "Nonaktif",
           className: "bg-rose-50 text-rose-700 border-rose-200",
-          description: "Masa aktif addon habis, akun tidak bisa login.",
+          description: "Di luar kuota paket, akun tidak bisa login.",
         };
       }
 
       return {
         label: "Login Nonaktif",
         className: "bg-slate-100 text-slate-700 border-slate-200",
-        description: "Akun dinonaktifkan manual walau addon masih tersimpan.",
+        description: "Akun dinonaktifkan manual.",
       };
     }
 
@@ -353,93 +273,6 @@ export default function TenantDetailPage() {
     };
   };
 
-  const handleValidateAddon = async (ha_id: string, status: "confirm" | "cancel") => {
-    setConfirming(true);
-    try {
-      const res = status === "confirm" 
-        ? await addonService.approve(ha_id) 
-        : await addonService.reject(ha_id);
-      
-      if (res.status) {
-        toast.success(res.message);
-        setIsAddonModalOpen(false);
-        fetchDetail();
-      } else {
-        toast.error(res.message);
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Terjadi kesalahan sistem");
-    } finally {
-      setConfirming(false);
-    }
-  };
-
-  const handleValidateKoin = async (topup_id: string, status: "success" | "failed") => {
-    setConfirming(true);
-    try {
-      const res = await topupService.confirm(topup_id, status);
-      
-      if (res.status) {
-        toast.success(res.message);
-        setIsKoinModalOpen(false);
-        fetchDetail();
-      } else {
-        toast.error(res.message);
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Terjadi kesalahan sistem");
-    } finally {
-      setConfirming(false);
-    }
-  };
-
-  const handleInjectCoin = async () => {
-    if (!Number.isSafeInteger(Number(injectAmount))) {
-      toast.error("Jumlah koin harus bilangan bulat");
-      return;
-    }
-    if (injectMethod === "transfer" && (!Number.isSafeInteger(injectNominal) || Number(injectNominal) <= 0)) {
-      toast.error("Nominal diterima wajib berupa rupiah bulat lebih dari 0");
-      return;
-    }
-    if (!injectAmount || Number(injectAmount) <= 0) {
-      toast.error("Jumlah koin harus lebih dari 0");
-      return;
-    }
-    if (!injectReason.trim()) {
-      toast.error("Alasan penambahan koin wajib diisi");
-      return;
-    }
-
-    if (!window.confirm(`Tambahkan ${Number(injectAmount).toLocaleString("id-ID")} koin dengan ${injectMethod === "bonus" ? "bonus Rp0" : `pembayaran Rp${Number(injectNominal).toLocaleString("id-ID")}`}?`)) return;
-    setInjectLoading(true);
-    try {
-      const res = await tenantService.injectCoin(
-        params.id as string,
-        Number(injectAmount),
-        injectReason,
-        injectMethod,
-        injectMethod === "bonus" ? 0 : Number(injectNominal),
-        injectBukti || undefined,
-        injectCustomerMessage
-      );
-      if (res.status) {
-        toast.success(res.message || "Koin berhasil ditambahkan ke outlet");
-        setIsInjectModalOpen(false);
-        setInjectAmount("");
-        setInjectReason("");
-        setInjectMethod("transfer");
-        setInjectBukti(null);
-        fetchDetail();
-      } else {
-        toast.error(res.message || "Gagal menambahkan koin");
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "Terjadi kesalahan sistem");
-    } finally {
-      setInjectLoading(false);
-    }
-  };
   const fetchHistoryName = async () => {
     setHistoryNameLoading(true);
     try {
@@ -491,7 +324,7 @@ export default function TenantDetailPage() {
       socket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (["TOPUP_STATUS_CHANGED", "ADDON_PAYMENT_STATUS", "COIN_UPDATED", "OUTLET_ACTIVATED"].includes(data.type)) {
+          if (["SUBSCRIPTION_UPDATED"].includes(data.type)) {
             toast.info(data.message || "Pembaruan data operasional...", { icon: "⚡" });
             fetchDetail();
           }
@@ -518,9 +351,20 @@ export default function TenantDetailPage() {
   }, [params.id]);
 
   const daysRemaining = useMemo(() => {
-    if (!profile?.ot_trial_at) return 0;
-    const diff = differenceInDays(new Date(profile.ot_trial_at), new Date());
+    if (!profile?.expiry_date) return 0;
+    const diff = differenceInDays(new Date(profile.expiry_date), new Date());
     return diff > 0 ? diff : 0;
+  }, [profile]);
+
+  const membershipBadge = useMemo(() => {
+    switch (profile?.subscription_status) {
+      case "ACTIVE":
+        return { label: `Paket ${profile?.ot_plan ?? ""}`.trim(), className: "bg-emerald-50 text-emerald-600 border-emerald-100" };
+      case "TRIAL":
+        return { label: "Trial (Pro)", className: "bg-sky-50 text-sky-600 border-sky-100" };
+      default:
+        return { label: "Membership Habis", className: "bg-rose-50 text-rose-600 border-rose-100" };
+    }
   }, [profile]);
 
   const imageUrl = useMemo(() => {
@@ -674,13 +518,10 @@ export default function TenantDetailPage() {
               </h1>
               <Badge variant="outline" className={cn(
                 "rounded px-2 py-0 text-[8px] font-bold uppercase border shadow-none",
-                profile.ot_activated_at ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-amber-50 text-amber-600 border-amber-100"
+                membershipBadge.className
               )}>
-                {profile.ot_activated_at ? "Aktivasi Permanen" : "Masa Percobaan"}
+                {membershipBadge.label}
               </Badge>
-              {profile?.subscription_status === "PRO" && (
-                <Badge variant="outline" className="rounded px-2 py-0 text-[8px] font-bold uppercase border-orange-100 bg-orange-50 text-orange-600 shadow-none">PRO</Badge>
-              )}
             </div>
             <p className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                ID ENTITAS: <span className="text-slate-600 font-mono">{profile?.ot_id}</span>
@@ -698,15 +539,16 @@ export default function TenantDetailPage() {
                 <User className="h-3.5 w-3.5" /> Profil Owner
              </Button>
            </Link>
-           <PermissionGate module="topups" action="confirm">
-             <Button 
-               variant="outline" 
-               size="sm" 
-               className="h-9 w-full px-4 font-bold text-[10px] uppercase tracking-wider gap-2 border-amber-200 text-amber-700 bg-amber-50/50 hover:bg-amber-50 hover:text-amber-800 shadow-sm active:scale-95 transition-all sm:w-auto"
-               onClick={() => setIsInjectModalOpen(true)}
-             >
-                <Coins className="h-3.5 w-3.5" /> Tambah Koin
-             </Button>
+           <PermissionGate module="subscriptions" action="read">
+             <Link href={`/memberships?q=${encodeURIComponent(profile.ot_id)}`}>
+               <Button
+                 variant="outline"
+                 size="sm"
+                 className="h-9 w-full px-4 font-bold text-[10px] uppercase tracking-wider gap-2 border-amber-200 text-amber-700 bg-amber-50/50 hover:bg-amber-50 hover:text-amber-800 shadow-sm active:scale-95 transition-all sm:w-auto"
+               >
+                 <ShieldCheck className="h-3.5 w-3.5" /> Membership
+               </Button>
+             </Link>
            </PermissionGate>
            <PermissionGate module="tenants" action="suspend">
              <Button 
@@ -732,11 +574,11 @@ export default function TenantDetailPage() {
 
       {/* CORE METRICS */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard 
-          label="Saldo Koin" 
-           value={`${profile?.ot_koin?.toLocaleString() || "0"}`} 
-          icon={Coins} 
-          trend={{ value: "Saldo Aktif", isUp: true }}
+        <StatCard
+          label="Membership"
+          value={membershipBadge.label}
+          icon={ShieldCheck}
+          trend={{ value: profile?.expiry_date ? `s/d ${format(new Date(profile.expiry_date), "dd MMM yyyy")}` : "-", isUp: profile?.subscription_status !== "EXPIRED" }}
         />
         <StatCard 
           label="Performa Order" 
@@ -774,14 +616,8 @@ export default function TenantDetailPage() {
               <Users className="h-3 w-3" /> Akun Karyawan
             </TabsTrigger>
           </PermissionGate>
-          <TabsTrigger value="addons" className="h-8 flex-none rounded px-4 font-bold text-[10px] uppercase gap-1.5 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
-            <Zap className="h-3 w-3" /> Layanan Add-on
-          </TabsTrigger>
-          <TabsTrigger value="koin" className="h-8 flex-none rounded px-4 font-bold text-[10px] uppercase gap-1.5 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
-            <Coins className="h-3 w-3" /> Ekonomi Koin
-          </TabsTrigger>
-          <TabsTrigger value="topups" className="h-8 flex-none rounded px-4 font-bold text-[10px] uppercase gap-1.5 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
-            <Receipt className="h-3 w-3" /> Riwayat Top Up
+          <TabsTrigger value="membership" className="h-8 flex-none rounded px-4 font-bold text-[10px] uppercase gap-1.5 data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <ShieldCheck className="h-3 w-3" /> Membership
           </TabsTrigger>
           <TabsTrigger value="devices" className="h-8 flex-none rounded px-4 font-bold text-[10px] uppercase gap-1.5 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Smartphone className="h-3 w-3" /> Perangkat & Aktivitas</TabsTrigger>
           <TabsTrigger value="data-management" className="h-8 flex-none rounded px-4 font-bold text-[10px] uppercase gap-1.5 data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none">
@@ -794,66 +630,6 @@ export default function TenantDetailPage() {
         <TabsContent value="dashboard" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
            <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
               <div className="space-y-6">
-                 {/* 1. TOPUP VALIDATION HUB (Only if pending) */}
-                 {topupHistory.filter(t => isTopupActionable(t.tk_status)).length > 0 && (
-                    <Card className="border-2 border-amber-200 bg-amber-50/20 shadow-sm overflow-hidden">
-                       <div className="p-4 border-b border-amber-100 bg-amber-100/30 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                             <Coins className="h-4 w-4 text-amber-600" />
-                             <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Antrian Validasi Koin</p>
-                          </div>
-                          <Badge className="bg-amber-500 text-white border-none text-[8px] font-bold">PENDING</Badge>
-                       </div>
-                       <div className="divide-y divide-amber-100">
-                          {topupHistory.filter(t => isTopupActionable(t.tk_status)).map((tk, i) => (
-                             <div key={i} className="flex flex-col gap-3 bg-white/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                   <p className="text-xs font-bold text-slate-900 uppercase">{tk.tk_jumlah} Koin • Rp {tk.tk_total?.toLocaleString()}</p>
-                                   <p className="text-[10px] text-slate-500 font-medium">{tk.tk_metode_bayar} • {format(new Date(tk.tk_created), "dd/MM/yy HH:mm")}</p>
-                                </div>
-                                <Button 
-                                  size="sm" 
-                                  className="h-8 w-full px-4 text-[10px] font-bold uppercase bg-amber-500 hover:bg-amber-600 sm:w-auto"
-                                  onClick={() => { setSelectedKoin(tk); setIsKoinModalOpen(true); }}
-                                >
-                                   Tinjau
-                                </Button>
-                             </div>
-                          ))}
-                       </div>
-                    </Card>
-                 )}
-
-                 {/* 2. ADDON VALIDATION HUB (Only if pending) */}
-                 {addonHistory.filter(a => a.ha_status === 'PENDING_VALIDATION').length > 0 && (
-                    <Card className="border-2 border-orange-200 bg-orange-50/20 shadow-sm overflow-hidden">
-                       <div className="p-4 border-b border-orange-100 bg-orange-100/30 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                             <Zap className="h-4 w-4 text-orange-600" />
-                             <p className="text-[10px] font-black uppercase tracking-widest text-orange-700">Antrian Aktivasi Fitur</p>
-                          </div>
-                          <Badge className="bg-orange-500 text-white border-none text-[8px] font-bold">VALIDASI</Badge>
-                       </div>
-                       <div className="divide-y divide-orange-100">
-                          {addonHistory.filter(a => a.ha_status === 'PENDING_VALIDATION').map((ha, i) => (
-                             <div key={i} className="flex flex-col gap-3 bg-white/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                   <p className="text-xs font-bold text-slate-900 uppercase line-clamp-1">{ha.ha_item_names}</p>
-                                   <p className="text-[10px] text-slate-500 font-medium">Rp {ha.ha_total?.toLocaleString()} • {format(new Date(ha.ha_created), "dd/MM/yy HH:mm")}</p>
-                                </div>
-                                <Button 
-                                  size="sm" 
-                                  className="h-8 w-full px-4 text-[10px] font-bold uppercase bg-orange-500 hover:bg-orange-600 sm:w-auto"
-                                  onClick={() => { setSelectedAddon(ha); setIsAddonModalOpen(true); }}
-                                >
-                                   Review
-                                </Button>
-                             </div>
-                          ))}
-                       </div>
-                    </Card>
-                 )}
-
                  {/* 3. RECENT ACTIVITY (Laundry) */}
                  <Card className="border border-slate-200 bg-white shadow-none overflow-hidden">
                     <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
@@ -938,18 +714,17 @@ export default function TenantDetailPage() {
                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Status Akun</p>
                        <Badge className={cn(
                           "text-[8px] font-bold uppercase border-none shadow-none",
-                          profile.ot_activated_at ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600"
+                          membershipBadge.className
                        )}>
-                          {profile.ot_activated_at ? "Permanen" : "Trial"}
+                          {membershipBadge.label}
                        </Badge>
                     </div>
                     <div className="divide-y divide-slate-50">
                        {([
-                          { label: "Paket", value: profile.subscription_status, className: profile.subscription_status === "PRO" ? "text-orange-500" : "text-slate-700" },
+                          { label: "Paket", value: profile.ot_plan ?? "-", className: "text-slate-700" },
                           { label: "Bergabung", value: format(new Date(profile.ot_created), "dd MMM yyyy"), className: "text-slate-700" },
-                          { label: "Aktif Sejak", value: profile.ot_activated_at ? format(new Date(profile.ot_activated_at), "dd MMM yyyy") : "-", className: "text-slate-700" },
-                          { label: "Exp. Langganan", value: profile.expiry_date ? format(new Date(profile.expiry_date), "dd MMM yyyy") : "-", className: profile.expiry_date && differenceInDays(new Date(profile.expiry_date), new Date()) < 7 ? "text-rose-500 font-black" : "text-slate-700" },
-                          { label: "Sisa Trial", value: !profile.ot_activated_at ? `${daysRemaining} hari` : "-", className: daysRemaining < 5 ? "text-rose-500" : "text-amber-600" },
+                          { label: "Berlaku s/d", value: profile.expiry_date ? format(new Date(profile.expiry_date), "dd MMM yyyy") : "-", className: profile.expiry_date && differenceInDays(new Date(profile.expiry_date), new Date()) < 7 ? "text-rose-500 font-black" : "text-slate-700" },
+                          { label: "Sisa Hari", value: profile.subscription_status !== "EXPIRED" ? `${daysRemaining} hari` : "-", className: daysRemaining < 5 ? "text-rose-500" : "text-amber-600" },
                        ] as {label: string; value: string; className: string}[]).map((row, i) => (
                           <div key={i} className="px-4 py-2.5 flex items-center justify-between">
                              <span className="text-[9px] font-bold uppercase text-slate-400 tracking-wider">{row.label}</span>
@@ -1066,17 +841,15 @@ export default function TenantDetailPage() {
                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Status Langganan</p>
                        <Badge className={cn(
                           "text-[8px] font-bold uppercase border-none shadow-none",
-                          profile.ot_activated_at ? "bg-emerald-50 text-emerald-600" : "bg-amber-50 text-amber-600 animate-pulse"
+                          membershipBadge.className
                        )}>
-                          {profile.ot_activated_at ? "Aktif" : `Trial – ${daysRemaining}h`}
+                          {membershipBadge.label}
                        </Badge>
                     </div>
                     <div className="divide-y divide-slate-50">
                        {([
-                          { label: "Paket", value: profile.subscription_status, bold: profile.subscription_status === "PRO", warn: false },
-                          { label: "Tipe Lisensi", value: profile.ot_activated_at ? "Lisensi Permanen" : "Masa Percobaan", bold: false, warn: false },
+                          { label: "Paket", value: profile.ot_plan ?? (profile.subscription_status === "TRIAL" ? "Trial (Pro)" : "-"), bold: true, warn: false },
                           { label: "Bergabung", value: format(new Date(profile.ot_created), "dd MMM yyyy"), bold: false, warn: false },
-                          { label: "Aktif Sejak", value: profile.ot_activated_at ? format(new Date(profile.ot_activated_at), "dd MMM yyyy") : "-", bold: false, warn: false },
                           { label: "Berakhir", value: profile.expiry_date ? format(new Date(profile.expiry_date), "dd MMM yyyy") : "-", bold: false, warn: !!(profile.expiry_date && differenceInDays(new Date(profile.expiry_date), new Date()) < 7) },
                        ] as {label: string; value: string; bold: boolean; warn: boolean}[]).map((row, i) => (
                           <div key={i} className="px-4 py-2.5 flex items-center justify-between">
@@ -1175,7 +948,7 @@ export default function TenantDetailPage() {
                                 ? "bg-violet-50 text-violet-700 border-violet-200"
                                 : "bg-sky-50 text-sky-700 border-sky-200"
                             )}>
-                              {staff.type === "addon" ? "Addon Staff" : "Base Staff"}
+                              {staff.type === "addon" ? "Di Luar Kuota" : "Dalam Kuota"}
                             </Badge>
                             <Badge className={cn(
                               "border shadow-none text-[9px] font-extrabold uppercase tracking-wide",
@@ -1206,12 +979,12 @@ export default function TenantDetailPage() {
                             <p className="text-[9px] font-medium text-slate-400">
                               {staff.type === "addon"
                                 ? Number(staff.status) === 1
-                                  ? "Addon berbayar aktif"
+                                  ? "Aktif di luar kuota"
                                   : !staff.active_until
-                                    ? "Addon belum diaktifkan"
+                                    ? "Menunggu upgrade paket"
                                     : differenceInDays(new Date(staff.active_until), new Date()) < 0
-                                      ? "Addon sudah habis"
-                                      : "Addon masih tersimpan"
+                                      ? "Di luar kuota paket"
+                                      : "Dinonaktifkan manual"
                                 : "Slot gratis bawaan outlet"}
                             </p>
                             <p className="text-[9px] font-medium text-slate-400">
@@ -1271,7 +1044,7 @@ export default function TenantDetailPage() {
                             ? "bg-violet-50 text-violet-700 border-violet-200"
                             : "bg-sky-50 text-sky-700 border-sky-200"
                         )}>
-                          {staff.type === "addon" ? "Addon Staff" : "Base Staff"}
+                          {staff.type === "addon" ? "Di Luar Kuota" : "Dalam Kuota"}
                         </Badge>
                         <Badge className={cn(
                           "border shadow-none text-[9px] font-extrabold uppercase tracking-wide",
@@ -1344,7 +1117,7 @@ export default function TenantDetailPage() {
                   <p className="mt-1 text-xs font-medium text-slate-500">Total akun pegawai dengan status aktif saat ini.</p>
                 </div>
                 <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Addon Staff</p>
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Di Luar Kuota</p>
                   <p className="mt-2 text-2xl font-black text-violet-700">
                     {staffAccounts.filter((staff) => staff.type === "addon").length}
                   </p>
@@ -1361,484 +1134,48 @@ export default function TenantDetailPage() {
           <TenantTransactionsTab tenantId={params.id as string} />
         </TabsContent>
 
-        {/* TAB: LAYANAN ADD-ON */}
-        <TabsContent value="addons" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-           <Card className="border border-slate-200 bg-white shadow-none overflow-hidden">
-              <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                 <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Riwayat Pembelian Layanan & Fitur</p>
-                 <div className="flex items-center gap-2">
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      className="h-7 w-7" 
-                      disabled={pages.addons === 1}
-                      onClick={() => setPages(prev => ({ ...prev, addons: prev.addons - 1 }))}
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      className="h-7 w-7" 
-                      disabled={addonHistory.length <= pages.addons * itemsPerPage}
-                      onClick={() => setPages(prev => ({ ...prev, addons: prev.addons + 1 }))}
-                    >
-                      <ArrowUpRight className="h-3 w-3 rotate-45" />
-                    </Button>
-                 </div>
+        {/* TAB: MEMBERSHIP */}
+        <TabsContent value="membership" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <Card className="border border-slate-200 bg-white shadow-none overflow-hidden">
+            <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Riwayat Membership</p>
+              <Link href={`/memberships?q=${encodeURIComponent(profile.ot_id)}`} className="text-[10px] font-bold uppercase text-primary">
+                Kelola di Membership Outlet
+              </Link>
+            </div>
+            {membershipHistory.length === 0 ? (
+              <div className="p-16 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">Belum ada pembelian membership</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-4 py-2">Paket</th>
+                      <th className="px-4 py-2">Periode</th>
+                      <th className="px-4 py-2">Sumber</th>
+                      <th className="px-4 py-2">Oleh</th>
+                      <th className="px-4 py-2">Dicatat</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {membershipHistory.map((m: any) => (
+                      <tr key={m.sp_id}>
+                        <td className="px-4 py-2 font-bold text-slate-800">{m.sp_plan} · {m.sp_duration_months} bln</td>
+                        <td className="px-4 py-2 whitespace-nowrap">
+                          {m.sp_period_start ? format(new Date(m.sp_period_start), "dd MMM yyyy") : "-"} – {m.sp_period_end ? format(new Date(m.sp_period_end), "dd MMM yyyy") : "-"}
+                        </td>
+                        <td className="px-4 py-2">{String(m.sp_store ?? "").replaceAll("_", " ")}</td>
+                        <td className="px-4 py-2 text-slate-500">{m.sp_actor}</td>
+                        <td className="px-4 py-2 text-slate-500 whitespace-nowrap">{m.sp_created ? format(new Date(m.sp_created), "dd MMM yyyy HH:mm") : "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-              <div className="divide-y divide-slate-100">
-                 {addonHistory.length > 0 ? addonHistory.slice((pages.addons - 1) * itemsPerPage, pages.addons * itemsPerPage).map((ha, i) => (
-                    <div key={i} className="p-4 flex flex-col gap-4 transition-colors hover:bg-slate-50/30 sm:flex-row sm:items-center sm:justify-between">
-                       <div className="flex min-w-0 flex-1 items-start gap-3">
-                          <div className={cn(
-                             "h-9 w-9 rounded-xl border flex items-center justify-center transition-all",
-                             ha.feature_status === "ACTIVE" ? "bg-emerald-50 text-emerald-600 border-emerald-100/80 shadow-sm shadow-emerald-50/50" :
-                             ha.feature_status === "EXPIRED" ? "bg-rose-50 text-rose-600 border-rose-100/80 shadow-sm shadow-rose-50/50" :
-                             "bg-slate-50 text-slate-400 border-slate-100"
-                          )}>
-                             <Zap className="h-4 w-4 fill-current" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                             <p className="text-[12px] font-black text-slate-800 tracking-tight leading-tight line-clamp-1">{ha.ha_item_names}</p>
-                             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
-                                ID: {ha.ha_id} <span className="text-slate-300 mx-1">•</span> Via {ha.ha_metode_bayar}
-                             </p>
-                          </div>
-                       </div>
-                       
-                       {/* Lifecycle Dates */}
-                       <div className="grid grid-cols-1 gap-2 text-[11px] sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
-                          <div className="flex flex-col">
-                             <span className="text-slate-400 font-bold uppercase tracking-wider text-[8px] mb-0.5">Tanggal Pembelian</span>
-                             <span className="font-semibold text-slate-700">
-                                {format(new Date(ha.ha_created), "dd/MM/yy HH:mm")}
-                             </span>
-                          </div>
-                          <div className="flex flex-col">
-                             <span className="text-slate-400 font-bold uppercase tracking-wider text-[8px] mb-0.5">Tanggal Jatuh Tempo/Expired</span>
-                             {ha.ha_berakhir ? (
-                                <span className={cn(
-                                   "font-semibold",
-                                   ha.feature_status === "EXPIRED" ? "text-rose-600 font-bold" : "text-slate-700"
-                                )}>
-                                   {format(new Date(ha.ha_berakhir), "dd/MM/yy HH:mm")}
-                                </span>
-                             ) : (
-                                <span className={cn(
-                                   "font-black",
-                                   ha.feature_status === "ACTIVE" ? "text-emerald-600" : "text-slate-400"
-                                )}>
-                                   {ha.feature_status === "ACTIVE" ? "Permanen (PRO)" : "-"}
-                                </span>
-                             )}
-                          </div>
-                       </div>
-
-                       {/* Price and Statuses */}
-                       <div className="flex flex-col gap-3 sm:min-w-[145px] sm:items-end sm:justify-center">
-                          {ha.ha_metode_bayar === "PROMO_FREE" || ha.ha_metode_bayar === "FREE" ? (
-                            <div className="flex flex-col items-end">
-                              <p className="text-[12px] font-black text-slate-900">Rp 0</p>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col items-end">
-                              <p className="text-[12px] font-black text-slate-900">
-                                Rp {(ha.ha_total * pricePerCoin).toLocaleString("id-ID")}
-                              </p>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mt-0.5">
-                                {ha.ha_total.toLocaleString("id-ID")} Koin
-                              </p>
-                            </div>
-                          )}
-                          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
-                             {/* Transaction Status Badge */}
-                             <Badge className={cn(
-                                "text-[8px] px-1.5 py-0.5 border font-extrabold uppercase shadow-none tracking-wider",
-                                ha.ha_status === "SUCCESS" ? "bg-emerald-50/50 text-emerald-600 border-emerald-100" :
-                                ha.ha_status === "PENDING_VALIDATION" ? "bg-amber-50 text-amber-600 border-amber-100 animate-pulse" :
-                                "bg-slate-50 text-slate-400 border-slate-100"
-                             )}>
-                                {ha.ha_status === "PENDING_VALIDATION" ? "VALIDASI" : ha.ha_status}
-                             </Badge>
-                             {/* Feature status badge */}
-                             <Badge className={cn(
-                                "text-[8px] px-1.5 py-0.5 border font-extrabold uppercase shadow-none tracking-wider",
-                                ha.feature_status === "ACTIVE" ? "bg-emerald-600 text-white border-emerald-600" :
-                                ha.feature_status === "EXPIRED" ? "bg-rose-600 text-white border-rose-600" :
-                                "bg-slate-500 text-white border-slate-500"
-                             )}>
-                                {ha.feature_status === "ACTIVE" ? "AKTIF" : ha.feature_status === "EXPIRED" ? "EXPIRED" : "NON-AKTIF"}
-                             </Badge>
-
-                             <Button
-                               variant="ghost"
-                               size="sm"
-                               onClick={() => { setSelectedAddon(ha); setIsAddonModalOpen(true); }}
-                               className="h-7 px-2 font-bold text-[9px] uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors ml-1"
-                             >
-                               Detail <ArrowUpRight className="h-3 w-3 ml-1" />
-                             </Button>
-                          </div>
-                       </div>
-                    </div>
-                 )) : (
-                    <div className="p-20 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">Tidak ada riwayat add-on</div>
-                 )}
-              </div>
-           </Card>
+            )}
+          </Card>
         </TabsContent>
 
-        {/* TAB: EKONOMI KOIN */}
-        <TabsContent value="koin" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-           <Card className="border border-slate-200 bg-white shadow-none overflow-hidden">
-              <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Log Mutasi Koin Lengkap</p>
-                    
-                    <div className="flex items-center gap-1 bg-slate-100/80 p-0.5 rounded-lg border border-slate-200/50 w-fit">
-                       <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => { setKoinFilter('all'); setPages(prev => ({ ...prev, koin: 1 })); }}
-                          className={cn(
-                             "h-6 px-2.5 text-[9px] font-bold uppercase tracking-tight rounded-md transition-all shadow-none",
-                             koinFilter === 'all' ? "bg-white text-slate-800 border border-slate-200/50 shadow-sm" : "text-slate-500 hover:text-slate-700"
-                          )}
-                       >
-                          Semua
-                       </Button>
-                       <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => { setKoinFilter('masuk'); setPages(prev => ({ ...prev, koin: 1 })); }}
-                          className={cn(
-                             "h-6 px-2.5 text-[9px] font-bold uppercase tracking-tight rounded-md transition-all shadow-none",
-                             koinFilter === 'masuk' ? "bg-emerald-500 text-white border border-emerald-600/20" : "text-slate-500 hover:text-slate-700"
-                          )}
-                       >
-                          Pemasukan
-                       </Button>
-                       <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => { setKoinFilter('keluar'); setPages(prev => ({ ...prev, koin: 1 })); }}
-                          className={cn(
-                             "h-6 px-2.5 text-[9px] font-bold uppercase tracking-tight rounded-md transition-all shadow-none",
-                             koinFilter === 'keluar' ? "bg-rose-500 text-white border border-rose-600/20" : "text-slate-500 hover:text-slate-700"
-                          )}
-                       >
-                          Pengeluaran
-                       </Button>
-                    </div>
-                 </div>
-                 
-                 <div className="flex items-center gap-2">
-                    <span className="text-[9px] font-bold text-slate-400">Hal {pages.koin}</span>
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      className="h-7 w-7" 
-                      disabled={pages.koin === 1}
-                      onClick={() => setPages(prev => ({ ...prev, koin: prev.koin - 1 }))}
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      className="h-7 w-7" 
-                      disabled={filteredKoinHistory.length <= pages.koin * itemsPerPage}
-                      onClick={() => setPages(prev => ({ ...prev, koin: prev.koin + 1 }))}
-                    >
-                      <ArrowUpRight className="h-3 w-3 rotate-45" />
-                    </Button>
-                 </div>
-              </div>
-              <div className="divide-y divide-slate-100">
-                 {filteredKoinHistory.length > 0 ? filteredKoinHistory.slice((pages.koin - 1) * itemsPerPage, pages.koin * itemsPerPage).map((tx, i) => {
-                     const isMasuk = tx.hk_jenis_transaksi === 'masuk';
-                     
-                     const handleRowClick = () => {
-                         if (!isMasuk) return;
-                         
-                         const tkMatch = tx.hk_keterangan.match(/TK-[A-Z0-9]+/i);
-                         if (tkMatch) {
-                            router.push(`/topups?search=${encodeURIComponent(tkMatch[0])}`);
-                         } else if (tx.hk_id) {
-                            router.push(`/topups?search=${encodeURIComponent(tx.hk_id)}`);
-                         } else {
-                            router.push(`/topups`);
-                         }
-                      };
-
-                     return (
-                        <div 
-                           key={i} 
-                           onClick={handleRowClick}
-                           className={cn(
-                              "border-l-[3px] border-l-transparent p-4 transition-all duration-300 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
-                              isMasuk ? "hover:bg-emerald-50/20 hover:border-l-emerald-500 cursor-pointer" : "hover:bg-slate-50/30"
-                           )}
-                        >
-                           <div className="flex items-start gap-3">
-                              <div className={cn(
-                                "h-9 w-9 rounded-xl flex items-center justify-center border shrink-0",
-                                isMasuk ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-rose-50 text-rose-600 border-rose-100"
-                              )}>
-                                 {isMasuk ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
-                              </div>
-                              <div>
-                                 <p className="text-[12px] font-bold text-slate-900 uppercase tracking-tight line-clamp-1">{tx.hk_keterangan}</p>
-                                 <p className="text-[10px] text-slate-400 font-medium uppercase tracking-tighter flex items-center gap-2">
-                                    <span>{format(new Date(tx.hk_created), "dd MMM yyyy HH:mm")}</span>
-                                    {isMasuk && (
-                                       <span className="text-[8px] font-bold text-orange-500 lowercase tracking-normal italic normal-case shrink-0">
-                                          (click to view source)
-                                       </span>
-                                    )}
-                                 </p>
-                              </div>
-                           </div>
-                           <div className="text-left sm:text-right">
-                              <p className={cn("text-xs font-bold font-heading", isMasuk ? "text-emerald-600" : "text-rose-600")}>
-                                 {isMasuk ? '+' : '-'}{tx.hk_jumlah} Koin
-                              </p>
-                              <Badge variant="outline" className="text-[8px] border-none font-bold text-slate-300 uppercase">Settled</Badge>
-                           </div>
-                        </div>
-                     );
-                  }) : (
-                     <div className="p-20 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">Tidak ada log koin</div>
-                 )}
-              </div>
-           </Card>
-        </TabsContent>
-
-        {/* TAB: RIWAYAT TOP UP */}
-        <TabsContent value="topups" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-           <Card className="border border-slate-200 bg-white shadow-none overflow-hidden">
-              <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                 <div className="space-y-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Riwayat Top Up Outlet</p>
-                    <p className="text-[10px] font-medium text-slate-400">Tanggal, nominal, metode, bukti pembayaran, dan status transaksi.</p>
-                 </div>
-                 <div className="flex items-center gap-2">
-                    <span className="text-[9px] font-bold text-slate-400">Hal {pages.topups}</span>
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      className="h-7 w-7" 
-                      disabled={pages.topups === 1}
-                      onClick={() => setPages(prev => ({ ...prev, topups: prev.topups - 1 }))}
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
-                      className="h-7 w-7" 
-                      disabled={topupHistory.length <= pages.topups * itemsPerPage}
-                      onClick={() => setPages(prev => ({ ...prev, topups: prev.topups + 1 }))}
-                    >
-                      <ArrowUpRight className="h-3 w-3 rotate-45" />
-                    </Button>
-                 </div>
-              </div>
-
-              <div className="hidden overflow-x-auto md:block">
-                 <table className="w-full text-left border-collapse">
-                    <thead>
-                       <tr className="bg-slate-50/30 border-b border-slate-100">
-                          <th className="px-6 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Tanggal & Jam</th>
-                          <th className="px-6 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">ID Top Up</th>
-                          <th className="px-6 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Nominal</th>
-                          <th className="px-6 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Metode</th>
-                          <th className="px-6 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Bukti</th>
-                          <th className="px-6 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Status</th>
-                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50">
-                       {topupHistory.length > 0 ? topupHistory.slice((pages.topups - 1) * itemsPerPage, pages.topups * itemsPerPage).map((topup, i) => {
-                          const statusConfig = getTopupStatusUi(topup.tk_status);
-                          const isActionable = isTopupActionable(topup.tk_status);
-                          const proofUrl = topup.tk_bukti
-                             ? resolveUploadUrl(topup.tk_bukti)
-                             : "";
-
-                          return (
-                             <tr key={topup.tk_id || i} className="hover:bg-slate-50/30 transition-colors">
-                                <td className="px-6 py-4">
-                                   <div className="flex items-center gap-2">
-                                      <Clock3 className="h-3.5 w-3.5 text-slate-300" />
-                                      <span className="text-[10px] font-bold text-slate-500 uppercase">
-                                         {topup.tk_created ? format(new Date(topup.tk_created), "dd MMM yyyy HH:mm", { locale: localeId }) : "-"}
-                                      </span>
-                                   </div>
-                                </td>
-                                <td className="px-6 py-4">
-                                   <button
-                                      type="button"
-                                      onClick={() => { setSelectedKoin(topup); setIsKoinModalOpen(true); }}
-                                      className="font-mono text-[11px] font-black text-slate-900 hover:text-primary hover:underline uppercase"
-                                   >
-                                      {topup.tk_id || "-"}
-                                   </button>
-                                </td>
-                                <td className="px-6 py-4">
-                                   <div className="space-y-0.5">
-                                      <p className="text-xs font-black text-slate-900">Rp {(topup.tk_total || 0).toLocaleString("id-ID")}</p>
-                                      <p className="text-[9px] font-bold text-emerald-600 uppercase">+{(topup.tk_jumlah || 0).toLocaleString("id-ID")} Koin</p>
-                                   </div>
-                                </td>
-                                <td className="px-6 py-4">
-                                   {topup.tk_metode_bayar === 'bonus' ? (
-                                      <div className="flex flex-col gap-1">
-                                         <div className="flex items-center gap-1.5 bg-purple-50 px-2.5 py-1.5 rounded-lg border border-purple-100 w-fit group-hover:bg-white group-hover:shadow-sm transition-all dark:bg-purple-950/20 dark:border-purple-900/30">
-                                            <Gift className="h-3 w-3 text-purple-500 group-hover:scale-110 transition-transform" />
-                                            <span className="font-bold uppercase text-purple-600 tracking-widest text-[8px] dark:text-purple-400">
-                                               BONUS
-                                            </span>
-                                         </div>
-                                         {topup.keterangan && (
-                                            <span className="text-[8px] font-semibold text-slate-500 italic ml-1 max-w-[120px] truncate" title={topup.keterangan}>
-                                               ({topup.keterangan})
-                                            </span>
-                                         )}
-                                      </div>
-                                   ) : (
-                                      <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-100 text-[8px] font-bold uppercase">
-                                         {topupMethodLabel(topup.tk_metode_bayar)}
-                                      </Badge>
-                                   )}
-                                </td>
-                                <td className="px-6 py-4">
-                                   {proofUrl ? (
-                                      <a
-                                         href={proofUrl}
-                                         target="_blank"
-                                         rel="noreferrer"
-                                         className="inline-flex items-center gap-1.5 text-[10px] font-bold text-primary hover:underline uppercase"
-                                      >
-                                         Payment Proof <ExternalLink className="h-3 w-3" />
-                                      </a>
-                                   ) : (
-                                      <span className="text-[10px] font-bold text-slate-300 uppercase">Tidak ada</span>
-                                   )}
-                                </td>
-                                <td className="px-6 py-4 text-right">
-                                    <div className="flex items-center justify-end gap-2">
-                                       <Badge variant="outline" className={cn("text-[8px] px-2 py-0.5 font-bold uppercase border transition-colors", statusConfig.className, isActionable && "animate-pulse")}>
-                                          {statusConfig.label}
-                                       </Badge>
-                                       <Button
-                                          variant="ghost"
-                                          size="sm"
-                                          onClick={() => { setSelectedKoin(topup); setIsKoinModalOpen(true); }}
-                                          className="h-7 px-2 font-bold text-[9px] uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors"
-                                       >
-                                          {isActionable ? "Tinjau" : "Detail"} <ArrowUpRight className="h-3 w-3 ml-1" />
-                                       </Button>
-                                    </div>
-                                 </td>
-                             </tr>
-                          );
-                       }) : (
-                          <tr>
-                             <td colSpan={6} className="py-20 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest">
-                                Belum ada riwayat top up
-                             </td>
-                          </tr>
-                       )}
-                    </tbody>
-                 </table>
-              </div>
-              <div className="space-y-3 p-4 md:hidden">
-                {topupHistory.length > 0 ? topupHistory.slice((pages.topups - 1) * itemsPerPage, pages.topups * itemsPerPage).map((topup, i) => {
-                  const statusConfig = getTopupStatusUi(topup.tk_status);
-                  const isActionable = isTopupActionable(topup.tk_status);
-                  const proofUrl = topup.tk_bukti ? resolveUploadUrl(topup.tk_bukti) : "";
-
-                  return (
-                    <div key={topup.tk_id || i} className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => { setSelectedKoin(topup); setIsKoinModalOpen(true); }}
-                              className="break-all text-left font-mono text-[11px] font-black uppercase text-slate-900 hover:text-primary"
-                            >
-                              {topup.tk_id || "-"}
-                            </button>
-                            <p className="mt-1 text-[10px] font-bold uppercase text-slate-500">
-                              {topup.tk_created ? format(new Date(topup.tk_created), "dd MMM yyyy HH:mm", { locale: localeId }) : "-"}
-                            </p>
-                          </div>
-                          <Badge variant="outline" className={cn("shrink-0 px-2 py-0.5 text-[8px] font-bold uppercase border transition-colors", statusConfig.className, isActionable && "animate-pulse")}>
-                            {statusConfig.label}
-                          </Badge>
-                        </div>
-
-                        <div className="rounded-lg border border-slate-100 bg-white p-3">
-                          <p className="text-[10px] font-bold uppercase text-slate-400">Nominal</p>
-                          <p className="mt-1 text-base font-black text-slate-900">Rp {(topup.tk_total || 0).toLocaleString("id-ID")}</p>
-                          <p className="text-[10px] font-bold uppercase text-emerald-600">+{(topup.tk_jumlah || 0).toLocaleString("id-ID")} Koin</p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {topup.tk_metode_bayar === "bonus" ? (
-                            <>
-                              <Badge className="border border-purple-100 bg-purple-50 text-[8px] font-bold uppercase text-purple-600 shadow-none">
-                                Bonus
-                              </Badge>
-                              {topup.keterangan && (
-                                <span className="text-[10px] font-medium text-slate-500">{topup.keterangan}</span>
-                              )}
-                            </>
-                          ) : (
-                            <Badge variant="outline" className="border-slate-100 bg-white text-[8px] font-bold uppercase text-slate-600">
-                              {topupMethodLabel(topup.tk_metode_bayar)}
-                            </Badge>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                          {proofUrl ? (
-                            <a
-                              href={proofUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[10px] font-bold uppercase text-primary"
-                            >
-                              Bukti <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="inline-flex h-8 items-center rounded-lg border border-slate-100 bg-white px-3 text-[10px] font-bold uppercase text-slate-300">
-                              Tidak ada bukti
-                            </span>
-                          )}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => { setSelectedKoin(topup); setIsKoinModalOpen(true); }}
-                            className="h-8 text-[10px] font-bold uppercase text-primary"
-                          >
-                            {isActionable ? "Tinjau" : "Detail"} <ArrowUpRight className="ml-1 h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                }) : (
-                  <div className="py-10 text-center text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                    Belum ada riwayat top up
-                  </div>
-                )}
-              </div>
-           </Card>
-        </TabsContent>
-        {/* TAB: DATA MANAGEMENT */}
         <TabsContent value="data-management" className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-8">
           {/* Reset Form Section */}
           <div>
@@ -1892,445 +1229,6 @@ export default function TenantDetailPage() {
 
       </Tabs>
     
-      {/* KOIN TOPUP VALIDATION MODAL */}
-      <Dialog open={isKoinModalOpen} onOpenChange={setIsKoinModalOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-xl shadow-2xl bg-white">
-          <VisuallyHidden.Root><DialogTitle>Validasi Topup Koin</DialogTitle></VisuallyHidden.Root>
-          
-          <div className="p-5 border-b border-slate-100 bg-white">
-             <div className="flex items-center justify-between mb-4">
-                <Badge variant="outline" className="font-bold text-[9px] uppercase tracking-wider text-slate-400 border-slate-200">
-                   {selectedKoin?.tk_id}
-                </Badge>
-                {selectedKoin && (
-                  <Badge className={cn("text-[8px] font-bold uppercase", getTopupStatusUi(selectedKoin.tk_status).className)}>
-                    {getTopupStatusUi(selectedKoin.tk_status).label}
-                  </Badge>
-                )}
-             </div>
-             <h3 className="text-lg font-bold text-slate-900 tracking-tight leading-none mb-1 font-heading uppercase">
-                Topup {selectedKoin?.tk_jumlah?.toLocaleString()} Koin
-             </h3>
-             <p className="text-xs font-medium text-slate-500">Permintaan isi ulang saldo dari outlet.</p>
-          </div>
-
-          <div className="p-5 space-y-5 bg-slate-50/30">
-             {selectedKoin?.tk_internal_note && (
-               <div className="space-y-2 rounded-lg border border-amber-100 bg-amber-50/50 p-3">
-                 <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Alasan penambahan · Internal admin</p>
-                 <p className="text-xs whitespace-pre-wrap break-words text-slate-700">{selectedKoin.tk_internal_note}</p>
-                 <p className="text-[10px] text-slate-500">Tidak ditampilkan kepada owner di aplikasi.</p>
-               </div>
-             )}
-             {selectedKoin?.tk_customer_message && (
-               <div className="rounded-lg border border-blue-100 bg-blue-50/50 p-3 space-y-2">
-                 <p className="text-[10px] font-bold uppercase text-blue-700">Pesan untuk Nasabah</p>
-                 <p className="text-xs whitespace-pre-wrap break-words text-slate-700">{selectedKoin.tk_customer_message}</p>
-               </div>
-             )}
-             {/* Section khusus bonus / inject dari admin */}
-             {(selectedKoin?.tk_metode_bayar === 'bonus' || selectedKoin?.tk_metode_bayar === 'inject') ? (
-                <div className="space-y-4">
-                   <div className="space-y-2">
-                      <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Detail Tambahan Koin</label>
-                      <div className="p-3 bg-purple-50/50 border border-purple-100 rounded-lg dark:bg-purple-950/10 dark:border-purple-900/30">
-                         <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-start gap-2">
-                            <Gift className="h-4 w-4 text-purple-500 shrink-0 mt-0.5" />
-                            <span>{selectedKoin.keterangan || "Penambahan koin oleh admin Piposmart Pro."}</span>
-                         </p>
-                      </div>
-                   </div>
-                   {selectedKoin?.tk_bukti && (
-                      <div className="space-y-2">
-                         <div className="flex items-center justify-between">
-                            <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Lampiran Bukti / Dokumen</label>
-                            <button
-                               type="button"
-                               onClick={() => setProofPreviewUrl(resolveUploadUrl(selectedKoin.tk_bukti))}
-                               className="text-[10px] font-bold text-primary flex items-center gap-1 hover:underline"
-                            >
-                               Lihat Fullscreen <ExternalLink className="h-3 w-3" />
-                            </button>
-                         </div>
-                         <div className="aspect-video rounded-xl border border-slate-200 overflow-hidden bg-slate-200 shadow-inner">
-                            <img src={resolveUploadUrl(selectedKoin.tk_bukti)} className="w-full h-full object-cover" alt="Proof" />
-                         </div>
-                      </div>
-                   )}
-                </div>
-             ) : isIapTopup(selectedKoin?.tk_metode_bayar) ? (
-                <div className="rounded-xl border border-fuchsia-100 bg-fuchsia-50/60 p-4">
-                   <p className="flex items-center gap-2 text-xs font-semibold text-fuchsia-700">
-                      <Smartphone className="h-4 w-4" />
-                      Pembayaran terverifikasi melalui Apple In-App Purchase.
-                   </p>
-                </div>
-             ) : (
-                <div className="space-y-2">
-                   <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Bukti Transfer</label>
-                      {selectedKoin?.tk_bukti && (
-                         <button
-                           type="button"
-                           onClick={() => setProofPreviewUrl(resolveUploadUrl(selectedKoin.tk_bukti))}
-                           className="text-[10px] font-bold text-primary flex items-center gap-1 hover:underline"
-                         >
-                            Lihat Fullscreen <ExternalLink className="h-3 w-3" />
-                         </button>
-                      )}
-                   </div>
-                   {selectedKoin?.tk_bukti ? (
-                      <div className="aspect-video rounded-xl border border-slate-200 overflow-hidden bg-slate-200 shadow-inner">
-                         <img src={resolveUploadUrl(selectedKoin.tk_bukti)} className="w-full h-full object-cover" alt="Proof" />
-                      </div>
-                   ) : (
-                      <div className="aspect-video rounded-xl bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400">
-                         <AlertCircle className="h-8 w-8 mb-2 opacity-20" />
-                         <p className="text-[10px] font-bold uppercase tracking-widest">Bukti Belum Diunggah</p>
-                      </div>
-                   )}
-                </div>
-             )}
-
-             <div className="grid grid-cols-2 gap-3">
-                <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-                   <p className="text-[9px] font-bold uppercase text-slate-400 mb-1">Metode</p>
-                   <p className="font-bold text-xs text-slate-800 uppercase">{topupMethodLabel(selectedKoin?.tk_metode_bayar)}</p>
-                </div>
-                <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-                   <p className="text-[9px] font-bold uppercase text-slate-400 mb-1">Total Bayar</p>
-                   <p className="font-bold text-xs text-[#FF5F4E]">Rp {selectedKoin?.tk_total?.toLocaleString("id-ID")}</p>
-                </div>
-             </div>
-
-             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-inner mt-4 text-[10px] space-y-2">
-                <p className="font-bold uppercase text-slate-500 mb-2 border-b border-slate-200 pb-1 flex items-center gap-1">
-                   <Clock3 className="h-3 w-3" /> Audit Log
-                </p>
-                <div className="flex justify-between items-center">
-                   <span className="text-slate-500 font-medium">Tagihan Dibuat:</span>
-                   <span className="font-bold text-slate-800">
-                      {selectedKoin?.tk_created ? format(new Date(selectedKoin.tk_created), "dd MMM yyyy HH:mm") : "-"}
-                   </span>
-                </div>
-                <div className="flex justify-between items-center">
-                   <span className="text-slate-500 font-medium">Waktu Upload Bukti:</span>
-                   <span className="font-bold text-slate-800">
-                      {selectedKoin?.tk_tanggal_upload_bukti ? format(new Date(selectedKoin.tk_tanggal_upload_bukti), "dd MMM yyyy HH:mm") : "-"}
-                   </span>
-                </div>
-                {selectedKoin?.tk_tanggal_validasi && (
-                   <div className="flex justify-between items-center">
-                      <span className="text-slate-500 font-medium">Divalidasi Pada:</span>
-                      <span className="font-bold text-emerald-600">
-                         {format(new Date(selectedKoin.tk_tanggal_validasi), "dd MMM yyyy HH:mm")}
-                      </span>
-                   </div>
-                )}
-                {selectedKoin?.tk_staf_validasi && (
-                   <div className="flex justify-between items-center">
-                      <span className="text-slate-500 font-medium">Divalidasi Oleh:</span>
-                      <span className="font-bold text-emerald-600">
-                         {selectedKoin.tk_staf_validasi}
-                      </span>
-                   </div>
-                )}
-             </div>
-          </div>
-
-          {selectedKoin && isTopupActionable(selectedKoin.tk_status) && (
-             <div className="p-5 bg-white border-t border-slate-100 flex gap-3">
-                <Button 
-                   disabled={confirming} 
-                   onClick={() => {
-                      setConfirmTarget({ type: 'koin', id: selectedKoin.tk_id, status: 'confirm' });
-                      setIsConfirmModalOpen(true);
-                   }}
-                   className="flex-1 h-11 rounded-xl font-bold text-[11px] uppercase tracking-wider bg-emerald-500 hover:bg-emerald-600 shadow-md"
-                 >
-                   {confirming ? <LoaderIcon className="h-4 w-4 animate-spin" /> : "Konfirmasi Pembayaran"}
-                 </Button>
-                 <Button 
-                   variant="outline" 
-                   disabled={confirming} 
-                   onClick={() => handleValidateKoin(selectedKoin.tk_id, "failed")}
-                   className="flex-1 h-11 rounded-xl font-bold text-[11px] uppercase tracking-wider text-rose-500 border-slate-200 hover:bg-rose-50"
-                 >
-                   Batalkan
-                 </Button>
-              </div>
-          )}
-          {selectedKoin && !isTopupActionable(selectedKoin.tk_status) && (
-             <div className="p-4 bg-white border-t border-slate-100 text-center">
-                <p className="text-[9px] font-bold uppercase text-slate-400 tracking-widest italic">
-                  Locked: {getTopupStatusUi(selectedKoin.tk_status).label}
-                </p>
-             </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* ADDON VALIDATION MODAL */}
-      <Dialog open={isAddonModalOpen} onOpenChange={setIsAddonModalOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-xl shadow-2xl bg-white">
-          <VisuallyHidden.Root><DialogTitle>Validasi Lisensi Add-on</DialogTitle></VisuallyHidden.Root>
-          
-          <div className="p-5 border-b border-slate-100 bg-white">
-             <div className="flex items-center justify-between mb-4">
-                <Badge variant="outline" className="font-bold text-[9px] uppercase tracking-wider text-slate-400 border-slate-200">
-                   {selectedAddon?.ha_id}
-                </Badge>
-                <Badge className="bg-orange-50 text-orange-600 border-orange-100 text-[8px] font-bold uppercase">License Pending</Badge>
-             </div>
-             <h3 className="text-lg font-bold text-slate-900 tracking-tight leading-none mb-1 font-heading uppercase">
-                {selectedAddon?.ha_item_names}
-             </h3>
-             <p className="text-xs font-medium text-slate-500">Aktivasi fitur tambahan untuk operasional outlet.</p>
-          </div>
-
-          <div className="p-5 space-y-5 bg-slate-50/30">
-             <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                   <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Bukti Pembayaran</label>
-                   {selectedAddon?.ha_bukti && (
-                      <button
-                        type="button"
-                        onClick={() => setProofPreviewUrl(resolveUploadUrl(selectedAddon.ha_bukti))}
-                        className="text-[10px] font-bold text-primary flex items-center gap-1 hover:underline"
-                      >
-                         Lihat Fullscreen <ExternalLink className="h-3 w-3" />
-                      </button>
-                   )}
-                </div>
-                {selectedAddon?.ha_bukti ? (
-                   <div className="aspect-video rounded-xl border border-slate-200 overflow-hidden bg-slate-200 shadow-inner">
-                      <img src={resolveUploadUrl(selectedAddon.ha_bukti)} className="w-full h-full object-cover" alt="Proof" />
-                   </div>
-                ) : (
-                   <div className="aspect-video rounded-xl bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400">
-                      <AlertCircle className="h-8 w-8 mb-2 opacity-20" />
-                      <p className="text-[10px] font-bold uppercase tracking-widest">Bukti Belum Diunggah</p>
-                   </div>
-                )}
-             </div>
-
-             <div className="grid grid-cols-2 gap-3">
-                <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-                   <p className="text-[9px] font-bold uppercase text-slate-400 mb-1">Metode</p>
-                   <p className="font-bold text-xs text-slate-800 uppercase">{selectedAddon?.ha_metode_bayar}</p>
-                </div>
-                <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-sm">
-                   <p className="text-[9px] font-bold uppercase text-slate-400 mb-1">Harga Lisensi</p>
-                   <p className="font-bold text-xs text-[#FF5F4E]">Rp {selectedAddon?.ha_total?.toLocaleString("id-ID")}</p>
-                </div>
-             </div>
-          </div>
-
-          <div className="p-5 bg-white border-t border-slate-100 flex gap-3">
-             <Button
-                 disabled={confirming}
-                 onClick={() => {
-                    setConfirmTarget({ type: 'addon', id: selectedAddon.ha_id, status: 'confirm' });
-                    setIsConfirmModalOpen(true);
-                 }}
-                 className="flex-1 h-11 rounded-xl font-bold text-[11px] uppercase tracking-wider bg-emerald-500 hover:bg-emerald-600 shadow-md"
-              >
-                 {confirming ? <LoaderIcon className="h-4 w-4 animate-spin" /> : "Aktivasi Fitur"}
-              </Button>
-             <Button
-                variant="outline"
-                disabled={confirming}
-                onClick={() => handleValidateAddon(selectedAddon.ha_id, "cancel")}
-                className="flex-1 h-11 rounded-xl font-bold text-[11px] uppercase tracking-wider text-rose-500 border-slate-200 hover:bg-rose-50"
-             >
-                Batalkan
-             </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={Boolean(proofPreviewUrl)} onOpenChange={(open) => !open && setProofPreviewUrl(null)}>
-        <DialogContent className="max-w-5xl p-2 border border-slate-200 rounded-2xl bg-white">
-          <VisuallyHidden.Root><DialogTitle>Preview Bukti Pembayaran</DialogTitle></VisuallyHidden.Root>
-          {proofPreviewUrl ? (
-            <div className="overflow-hidden rounded-xl bg-slate-100">
-              <img src={proofPreviewUrl} alt="Preview bukti pembayaran" className="max-h-[85vh] w-full object-contain" />
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* DOUBLE CONFIRMATION MODAL */}
-      <Dialog open={isConfirmModalOpen} onOpenChange={setIsConfirmModalOpen}>
-         <DialogContent className="max-w-sm p-6 rounded-2xl border-none shadow-2xl">
-            <div className="text-center space-y-4">
-               <div className="h-14 w-14 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto border border-amber-100">
-                  <AlertCircle className="h-8 w-8" />
-               </div>
-               <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-tight">Konfirmasi Ganda Dibutuhkan</h3>
-                  <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
-                     Anda akan menyetujui transaksi senilai <b>Rp {confirmTarget?.type === 'koin' ? selectedKoin?.tk_total?.toLocaleString() : selectedAddon?.ha_total?.toLocaleString()}</b>. 
-                     Tindakan ini tidak dapat dibatalkan. Lanjutkan?
-                  </p>
-               </div>
-               <div className="grid grid-cols-2 gap-3 pt-2">
-                  <Button 
-                    variant="outline" 
-                    className="h-10 rounded-xl font-bold text-[10px] uppercase border-slate-200"
-                    onClick={() => setIsConfirmModalOpen(false)}
-                  >
-                     Tidak, Batal
-                  </Button>
-                  <Button 
-                    className="h-10 rounded-xl font-bold text-[10px] uppercase bg-emerald-500 hover:bg-emerald-600"
-                    onClick={() => {
-                       setIsConfirmModalOpen(false);
-                       if (confirmTarget?.type === 'koin') {
-                          handleValidateKoin(confirmTarget.id, 'success');
-                       } else if (confirmTarget?.type === 'addon') {
-                          handleValidateAddon(confirmTarget.id, 'confirm');
-                       }
-                    }}
-                  >
-                     Ya, Konfirmasi
-                  </Button>
-               </div>
-            </div>
-         </DialogContent>
-      </Dialog>
-
-      {/* INJECT COIN DIALOG MODAL */}
-      <Dialog open={isInjectModalOpen} onOpenChange={setIsInjectModalOpen}>
-         <DialogContent className="max-w-md p-6 rounded-2xl border-none shadow-2xl bg-white">
-           <div className="space-y-4">
-             <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100">
-               <div className="h-9 w-9 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center">
-                 <Coins className="h-5 w-5" />
-               </div>
-               <div>
-                 <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-tight">Tambah Saldo Koin</h3>
-                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Tambahkan koin langsung untuk penyesuaian saldo</p>
-               </div>
-             </div>
-
-             <div className="space-y-3 pt-2">
-               <div className="space-y-1">
-                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tipe Penambahan</label>
-                 <select
-                   className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white transition-all cursor-pointer"
-                   value={injectMethod}
-                   onChange={(e) => setInjectMethod(e.target.value as "transfer" | "bonus")}
-                 >
-                   <option value="transfer">Transfer (Manual diluar aplikasi)</option>
-                   <option value="bonus">Bonus (Gratis / Penyesuaian Koin)</option>
-                 </select>
-               </div>
-
-               <div className="space-y-1">
-                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jumlah Koin</label>
-                 <div className="relative">
-                   <input
-                     type="number"
-                     placeholder="Masukkan jumlah koin (contoh: 100)"
-                     className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                     value={injectAmount}
-                     onChange={(e) => setInjectAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                   />
-                 </div>
-               </div>
-
-               {injectMethod === "transfer" ? (
-                 <div className="space-y-1">
-                   <label htmlFor="inject-nominal" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nominal Diterima (Rp)</label>
-                   <Input id="inject-nominal" type="text" inputMode="numeric" value={injectNominal === "" ? "" : injectNominal.toLocaleString("id-ID")} onChange={(e) => {
-                     const digits = e.target.value.replace(/\D/g, "");
-                     const amount = digits === "" ? "" : Number(digits);
-                     if (amount !== "" && !Number.isSafeInteger(amount)) return;
-                     setInjectNominalEdited(true);
-                     setInjectNominal(amount);
-                   }} placeholder="Uang yang benar-benar diterima" />
-                   {pricingReady ? <p className="text-xs text-slate-500">Saran harga saat ini: Rp{injectSuggestedNominal.toLocaleString("id-ID")}. Mengikuti diskon paket aktif jika tersedia.</p> : <p className="text-xs text-amber-600">Saran harga belum tersedia. Isi sesuai pembayaran yang diterima.</p>}
-                 </div>
-               ) : <p className="text-xs text-slate-500">Bonus / penyesuaian dicatat dengan nominal Rp0.</p>}
-
-               <div className="space-y-1">
-                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Alasan Penambahan (Internal Admin)</label>
-                 <textarea
-                   placeholder="Wajib: alasan untuk catatan internal admin. Tidak ditampilkan kepada owner atau di ledger aplikasi."
-                   maxLength={255}
-                   rows={3}
-                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white transition-all resize-none"
-                   value={injectReason}
-                   onChange={(e) => setInjectReason(e.target.value)}
-                 />
-               </div>
-
-               <div className="space-y-1">
-                 <label htmlFor="inject-customer-message" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pesan untuk Nasabah (Opsional)</label>
-                 <textarea id="inject-customer-message" rows={2} maxLength={200} value={injectCustomerMessage} onChange={(e) => setInjectCustomerMessage(e.target.value)} placeholder="Contoh: Bonus kompensasi kendala layanan. Kosongkan untuk memakai pesan standar." className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs resize-none" />
-                 <p className="text-xs text-slate-500">Ditambahkan ke keterangan mutasi dan notifikasi nasabah. {injectCustomerMessage.length}/200</p>
-               </div>
-
-               <div className="space-y-1">
-                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Bukti Transfer / Dokumen (Opsional)</label>
-                 <div className="flex flex-col gap-2">
-                   <input
-                     type="file"
-                     accept="image/*"
-                     id="inject-bukti"
-                     className="hidden"
-                     onChange={(e) => {
-                       const file = e.target.files?.[0];
-                       if (file) setInjectBukti(file);
-                     }}
-                   />
-                   <label
-                     htmlFor="inject-bukti"
-                     className="flex items-center justify-center gap-2 w-full h-10 border border-dashed border-slate-300 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-50 cursor-pointer transition-all"
-                   >
-                     {injectBukti ? `File: ${injectBukti.name.slice(0, 30)}` : "Pilih Bukti Pembayaran (Gambar)"}
-                   </label>
-                   {injectBukti && (
-                     <button
-                       type="button"
-                       className="text-[9px] font-black uppercase tracking-wider text-rose-500 hover:underline self-end"
-                       onClick={() => setInjectBukti(null)}
-                     >
-                       Hapus File
-                     </button>
-                   )}
-                 </div>
-               </div>
-             </div>
-
-             <div className="grid grid-cols-2 gap-3 pt-4">
-               <Button
-                 variant="outline"
-                 className="h-10 rounded-xl font-bold text-[10px] uppercase border-slate-200 text-slate-500 hover:bg-slate-50"
-                 onClick={() => {
-                   setIsInjectModalOpen(false);
-                   setInjectAmount("");
-                   setInjectReason("");
-                   setInjectMethod("transfer");
-                   setInjectBukti(null);
-                 }}
-                 disabled={injectLoading}
-               >
-                 Batal
-               </Button>
-               <Button
-                 className="h-10 rounded-xl font-bold text-[10px] uppercase bg-amber-500 hover:bg-amber-600 text-white shadow-md shadow-amber-500/10 active:scale-95 transition-all"
-                 onClick={handleInjectCoin}
-                 disabled={injectLoading}
-               >
-                 {injectLoading ? "Mengirim..." : "Tambah Koin"}
-               </Button>
-             </div>
-           </div>
-         </DialogContent>
-       </Dialog>
-
        {/* MODAL: RIWAYAT GANTI NAMA */}
        <Dialog open={isHistoryNameModalOpen} onOpenChange={setIsHistoryNameModalOpen}>
          <DialogContent className="max-w-md p-0 overflow-hidden border-none rounded-xl shadow-2xl bg-white">

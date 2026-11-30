@@ -9,8 +9,6 @@ export interface DeletedStats {
   dp_transaksi: number;
   item_transaksi: number;
   log_transaksi: number;
-  history_koin: number;
-  topup_koin: number;
   diskon: number;
 }
 

@@ -26,9 +26,7 @@ import {
   type GrowthSummary,
   type GeoSummary,
   type ActivitySummary,
-  type ReferralSummary,
   type InactiveOwnerSummary,
-  type TopupExportRow,
 } from "@/services/analytics.service";
 
 const PERIODS = [
@@ -214,7 +212,6 @@ function PanelExportButton({ sheets, filename }: { sheets: ExcelSheet<object>[],
 export default function AnalyticsPage() {
   const [days, setDays] = useState(30);
   const [dateRange, setDateRange] = useState<DateRange>({ start: "", end: "" });
-  const [exportingReferralDetails, setExportingReferralDetails] = useState(false);
 
   const analyticsQuery = useMemo(
     () => normalizeAnalyticsQuery(days, dateRange),
@@ -265,51 +262,11 @@ export default function AnalyticsPage() {
     SWR_OPTIONS,
   );
 
-  const { data: referral } = useSWR<ReferralSummary>(
-    `analytics-referral-${analyticsKey}`,
-    () => analyticsService.getReferral(analyticsQuery),
-    SWR_OPTIONS,
-  );
-
   const { data: inactiveOwners } = useSWR<InactiveOwnerSummary>(
     `analytics-inactive-owners-${analyticsKey}`,
     () => analyticsService.getInactiveOwners(analyticsQuery),
     SWR_OPTIONS,
   );
-
-  const { data: referralTopupDetails } = useSWR<TopupExportRow[]>(
-    `analytics-referral-topup-details-${analyticsKey}`,
-    () => analyticsService.getReferralTopupDetails(analyticsQuery),
-    SWR_OPTIONS,
-  );
-
-  const referralTopupPercent = referral?.total_topup_revenue
-    ? (referral.referral_topup_revenue / referral.total_topup_revenue) * 100
-    : 0;
-  const nonReferralTopupPercent = referral?.total_topup_revenue
-    ? (referral.non_referral_topup_revenue / referral.total_topup_revenue) * 100
-    : 0;
-
-  const referralTopupExportSheet = useMemo(() => ({
-    sheetName: "Topup Referral Breakdown",
-    data: referralTopupDetails?.map((row) => ({
-      ...row,
-      export_date: format(new Date(), "yyyy-MM-dd HH:mm:ss"),
-    })) ?? [],
-    columns: [
-      { header: "Tanggal Export Data", key: "export_date", width: 20 },
-      { header: "Kategori Owner", key: "category", width: 18 },
-      { header: "Kode Owner", key: "owner_code", width: 14 },
-      { header: "Nama Owner", key: "owner_name", width: 26 },
-      { header: "Jumlah Outlet", key: "total_outlets", width: 14 },
-      { header: "Tanggal Registrasi", key: "registration_date", width: 18 },
-      { header: "Nominal Top Up", key: "total_topup", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
-      { header: "Rata-rata Nominal Top Up", key: "avg_topup", width: 22, format: (v: unknown) => fmtCurrency(Number(v)) },
-      { header: "Nama Owner Referrer", key: "referrer_name", width: 26, format: (v: unknown) => v ? String(v) : "-" },
-      { header: "Kode Owner Referrer", key: "referrer_code", width: 18, format: (v: unknown) => v ? String(v) : "-" },
-      { header: "Referral Code", key: "referral_code", width: 18, format: (v: unknown) => v ? String(v) : "-" },
-    ],
-  }), [referralTopupDetails]);
 
   const exportSheets = useMemo(() => [
     {
@@ -319,13 +276,12 @@ export default function AnalyticsPage() {
           period_label: periodLabel,
           start_date: periodStartLabel,
           end_date: periodEndLabel,
-          total_revenue: revenue?.total_revenue ?? 0,
-          topup_revenue: revenue?.topup_revenue ?? 0,
-          addon_revenue: revenue?.addon_revenue ?? 0,
-          avg_daily_revenue: revenue?.avg_daily_revenue ?? 0,
+          total_purchases: revenue?.total_purchases ?? 0,
+          basic_purchases: revenue?.basic_purchases ?? 0,
+          business_purchases: revenue?.business_purchases ?? 0,
+          pro_purchases: revenue?.pro_purchases ?? 0,
           total_new_owners: growth?.total_new_owners ?? 0,
           total_new_outlets: growth?.total_new_outlets ?? 0,
-          total_referral_users: referral?.total_referral_users ?? 0,
           total_outlets_geo: geo?.total_outlets ?? 0,
           total_inactive_owners: inactiveOwners?.total ?? 0,
         },
@@ -334,25 +290,25 @@ export default function AnalyticsPage() {
         { header: "Periode", key: "period_label", width: 28 },
         { header: "Tanggal Mulai", key: "start_date", width: 18 },
         { header: "Tanggal Akhir", key: "end_date", width: 18 },
-        { header: "Total Revenue", key: "total_revenue", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
-        { header: "Revenue Topup", key: "topup_revenue", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
-        { header: "Revenue Addon", key: "addon_revenue", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
-        { header: "Avg Revenue Harian", key: "avg_daily_revenue", width: 20, format: (v: unknown) => fmtCurrency(Number(v)) },
+        { header: "Pembelian Membership", key: "total_purchases", width: 20 },
+        { header: "Basic", key: "basic_purchases", width: 10 },
+        { header: "Business", key: "business_purchases", width: 10 },
+        { header: "Pro", key: "pro_purchases", width: 10 },
         { header: "Owner Baru", key: "total_new_owners", width: 14 },
         { header: "Outlet Baru", key: "total_new_outlets", width: 14 },
-        { header: "User Referral", key: "total_referral_users", width: 14 },
         { header: "Outlet Terpetakan", key: "total_outlets_geo", width: 16 },
         { header: "Owner Inaktif", key: "total_inactive_owners", width: 14 },
       ],
     },
     {
-      sheetName: "Revenue",
+      sheetName: "Membership",
       data: revenue?.series ?? [],
       columns: [
         { header: "Tanggal", key: "date", width: 16, format: (v: unknown) => v ? format(new Date(String(v)), "dd/MM/yyyy") : "" },
-        { header: "Topup Revenue", key: "topup_revenue", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
-        { header: "Addon Revenue", key: "addon_revenue", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
-        { header: "Total Revenue", key: "total_revenue", width: 18, format: (v: unknown) => fmtCurrency(Number(v)) },
+        { header: "Basic", key: "basic", width: 10 },
+        { header: "Business", key: "business", width: 10 },
+        { header: "Pro", key: "pro", width: 10 },
+        { header: "Total", key: "total", width: 10 },
       ],
     },
     {
@@ -361,8 +317,6 @@ export default function AnalyticsPage() {
       columns: [
         { header: "Tanggal", key: "date", width: 16, format: (v: unknown) => v ? format(new Date(String(v)), "dd/MM/yyyy") : "" },
         { header: "Owner Baru", key: "new_owners", width: 14 },
-        { header: "Owner Organik", key: "organic_owners", width: 16 },
-        { header: "Owner Referral", key: "referral_owners", width: 16 },
         { header: "Outlet Baru", key: "new_outlets", width: 14 },
       ],
     },
@@ -395,33 +349,6 @@ export default function AnalyticsPage() {
       ],
     },
     {
-      sheetName: "Referral Summary",
-      data: [
-        {
-          total_reward_distributed: referral?.total_reward_distributed ?? 0,
-          total_referral_users: referral?.total_referral_users ?? 0,
-          pending_payouts: referral?.pending_payouts ?? 0,
-          pending_payout_amount: referral?.pending_payout_amount ?? 0,
-        },
-      ],
-      columns: [
-        { header: "Total Reward Diklaim", key: "total_reward_distributed", width: 18 },
-        { header: "User via Referral", key: "total_referral_users", width: 18 },
-        { header: "Pending Payout", key: "pending_payouts", width: 16 },
-        { header: "Nilai Payout Pending", key: "pending_payout_amount", width: 20 },
-      ],
-    },
-    {
-      sheetName: "Top Referrers",
-      data: referral?.top_referrers ?? [],
-      columns: [
-        { header: "Nama", key: "name", width: 24 },
-        { header: "Email", key: "email", width: 28 },
-        { header: "Total Rekrut", key: "recruits", width: 14 },
-        { header: "Total Reward", key: "total_reward", width: 16 },
-      ],
-    },
-    {
       sheetName: "Inactive Owners",
       data: inactiveOwners?.owners ?? [],
       columns: [
@@ -437,9 +364,6 @@ export default function AnalyticsPage() {
         },
       ],
     },
-    {
-      ...referralTopupExportSheet,
-    },
   ], [
     activity,
     geo,
@@ -448,31 +372,8 @@ export default function AnalyticsPage() {
     periodEndLabel,
     periodLabel,
     periodStartLabel,
-    referral,
-    referralTopupExportSheet,
     revenue,
   ]);
-
-  const handleReferralDetailExport = async () => {
-    setExportingReferralDetails(true);
-    try {
-      const latestRows = await analyticsService.getReferralTopupDetails(analyticsQuery);
-      exportSheetsToExcel(
-        [
-          {
-            ...referralTopupExportSheet,
-            data: latestRows.map((row) => ({
-              ...row,
-              export_date: format(new Date(), "yyyy-MM-dd HH:mm:ss"),
-            })),
-          },
-        ],
-        "referral_topup_breakdown",
-      );
-    } finally {
-      setExportingReferralDetails(false);
-    }
-  };
 
   return (
     <div className="space-y-8">
@@ -522,9 +423,9 @@ export default function AnalyticsPage() {
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         <KpiCard
-          label="Total Pendapatan"
-          value={revenue ? fmtRp(revenue.total_revenue) : "—"}
-          sub={`Rata-rata ${revenue ? fmtRp(revenue.avg_daily_revenue) : "—"}/hari`}
+          label="Pembelian Membership"
+          value={revenue ? revenue.total_purchases.toLocaleString("id-ID") : "—"}
+          sub={`Rata-rata ${revenue ? revenue.avg_daily_purchases.toFixed(1) : "—"}/hari`}
           icon={TrendingUp}
           color="bg-emerald-50 text-emerald-600"
           trend="up"
@@ -532,7 +433,7 @@ export default function AnalyticsPage() {
         <KpiCard
           label="Owner Baru (Periode)"
           value={growth?.total_new_owners ?? "—"}
-          sub={`${growth?.total_referral_owners ?? 0} via referral`}
+          sub={`${growth?.total_new_outlets ?? 0} outlet baru`}
           icon={UserPlus}
           color="bg-blue-50 text-blue-600"
           trend="up"
@@ -566,7 +467,7 @@ export default function AnalyticsPage() {
         <div className="flex items-center justify-between mb-3">
           <div>
             <h3 className="text-sm font-bold text-slate-800">Retensi Pelanggan Berbayar</h3>
-            <p className="text-[11px] text-slate-500">Berdasarkan seluruh riwayat top up sukses (all-time)</p>
+            <p className="text-[11px] text-slate-500">Berdasarkan seluruh riwayat pembelian membership dari store (all-time)</p>
           </div>
           <span className="text-xs font-bold text-blue-600">
             Repeat rate {revenue ? `${((revenue.repeat_rate ?? 0) * 100).toFixed(1)}%` : "—"}
@@ -589,59 +490,11 @@ export default function AnalyticsPage() {
       </Card>
 
       <Card className="border border-slate-200 rounded-2xl p-6 bg-white shadow-sm">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <SectionHeader
-            icon={Coins}
-            title="Summary Top Up Referral vs Non Referral"
-            desc="Ringkasan pendapatan top up owner referral dan owner non referral pada periode aktif"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleReferralDetailExport}
-            disabled={exportingReferralDetails}
-            className="h-8 gap-1.5 text-[10px] font-bold uppercase tracking-wider border-slate-200 text-slate-600 hover:text-primary hover:border-primary/20 hover:bg-primary/5 transition-colors"
-          >
-            {exportingReferralDetails ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <FileDown className="h-3.5 w-3.5" />
-            )}
-            {exportingReferralDetails ? "Mengekspor..." : "Ekspor Detail"}
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-xl p-4 bg-orange-50 border border-orange-100 flex flex-col gap-1">
-            <p className="text-[10px] font-bold text-orange-600 uppercase tracking-widest">Pendapatan Top Up Referral</p>
-            <p className="text-2xl font-extrabold text-orange-700">{fmtCurrency(referral?.referral_topup_revenue ?? 0)}</p>
-            <p className="text-xs font-medium text-orange-600/70">
-              {referral?.referral_topup_owners ?? 0} owner referral pernah top up
-            </p>
-          </div>
-          <div className="rounded-xl p-4 bg-blue-50 border border-blue-100 flex flex-col gap-1">
-            <p className="text-[10px] font-bold text-blue-600 uppercase tracking-widest">Pendapatan Top Up Non Referral</p>
-            <p className="text-2xl font-extrabold text-blue-700">{fmtCurrency(referral?.non_referral_topup_revenue ?? 0)}</p>
-            <p className="text-xs font-medium text-blue-600/70">
-              {referral?.non_referral_topup_owners ?? 0} owner non referral pernah top up
-            </p>
-          </div>
-          <div className="rounded-xl p-4 bg-emerald-50 border border-emerald-100 flex flex-col gap-1">
-            <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Total Pendapatan Top Up</p>
-            <p className="text-2xl font-extrabold text-emerald-700">{fmtCurrency(referral?.total_topup_revenue ?? 0)}</p>
-            <p className="text-xs font-medium text-emerald-600/70">
-              Referral {referralTopupPercent.toFixed(1)}% · Non referral {nonReferralTopupPercent.toFixed(1)}%
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="border border-slate-200 rounded-2xl p-6 bg-white shadow-sm">
           <SectionHeader 
             icon={TrendingUp} 
-            title="Arus Pendapatan" 
-            desc={`Pendapatan harian pada ${periodLabel.toLowerCase()}`} 
-            action={<PanelExportButton sheets={exportSheets.filter(s => s.sheetName === "Revenue")} filename="arus_pendapatan" />}
+            title="Pembelian Membership"
+            desc={`Jumlah pembelian dari App Store / Play Store per hari pada ${periodLabel.toLowerCase()}`}
+            action={<PanelExportButton sheets={exportSheets.filter(s => s.sheetName === "Membership")} filename="pembelian_membership" />}
           />
         <ResponsiveContainer width="100%" height={240}>
           <AreaChart data={revenue?.series ?? []} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
@@ -657,22 +510,24 @@ export default function AnalyticsPage() {
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
             <XAxis dataKey="date" tickFormatter={fmtDate} tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-            <YAxis tickFormatter={(v) => fmtRp(v)} tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} width={70} />
+            <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} width={40} />
             <Tooltip content={<CustomTooltip />} />
             <Legend wrapperStyle={{ fontSize: "11px", fontWeight: 600 }} />
-            <Area type="monotone" dataKey="topup_revenue" name="Topup Koin" stroke="#f97316" strokeWidth={2} fill="url(#colorTopup)" dot={false} />
-            <Area type="monotone" dataKey="addon_revenue" name="Addon" stroke="#6366f1" strokeWidth={2} fill="url(#colorAddon)" dot={false} />
+            <Area type="monotone" dataKey="basic" name="Basic" stackId="p" stroke="#64748b" strokeWidth={2} fill="url(#colorAddon)" dot={false} />
+            <Area type="monotone" dataKey="business" name="Business" stackId="p" stroke="#6366f1" strokeWidth={2} fill="url(#colorAddon)" dot={false} />
+            <Area type="monotone" dataKey="pro" name="Pro" stackId="p" stroke="#f97316" strokeWidth={2} fill="url(#colorTopup)" dot={false} />
           </AreaChart>
         </ResponsiveContainer>
 
-        <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-50">
+        <div className="grid grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-50">
           {[
-            { label: "Topup Koin", value: revenue?.topup_revenue ?? 0, color: "bg-orange-100 text-orange-700" },
-            { label: "Addon/Aktivasi", value: revenue?.addon_revenue ?? 0, color: "bg-violet-100 text-violet-700" },
-            { label: "Total", value: revenue?.total_revenue ?? 0, color: "bg-emerald-100 text-emerald-700" },
+            { label: "Basic", value: revenue?.basic_purchases ?? 0, color: "bg-slate-100 text-slate-700" },
+            { label: "Business", value: revenue?.business_purchases ?? 0, color: "bg-violet-100 text-violet-700" },
+            { label: "Pro", value: revenue?.pro_purchases ?? 0, color: "bg-orange-100 text-orange-700" },
+            { label: "Total", value: revenue?.total_purchases ?? 0, color: "bg-emerald-100 text-emerald-700" },
           ].map((item) => (
             <div key={item.label} className={`rounded-xl p-3 text-center ${item.color}`}>
-              <p className="text-xs font-bold">{fmtRp(item.value)}</p>
+              <p className="text-xs font-bold">{item.value.toLocaleString("id-ID")}×</p>
               <p className="text-[9px] font-bold uppercase tracking-widest opacity-70 mt-0.5">{item.label}</p>
             </div>
           ))}
@@ -684,7 +539,7 @@ export default function AnalyticsPage() {
           <SectionHeader 
             icon={UserPlus} 
             title="Pertumbuhan Owner Baru" 
-            desc="Organic vs referral per hari" 
+            desc="Owner baru per hari"
             action={<PanelExportButton sheets={exportSheets.filter(s => s.sheetName === "Growth")} filename="growth_report" />}
           />
           <ResponsiveContainer width="100%" height={220}>
@@ -694,8 +549,7 @@ export default function AnalyticsPage() {
               <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} allowDecimals={false} />
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: "11px", fontWeight: 600 }} />
-              <Bar dataKey="organic_owners" name="Organik" stackId="a" fill="#3b82f6" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="referral_owners" name="Referral" stackId="a" fill="#f97316" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="new_owners" name="Owner baru" fill="#3b82f6" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
 
@@ -776,58 +630,6 @@ export default function AnalyticsPage() {
           </LineChart>
         </ResponsiveContainer>
       </Card>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="border border-slate-200 rounded-2xl p-6 bg-white shadow-sm">
-          <SectionHeader 
-            icon={Gift} 
-            title="Ekonomi Referral" 
-            desc={periodLabel} 
-            action={<PanelExportButton sheets={exportSheets.filter(s => s.sheetName === "Referral Summary" || s.sheetName === "Top Referrers")} filename="ekonomi_referral" />}
-          />
-          <div className="grid grid-cols-2 gap-3 mt-1">
-            {[
-              { label: "Total Komisi Topup", value: fmtCurrency(referral?.total_reward_distributed ?? 0), color: "bg-amber-50 text-amber-700" },
-              { label: "Owner via Referral", value: `${referral?.total_referral_users ?? 0}`, color: "bg-blue-50 text-blue-700" },
-              { label: "Pending Payout", value: `${referral?.pending_payouts ?? 0} req`, color: "bg-rose-50 text-rose-600" },
-              { label: "Nilai Payout Pending", value: fmtCurrency(referral?.pending_payout_amount ?? 0), color: "bg-violet-50 text-violet-700" },
-            ].map((item) => (
-              <div key={item.label} className={`rounded-xl p-4 ${item.color}`}>
-                <p className="text-base font-extrabold">{item.value}</p>
-                <p className="text-[9px] font-bold uppercase tracking-widest opacity-70 mt-1">{item.label}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="border border-slate-200 rounded-2xl p-6 bg-white shadow-sm">
-          <SectionHeader icon={Users} title="Referrer Teratas" desc="Owner dengan rekrutmen terbanyak pada periode aktif" />
-          <div className="space-y-2.5 max-h-[200px] overflow-y-auto custom-scrollbar mt-1">
-            {(referral?.top_referrers ?? []).length === 0 ? (
-              <p className="text-center text-[10px] text-slate-400 py-8">Belum ada data referral</p>
-            ) : (
-              (referral?.top_referrers ?? []).map((referrer, index) => (
-                <div key={referrer.email} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-[10px] font-bold text-slate-300 w-4">{index + 1}</span>
-                    <div className="h-7 w-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">
-                      {referrer.name.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">{referrer.name}</p>
-                      <p className="text-[9px] text-slate-400">{referrer.email}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs font-extrabold text-primary">{referrer.recruits} rekrut</p>
-                    <p className="text-[9px] text-slate-400">{referrer.total_reward.toLocaleString()} koin</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
-      </div>
 
       <Card className="border border-slate-200 rounded-2xl p-6 bg-white shadow-sm">
         <div className="flex flex-col md:flex-row md:items-start md:justify-between mb-4 gap-4 w-full">

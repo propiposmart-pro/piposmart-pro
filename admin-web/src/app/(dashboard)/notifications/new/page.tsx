@@ -44,14 +44,13 @@ type NotificationTemplate = {
 
 const notificationTargets = [
   { value: "notification_detail", label: "Informasi atau Promo" },
-  { value: "coin_management", label: "Pengelolaan Koin" },
-  { value: "coin_topup_detail", label: "Detail Top Up Koin" },
-  { value: "addon_purchases", label: "Riwayat Pembelian Add-on" },
-  { value: "addon_purchase_detail", label: "Detail Pembelian Add-on" },
-  { value: "pro_activation", label: "Aktivasi atau Upgrade PRO" },
-  { value: "referral_dashboard", label: "Program Referral" },
+  { value: "membership", label: "Membership Outlet" },
   { value: "report_dashboard", label: "Insight dan Laporan" },
 ] as const;
+
+// Target yang membutuhkan pilihan data spesifik (entity) milik satu outlet.
+// Saat ini belum ada target admin yang membutuhkannya.
+const ENTITY_TARGETS: string[] = [];
 
 const adminTargetValues = new Set<string>(
   notificationTargets.map((item) => item.value),
@@ -148,10 +147,7 @@ export default function NewNotificationPage() {
     : "";
 
   useEffect(() => {
-    const entityTargets = new Set([
-      "coin_topup_detail",
-      "addon_purchase_detail",
-    ]);
+    const entityTargets = new Set(ENTITY_TARGETS);
     if (!entityTargets.has(form.target) || !selectedOutlet) {
       setEntityOptions([]);
       return;
@@ -182,20 +178,6 @@ export default function NewNotificationPage() {
             id: String(row.id),
             parentId: String(row.parent_id),
             label: `${row.customer_name || "Pelanggan"} · ${row.entry_type || "Mutasi"} ${row.deposit_type || ""} · ${row.amount || 0}`,
-          })));
-        } else if (form.target === "coin_topup_detail") {
-          const res = await api.get("/topup-koin", { params: { outlet_id: selectedOutlet } });
-          const rows = res.data?.data || [];
-          setEntityOptions(rows.map((row: Record<string, any>) => ({
-            id: String(row.tk_id),
-            label: `${row.tk_id} · ${row.tk_jumlah || 0} koin · ${row.tk_status || "-"}`,
-          })));
-        } else if (form.target === "addon_purchase_detail") {
-          const res = await api.get("/topup-addon", { params: { outlet_id: selectedOutlet } });
-          const rows = res.data?.data || [];
-          setEntityOptions(rows.map((row: Record<string, any>) => ({
-            id: String(row.ha_id),
-            label: `${row.ha_id} · ${row.item_names || "Add-on"} · ${row.ha_status || "-"}`,
           })));
 		} else if (form.target === "expense_detail") {
 		  const res = await api.get("/notifications/entity-options", {
@@ -261,7 +243,7 @@ export default function NewNotificationPage() {
   const handleSubmit = async () => {
     if (!form.judul || !form.pesan) return toast.error("Data tidak lengkap");
     if (form.outlets.length === 0) return toast.error("Pilih target outlet");
-    if (["coin_topup_detail", "addon_purchase_detail"].includes(form.target)) {
+    if (ENTITY_TARGETS.includes(form.target)) {
       if (!selectedOutlet) return toast.error("Tujuan spesifik hanya dapat dikirim ke satu outlet");
       if (!form.entityId) return toast.error("Pilih data tujuan notifikasi");
     }
@@ -376,7 +358,7 @@ export default function NewNotificationPage() {
               </div>
             </div>
 
-            {["coin_topup_detail", "addon_purchase_detail"].includes(form.target) && (
+            {ENTITY_TARGETS.includes(form.target) && (
               <div className="space-y-2 rounded-2xl border border-orange-100 bg-orange-50/50 p-4">
                 <label className="text-xs font-black uppercase text-slate-500">
                   Data Tujuan

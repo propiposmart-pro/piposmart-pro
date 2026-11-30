@@ -31,7 +31,6 @@ import { cn } from "@/lib/utils";
 import { ExportExcelButton } from "@/components/shared/export-excel-button";
 import { toast } from "sonner";
 import PermissionGate from "@/components/shared/permission-gate";
-import { OwnerCoinCatalog } from "@/components/modules/owner-coin-catalog";
 import { DeviceActivity } from "@/components/modules/device-activity";
 
 // ── Compact KPI ────────────────────────────────────────────────────────────────
@@ -70,70 +69,42 @@ interface OwnerProfileDetail {
   nohp?: string;
   status: number;
   created_at: string;
-  referral_code?: string;
   lead_source?: string;
-  inviter_name?: string;
 }
 
 interface OwnerStatsDetail {
-  total_spend_topup: number;
-  total_spend_addon: number;
-  referral_earnings: number;
-  referral_balance: number;
+  membership_purchases: number;
+  total_customers: number;
 }
 
 interface OwnerOutletDetailRow {
   id: string;
   name: string;
-  koin: number;
+  plan_code?: string | null;
+  plan_expires_at?: string | null;
+  trial_expires_at?: string | null;
   total_trx: number;
   total_revenue: number;
 }
 
-interface OwnerRecruitDetailRow {
-  id: string;
-  name: string;
-  created_at?: string;
-  status: number;
-}
-
-interface OwnerRewardDetailRow {
-  rr_id: string | number;
-  referred_nama: string;
-  referred_email: string;
-  rr_referred_outlet: string | null;
-  rr_type: string;
-  rr_reward_amount: number;
-  rr_created: string;
-}
-
-interface OwnerLedgerDetailRow {
-  hk_id: string | number;
+interface OwnerMembershipRow {
+  sp_id: number;
+  sp_outlet: string;
   outlet_nama: string;
-  hk_jenis_transaksi: string;
-  hk_jumlah: number;
-  hk_keterangan: string;
-  hk_created: string;
-}
-
-interface OwnerPayoutDetailRow {
-  rp_id: string;
-  rp_amount: number;
-  rp_status: string;
-  rp_bank_name: string;
-  rp_account_number: string;
-  rp_account_name: string;
-  rp_created: string;
+  sp_plan: string;
+  sp_duration_months: number;
+  sp_store: string;
+  sp_period_start: string;
+  sp_period_end: string;
+  sp_actor: string;
+  sp_created: string;
 }
 
 interface OwnerDetailData {
   profile: OwnerProfileDetail;
   stats: OwnerStatsDetail;
-  recruits: OwnerRecruitDetailRow[];
   outlets: OwnerOutletDetailRow[];
-  payouts: OwnerPayoutDetailRow[];
-  koin_ledger: OwnerLedgerDetailRow[];
-  referral_rewards: OwnerRewardDetailRow[];
+  membership_history: OwnerMembershipRow[];
 }
 
 function normalizeWhatsapp(phone?: string | null) {
@@ -183,7 +154,7 @@ export default function UserDetailPage() {
       </div>
     );
 
-  const { profile, stats, recruits = [], outlets = [], payouts = [], koin_ledger = [], referral_rewards = [] } = data;
+  const { profile, stats, outlets = [], membership_history = [] } = data;
   const waHref = normalizeWhatsapp(profile.nohp);
 
   return (
@@ -230,21 +201,13 @@ export default function UserDetailPage() {
             </Button>
           </Link>
         </PermissionGate>
-        {profile.referral_code && (
-          <div className="hidden md:flex items-center gap-2 px-3 py-2 bg-orange-50 border border-orange-100 rounded-lg">
-            <p className="text-[9px] font-bold uppercase text-orange-400 tracking-widest">Kode Referral</p>
-            <p className="text-sm font-black text-orange-700 font-mono">{profile.referral_code}</p>
-          </div>
-        )}
       </div>
 
       {/* ── KPI ROW ───────────────────────────────────────────────────────── */}
       <div className="flex gap-3 flex-wrap">
-        <Kpi label="Total Spend" value={`Rp ${(stats.total_spend_topup + stats.total_spend_addon).toLocaleString()}`} />
-        <Kpi label="Komisi Referral" value={`Rp ${stats.referral_earnings.toLocaleString()}`} />
-        <Kpi label="Saldo Referral" value={`Rp ${stats.referral_balance.toLocaleString()}`} />
+        <Kpi label="Pembelian Membership" value={`${(stats.membership_purchases ?? 0).toLocaleString()}×`} />
+        <Kpi label="Total Pelanggan" value={`${(stats.total_customers ?? 0).toLocaleString()}`} />
         <Kpi label="Total Outlet" value={`${outlets.length} Unit`} />
-        <Kpi label="Network" value={`${recruits.length} User`} />
       </div>
 
       {/* ── MAIN GRID ─────────────────────────────────────────────────────── */}
@@ -256,12 +219,8 @@ export default function UserDetailPage() {
             <ScrollableTabsList aria-label="Navigasi detail owner" className="mb-4">
               {[
                 { value: "portfolio", icon: Layers, label: "Portfolio" },
-                { value: "coin-catalog", icon: Store, label: "Katalog Paket Koin" },
+                { value: "membership", icon: Receipt, label: "Membership" },
                 { value: "devices", icon: Users, label: "Perangkat & Aktivitas" },
-                { value: "referrals", icon: Target, label: "Network" },
-                { value: "komisi", icon: GitBranch, label: "Komisi" },
-                { value: "ledger", icon: Activity, label: "Ledger" },
-                { value: "payouts", icon: Receipt, label: "Payouts" },
               ].map(({ value, icon: Icon, label }) => (
                 <TabsTrigger
                   key={value} value={value}
@@ -273,7 +232,6 @@ export default function UserDetailPage() {
             </ScrollableTabsList>
 
             {/* TAB: PORTFOLIO */}
-            <TabsContent value="coin-catalog"><OwnerCoinCatalog ownerId={String(params.id)} /></TabsContent>
             <TabsContent value="devices"><DeviceActivity endpoint={`/users/${params.id}/devices`} /></TabsContent>
             <TabsContent value="portfolio">
               <Card className="border border-slate-200 shadow-none bg-white overflow-hidden p-0 rounded-lg">
@@ -285,7 +243,7 @@ export default function UserDetailPage() {
                     <thead>
                       <tr className="bg-slate-50/50 border-b border-slate-100">
                         <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Outlet</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Koin</th>
+                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Paket</th>
                         <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Orders</th>
                         <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Revenue</th>
                         <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Aksi</th>
@@ -303,7 +261,7 @@ export default function UserDetailPage() {
                             <p className="text-[9px] font-mono text-slate-400 mt-0.5">#{outlet.id}</p>
                           </td>
                           <td className="px-5 py-3 text-center font-bold text-slate-700 text-xs tabular-nums">
-                            {outlet.koin.toLocaleString()}
+                            {outlet.plan_code ?? "—"}
                           </td>
                           <td className="px-5 py-3 text-center font-bold text-slate-700 text-xs tabular-nums">
                             {outlet.total_trx.toLocaleString()}
@@ -337,8 +295,8 @@ export default function UserDetailPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div className="rounded-lg border border-slate-100 bg-white p-3">
-                            <p className="text-[9px] font-bold uppercase text-slate-400">Koin</p>
-                            <p className="mt-1 text-sm font-black text-slate-900">{outlet.koin.toLocaleString()}</p>
+                            <p className="text-[9px] font-bold uppercase text-slate-400">Paket</p>
+                            <p className="mt-1 text-sm font-black text-slate-900">{outlet.plan_code ?? "—"}</p>
                           </div>
                           <div className="rounded-lg border border-slate-100 bg-white p-3">
                             <p className="text-[9px] font-bold uppercase text-slate-400">Orders</p>
@@ -356,340 +314,38 @@ export default function UserDetailPage() {
               </Card>
             </TabsContent>
 
-            {/* TAB: NETWORK */}
-            <TabsContent value="referrals">
-              <Card className="border border-slate-200 shadow-none bg-white overflow-hidden p-0 rounded-lg">
-                <SectionHeader
-                  label={`Recruitment Network — ${recruits.length} User`}
-                  action={
-                    <ExportExcelButton
-                      data={recruits} filename={`network_${profile?.name}`} sheetName="Network"
-                      columns={[
-                        { header: "Nama", key: "name", width: 25 },
-                        { header: "Tanggal", key: "created_at", width: 22, format: (v) => v ? format(new Date(v), "dd/MM/yyyy HH:mm") : "" },
-                        { header: "Status", key: "status", width: 12, format: (v) => v === 1 ? "Active" : "Inactive" },
-                      ]}
-                    />
-                  }
-                />
-                <div className="hidden md:block">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/50 border-b border-slate-100">
-                      <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Nama</th>
-                      <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Tanggal Bergabung</th>
-                      <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {recruits.length === 0 ? (
-                      <tr><td colSpan={3}><Empty icon={Users} text="Belum ada rekrutan" /></td></tr>
-                    ) : recruits.map((recruit) => (
-                      <tr key={recruit.id} className="hover:bg-slate-50/30 transition-colors">
-                        <td className="px-5 py-3">
-                          <p className="font-bold text-slate-900 text-xs">{recruit.name}</p>
-                          <p className="text-[9px] font-mono text-slate-400">#{recruit.id}</p>
-                        </td>
-                        <td className="px-5 py-3 text-[10px] font-medium text-slate-500 tabular-nums">
-                          {recruit.created_at ? format(new Date(recruit.created_at), "dd MMM yyyy", { locale: localeId }) : "—"}
-                        </td>
-                        <td className="px-5 py-3 text-center">
-                          <Badge variant="outline" className={cn(
-                            "text-[9px] font-bold uppercase px-2 py-0.5 rounded shadow-none",
-                            recruit.status === 1 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-slate-50 text-slate-400 border-slate-200"
-                          )}>
-                            {recruit.status === 1 ? "Aktif" : "Inaktif"}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                </div>
-                <div className="space-y-3 p-4 md:hidden">
-                  {recruits.length === 0 ? (
-                    <Empty icon={Users} text="Belum ada rekrutan" />
-                  ) : recruits.map((recruit) => (
-                    <div key={recruit.id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
-                      <p className="text-sm font-bold text-slate-900">{recruit.name}</p>
-                      <p className="mt-1 text-[10px] font-mono text-slate-400">#{recruit.id}</p>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="text-[11px] font-medium text-slate-500">
-                          {recruit.created_at ? format(new Date(recruit.created_at), "dd MMM yyyy", { locale: localeId }) : "—"}
-                        </p>
-                        <Badge variant="outline" className={cn(
-                          "text-[9px] font-bold uppercase px-2 py-0.5 rounded shadow-none",
-                          recruit.status === 1 ? "bg-emerald-50 text-emerald-600 border-emerald-100" : "bg-slate-50 text-slate-400 border-slate-200"
-                        )}>
-                          {recruit.status === 1 ? "Aktif" : "Inaktif"}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </TabsContent>
-
-            {/* TAB: KOMISI */}
-            <TabsContent value="komisi">
-              <Card className="border border-slate-200 shadow-none bg-white overflow-hidden p-0 rounded-lg">
-                <SectionHeader
-                  label="Riwayat Komisi Masuk"
-                  action={
-                    <ExportExcelButton
-                      data={referral_rewards} filename={`komisi_${profile?.name}`} sheetName="Rewards"
-                      columns={[
-                        { header: "Referred", key: "referred_nama", width: 25 },
-                        { header: "Email", key: "referred_email", width: 30 },
-                        { header: "Outlet", key: "rr_referred_outlet", width: 15 },
-                        { header: "Tipe", key: "rr_type", width: 12 },
-                        { header: "Komisi", key: "rr_reward_amount", width: 15, format: (v) => v != null ? `Rp ${Number(v).toLocaleString()}` : "Rp 0" },
-                        { header: "Tanggal", key: "rr_created", width: 22, format: (v) => v ? format(new Date(v), "dd/MM/yyyy HH:mm") : "" },
-                      ]}
-                    />
-                  }
-                />
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50/50 border-b border-slate-100">
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Referred</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Outlet</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Tipe</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Komisi</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Tanggal</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {referral_rewards.length === 0 ? (
-                        <tr><td colSpan={5}><Empty icon={GitBranch} text="Belum ada komisi masuk" /></td></tr>
-                      ) : referral_rewards.map((r, i: number) => (
-                        <tr key={`rr-${r.rr_id || i}`} className="hover:bg-slate-50/30 transition-colors">
-                          <td className="px-5 py-3">
-                            <p className="font-bold text-slate-900 text-xs">{r.referred_nama}</p>
-                            <p className="text-[9px] text-slate-400">{r.referred_email}</p>
-                          </td>
-                          <td className="px-5 py-3">
-                            <span className="text-[9px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-                              {r.rr_referred_outlet || "—"}
-                            </span>
-                          </td>
-                          <td className="px-5 py-3 text-center">
-                            <span className={cn(
-                              "text-[9px] font-bold uppercase px-2 py-0.5 rounded",
-                              r.rr_type === "recruit" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"
-                            )}>{r.rr_type}</span>
-                          </td>
-                          <td className="px-5 py-3 text-right font-bold text-primary text-xs tabular-nums">
-                            Rp {r.rr_reward_amount?.toLocaleString()}
-                          </td>
-                          <td className="px-5 py-3 text-right text-[10px] font-medium text-slate-400 tabular-nums">
-                            {r.rr_created ? format(new Date(r.rr_created), "dd MMM yyyy", { locale: localeId }) : "—"}
-                          </td>
+            {/* TAB: MEMBERSHIP */}
+            <TabsContent value="membership">
+              <Card className="border border-slate-200 shadow-none bg-white overflow-hidden rounded-lg p-0">
+                <SectionHeader label={`Riwayat Membership — ${membership_history.length}`} />
+                {membership_history.length === 0 ? (
+                  <Empty icon={Receipt} text="Belum ada pembelian membership" />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50/50 border-b border-slate-100">
+                          <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Outlet</th>
+                          <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Paket</th>
+                          <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Periode</th>
+                          <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Sumber</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="space-y-3 p-4 md:hidden">
-                  {referral_rewards.length === 0 ? (
-                    <Empty icon={GitBranch} text="Belum ada komisi masuk" />
-                  ) : referral_rewards.map((r, i: number) => (
-                    <div key={`rr-mobile-${r.rr_id || i}`} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
-                      <div className="space-y-1">
-                        <p className="text-sm font-bold text-slate-900">{r.referred_nama}</p>
-                        <p className="text-[11px] text-slate-500 break-all">{r.referred_email}</p>
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-slate-100 px-2 py-0.5 text-[9px] font-mono font-bold text-slate-600">
-                          {r.rr_referred_outlet || "—"}
-                        </span>
-                        <span className={cn(
-                          "rounded px-2 py-0.5 text-[9px] font-bold uppercase",
-                          r.rr_type === "recruit" ? "bg-emerald-50 text-emerald-600" : "bg-blue-50 text-blue-600"
-                        )}>{r.rr_type}</span>
-                      </div>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="text-sm font-black text-primary">Rp {r.rr_reward_amount?.toLocaleString()}</p>
-                        <p className="text-[10px] font-medium text-slate-400">
-                          {r.rr_created ? format(new Date(r.rr_created), "dd MMM yyyy", { locale: localeId }) : "—"}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </TabsContent>
-
-            {/* TAB: LEDGER */}
-            <TabsContent value="ledger">
-              <Card className="border border-slate-200 shadow-none bg-white overflow-hidden p-0 rounded-lg">
-                <SectionHeader
-                  label="Global Ledger Koin"
-                  action={
-                    <ExportExcelButton
-                      data={koin_ledger} filename={`ledger_${profile?.name}`} sheetName="Ledger"
-                      columns={[
-                        { header: "Outlet", key: "outlet_nama", width: 25 },
-                        { header: "Tipe", key: "hk_jenis_transaksi", width: 12 },
-                        { header: "Jumlah", key: "hk_jumlah", width: 12 },
-                        { header: "Keterangan", key: "hk_keterangan", width: 40 },
-                        { header: "Tanggal", key: "hk_created", width: 22, format: (v) => v ? format(new Date(v), "dd/MM/yyyy HH:mm") : "" },
-                      ]}
-                    />
-                  }
-                />
-                <div className="hidden md:block">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50/50 border-b border-slate-100">
-                      <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Outlet & Keterangan</th>
-                      <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Jumlah</th>
-                      <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Waktu</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {koin_ledger.length === 0 ? (
-                      <tr><td colSpan={3}><Empty icon={Activity} text="Tidak ada aktivitas koin" /></td></tr>
-                      ) : koin_ledger.map((hk, i: number) => (
-                      <tr key={i} className="hover:bg-slate-50/30 transition-colors">
-                        <td className="px-5 py-3">
-                          <p className="font-bold text-slate-900 text-xs">{hk.outlet_nama}</p>
-                          <p className="text-[9px] text-slate-400 line-clamp-1">{hk.hk_keterangan}</p>
-                        </td>
-                        <td className="px-5 py-3 text-right">
-                          <span className={cn(
-                            "text-xs font-bold tabular-nums flex items-center justify-end gap-1",
-                            hk.hk_jenis_transaksi === "masuk" ? "text-emerald-600" : "text-rose-600"
-                          )}>
-                            {hk.hk_jenis_transaksi === "masuk"
-                              ? <ArrowUpRight className="h-3 w-3" />
-                              : <ArrowDownRight className="h-3 w-3" />
-                            }
-                            {hk.hk_jenis_transaksi === "masuk" ? "+" : "-"}{hk.hk_jumlah} Koin
-                          </span>
-                        </td>
-                        <td className="px-5 py-3 text-right text-[9px] font-medium text-slate-400 tabular-nums">
-                          {format(new Date(hk.hk_created), "dd MMM yy, HH:mm", { locale: localeId })}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                </div>
-                <div className="space-y-3 p-4 md:hidden">
-                  {koin_ledger.length === 0 ? (
-                    <Empty icon={Activity} text="Tidak ada aktivitas koin" />
-                  ) : koin_ledger.map((hk, i: number) => (
-                    <div key={`ledger-mobile-${i}`} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
-                      <p className="text-sm font-bold text-slate-900">{hk.outlet_nama}</p>
-                      <p className="mt-1 text-[11px] text-slate-500">{hk.hk_keterangan}</p>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <span className={cn(
-                          "flex items-center gap-1 text-sm font-bold tabular-nums",
-                          hk.hk_jenis_transaksi === "masuk" ? "text-emerald-600" : "text-rose-600"
-                        )}>
-                          {hk.hk_jenis_transaksi === "masuk" ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                          {hk.hk_jenis_transaksi === "masuk" ? "+" : "-"}{hk.hk_jumlah} Koin
-                        </span>
-                        <p className="text-[10px] font-medium text-slate-400">
-                          {format(new Date(hk.hk_created), "dd MMM yy, HH:mm", { locale: localeId })}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </TabsContent>
-
-            {/* TAB: PAYOUTS */}
-            <TabsContent value="payouts">
-              <Card className="border border-slate-200 shadow-none bg-white overflow-hidden p-0 rounded-lg">
-                <SectionHeader
-                  label="Riwayat Pencairan Komisi"
-                  action={
-                    <ExportExcelButton
-                      data={payouts} filename={`payouts_${profile?.name}`} sheetName="Payouts"
-                      columns={[
-                        { header: "ID", key: "rp_id", width: 22 },
-                        { header: "Bank", key: "rp_bank_name", width: 12 },
-                        { header: "No. Rek", key: "rp_account_number", width: 18 },
-                        { header: "Nama Rek", key: "rp_account_name", width: 25 },
-                        { header: "Amount", key: "rp_amount", width: 15, format: (v) => v != null ? `Rp ${Number(v).toLocaleString()}` : "Rp 0" },
-                        { header: "Status", key: "rp_status", width: 12 },
-                        { header: "Tanggal", key: "rp_created", width: 22, format: (v) => v ? format(new Date(v), "dd/MM/yyyy HH:mm") : "" },
-                      ]}
-                    />
-                  }
-                />
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50/50 border-b border-slate-100">
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider">Transaksi</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Amount</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-center">Status</th>
-                        <th className="px-5 py-3 text-[9px] font-bold uppercase text-slate-400 tracking-wider text-right">Tanggal</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {payouts.length === 0 ? (
-                        <tr><td colSpan={4}><Empty icon={Receipt} text="Belum ada pencairan" /></td></tr>
-                      ) : payouts.map((rp) => (
-                        <tr key={rp.rp_id} className="hover:bg-slate-50/30 transition-colors">
-                          <td className="px-5 py-3">
-                            <p className="font-bold text-slate-900 text-xs">{rp.rp_id}</p>
-                            <p className="text-[9px] text-slate-400">{rp.rp_bank_name} · {rp.rp_account_number}</p>
-                          </td>
-                          <td className="px-5 py-3 text-center font-bold text-slate-800 text-xs tabular-nums">
-                            Rp {rp.rp_amount?.toLocaleString()}
-                          </td>
-                          <td className="px-5 py-3 text-center">
-                            <Badge variant="outline" className={cn(
-                              "text-[9px] font-bold uppercase px-2 py-0.5 rounded shadow-none border",
-                              rp.rp_status === "completed" || rp.rp_status === "done"
-                                ? "bg-emerald-50 text-emerald-600 border-emerald-100"
-                                : rp.rp_status === "pending"
-                                ? "bg-orange-50 text-orange-600 border-orange-100"
-                                : "bg-slate-50 text-slate-400 border-slate-200"
-                            )}>
-                              {rp.rp_status}
-                            </Badge>
-                          </td>
-                          <td className="px-5 py-3 text-right text-[10px] font-medium text-slate-400 tabular-nums">
-                            {format(new Date(rp.rp_created), "dd MMM yyyy", { locale: localeId })}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="space-y-3 p-4 md:hidden">
-                  {payouts.length === 0 ? (
-                    <Empty icon={Receipt} text="Belum ada pencairan" />
-                  ) : payouts.map((rp) => (
-                    <div key={rp.rp_id} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4">
-                      <p className="text-sm font-bold text-slate-900">{rp.rp_id}</p>
-                      <p className="mt-1 text-[11px] text-slate-500">{rp.rp_bank_name} · {rp.rp_account_number}</p>
-                      <div className="mt-3 flex items-center justify-between gap-3">
-                        <p className="text-sm font-black text-slate-800">Rp {rp.rp_amount?.toLocaleString()}</p>
-                        <Badge variant="outline" className={cn(
-                          "text-[9px] font-bold uppercase px-2 py-0.5 rounded shadow-none border",
-                          rp.rp_status === "completed" || rp.rp_status === "done"
-                            ? "bg-emerald-50 text-emerald-600 border-emerald-100"
-                            : rp.rp_status === "pending"
-                            ? "bg-orange-50 text-orange-600 border-orange-100"
-                            : "bg-slate-50 text-slate-400 border-slate-200"
-                        )}>
-                          {rp.rp_status}
-                        </Badge>
-                      </div>
-                      <p className="mt-2 text-[10px] font-medium text-slate-400">
-                        {format(new Date(rp.rp_created), "dd MMM yyyy", { locale: localeId })}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {membership_history.map((m) => (
+                          <tr key={m.sp_id}>
+                            <td className="px-5 py-3 text-xs font-bold text-slate-900">{m.outlet_nama}</td>
+                            <td className="px-5 py-3 text-xs">{m.sp_plan} · {m.sp_duration_months} bln</td>
+                            <td className="px-5 py-3 text-xs whitespace-nowrap">
+                              {format(new Date(m.sp_period_start), "dd MMM yyyy", { locale: localeId })} – {format(new Date(m.sp_period_end), "dd MMM yyyy", { locale: localeId })}
+                            </td>
+                            <td className="px-5 py-3 text-[10px] text-slate-500">{m.sp_store.replaceAll("_", " ")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </Card>
             </TabsContent>
           </Tabs>
@@ -704,7 +360,6 @@ export default function UserDetailPage() {
                 {[
                   { label: "ID Owner", value: `#${params.id}`, mono: true },
                   { label: "Status", value: profile.status === 1 ? "Aktif" : "Suspended" },
-                  { label: "Diajak oleh", value: profile.inviter_name || "Registrasi Mandiri" },
                   { label: "Sumber Informasi", value: profile.lead_source || "—" },
                   { label: "Telepon", value: profile.nohp || "—" },
                   { label: "Bergabung", value: format(new Date(profile.created_at), "dd MMM yyyy", { locale: localeId }) },

@@ -150,8 +150,8 @@ export default function LifecyclePage() {
       </div>
       <Card className="rounded-2xl border-orange-100 bg-orange-50 p-4 text-sm text-orange-900">
         <b>Frequency cap aktif:</b> maksimal satu lifecycle push per outlet
-        dalam 24 jam. Khusus rekomendasi add-on, add-on berbeda juga diberi
-        jeda 48 jam; add-on yang sama mengikuti cooldown rule masing-masing.
+        dalam 24 jam. Khusus rekomendasi upgrade paket, rekomendasi berbeda juga diberi
+        jeda 48 jam; rekomendasi yang sama mengikuti cooldown rule masing-masing.
         Prioritas terbesar diproses lebih dulu.
       </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -189,7 +189,7 @@ export default function LifecyclePage() {
                 <Badge variant="outline">Prioritas {rule.priority}</Badge>
                 {isAddonRule(rule.key) && (
                   <Badge className="bg-orange-50 text-orange-700">
-                    Add-on independen
+                    Rekomendasi upgrade
                   </Badge>
                 )}
               </div>
@@ -295,7 +295,7 @@ export default function LifecyclePage() {
                 <p className="mt-1 text-xs font-medium leading-relaxed text-slate-500">
                   {editing.description} Rule ini berdiri sendiri dan memiliki
                   metrik serta cooldown sendiri. Dispatcher pusat tetap menahan
-                  rekomendasi add-on lain selama 48 jam agar owner tidak merasa
+                  rekomendasi upgrade lain selama 48 jam agar owner tidak merasa
                   menerima spam.
                 </p>
               </div>
@@ -349,10 +349,7 @@ export default function LifecyclePage() {
                       {[
                         "home",
                         "service-list",
-                        "coin_management",
-                        "coin_topup_detail",
-                        "pro_activation",
-                        "addon_shop",
+                        "membership",
                       ].map((v) => (
                         <option key={v}>{v}</option>
                       ))}

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
-import { Search, Trash2, ShieldAlert, FilterX, Eye, User, CalendarRange, FileText, Mail, Phone, Building2, Users, Coins, BadgeInfo } from "lucide-react";
+import { Search, Trash2, ShieldAlert, FilterX, Eye, User, CalendarRange, FileText, Mail, Phone, Building2, Users, BadgeInfo } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -305,12 +305,6 @@ function AccountDeletionsContent() {
                             {formatSnapshotNumber(getSnapshotValue(row.snapshot, "pegawai_count"))}
                           </span>
                         </p>
-                        <p>
-                          Koin:{" "}
-                          <span className="font-semibold text-slate-800">
-                            {formatSnapshotNumber(getSnapshotValue(row.snapshot, "total_koin"))}
-                          </span>
-                        </p>
                       </div>
                     </td>
                     <td className="px-5 py-4">
@@ -395,10 +389,6 @@ function AccountDeletionsContent() {
                     <div className="rounded-lg border border-slate-100 bg-white p-3">
                       <p className="text-[9px] font-bold uppercase text-slate-400">Pegawai</p>
                       <p className="mt-1 text-sm font-black text-slate-800">{formatSnapshotNumber(getSnapshotValue(row.snapshot, "pegawai_count"))}</p>
-                    </div>
-                    <div className="rounded-lg border border-slate-100 bg-white p-3">
-                      <p className="text-[9px] font-bold uppercase text-slate-400">Koin</p>
-                      <p className="mt-1 text-sm font-black text-slate-800">{formatSnapshotNumber(getSnapshotValue(row.snapshot, "total_koin"))}</p>
                     </div>
                   </div>
 
@@ -563,13 +553,6 @@ function AccountDeletionsContent() {
                       <div>
                         <p className="font-semibold text-slate-900">Jumlah pegawai terdampak</p>
                         <p>{formatSnapshotNumber(getSnapshotValue(selectedRow.snapshot, "pegawai_count"))}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <Coins className="mt-0.5 h-3.5 w-3.5 text-slate-400" />
-                      <div>
-                        <p className="font-semibold text-slate-900">Saldo koin saat hapus</p>
-                        <p>{formatSnapshotNumber(getSnapshotValue(selectedRow.snapshot, "total_koin"))} koin</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-2">

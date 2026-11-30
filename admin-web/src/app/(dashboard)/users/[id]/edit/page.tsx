@@ -271,7 +271,7 @@ export default function EditOwnerPage() {
                 <div className="space-y-1">
                   <h2 className="text-base font-black text-rose-900">Hapus Owner</h2>
                   <p className="text-sm leading-6 text-rose-800">
-                    Penghapusan ini bersifat permanen. Seluruh outlet, pegawai, transaksi, top up, ledger koin,
+                    Penghapusan ini bersifat permanen. Seluruh outlet, pegawai, transaksi, riwayat membership,
                     referral, dan data lain yang dimiliki owner ini akan ikut dihapus.
                   </p>
                 </div>

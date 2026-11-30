@@ -35,7 +35,7 @@ const RESET_TYPE_OPTIONS = [
     value: 'full' as const,
     label: 'Reset Penuh',
     description:
-      'Kembalikan outlet ke kondisi awal: transaksi, pelanggan, koin, addon, pegawai, dan data master default',
+      'Kembalikan outlet ke kondisi awal: transaksi, pelanggan, pegawai, dan data master default (membership tetap)',
   },
   {
     value: 'transactions_only' as const,
