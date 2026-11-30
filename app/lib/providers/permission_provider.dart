@@ -1053,39 +1053,39 @@ class PermissionProvider extends ChangeNotifier {
     if (!_supportsBluetoothPrinter) {
       final message =
           'Fitur printer Bluetooth belum tersedia di perangkat ini.';
-     if (context != null) {
+      if (context != null) {
         CustomToast.show(context, message: message, isError: true);
-     }
-     return {'success': false, 'message': message};
-   }
-   if (!_isConnected && !isIos) {
-     if (context != null) {
-       CustomToast.show(
-         context,
-         message: 'Tidak terhubung ke printer',
-         isError: true,
-       );
-     }
-     return {'success': false, 'message': 'Tidak terhubung ke printer'};
-   }
-   if (!_isConnected && isIos) {
-     if (context != null) {
-       CustomToast.show(
-         context,
-         message: 'Tidak terhubung ke printer',
-         isError: true,
-       );
-     }
-     return {'success': false, 'message': 'Tidak terhubung ke printer'};
-   }
-   try {
-     final int lineChars = paperWidth == 88
-         ? 56
-         : (paperWidth == 80 ? 48 : 28);
-     final String separator = '=' * lineChars;
+      }
+      return {'success': false, 'message': message};
+    }
+    if (!_isConnected && !isIos) {
+      if (context != null) {
+        CustomToast.show(
+          context,
+          message: 'Tidak terhubung ke printer',
+          isError: true,
+        );
+      }
+      return {'success': false, 'message': 'Tidak terhubung ke printer'};
+    }
+    if (!_isConnected && isIos) {
+      if (context != null) {
+        CustomToast.show(
+          context,
+          message: 'Tidak terhubung ke printer',
+          isError: true,
+        );
+      }
+      return {'success': false, 'message': 'Tidak terhubung ke printer'};
+    }
+    try {
+      final int lineChars = paperWidth == 88
+          ? 56
+          : (paperWidth == 80 ? 48 : 28);
+      final String separator = '=' * lineChars;
 
-     final previewText =
-         '''
+      final previewText =
+          '''
 PIPOSMART TEST
 $separator
 ~~CUST~~TEST PRINT
@@ -1101,27 +1101,27 @@ Cuci Reguler
 $separator
 TERIMA KASIH''';
 
-     final bytes = _buildEscPosBytes(previewText, paperWidth: paperWidth);
-     bytes.addAll([0x1B, 0x64, 0x04]);
-     bytes.addAll([0x1D, 0x56, 0x41, 0x00]);
+      final bytes = _buildEscPosBytes(previewText, paperWidth: paperWidth);
+      bytes.addAll([0x1B, 0x64, 0x04]);
+      bytes.addAll([0x1D, 0x56, 0x41, 0x00]);
 
-     final initBytes = _buildPrinterInitBytes(paperWidth: paperWidth);
-     await PrintBluetoothThermal.writeBytes([...initBytes, ...bytes]);
-     if (context != null) {
-       CustomToast.show(context, message: 'Test print berhasil!');
-     }
-     return {'success': true, 'message': 'Test print berhasil!'};
-   } catch (e) {
-     if (context != null) {
-       CustomToast.show(
-         context,
-         message: 'Print gagal: ${e.toString()}',
-         isError: true,
-       );
-     }
-     return {'success': false, 'message': 'Print gagal: ${e.toString()}'};
-   }
- }
+      final initBytes = _buildPrinterInitBytes(paperWidth: paperWidth);
+      await PrintBluetoothThermal.writeBytes([...initBytes, ...bytes]);
+      if (context != null) {
+        CustomToast.show(context, message: 'Test print berhasil!');
+      }
+      return {'success': true, 'message': 'Test print berhasil!'};
+    } catch (e) {
+      if (context != null) {
+        CustomToast.show(
+          context,
+          message: 'Print gagal: ${e.toString()}',
+          isError: true,
+        );
+      }
+      return {'success': false, 'message': 'Print gagal: ${e.toString()}'};
+    }
+  }
 
   @override
   void dispose() {

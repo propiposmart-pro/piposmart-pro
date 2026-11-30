@@ -91,6 +91,7 @@ class AttendanceProvider extends ChangeNotifier {
     }).length;
     return approvedLeaveDates + recordedLeaveDates;
   }
+
   int get alfaCount => _records
       .where(
         (record) =>
@@ -105,7 +106,8 @@ class AttendanceProvider extends ChangeNotifier {
     if (overtimeRequests.any((item) {
       final status = item['status']?.toString().toUpperCase();
       return status == 'PENDING' || status == 'APPROVED';
-    })) return false;
+    }))
+      return false;
     final record = todayRecord;
     if (record == null || record['check_in_at'] == null) return false;
     if (record['auto_checkout'] == true) return true;
@@ -285,7 +287,8 @@ class AttendanceProvider extends ChangeNotifier {
       },
     );
     final body = jsonDecode(response.body) as Map<String, dynamic>;
-    final success = response.statusCode >= 200 &&
+    final success =
+        response.statusCode >= 200 &&
         response.statusCode < 300 &&
         body['status'] == true;
     if (success) await loadOvertimeRequests();
@@ -307,7 +310,10 @@ class AttendanceProvider extends ChangeNotifier {
     final raw = (jsonDecode(response.body) as Map<String, dynamic>)['data'];
     final data = raw is Map ? raw['requests'] : raw;
     if (data is! List) return [];
-    final rows = data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    final rows = data
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
     if (status == 'PENDING' || status == null) {
       _overtimeRequests = rows;
       notifyListeners();
@@ -717,7 +723,9 @@ class AttendanceProvider extends ChangeNotifier {
           autoApproveLeave: shift.autoApproveLeave,
           startTime: shift.startTime,
           endTime: shift.endTime,
-          employeeIds: shift.name == shiftName ? employeeIds : shift.employeeIds,
+          employeeIds: shift.name == shiftName
+              ? employeeIds
+              : shift.employeeIds,
         ),
       )
       .toList();
@@ -985,7 +993,8 @@ class AttendanceProvider extends ChangeNotifier {
       await load();
       await loadHolidays();
       await loadOwnerAttendanceMonth(startMonth);
-      if (startMonth.year != endMonth.year || startMonth.month != endMonth.month) {
+      if (startMonth.year != endMonth.year ||
+          startMonth.month != endMonth.month) {
         final firstRecords = List<Map<String, dynamic>>.from(_records);
         final firstLeaves = List<Map<String, dynamic>>.from(_leaveRequests);
         await loadOwnerAttendanceMonth(endMonth);
@@ -995,9 +1004,11 @@ class AttendanceProvider extends ChangeNotifier {
         };
         _records = [
           ..._records,
-          ...firstRecords.where((record) => recordKeys.add(
-                '${record['employee_id']}:${record['work_date']}:${record['id']}',
-              )),
+          ...firstRecords.where(
+            (record) => recordKeys.add(
+              '${record['employee_id']}:${record['work_date']}:${record['id']}',
+            ),
+          ),
         ];
         final leaveKeys = <String>{
           for (final leave in _leaveRequests)
@@ -1005,9 +1016,11 @@ class AttendanceProvider extends ChangeNotifier {
         };
         _leaveRequests = [
           ..._leaveRequests,
-          ...firstLeaves.where((leave) => leaveKeys.add(
-                '${leave['employee_id']}:${leave['work_date']}:${leave['id']}',
-              )),
+          ...firstLeaves.where(
+            (leave) => leaveKeys.add(
+              '${leave['employee_id']}:${leave['work_date']}:${leave['id']}',
+            ),
+          ),
         ];
       }
     } catch (error) {
@@ -1134,15 +1147,19 @@ class AttendanceProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> ownerRosterForMonth(
     PegawaiProvider employeeProvider,
-    DateTime month,
-    {DateTimeRange? range}
-  ) {
+    DateTime month, {
+    DateTimeRange? range,
+  }) {
     bool inSelectedPeriod(dynamic value) {
       final date = DateTime.tryParse(value?.toString() ?? '');
       if (date == null) return false;
       final day = DateTime(date.year, date.month, date.day);
       if (range != null) {
-        final start = DateTime(range.start.year, range.start.month, range.start.day);
+        final start = DateTime(
+          range.start.year,
+          range.start.month,
+          range.start.day,
+        );
         final end = DateTime(range.end.year, range.end.month, range.end.day);
         return !day.isBefore(start) && !day.isAfter(end);
       }
@@ -1166,13 +1183,16 @@ class AttendanceProvider extends ChangeNotifier {
           // bukan record ALFA yang kebetulan berada di posisi pertama.
           records.sort((a, b) {
             int priority(Map<String, dynamic> record) {
-              final status = (record['status']?.toString() ?? 'HADIR').toUpperCase();
-              if (record['check_in_at'] != null && status == 'TERLAMBAT') return 0;
+              final status = (record['status']?.toString() ?? 'HADIR')
+                  .toUpperCase();
+              if (record['check_in_at'] != null && status == 'TERLAMBAT')
+                return 0;
               if (record['check_in_at'] != null) return 1;
               if (status == 'IZIN') return 2;
               if (status == 'ALFA') return 3;
               return 4;
             }
+
             final byStatus = priority(a).compareTo(priority(b));
             if (byStatus != 0) return byStatus;
             return (b['work_date']?.toString() ?? '').compareTo(
@@ -1182,7 +1202,9 @@ class AttendanceProvider extends ChangeNotifier {
           records.removeWhere((item) {
             final status = (item['status']?.toString() ?? '').toUpperCase();
             final date = DateTime.tryParse(item['work_date']?.toString() ?? '');
-            return status == 'ALFA' && date != null && holidayLabelFor(date) != null;
+            return status == 'ALFA' &&
+                date != null &&
+                holidayLabelFor(date) != null;
           });
           final record = records.isEmpty ? null : records.first;
           String status = 'BELUM_ABSEN';
@@ -1199,7 +1221,8 @@ class AttendanceProvider extends ChangeNotifier {
             'record': record,
             'has_leave': leaves.isNotEmpty,
             'has_alfa': records.any(
-              (item) => (item['status']?.toString() ?? '').toUpperCase() == 'ALFA',
+              (item) =>
+                  (item['status']?.toString() ?? '').toUpperCase() == 'ALFA',
             ),
           };
         })
@@ -1355,9 +1378,7 @@ class AttendanceProvider extends ChangeNotifier {
     String shiftName,
     List<Pegawai> allEmployees,
   ) {
-    return allEmployees
-        .where((employee) => employee.status == 1)
-        .toList();
+    return allEmployees.where((employee) => employee.status == 1).toList();
   }
 
   Set<String> getAssignedEmployeeIdsForShift(String shiftName) {

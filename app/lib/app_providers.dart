@@ -7,6 +7,7 @@ import 'package:piposmart_pro/providers/referral_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/providers/addon_provider.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/customer_provider.dart';
@@ -64,6 +65,16 @@ class AppProviders {
         ChangeNotifierProvider(create: (_) => KategoriPengeluaranProvider()),
         ChangeNotifierProvider(create: (_) => PengeluaranProvider()),
         ChangeNotifierProvider(create: (_) => AppProvider()),
+        ChangeNotifierProxyProvider<AppProvider, SubscriptionProvider>(
+          create: (_) => SubscriptionProvider(),
+          update: (_, app, sub) =>
+              (sub ?? SubscriptionProvider())..onOutletChanged(app.outlet?.id),
+        ),
+        ChangeNotifierProxyProvider<SubscriptionProvider, AddonProvider>(
+          create: (_) => AddonProvider(),
+          update: (_, sub, addon) =>
+              (addon ?? AddonProvider())..applyPlanFeatures(sub.features),
+        ),
         ChangeNotifierProvider(create: (_) => PaymentMethodProvider()),
         ChangeNotifierProvider(create: (_) => NobuPaymentProvider()),
         ChangeNotifierProvider(create: (_) => NotaSettingsProvider()),
@@ -77,7 +88,6 @@ class AppProviders {
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => KoinProvider()),
         ChangeNotifierProvider(create: (_) => IapProvider()),
-        ChangeNotifierProvider(create: (_) => AddonProvider()),
         ChangeNotifierProvider(create: (_) => LaporanProvider()),
         ChangeNotifierProvider(create: (_) => ReferralProvider()),
         ChangeNotifierProvider(create: (_) => PermissionProvider()),

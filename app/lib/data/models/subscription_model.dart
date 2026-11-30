@@ -1,0 +1,145 @@
+/// Model subscription per outlet (lihat API /subscriptions/*).
+class OutletAccess {
+  final String outletId;
+  final String status; // TRIAL, ACTIVE, EXPIRED
+  final String planCode;
+  final String planNama;
+  final List<String> features;
+  final int maxPegawai; // 0 = tanpa batas
+  final DateTime? expiresAt;
+  final int daysLeft;
+  final bool canTransact;
+
+  const OutletAccess({
+    required this.outletId,
+    required this.status,
+    required this.planCode,
+    required this.planNama,
+    required this.features,
+    required this.maxPegawai,
+    required this.expiresAt,
+    required this.daysLeft,
+    required this.canTransact,
+  });
+
+  bool get isTrial => status == 'TRIAL';
+  bool get isActive => status == 'ACTIVE';
+  bool get isExpired => status == 'EXPIRED';
+
+  bool hasFeature(String link) => !isExpired && features.contains(link);
+
+  factory OutletAccess.fromJson(Map<String, dynamic> json) {
+    return OutletAccess(
+      outletId: json['outlet_id']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'EXPIRED',
+      planCode: json['plan_code']?.toString() ?? '',
+      planNama: json['plan_nama']?.toString() ?? '',
+      features: (json['features'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      maxPegawai: (json['max_pegawai'] as num?)?.toInt() ?? 0,
+      expiresAt: DateTime.tryParse(
+        json['expires_at']?.toString() ?? '',
+      )?.toLocal(),
+      daysLeft: (json['days_left'] as num?)?.toInt() ?? 0,
+      canTransact: json['can_transact'] == true,
+    );
+  }
+}
+
+class PlanProduct {
+  final String productId;
+  final String planCode;
+  final int durationMonths;
+
+  const PlanProduct({
+    required this.productId,
+    required this.planCode,
+    required this.durationMonths,
+  });
+
+  factory PlanProduct.fromJson(Map<String, dynamic> json) => PlanProduct(
+    productId: json['product_id']?.toString() ?? '',
+    planCode: json['plan_code']?.toString() ?? '',
+    durationMonths: (json['duration_months'] as num?)?.toInt() ?? 1,
+  );
+}
+
+class SubscriptionPlan {
+  final String code;
+  final String nama;
+  final String deskripsi;
+  final List<String> features;
+  final int maxPegawai;
+  final List<PlanProduct> products;
+
+  const SubscriptionPlan({
+    required this.code,
+    required this.nama,
+    required this.deskripsi,
+    required this.features,
+    required this.maxPegawai,
+    required this.products,
+  });
+
+  factory SubscriptionPlan.fromJson(Map<String, dynamic> json) {
+    final products =
+        (json['products'] as List? ?? const [])
+            .whereType<Map>()
+            .map((e) => PlanProduct.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+          ..sort((a, b) => a.durationMonths.compareTo(b.durationMonths));
+    return SubscriptionPlan(
+      code: json['code']?.toString() ?? '',
+      nama: json['nama']?.toString() ?? '',
+      deskripsi: json['deskripsi']?.toString() ?? '',
+      features: (json['features'] as List? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      maxPegawai: (json['max_pegawai'] as num?)?.toInt() ?? 0,
+      products: products,
+    );
+  }
+}
+
+class SubscriptionPurchaseRecord {
+  final String planCode;
+  final int durationMonths;
+  final String store;
+  final DateTime? periodStart;
+  final DateTime? periodEnd;
+
+  const SubscriptionPurchaseRecord({
+    required this.planCode,
+    required this.durationMonths,
+    required this.store,
+    required this.periodStart,
+    required this.periodEnd,
+  });
+
+  factory SubscriptionPurchaseRecord.fromJson(Map<String, dynamic> json) =>
+      SubscriptionPurchaseRecord(
+        planCode: json['plan_code']?.toString() ?? '',
+        durationMonths: (json['duration_months'] as num?)?.toInt() ?? 0,
+        store: json['store']?.toString() ?? '',
+        periodStart: DateTime.tryParse(
+          json['period_start']?.toString() ?? '',
+        )?.toLocal(),
+        periodEnd: DateTime.tryParse(
+          json['period_end']?.toString() ?? '',
+        )?.toLocal(),
+      );
+}
+
+/// Label ramah pengguna untuk feature link dari backend.
+const Map<String, String> featureLabels = {
+  'INVENTORY': 'Inventory & stok',
+  'ATTENDANCE': 'Absensi pegawai',
+  'REPORT_DEPOSIT': 'Laporan deposit',
+  'REPORT_DEBT': 'Laporan hutang/piutang',
+  'REPORT_CUSTOMER_GROWTH': 'Laporan pelanggan',
+  'REPORT_SERVICE_SUMMARY': 'Laporan per layanan',
+  'PAYROLL': 'Payroll / penggajian',
+  'REPORT_PROFIT_LOSS': 'Laporan laba-rugi',
+  'KARYAWAN_PERFORMANCE': 'Performa karyawan',
+};

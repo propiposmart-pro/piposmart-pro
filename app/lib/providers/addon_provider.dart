@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../core/utils/api_client.dart';
 import '../core/utils/auth_storage.dart';
@@ -421,8 +421,21 @@ class AddonProvider extends ChangeNotifier {
     return _findAddonById(addon.addonId)?.link;
   }
 
-  // Cek apakah fitur tertentu aktif & belum expired
+  // Fitur dari paket subscription outlet (null = status belum dimuat).
+  List<String>? _planFeatures;
+  bool get hasPlanFeatures => _planFeatures != null;
+
+  void applyPlanFeatures(List<String>? features) {
+    final changed = !listEquals(_planFeatures, features);
+    _planFeatures = features == null ? null : List.unmodifiable(features);
+    if (changed) Future.microtask(notifyListeners);
+  }
+
+  // Cek apakah fitur tertentu aktif: dari paket subscription bila sudah
+  // dimuat, selain itu fallback ke data add-on lama.
   bool isFeatureActive(String link) {
+    final plan = _planFeatures;
+    if (plan != null) return plan.contains(link);
     return _activeAddons.any(
       (a) => _resolveFeatureLink(a) == link && !a.isExpired,
     );

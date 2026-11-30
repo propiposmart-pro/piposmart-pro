@@ -3,7 +3,7 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/operational/employee/employee_detail_screen.dart';
 import 'package:piposmart_pro/screens/operational/employee/widgets/employee_form_screen.dart';
-import 'package:piposmart_pro/screens/settings/aktivasi/aktivasi_akun_screen.dart';
+import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
@@ -667,7 +667,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const AktivasiAkunScreen(),
+                    builder: (context) => const MembershipScreen(),
                   ),
                 );
               } else {

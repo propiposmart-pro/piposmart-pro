@@ -1,6 +1,6 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:piposmart_pro/screens/settings/koin/koin_management_screen.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/screens/settings/referral/referral_page.dart';
 import 'package:piposmart_pro/screens/settings/tentangKami/tutorial_screen.dart';
 import 'package:flutter/material.dart';
@@ -166,14 +166,10 @@ class _SettingScreenState extends State<SettingScreen> {
                               icon: Icons.verified_user_rounded,
                               iconColor: Colors.blue,
                               label: "Status Akun",
-                              value: settingProv.daysLeft,
-                              valueColor: settingProv.isTrialAccount
-                                  ? const Color.fromARGB(255, 250, 94, 4)
-                                  : Colors.green.shade700,
-                              onTap: () => Navigator.pushNamed(
-                                context,
-                                '/aktivasi-akun',
-                              ),
+                              value: _membershipStatusLabel(),
+                              valueColor: _membershipStatusColor(),
+                              onTap: () =>
+                                  Navigator.pushNamed(context, '/membership'),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -193,7 +189,7 @@ class _SettingScreenState extends State<SettingScreen> {
                       // Koin & Langganan/Aktivasi = OWNER-ONLY (billing).
                       if (authProv.isOwnerOrAdmin) ...[
                         const SizedBox(height: 16),
-                        _buildKoinGradientCard(settingProv.formattedKoin),
+                        _buildMembershipCard(),
                         const SizedBox(height: 16),
                         _buildUpgradeBannerSection(),
                       ],
@@ -540,7 +536,7 @@ class _SettingScreenState extends State<SettingScreen> {
     return Column(
       children: [
         InkWell(
-          onTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+          onTap: () => Navigator.pushNamed(context, '/membership'),
           borderRadius: BorderRadius.circular(24),
           child: Container(
             padding: const EdgeInsets.all(16),
@@ -609,14 +605,37 @@ class _SettingScreenState extends State<SettingScreen> {
     );
   }
 
-  Widget _buildKoinGradientCard(String koin) {
+  String _membershipStatusLabel() {
+    final a = context.watch<SubscriptionProvider>().access;
+    if (a == null) return '-';
+    if (a.isExpired) return 'Habis';
+    return '${a.isTrial ? 'Trial' : a.planNama} • ${a.daysLeft} hari';
+  }
+
+  Color _membershipStatusColor() {
+    final a = context.watch<SubscriptionProvider>().access;
+    if (a == null) return AppPalette.muted;
+    if (a.isExpired) return AppPalette.danger;
+    if (a.isTrial || a.daysLeft <= 7) return AppPalette.warning;
+    return Colors.green.shade700;
+  }
+
+  Widget _buildMembershipCard() {
+    final a = context.watch<SubscriptionProvider>().access;
+    final title = a == null
+        ? 'Memuat…'
+        : a.isExpired
+        ? 'Tidak ada paket aktif'
+        : a.isTrial
+        ? 'Trial ${a.daysLeft} hari lagi'
+        : 'Paket ${a.planNama}';
+    final cta = a == null || a.isExpired || a.isTrial
+        ? 'Pilih Paket'
+        : 'Kelola';
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const KoinManagementScreen()),
-        ),
+        onTap: () => Navigator.pushNamed(context, '/membership'),
         borderRadius: BorderRadius.circular(24),
         child: Ink(
           width: double.infinity,
@@ -638,10 +657,10 @@ class _SettingScreenState extends State<SettingScreen> {
                   color: Colors.white.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
-                child: AppAssetImage(
-                  'assets/icons/ic_koin.webp',
-                  width: 32,
-                  height: 32,
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: Colors.white,
+                  size: 32,
                 ),
               ),
               const SizedBox(width: 15),
@@ -650,7 +669,7 @@ class _SettingScreenState extends State<SettingScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      "Koin Anda Saat Ini",
+                      "Membership Outlet",
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 12,
@@ -658,10 +677,10 @@ class _SettingScreenState extends State<SettingScreen> {
                       ),
                     ),
                     Text(
-                      koin,
+                      title,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: AppFont.w800,
                       ),
                     ),
@@ -677,9 +696,9 @@ class _SettingScreenState extends State<SettingScreen> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  "Top Up Koin",
-                  style: TextStyle(
+                child: Text(
+                  cta,
+                  style: const TextStyle(
                     fontSize: 12,
                     color: AppPalette.primary,
                     fontWeight: AppFont.w700,

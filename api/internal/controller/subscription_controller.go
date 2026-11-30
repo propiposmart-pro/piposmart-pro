@@ -72,7 +72,7 @@ func (ctrl *SubscriptionController) History(c *gin.Context) {
 // POST /subscriptions/claim — dipanggil app setelah pembelian RevenueCat
 // sukses. Aman dipanggil ulang (idempoten per transaction_id).
 func (ctrl *SubscriptionController) Claim(c *gin.Context) {
-	if c.GetString("actor_type") != "owner" {
+	if c.GetString("actor_type") != "user" {
 		utils.ErrorResponse(c, http.StatusForbidden, "Hanya owner yang dapat membeli langganan")
 		return
 	}
@@ -143,7 +143,7 @@ func (ctrl *SubscriptionController) canAccessOutlet(c *gin.Context, outletID str
 		return false
 	}
 	switch c.GetString("actor_type") {
-	case "owner":
+	case "user":
 		ownerID, _ := strconv.ParseUint(c.GetString("actor_id"), 10, 64)
 		return ctrl.svc.OwnsOutlet(uint(ownerID), outletID)
 	default:
@@ -152,7 +152,7 @@ func (ctrl *SubscriptionController) canAccessOutlet(c *gin.Context, outletID str
 }
 
 func ownerAppUserID(c *gin.Context) string {
-	if c.GetString("actor_type") != "owner" {
+	if c.GetString("actor_type") != "user" {
 		return ""
 	}
 	ownerID, _ := strconv.ParseUint(c.GetString("actor_id"), 10, 64)

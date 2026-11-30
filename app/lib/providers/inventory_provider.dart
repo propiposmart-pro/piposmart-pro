@@ -79,7 +79,6 @@ class InventoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-
   Future<void> fetchOverview({String query = '', String status = ''}) async {
     _isLoading = true;
     _error = null;

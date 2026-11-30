@@ -2,13 +2,13 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
-import 'package:piposmart_pro/providers/koin_provider.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/providers/setting_nota_provider.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/nobu_qris_payment_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/widgets/modal_uang_kembalian.dart';
 import 'package:piposmart_pro/screens/operational/transaction/widgets/modal_succes_order.dart';
-import 'package:piposmart_pro/screens/settings/koin/topup_koin_screen.dart';
+import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/loading_scren.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
@@ -61,11 +61,10 @@ class PaymentBottomButton extends StatelessWidget {
     final appProvider = context.watch<AppProvider>();
     final bool isPaymentFeatureActive =
         appProvider.outlet?.isMetodePembayaran == 1;
-    final koinProvider = context.watch<KoinProvider>();
-    final saldoKoin = appProvider.outlet?.koin ?? 0;
-    final biayaTransaksiKoin = koinProvider.coinPerTransaction;
-    final isSaldoKoinKurang = !isLunasMode && saldoKoin < biayaTransaksiKoin;
-    final canSubmit = _canProceed(isPaymentFeatureActive) && !isSaldoKoinKurang;
+    final subAccess = context.watch<SubscriptionProvider>().access;
+    final isMasaAktifHabis =
+        !isLunasMode && subAccess != null && !subAccess.canTransact;
+    final canSubmit = _canProceed(isPaymentFeatureActive) && !isMasaAktifHabis;
 
     final String bottomLabel;
     if (isLunasMode) {
@@ -92,104 +91,64 @@ class PaymentBottomButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!isLunasMode) ...[
+            if (isMasaAktifHabis) ...[
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+                  horizontal: 12,
+                  vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE9EEF5)),
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFFD8D3)),
                 ),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: _buildInfoBlock(
-                        label: 'Saldo Koin',
-                        value:
-                            '${NumberFormat.decimalPattern('id_ID').format(saldoKoin)} Koin',
-                        valueColor: const Color(0xFF111827),
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Masa aktif outlet habis. Perpanjang membership untuk membuat transaksi.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: AppFont.w600,
+                          color: Color(0xFF7A2E24),
+                        ),
                       ),
                     ),
-                    Container(
-                      width: 1,
-                      height: 34,
-                      color: const Color(0xFFE5E7EB),
-                    ),
-                    Expanded(
-                      child: _buildInfoBlock(
-                        label: 'Biaya Transaksi',
-                        value:
-                            '-${NumberFormat.decimalPattern('id_ID').format(biayaTransaksiKoin)} Koin',
-                        valueColor: AppPalette.primary,
-                        alignEnd: true,
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MembershipScreen(),
+                          ),
+                        );
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppPalette.primary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Perpanjang',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: AppFont.w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-              if (isSaldoKoinKurang) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppPalette.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFFD8D3)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        size: 18,
-                        color: AppPalette.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Saldo koin tidak cukup untuk membuat transaksi ini.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: AppFont.w600,
-                            color: Color(0xFF7A2E24),
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const TopupKoinScreen(),
-                            ),
-                          );
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppPalette.primary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: const Text(
-                          'Top up Saldo',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: AppFont.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               const SizedBox(height: 14),
             ],
             Row(
@@ -232,38 +191,6 @@ class PaymentBottomButton extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoBlock({
-    required String label,
-    required String value,
-    required Color valueColor,
-    bool alignEnd = false,
-  }) {
-    return Column(
-      crossAxisAlignment: alignEnd
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: AppFont.w500,
-            color: Color(0xFF6B7280),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: AppFont.w800,
-            color: valueColor,
-          ),
-        ),
-      ],
-    );
-  }
-
   bool _isCashPayment(String? category) {
     if (category == null) return false;
     return category.toLowerCase() == 'cash' ||
@@ -274,8 +201,7 @@ class PaymentBottomButton extends StatelessWidget {
     final trxProvider = context.read<TransactionProvider>();
     final isPaymentFeatureActive =
         context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
-    final outletKoin = context.read<AppProvider>().outlet?.koin ?? 0;
-    final biayaTransaksiKoin = context.read<KoinProvider>().coinPerTransaction;
+    final subAccess = context.read<SubscriptionProvider>().access;
     final selectedMethod = trxProvider.selectedPaymentMethod;
     if ((trxProvider.isLunasMode || trxProvider.isPaidStatus) &&
         selectedMethod == null) {
@@ -295,10 +221,12 @@ class PaymentBottomButton extends StatelessWidget {
         !trxProvider.isPaidStatus &&
         !trxProvider.payWithDP;
 
-    if (!trxProvider.isLunasMode && outletKoin < biayaTransaksiKoin) {
+    if (!trxProvider.isLunasMode &&
+        subAccess != null &&
+        !subAccess.canTransact) {
       CustomToast.show(
         context,
-        message: 'Saldo koin tidak mencukupi, silakan top up',
+        message: 'Masa aktif outlet habis, silakan perpanjang membership',
         isError: true,
       );
       return;

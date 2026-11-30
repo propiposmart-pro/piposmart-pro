@@ -244,7 +244,9 @@ class TransactionProvider extends ChangeNotifier {
           (_pendingOrder?['antar_biaya'] as num?)?.toDouble() ?? 0.0;
       return max(0.0, subtotalFromDetail - jemputBiaya - antarBiaya);
     }
-    return normalizeMoney(_cartItems.fold(0.0, (sum, item) => sum + item.subtotal));
+    return normalizeMoney(
+      _cartItems.fold(0.0, (sum, item) => sum + item.subtotal),
+    );
   }
 
   double get subtotalRaw {
