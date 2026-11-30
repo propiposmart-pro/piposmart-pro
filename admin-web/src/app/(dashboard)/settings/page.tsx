@@ -133,7 +133,7 @@ function SettingsContent() {
                       <Input
                         id="whatsapp_number"
                         name="whatsapp_number"
-                        placeholder="e.g. 089587387236"
+                        placeholder="e.g. 081234567890"
                         value={formData.whatsapp_number}
                         onChange={handleChange}
                         className="pl-8 h-9 border-slate-200 font-bold text-xs shadow-none"

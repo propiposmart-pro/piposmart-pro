@@ -43,10 +43,10 @@ func defaultLegalDocuments() []model.LegalDocument {
 			Title:          "Syarat & Ketentuan",
 			EffectiveLabel: "Terakhir diperbarui: Januari 2025",
 			Body: `## Penerimaan Syarat
-Dengan mengunduh, mengakses, atau menggunakan aplikasi Ayucuci Apps, Anda menyetujui untuk terikat oleh syarat dan ketentuan ini. Jika Anda tidak menyetujui syarat ini, harap tidak menggunakan aplikasi kami.
+Dengan mengunduh, mengakses, atau menggunakan aplikasi Piposmart Pro, Anda menyetujui untuk terikat oleh syarat dan ketentuan ini. Jika Anda tidak menyetujui syarat ini, harap tidak menggunakan aplikasi kami.
 
 ## Layanan yang Disediakan
-Ayucuci Apps menyediakan platform digital untuk mengelola layanan laundry, termasuk:
+Piposmart Pro menyediakan platform digital untuk mengelola layanan laundry, termasuk:
 
 • Pendaftaran dan manajemen pesanan laundry
 • Pelacakan status cucian
@@ -98,10 +98,10 @@ Untuk keluhan terkait layanan:
 • Bukti transaksi mungkin diperlukan untuk verifikasi
 
 ## Hak Kekayaan Intelektual
-Semua konten, logo, merek dagang, dan materi lainnya dalam aplikasi Ayucuci adalah milik kami atau pemberi lisensi kami. Anda tidak diperkenankan menggunakan, menyalin, atau mendistribusikan konten tanpa izin tertulis.
+Semua konten, logo, merek dagang, dan materi lainnya dalam aplikasi Piposmart Pro adalah milik kami atau pemberi lisensi kami. Anda tidak diperkenankan menggunakan, menyalin, atau mendistribusikan konten tanpa izin tertulis.
 
 ## Pembatasan Tanggung Jawab
-Ayucuci Apps tidak bertanggung jawab atas:
+Piposmart Pro tidak bertanggung jawab atas:
 
 • Kerusakan perangkat akibat penggunaan aplikasi
 • Kehilangan data akibat kesalahan teknis
@@ -125,17 +125,17 @@ Syarat dan ketentuan ini diatur oleh dan ditafsirkan sesuai dengan hukum Republi
 ## Kontak
 Untuk pertanyaan tentang syarat dan ketentuan ini, hubungi kami:
 
-Email: ayucuci@gmail.com
-WhatsApp: 089587387236
+Email: support@piposmart.example
+WhatsApp: 08xx-xxxx-xxxx
 
-Dengan menggunakan aplikasi Ayucuci Apps, Anda mengakui bahwa telah membaca, memahami, dan menyetujui syarat dan ketentuan ini.`,
+Dengan menggunakan aplikasi Piposmart Pro, Anda mengakui bahwa telah membaca, memahami, dan menyetujui syarat dan ketentuan ini.`,
 		},
 		{
 			Type:           LegalTypePrivacy,
 			Title:          "Kebijakan Privasi",
 			EffectiveLabel: "Terakhir diperbarui: Januari 2025",
 			Body: `## Pendahuluan
-Selamat datang di Ayucuci Apps. Kami menghargai privasi Anda dan berkomitmen untuk melindungi data pribadi Anda. Kebijakan privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi informasi Anda saat menggunakan aplikasi kami.
+Selamat datang di Piposmart Pro. Kami menghargai privasi Anda dan berkomitmen untuk melindungi data pribadi Anda. Kebijakan privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi informasi Anda saat menggunakan aplikasi kami.
 
 ## Informasi yang Kami Kumpulkan
 Kami mengumpulkan informasi yang Anda berikan secara langsung, termasuk:
@@ -179,8 +179,8 @@ Kami dapat memperbarui kebijakan privasi ini dari waktu ke waktu. Perubahan sign
 ## Hubungi Kami
 Jika Anda memiliki pertanyaan tentang kebijakan privasi ini, silakan hubungi kami:
 
-Email: ayucuci@gmail.com
-WhatsApp: 089587387236`,
+Email: support@piposmart.example
+WhatsApp: 08xx-xxxx-xxxx`,
 		},
 	}
 }

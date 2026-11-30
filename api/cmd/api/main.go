@@ -66,7 +66,7 @@ func main() {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"status":  "up",
-			"message": "AyoCuci API is running",
+			"message": "Piposmart Pro API is running",
 		})
 	})
 

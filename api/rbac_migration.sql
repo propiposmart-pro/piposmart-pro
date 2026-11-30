@@ -1,5 +1,5 @@
 -- =========================================================
--- RBAC Migration for AyoCuci Admin Panel
+-- RBAC Migration for Piposmart Pro Admin Panel
 -- Jalankan di MySQL: mysql -u [user] -p [database] < rbac_migration.sql
 -- =========================================================
 

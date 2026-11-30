@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `ayocuci`
+-- Database: `piposmart_db`
 --
 
 -- --------------------------------------------------------
@@ -53,7 +53,7 @@ CREATE TABLE `ac_config_nota` (
 --
 
 INSERT INTO `ac_config_nota` (`cn_id`, `cn_outlet`, `cn_nama_outlet`, `cn_alamat`, `cn_kontak`, `cn_logo`, `cn_footer_nota`, `cn_footer_whatsapp`, `cn_sett_logo`, `cn_sett_qr`, `cn_sett_kasir`, `cn_sett_keterangan`, `cn_sett_nota`, `cn_sett_whatsapp`, `cn_ukuran`, `cn_lastupdate`, `cn_userupdate`, `cn_userupdate_type`) VALUES
-('NS-1.001', '1.001', 'Ayo Cuci Batu Aji Updated', 'Jl. Sudirman No. 10, Komplek Ruko A1', '081234567890', NULL, 'Terima kasih telah mencuci di tempat kami. Harap simpan nota ini.', 'Cucian anda sudah selesai, silakan diambil!', 1, 1, 1, 0, 1, 1, 80, '2026-02-02 11:29:15.708', 'PGW.1.001.01', 'pegawai');
+('NS-1.001', '1.001', 'Laundry Contoh Batu Aji Updated', 'Jl. Sudirman No. 10, Komplek Ruko A1', '081234567890', NULL, 'Terima kasih telah mencuci di tempat kami. Harap simpan nota ini.', 'Cucian anda sudah selesai, silakan diambil!', 1, 1, 1, 0, 1, 1, 80, '2026-02-02 11:29:15.708', 'PGW.1.001.01', 'pegawai');
 
 -- --------------------------------------------------------
 
@@ -454,7 +454,7 @@ CREATE TABLE `ac_outlet` (
 --
 
 INSERT INTO `ac_outlet` (`ot_id`, `ot_user`, `ot_nama`, `ot_nohp`, `ot_provinsi`, `ot_kota`, `ot_kecamatan`, `ot_alamat`, `ot_gambar`, `ot_status`, `ot_created`, `ot_lastupdate`, `ot_userupdate`, `ot_userupdate_type`) VALUES
-('1.001', 1, 'Ayo Cuci Batu Aji', '081234567890', 'Kepulauan Riau', 'Batam', 'Batam Kota', 'Jl. Sudirman No. 10', NULL, 1, '2026-01-30 14:00:38.753', '2026-01-30 14:15:34.940', '1', 'user');
+('1.001', 1, 'Laundry Contoh Batu Aji', '081234567890', 'Kepulauan Riau', 'Batam', 'Batam Kota', 'Jl. Sudirman No. 10', NULL, 1, '2026-01-30 14:00:38.753', '2026-01-30 14:15:34.940', '1', 'user');
 
 -- --------------------------------------------------------
 
@@ -532,8 +532,8 @@ CREATE TABLE `ac_pegawai` (
 --
 
 INSERT INTO `ac_pegawai` (`pg_id`, `pg_outlet`, `pg_role`, `pg_nama`, `pg_email`, `pg_nohp`, `pg_password`, `pg_status`, `pg_created`, `pg_lastupdate`) VALUES
-('PGW.1.001.01', '1.001', 'RL.1.001.01', 'Admin Agus', 'AdminAgus@ayocuci.com', '08123456789', '$2a$10$nRa6fn6N4ZKGKGuVOvVqz.42x0giBwAnjQNO8dR.5HmPNb7sGXHUW', 1, '2026-01-30 14:05:57.741', '2026-01-30 14:05:57.741'),
-('PGW.1.001.02', '1.001', 'RL.1.001.03', 'Investor A', 'investor@ayocuci.com', '081234567890', '$2a$10$XfyQuAeA/XiIU2WRxEiF.OFFdXmsjRkCj5zyc/GAo9beaG0dkZNeq', 1, '2026-01-30 14:06:14.502', '2026-01-30 14:06:14.502');
+('PGW.1.001.01', '1.001', 'RL.1.001.01', 'Admin Agus', 'AdminAgus@piposmart.example', '08123456789', '$2a$10$nRa6fn6N4ZKGKGuVOvVqz.42x0giBwAnjQNO8dR.5HmPNb7sGXHUW', 1, '2026-01-30 14:05:57.741', '2026-01-30 14:05:57.741'),
+('PGW.1.001.02', '1.001', 'RL.1.001.03', 'Investor A', 'investor@piposmart.example', '081234567890', '$2a$10$XfyQuAeA/XiIU2WRxEiF.OFFdXmsjRkCj5zyc/GAo9beaG0dkZNeq', 1, '2026-01-30 14:06:14.502', '2026-01-30 14:06:14.502');
 
 -- --------------------------------------------------------
 
