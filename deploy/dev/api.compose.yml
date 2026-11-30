@@ -1,0 +1,50 @@
+# Piposmart Pro API — dev. Server ini dipakai bersama project lain:
+# jangan bind port host dan pakai nama router/container berawalan "piposmart-".
+name: piposmart_pro_api_dev
+
+services:
+  api:
+    image: ${API_IMAGE}
+    container_name: piposmart-pro-api-dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    networks:
+      - traefik-network
+      - mysql-database
+      - internal
+    volumes:
+      - ./uploads:/app/uploads
+      - ./log:/app/log
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-network"
+      - "traefik.http.routers.piposmart-pro-api-dev.rule=Host(`${API_HOST}`)"
+      - "traefik.http.routers.piposmart-pro-api-dev.entrypoints=websecure"
+      - "traefik.http.routers.piposmart-pro-api-dev.tls=true"
+      - "traefik.http.routers.piposmart-pro-api-dev.tls.certresolver=letsencrypt"
+      - "traefik.http.services.piposmart-pro-api-dev.loadbalancer.server.port=8080"
+
+  redis:
+    image: redis:7-alpine
+    container_name: piposmart-pro-redis-dev
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - internal
+
+networks:
+  traefik-network:
+    external: true
+  mysql-database:
+    name: msyql-database_default
+    external: true
+  internal:
+    name: piposmart-pro-dev
+
+volumes:
+  redis-data:

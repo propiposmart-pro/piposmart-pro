@@ -1,0 +1,26 @@
+# Piposmart Pro admin web — dev. Lihat catatan di api.compose.yml.
+name: piposmart_pro_admin_dev
+
+services:
+  admin:
+    image: ${ADMIN_IMAGE}
+    container_name: piposmart-pro-admin-dev
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    networks:
+      - traefik-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-network"
+      - "traefik.http.routers.piposmart-pro-admin-dev.rule=Host(`${ADMIN_HOST}`)"
+      - "traefik.http.routers.piposmart-pro-admin-dev.entrypoints=websecure"
+      - "traefik.http.routers.piposmart-pro-admin-dev.tls=true"
+      - "traefik.http.routers.piposmart-pro-admin-dev.tls.certresolver=letsencrypt"
+      - "traefik.http.services.piposmart-pro-admin-dev.loadbalancer.server.port=3000"
+
+networks:
+  traefik-network:
+    external: true
