@@ -238,6 +238,6 @@ func (s *RegisterService) IsPhoneRegistered(phone string) bool {
 
 func (s *RegisterService) IsEmailRegistered(email string) bool {
 	var count int64
-	s.db.Model(&model.User{}).Where("usr_email = ?", email).Count(&count)
+	s.db.Model(&model.User{}).Where("LOWER(usr_email) = LOWER(?)", email).Count(&count)
 	return count > 0
 }

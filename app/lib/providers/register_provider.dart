@@ -31,6 +31,7 @@ class RegisterProvider extends ChangeNotifier {
   String? appleId;
   String? appleRegistrationToken;
   String? otpVerificationToken;
+  String? phoneVerificationToken;
 
   bool get isSocialLogin => isGoogleLogin || isAppleLogin;
   String? get socialEmail {
@@ -62,6 +63,7 @@ class RegisterProvider extends ChangeNotifier {
     appleId = null;
     appleRegistrationToken = null;
     otpVerificationToken = null;
+    phoneVerificationToken = null;
 
     notifyListeners();
   }
@@ -154,6 +156,7 @@ class RegisterProvider extends ChangeNotifier {
       'apple_id': appleId,
       'apple_registration_token': appleRegistrationToken,
       'otp_verification_token': otpVerificationToken,
+      'phone_verification_token': phoneVerificationToken,
       'lead_source': selectedLeadSource,
       'outlet': {
         'nama_outlet': outletNameController.text.trim(),

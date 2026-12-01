@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/register_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'step_email_verification.dart' show registrationRed;
 
 class StepAccount extends StatefulWidget {
   final VoidCallback onNext;
@@ -96,7 +96,7 @@ class _StepAccountState extends State<StepAccount> {
                           vertical: 18,
                         ),
                         color: isSelected
-                            ? AppPalette.primary.withValues(alpha: 0.05)
+                            ? registrationRed.withValues(alpha: 0.05)
                             : Colors.transparent,
                         child: Row(
                           children: [
@@ -109,7 +109,7 @@ class _StepAccountState extends State<StepAccount> {
                                       ? AppFont.w800
                                       : AppFont.w500,
                                   color: isSelected
-                                      ? AppPalette.primary
+                                      ? registrationRed
                                       : const Color(0xFF2C3E50),
                                 ),
                               ),
@@ -117,7 +117,7 @@ class _StepAccountState extends State<StepAccount> {
                             if (isSelected)
                               const Icon(
                                 Icons.check_circle_rounded,
-                                color: AppPalette.primary,
+                                color: registrationRed,
                                 size: 20,
                               ),
                           ],
@@ -140,6 +140,15 @@ class _StepAccountState extends State<StepAccount> {
     final regProv = context.read<RegisterProvider>();
     final name = regProv.nameController.text.trim();
     final email = regProv.emailController.text.trim();
+    final phone = regProv.phoneController.text.trim();
+    if (!RegExp(r'^(?:\+?62|0|8)[0-9]{8,13}$').hasMatch(phone)) {
+      CustomToast.show(
+        context,
+        message: 'Masukkan nomor HP owner yang valid',
+        isError: true,
+      );
+      return;
+    }
 
     // 1. Validasi Nama
     if (name.length < 3) {
@@ -216,8 +225,17 @@ class _StepAccountState extends State<StepAccount> {
                     hintText: 'piposmart@gmail.com',
                     isRequired: true,
                     keyboardType: TextInputType.emailAddress,
-                    enabled: !regProv.isSocialLogin,
+                    readOnly: true,
                     prefixIcon: const Icon(Icons.email_outlined, size: 20),
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    controller: regProv.phoneController,
+                    labelText: 'Nomor HP owner',
+                    readOnly: true,
+                    hintText: '081234567890',
+                    keyboardType: TextInputType.phone,
+                    isRequired: true,
                   ),
                   const SizedBox(height: 24),
                   const Text(
@@ -270,7 +288,7 @@ class _StepAccountState extends State<StepAccount> {
                   const Text(
                     '*Wajib diisi',
                     style: TextStyle(
-                      color: AppPalette.primary,
+                      color: registrationRed,
                       fontSize: 11,
                       fontWeight: AppFont.w700,
                     ),
@@ -309,11 +327,9 @@ class _StepAccountState extends State<StepAccount> {
                 const SizedBox(width: 15),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _isLoading
-                        ? null
-                        : _handleStepAccount,
+                    onPressed: _isLoading ? null : _handleStepAccount,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
+                      backgroundColor: registrationRed,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),

@@ -54,6 +54,9 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 		{
 			register.POST("/check-phone", regCtrl.CheckPhone)
 			register.POST("/send-otp", regCtrl.SendOTP)
+			register.POST("/send-email-otp", regCtrl.SendEmailOTP)
+			register.POST("/verify-email-otp", regCtrl.VerifyEmailOTP)
+			register.POST("/final-email", regCtrl.FinalEmailRegister)
 			register.POST("/verify-otp", regCtrl.VerifyOTP)
 			register.POST("/validate-account", regCtrl.ValidateAccount)
 			register.POST("/validate-outlet", regCtrl.ValidateOutlet)

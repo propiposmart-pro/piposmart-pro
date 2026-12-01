@@ -8,11 +8,12 @@ import 'package:piposmart_pro/providers/register_provider.dart';
 import 'package:piposmart_pro/screens/auth/forgot_password_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'widgets/auth_hero_background.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../shared/widgets/custom_textfield.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_version_text.dart';
 import '../../shared/widgets/app_asset_image.dart';
@@ -30,6 +31,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const _brandRed = Color(0xFFC91C39);
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _storage = const FlutterSecureStorage();
@@ -276,109 +278,213 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return AppScaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            bool isTablet = constraints.maxWidth > 600;
-
-            return Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isTablet ? constraints.maxWidth * 0.2 : 25,
-                ),
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 500),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          systemNavigationBarColor: Colors.white,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarContrastEnforced: false,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, viewport) => SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: viewport.maxHeight),
+                child: IntrinsicHeight(
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 40),
-                      AppAssetImage(
-                        'assets/icons/logo/baru.png',
-                        height: isTablet ? 72 : 54,
-                      ),
-                      const Text(
-                        'Welcome',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: AppFont.w700,
-                          color: AppPalette.primary,
+                      CustomPaint(
+                        painter: const AuthHeroBackground(),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                24,
+                                MediaQuery.paddingOf(context).top +
+                                    (viewport.maxHeight * .075)
+                                        .clamp(20.0, 64.0)
+                                        .toDouble(),
+                                24,
+                                (viewport.maxHeight * .09)
+                                    .clamp(28.0, 76.0)
+                                    .toDouble(),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Image.asset(
+                                      'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+                                      width: 146,
+                                      semanticLabel: 'Piposmart Pro',
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'Hallo Juragan!',
+                                    style: TextStyle(
+                                      fontSize: 30,
+                                      height: 1.1,
+                                      fontWeight: AppFont.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Selamat Datang kembali Ke Piposmart Pro',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.4,
+                                      color: Color(0xFFFFEBEF),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 5,
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(28),
+                            ),
+                          ),
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 480),
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  24,
+                                  24,
+                                  24,
+                                  MediaQuery.paddingOf(context).bottom + 16,
+                                ),
+                                child: AutofillGroup(
+                                  child: Column(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      const Text(
+                                        'Masuk ke akun',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: AppFont.w800,
+                                          color: Color(0xFF10192D),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _loginField(),
+                                      const SizedBox(height: 12),
+                                      _loginField(password: true),
+                                      const SizedBox(height: 4),
+                                      _buildOptionsRow(),
+                                      const SizedBox(height: 8),
+                                      _buildActionButtons(auth),
+                                      const SizedBox(height: 16),
+                                      _buildRegisterLink(),
+                                      const SizedBox(height: 12),
+                                      const Center(
+                                        child: AppVersionText(
+                                          style: TextStyle(
+                                            color: Color(0xFF52647C),
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        child: Text(
-                          'Senang menyambut Anda kembali.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13, color: Colors.black54),
-                        ),
                       ),
-                      const SizedBox(height: 40),
-                      _buildInputLabel("Email"),
-                      CustomTextField(
-                        controller: _emailController,
-                        hintText: 'Email anda',
-                        prefixIcon: const Icon(Icons.email_outlined, size: 20),
-                        keyboardType: TextInputType.emailAddress,
-                      ),
-                      const SizedBox(height: 15),
-                      _buildInputLabel("Password"),
-                      CustomTextField(
-                        controller: _passwordController,
-                        hintText: 'Password anda',
-                        isPassword: true,
-                        isPasswordVisible: _isPasswordVisible,
-                        prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                        onTogglePassword: () => setState(
-                          () => _isPasswordVisible = !_isPasswordVisible,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      _buildOptionsRow(),
-                      const SizedBox(height: 30),
-                      _buildActionButtons(auth),
-                      const SizedBox(height: 20),
-                      _buildRegisterLink(),
-                      const SizedBox(height: 40),
-                      const AppVersionText(
-                        style: TextStyle(color: Colors.grey, fontSize: 11),
-                      ),
-                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildInputLabel(String label) => Align(
-    alignment: Alignment.centerLeft,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 6),
-      child: Text(
-        label,
-        style: const TextStyle(fontWeight: AppFont.w700, fontSize: 14),
+  Widget _loginField({bool password = false}) => TextField(
+    controller: password ? _passwordController : _emailController,
+    keyboardType: password
+        ? TextInputType.visiblePassword
+        : TextInputType.emailAddress,
+    textInputAction: password ? TextInputAction.done : TextInputAction.next,
+    obscureText: password && !_isPasswordVisible,
+    autocorrect: false,
+    enableSuggestions: !password,
+    autofillHints: password
+        ? const [AutofillHints.password]
+        : const [AutofillHints.email],
+    decoration: InputDecoration(
+      labelText: password ? 'Kata sandi' : 'Email',
+      prefixIcon: Icon(
+        password ? Icons.lock_outline : Icons.mail_outline,
+        size: 19,
       ),
+      prefixIconColor: const Color(0xFF52647C),
+      labelStyle: const TextStyle(color: Color(0xFF52647C)),
+      filled: true,
+      fillColor: const Color(0xFFF5F7FA),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: Color(0xFFDBE2EA)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: _brandRed, width: 2),
+      ),
+      suffixIcon: password
+          ? IconButton(
+              tooltip: _isPasswordVisible
+                  ? 'Sembunyikan kata sandi'
+                  : 'Tampilkan kata sandi',
+              onPressed: () =>
+                  setState(() => _isPasswordVisible = !_isPasswordVisible),
+              icon: Icon(
+                _isPasswordVisible
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+            )
+          : null,
     ),
   );
 
-  Widget _buildOptionsRow() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildOptionsRow() => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
             height: 24,
             width: 24,
             child: Checkbox(
               value: _rememberMe,
-              activeColor: AppPalette.primary,
+              activeColor: _brandRed,
               onChanged: (v) => setState(() => _rememberMe = v!),
             ),
           ),
@@ -386,8 +492,8 @@ class _LoginScreenState extends State<LoginScreen> {
           const Text('Ingat saya', style: TextStyle(fontSize: 12)),
         ],
       ),
-      GestureDetector(
-        onTap: () => Navigator.push(
+      TextButton(
+        onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => ForgotPasswordScreen(
@@ -396,9 +502,9 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         child: const Text(
-          'Lupa password?',
+          'Lupa kata sandi?',
           style: TextStyle(
-            color: Colors.red,
+            color: _brandRed,
             fontSize: 12,
             fontWeight: AppFont.w700,
           ),
@@ -412,10 +518,10 @@ class _LoginScreenState extends State<LoginScreen> {
       ElevatedButton(
         onPressed: auth.isLoading ? null : _handleLogin,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppPalette.primary,
+          backgroundColor: _brandRed,
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
+            borderRadius: BorderRadius.circular(18),
           ),
           elevation: 0,
         ),
@@ -426,7 +532,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: AppCircularLoader(color: Colors.white, strokeWidth: 2),
               )
             : const Text(
-                'LOGIN',
+                'Masuk',
                 style: TextStyle(color: Colors.white, fontWeight: AppFont.w700),
               ),
       ),
@@ -453,11 +559,11 @@ class _LoginScreenState extends State<LoginScreen> {
       OutlinedButton(
         onPressed: auth.isLoading ? null : _handleGoogleLogin,
         style: OutlinedButton.styleFrom(
-          backgroundColor: const Color(0xFFF3F4F6),
-          side: BorderSide.none,
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: Color(0xFFE5EAF0)),
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
+            borderRadius: BorderRadius.circular(14),
           ),
           elevation: 0,
         ),
@@ -502,8 +608,9 @@ class _LoginScreenState extends State<LoginScreen> {
     ],
   );
 
-  Widget _buildRegisterLink() => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildRegisterLink() => Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       const Text(
         "Belum punya akun? ",
@@ -515,7 +622,7 @@ class _LoginScreenState extends State<LoginScreen> {
           "Daftar sekarang",
           style: TextStyle(
             fontSize: 12,
-            color: AppPalette.primary,
+            color: _brandRed,
             fontWeight: AppFont.w700,
           ),
         ),

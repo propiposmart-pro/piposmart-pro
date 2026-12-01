@@ -5,10 +5,9 @@ import 'package:provider/provider.dart';
 import 'package:piposmart_pro/providers/register_provider.dart';
 import 'package:piposmart_pro/screens/auth/steps/step_outlet.dart';
 import 'package:piposmart_pro/screens/auth/steps/step_password.dart';
-import 'package:piposmart_pro/screens/auth/steps/step_phone.dart';
-import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'steps/step_email_verification.dart';
+import 'steps/step_phone.dart';
 import 'steps/step_account.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class RegisterMasterScreen extends StatefulWidget {
   final Map<String, dynamic>? googleData;
@@ -24,22 +23,16 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
   void _nextPage() => setState(() => _currentStep++);
   void _prevPage() => setState(() => _currentStep--);
 
-  int _maxStep(RegisterProvider regProv) => 3;
+  int _maxStep(RegisterProvider regProv) => 4;
 
   int _mapDisplayStepToCurrentStep(RegisterProvider regProv, int targetStep) {
-    return targetStep;
+    return targetStep == 0 ? 0 : targetStep + 1;
   }
 
   void _jumpToStep(int targetStep) {
     final regProv = context.read<RegisterProvider>();
-    if (targetStep > 0 && regProv.phoneController.text.isEmpty) {
-      CustomToast.show(
-        context,
-        message: 'Masukkan Nomor HP terlebih dahulu',
-        isError: true,
-      );
+    if (_mapDisplayStepToCurrentStep(regProv, targetStep) >= _currentStep)
       return;
-    }
     setState(
       () => _currentStep = _mapDisplayStepToCurrentStep(regProv, targetStep),
     );
@@ -48,7 +41,7 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      backgroundColor: AppPalette.primary,
+      backgroundColor: const Color(0xFF90142E),
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         bottom: false,
@@ -58,11 +51,17 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
             SliverToBoxAdapter(
               child: Column(
                 children: [
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  Image.asset(
+                    'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+                    width: 160,
+                    semanticLabel: 'Piposmart Pro',
+                  ),
+                  const SizedBox(height: 12),
                   _buildStepperHeader(),
                   const SizedBox(height: 20),
-                  _buildDynamicWelcomeText(),
-                  const SizedBox(height: 60),
+                  if (_currentStep > 1) _buildDynamicWelcomeText(),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -72,19 +71,11 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(40),
-                    topRight: Radius.circular(40),
+                    topLeft: Radius.circular(28),
+                    topRight: Radius.circular(28),
                   ),
                 ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // Konten Step
-                    _buildCurrentStep(),
-                    // Logo Melayang
-                    _buildFloatingLogo(),
-                  ],
-                ),
+                child: _buildCurrentStep(),
               ),
             ),
           ],
@@ -98,10 +89,12 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
       case 0:
         return StepPhone(onNext: _nextPage);
       case 1:
-        return StepAccount(onNext: _nextPage, onBack: _prevPage);
+        return StepEmailVerification(onNext: _nextPage, onBack: _prevPage);
       case 2:
-        return StepOutlet(onNext: _nextPage, onBack: _prevPage);
+        return StepAccount(onNext: _nextPage, onBack: _prevPage);
       case 3:
+        return StepOutlet(onNext: _nextPage, onBack: _prevPage);
+      case 4:
         return StepPassword(onBack: _prevPage);
       default:
         return const SizedBox();
@@ -109,9 +102,9 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
   }
 
   Widget _buildStepperHeader() {
-    final verifyActive = _currentStep == 0;
-    final dataStepActive = _currentStep == 1 || _currentStep == 2;
-    final securityActive = _currentStep == 3;
+    final verifyActive = _currentStep < 2;
+    final dataStepActive = _currentStep == 2 || _currentStep == 3;
+    final securityActive = _currentStep == 4;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -147,12 +140,12 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
             children: [
               CircleAvatar(
                 radius: 8,
-                backgroundColor: isActive ? AppPalette.primary : Colors.white,
+                backgroundColor: isActive ? registrationRed : Colors.white,
                 child: Text(
                   step.toString(),
                   style: TextStyle(
                     fontSize: 11,
-                    color: isActive ? Colors.white : AppPalette.primary,
+                    color: isActive ? Colors.white : registrationRed,
                     fontWeight: AppFont.w700,
                   ),
                 ),
@@ -173,35 +166,6 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
     );
   }
 
-  Widget _buildFloatingLogo() {
-    return Positioned(
-      top: -40,
-      left: 0,
-      right: 0,
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 10,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Image.asset(
-            'assets/icons/logo/logo_final.webp',
-            height: 50,
-            width: 50,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildDynamicWelcomeText() {
     final regProv = context.watch<RegisterProvider>();
     final lastStep = _maxStep(regProv);
@@ -209,13 +173,8 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
     String subtitle = '';
     switch (_currentStep) {
       case 0:
-        if (regProv.isSocialLogin) {
-          title = 'Nomor owner dulu';
-          subtitle = 'Kami tetap butuh nomor HP aktif sebagai identitas akun.';
-          break;
-        }
-        title = 'Selamat datang di Piposmart Pro!';
-        subtitle = 'Terima kasih sudah mendownload aplikasi Piposmart Pro.';
+        title = 'Buat akun Piposmart Pro';
+        subtitle = 'Verifikasi alamat email untuk memulai.';
         break;
       case 1:
         if (regProv.isSocialLogin) {

@@ -4,7 +4,8 @@ name: piposmart_pro_admin_prod
 services:
   admin:
     image: ${ADMIN_IMAGE}
-    container_name: piposmart-pro-admin
+    deploy:
+      replicas: ${ADMIN_REPLICAS:-2}
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -20,6 +21,9 @@ services:
       - "traefik.http.routers.piposmart-pro-admin.tls=true"
       - "traefik.http.routers.piposmart-pro-admin.tls.certresolver=letsencrypt"
       - "traefik.http.services.piposmart-pro-admin.loadbalancer.server.port=3000"
+      - "traefik.http.services.piposmart-pro-admin.loadbalancer.healthcheck.path=/login"
+      - "traefik.http.services.piposmart-pro-admin.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.piposmart-pro-admin.loadbalancer.healthcheck.timeout=3s"
 
 networks:
   traefik-network:

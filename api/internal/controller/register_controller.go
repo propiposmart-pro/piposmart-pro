@@ -1,10 +1,11 @@
 package controller
 
 import (
+	"errors"
+	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -154,6 +155,52 @@ func (ctrl *RegisterController) ValidateOutlet(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Data outlet valid", nil)
 }
 
+func (ctrl *RegisterController) SendEmailOTP(c *gin.Context) {
+	var req struct {
+		Email string `json:"email" binding:"required,email,max=254"`
+	}
+	if c.ShouldBindJSON(&req) != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Masukkan email yang valid")
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(req.Email))
+	if ctrl.regService.IsEmailRegistered(email) {
+		utils.ErrorResponse(c, http.StatusConflict, "Email sudah terdaftar. Silakan masuk.")
+		return
+	}
+	if err := service.SendRegistrationEmailOTP(email); err != nil {
+		if errors.Is(err, service.ErrRegistrationOTPLimit) {
+			utils.ErrorResponse(c, http.StatusTooManyRequests, "Tunggu 30 detik sebelum meminta kode baru")
+		} else {
+			utils.ErrorResponse(c, http.StatusBadGateway, "Email verifikasi gagal dikirim. Periksa alamat dan coba lagi.")
+		}
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Kode verifikasi dikirim ke email"})
+}
+
+func (ctrl *RegisterController) VerifyEmailOTP(c *gin.Context) {
+	var req struct {
+		Email string `json:"email" binding:"required,email,max=254"`
+		Code  string `json:"otp_code" binding:"required,len=4,numeric"`
+	}
+	if c.ShouldBindJSON(&req) != nil || !service.VerifyRegistrationEmailOTP(strings.ToLower(strings.TrimSpace(req.Email)), req.Code) {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Kode salah atau kedaluwarsa. Periksa kode atau kirim ulang.")
+		return
+	}
+	token, err := utils.GenerateRegistrationTicket("email_registration", strings.ToLower(strings.TrimSpace(req.Email)), "", "")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Sesi verifikasi gagal dibuat")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"verification_token": token})
+}
+
+func (ctrl *RegisterController) FinalEmailRegister(c *gin.Context) {
+	c.Set("require_registration_email", true)
+	ctrl.FinalRegister(c)
+}
+
 func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 	var req struct {
 		Username        string  `json:"username" binding:"required"`
@@ -194,6 +241,14 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 		return
 	}
 	req.NomorHP = normalizedPhone
+	if c.GetBool("require_registration_email") {
+		req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+		claims, err := utils.ValidateRegistrationTicket(req.OTPToken, "email_registration")
+		if err != nil || claims.Email != req.Email {
+			utils.ErrorResponse(c, http.StatusUnauthorized, "Verifikasi email pendaftaran diperlukan")
+			return
+		}
+	}
 
 	phoneVerificationToken := strings.TrimSpace(req.PhoneToken)
 	if phoneVerificationToken == "" {

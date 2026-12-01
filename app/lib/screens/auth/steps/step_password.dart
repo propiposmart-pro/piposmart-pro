@@ -12,7 +12,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/register_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'step_email_verification.dart' show registrationRed;
 import '../widgets/registration_success_screen.dart';
 
 class StepPassword extends StatefulWidget {
@@ -97,10 +97,9 @@ class _StepPasswordState extends State<StepPassword> {
           MaterialPageRoute(
             builder: (successContext) => RegistrationSuccessScreen(
               onPrimary: () {
-                Navigator.of(successContext).pushNamedAndRemoveUntil(
-                  '/login',
-                  (route) => false,
-                );
+                Navigator.of(
+                  successContext,
+                ).pushNamedAndRemoveUntil('/login', (route) => false);
               },
             ),
           ),
@@ -257,7 +256,7 @@ class _StepPasswordState extends State<StepPassword> {
                 width: 24,
                 child: Checkbox(
                   value: _isAgreed,
-                  activeColor: AppPalette.primary,
+                  activeColor: registrationRed,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -356,7 +355,7 @@ class _StepPasswordState extends State<StepPassword> {
                             _handleFinalRegister();
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
+                      backgroundColor: registrationRed,
                       disabledBackgroundColor: Colors.grey[300],
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
@@ -398,14 +397,14 @@ class _StepPasswordState extends State<StepPassword> {
               ? Icons.check_circle_rounded
               : Icons.radio_button_unchecked_rounded,
           size: 18,
-          color: isValid ? AppPalette.primary : Colors.grey[400],
+          color: isValid ? registrationRed : Colors.grey[400],
         ),
         const SizedBox(width: 10),
         Text(
           text,
           style: TextStyle(
             fontSize: 12,
-            color: isValid ? AppPalette.primary : const Color(0xFF95A5A6),
+            color: isValid ? registrationRed : const Color(0xFF95A5A6),
             fontWeight: isValid ? AppFont.w700 : AppFont.w400,
           ),
         ),

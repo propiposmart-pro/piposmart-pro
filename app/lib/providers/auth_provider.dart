@@ -811,7 +811,12 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       if (response.statusCode == 200) {
-        return {'success': true, 'message': data['message']};
+        return {
+          'success': true,
+          'message': data['message'],
+          'verification_token': data['data']?['verification_token'],
+          'normalized_phone': data['data']?['normalized_phone'],
+        };
       }
       return {
         'success': false,
@@ -929,7 +934,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await ApiClient.post(
-        '/auth/register/final',
+        '/auth/register/final-email',
         body: payload,
       );
       final data = jsonDecode(response.body);

@@ -13,6 +13,7 @@ import 'package:piposmart_pro/shared/widgets/app_update_prompt_card.dart';
 import 'package:piposmart_pro/shared/widgets/update_required_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'widgets/auth_hero_background.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -328,26 +329,27 @@ class _SplashScreenState extends State<SplashScreen>
       );
     }
 
-    // Mengunci status bar agar teks berwarna putih di atas background oranye
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        systemNavigationBarColor: Colors.black,
+        systemNavigationBarColor: const Color(0xFF90142E),
         systemNavigationBarIconBrightness: Brightness.light,
         systemNavigationBarDividerColor: Colors.transparent,
       ),
       child: Scaffold(
-        // Menggunakan warna branding primer Piposmart Pro
-        backgroundColor: const Color(0xFFE6002D),
-        body: Center(
-          child: SlideTransition(
-            position: _logoOffset,
-            child: FadeTransition(
-              opacity: _logoOpacity,
-              child: ScaleTransition(
-                scale: _logoScale,
-                child: Image.asset(
-                  'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-                  width: 300,
+        backgroundColor: const Color(0xFF90142E),
+        body: CustomPaint(
+          painter: const AuthHeroBackground(splash: true),
+          child: Center(
+            child: SlideTransition(
+              position: _logoOffset,
+              child: FadeTransition(
+                opacity: _logoOpacity,
+                child: ScaleTransition(
+                  scale: _logoScale,
+                  child: Image.asset(
+                    'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+                    width: 300,
+                  ),
                 ),
               ),
             ),
