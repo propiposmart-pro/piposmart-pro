@@ -46,7 +46,7 @@
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="GOOGLE_MAPS_API_KEY_PLACEHOLDER" />
+            android:value="AIzaSyBYRIsrWAAcIeSqIQOLt3UDufsrfaumrYA" />
 
         <activity
             android:name="id.piposmart.pro.app.MainActivity"

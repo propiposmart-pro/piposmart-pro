@@ -147,3 +147,8 @@ Catatan: menu `subscriptions/` & `packages/` sudah ada di admin-web — perlu di
 Produk store (consumable / non-renewing), harus sama di App Store Connect, Play Console, dan RevenueCat:
 `id.piposmart.pro.basic_1m`, `basic_12m`, `business_1m`, `business_12m`, `pro_1m`, `pro_12m`.
 App wajib memanggil `Purchases.logIn("owner_<user_id>")` (nilai dikembalikan `GET /subscriptions/status` sebagai `revenuecat_user`).
+
+## 9. Sementara (wajib diganti sebelum rilis)
+| Item | Status |
+|---|---|
+| Google Maps API key (`AndroidManifest.xml`, `AppDelegate.swift`) | Sementara memakai key project Google Cloud AyoCuci (2026-12-01). Ganti dengan key dari project `piposmart-pro-ea032` sebelum rilis, dibatasi ke `id.piposmart.pro.app`. |
