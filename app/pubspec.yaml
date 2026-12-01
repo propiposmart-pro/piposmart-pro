@@ -67,11 +67,11 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path_android: "assets/asset_piposmartPro/logos/logo_piposmart_pro_app.png"
-  image_path_ios: "assets/asset_piposmartPro/logos/logo_piposmart_pro_app_ios.png"
+  image_path_android: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
+  image_path_ios: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
   remove_alpha_ios: true
   adaptive_icon_background: "#E6002D"
-  adaptive_icon_foreground: "assets/asset_piposmartPro/logos/logo_piposmart_pro_launcher.png"
+  adaptive_icon_foreground: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
 
 flutter:
   config:
