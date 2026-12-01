@@ -15,7 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -25,7 +24,12 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _splashAnimationController;
+  late final Animation<double> _logoOpacity;
+  late final Animation<double> _logoScale;
+  late final Animation<Offset> _logoOffset;
   AppUpdateCheckResult? _blockingUpdate;
   bool _isChecking = false;
   bool _isRetryingUpdate = false;
@@ -33,9 +37,34 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _splashAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+    final curved = CurvedAnimation(
+      parent: _splashAnimationController,
+      curve: Curves.easeOutCubic,
+    );
+    _logoOpacity = Tween<double>(begin: 0, end: 1).animate(curved);
+    _logoScale = Tween<double>(begin: 0.78, end: 1).animate(
+      CurvedAnimation(
+        parent: _splashAnimationController,
+        curve: Curves.easeOutBack,
+      ),
+    );
+    _logoOffset = Tween<Offset>(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(curved);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkStatus();
     });
+  }
+
+  @override
+  void dispose() {
+    _splashAnimationController.dispose();
+    super.dispose();
   }
 
   /// Logika pengecekan status login dan inisialisasi data awal
@@ -114,10 +143,7 @@ class _SplashScreenState extends State<SplashScreen> {
         await AppImageCache.precacheHeaderBrandAsset(context);
         if (!mounted) return;
 
-        Navigator.pushReplacementNamed(
-          context,
-          '/login',
-        );
+        Navigator.pushReplacementNamed(context, '/login');
         return;
       }
 
@@ -301,17 +327,17 @@ class _SplashScreenState extends State<SplashScreen> {
       ),
       child: Scaffold(
         // Menggunakan warna branding primer Piposmart Pro
-        backgroundColor: AppPalette.primaryDeep,
+        backgroundColor: const Color(0xFFE6002D),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Hero(
-                tag: 'app_logo',
+          child: SlideTransition(
+            position: _logoOffset,
+            child: FadeTransition(
+              opacity: _logoOpacity,
+              child: ScaleTransition(
+                scale: _logoScale,
                 child: Image.asset(
-                  'assets/icons/ic_splascreen.webp',
-                  width: 250,
-                  // Fallback jika file asset hilang/error
+                  'assets/asset_piposmartPro/logos/logo_text_piposmart.webp',
+                  width: 220,
                   errorBuilder: (context, error, stackTrace) => const Icon(
                     Icons.wash_rounded,
                     size: 100,
@@ -319,7 +345,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
