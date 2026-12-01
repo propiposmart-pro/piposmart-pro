@@ -19,13 +19,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _Slide(
       'Kelola Penjualan & Antrian Lebih Cepat',
       'Catat pesanan laundry, pantau status pengerjaan, dan kelola pembayaran pelanggan.',
-      'Lanjut ke Langkah 2',
+      'Lanjut',
       ['Kasir Kilat', 'Absensi Karyawan', 'Bayar via QRIS'],
     ),
     _Slide(
       'Pantau Penjualan & Laporan Real-Time',
       'Lihat penjualan dan jumlah transaksi per periode, serta pantau stok barang lewat Inventori.',
-      'Lanjut ke Langkah 3 →',
+      'Lanjut',
       ['Rekap Shift', 'Omzet Real-Time', 'Inventori'],
     ),
     _Slide(
@@ -166,6 +166,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               _SlideView(slide: _slides[i], step: i),
                         ),
                       ),
+                      const SizedBox(height: 6),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
@@ -185,7 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
                         child: SizedBox(
                           width: double.infinity,
                           height: 48,
@@ -276,7 +277,7 @@ class _SlideView extends StatelessWidget {
               labels: slide.badges,
               step: step,
               height: (constraints.maxHeight * .47)
-                  .clamp(232.0, 340.0)
+                  .clamp(208.0, 340.0)
                   .toDouble(),
             ),
             const SizedBox(height: 16),
