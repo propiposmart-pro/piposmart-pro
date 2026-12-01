@@ -409,6 +409,7 @@ class _StepOutletState extends State<StepOutlet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: regProv.outletNameController,
                     labelText: 'Nama outlet',
                     hintText: 'Piposmart Pro',
@@ -417,6 +418,7 @@ class _StepOutletState extends State<StepOutlet> {
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: regProv.outletPhoneController,
                     labelText: 'No handphone outlet',
                     hintText: '08123456789',
@@ -492,6 +494,7 @@ class _StepOutletState extends State<StepOutlet> {
                   const SizedBox(height: 16),
 
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: regProv.outletAddressController,
                     labelText: 'Alamat Lengkap',
                     hintText: 'Jl. Ahmad Yani No. 123...',

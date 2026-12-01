@@ -15,13 +15,12 @@ class ApiClient {
 
   static const String _baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    // Default PROD: build yang lupa dart-define tidak boleh nyasar ke dev.
-    // Dev wajib lewat scripts/run_dev.sh (dart_defines/dev.json).
-    defaultValue: 'https://api.piposmart.example/api/v1',
+    // Local runs default to dev. Release builds pass dart_defines/prod.json.
+    defaultValue: 'https://api-dev.piposmart.com/api/v1',
   );
   static const String _plainUrl = String.fromEnvironment(
     'API_PLAIN_URL',
-    defaultValue: 'https://api.piposmart.example',
+    defaultValue: 'https://api-dev.piposmart.com',
   );
 
   static String get baseUrl => _baseUrl;

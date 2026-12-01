@@ -246,7 +246,35 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 		return
 	}
 	req.NomorHP = normalizedPhone
-	if c.GetBool("require_registration_email") {
+	isGoogleRegistration := strings.TrimSpace(req.GoogleToken) != ""
+	isAppleRegistration := strings.TrimSpace(req.AppleToken) != ""
+	googleEmailVerified := false
+	if isGoogleRegistration && isAppleRegistration {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Pilih satu metode pendaftaran")
+		return
+	}
+	if isGoogleRegistration {
+		claims, err := utils.ValidateRegistrationTicket(req.GoogleToken, "google_registration_verified_email")
+		googleEmailVerified = err == nil
+		if !googleEmailVerified {
+			claims, err = utils.ValidateRegistrationTicket(req.GoogleToken, "google_registration")
+		}
+		if err != nil {
+			utils.ErrorResponse(c, http.StatusUnauthorized, "Sesi pendaftaran Google tidak valid atau kedaluwarsa")
+			return
+		}
+		if !strings.EqualFold(strings.TrimSpace(req.Email), claims.Email) {
+			utils.ErrorResponse(c, http.StatusUnauthorized, "Email tidak sesuai dengan akun Google")
+			return
+		}
+		req.Email = claims.Email
+		req.GoogleID = &claims.GoogleID
+		req.AppleID = nil
+	} else {
+		req.GoogleID = nil
+	}
+
+	if c.GetBool("require_registration_email") && !googleEmailVerified {
 		req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 		claims, err := utils.ValidateRegistrationTicket(req.OTPToken, "email_registration")
 		if err != nil || claims.Email != req.Email {
@@ -275,25 +303,6 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 			utils.ErrorResponse(c, http.StatusUnauthorized, "Nomor WhatsApp owner belum aktif atau tidak valid")
 			return
 		}
-	}
-
-	isGoogleRegistration := strings.TrimSpace(req.GoogleToken) != ""
-	isAppleRegistration := strings.TrimSpace(req.AppleToken) != ""
-	if isGoogleRegistration {
-		claims, err := utils.ValidateRegistrationTicket(req.GoogleToken, "google_registration")
-		if err != nil {
-			utils.ErrorResponse(c, http.StatusUnauthorized, "Sesi pendaftaran Google tidak valid atau kedaluwarsa")
-			return
-		}
-		if !strings.EqualFold(strings.TrimSpace(req.Email), claims.Email) {
-			utils.ErrorResponse(c, http.StatusUnauthorized, "Email tidak sesuai dengan akun Google")
-			return
-		}
-		req.Email = claims.Email
-		req.GoogleID = &claims.GoogleID
-		req.AppleID = nil
-	} else {
-		req.GoogleID = nil
 	}
 
 	if isAppleRegistration {

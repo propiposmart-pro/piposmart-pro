@@ -1,3 +1,4 @@
+import 'widgets/auth_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'widgets/auth_hero_background.dart';
@@ -75,7 +76,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final slide = _slides[_index];
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: Colors.white,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(
@@ -194,7 +195,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             onPressed: _finishing ? null : _next,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFC91C39),
+                              disabledBackgroundColor: const Color(0xFFC91C39),
                               foregroundColor: Colors.white,
+                              overlayColor: Colors.white,
                               elevation: 5,
                               shadowColor: const Color(0x55EF4444),
                               shape: RoundedRectangleBorder(
@@ -245,6 +248,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       ),
     );
+    return withAuthTheme(context, screen);
   }
 }
 

@@ -1,3 +1,4 @@
+import '../widgets/auth_theme.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -8,7 +9,7 @@ import 'package:provider/provider.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../providers/register_provider.dart';
 
-const registrationRed = Color(0xFFC91C39);
+const registrationRed = authRed;
 
 class StepEmailVerification extends StatefulWidget {
   const StepEmailVerification({

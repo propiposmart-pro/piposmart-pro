@@ -212,6 +212,7 @@ class _StepAccountState extends State<StepAccount> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: regProv.nameController,
                     labelText: 'Nama lengkap anda',
                     hintText: 'Helwiza Fahry',
@@ -220,6 +221,7 @@ class _StepAccountState extends State<StepAccount> {
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: regProv.emailController,
                     labelText: 'Email',
                     hintText: 'piposmart@gmail.com',
@@ -230,6 +232,7 @@ class _StepAccountState extends State<StepAccount> {
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: regProv.phoneController,
                     labelText: 'Nomor HP owner',
                     readOnly: true,

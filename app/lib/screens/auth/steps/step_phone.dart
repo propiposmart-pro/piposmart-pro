@@ -7,7 +7,6 @@ import '../../../providers/register_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'step_email_verification.dart' show registrationRed;
 
 class StepPhone extends StatefulWidget {
@@ -125,6 +124,7 @@ class _StepPhoneState extends State<StepPhone> {
             labelText: 'Nomor WhatsApp Aktif',
             hintText: 'Contoh: 081234567890',
             isRequired: true,
+            accentColor: registrationRed,
             keyboardType: TextInputType.phone, // Memunculkan keyboard angka
             fillColor: const Color(0xFFF9F9F9),
             // Menambahkan validasi input formatters
@@ -144,12 +144,12 @@ class _StepPhoneState extends State<StepPhone> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppPalette.primary.withValues(alpha: 0.05),
+              color: registrationRed.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Row(
               children: [
-                Icon(Icons.info_outline, size: 18, color: AppPalette.primary),
+                Icon(Icons.info_outline, size: 18, color: registrationRed),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(

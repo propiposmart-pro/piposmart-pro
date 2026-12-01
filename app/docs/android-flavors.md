@@ -5,7 +5,7 @@ App Android punya dua target install:
 | Flavor | App name | Package ID | API |
 | --- | --- | --- | --- |
 | `dev` | `Piposmart Pro Dev` | `id.piposmart.pro.app.dev` | `https://api-dev.piposmart.example` |
-| `prod` | `Piposmart Pro` | `id.piposmart.pro.app` | `https://api.piposmart.example` |
+| `prod` | `Piposmart Pro` | `id.piposmart.pro.app` | `https://api.piposmart.com` |
 
 Karena package ID berbeda, app dev bisa di-install berdampingan dengan app Play Store.
 
@@ -62,9 +62,9 @@ Untuk prod:
 flutter run \
   --flavor prod \
   --dart-define=APP_ENV=production \
-  --dart-define=API_BASE_URL=https://api.piposmart.example/api/v1 \
-  --dart-define=API_PLAIN_URL=https://api.piposmart.example \
-  --dart-define=WS_BASE_URL=wss://api.piposmart.example/api/v1/ws
+  --dart-define=API_BASE_URL=https://api.piposmart.com/api/v1 \
+  --dart-define=API_PLAIN_URL=https://api.piposmart.com \
+  --dart-define=WS_BASE_URL=wss://api.piposmart.com/api/v1/ws
 ```
 
 ## QA Flow
