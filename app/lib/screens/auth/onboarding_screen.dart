@@ -170,15 +170,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: [
                           Row(
                             children: [
-                              AppAssetImage(
-                                'assets/icons/logo/logo_login_screen.webp',
-                                height: 28,
-                                errorWidget: Text(
-                                  'piposmart',
-                                  style: textTheme.headlineSmall?.copyWith(
-                                    color: AppPalette.primaryDeep,
-                                    fontWeight: AppFont.w800,
-                                  ),
+                              Text(
+                                'Piposmart PRO',
+                                style: textTheme.headlineSmall?.copyWith(
+                                  color: AppPalette.primary,
+                                  fontWeight: AppFont.w800,
+                                  letterSpacing: -0.8,
                                 ),
                               ),
                               const Spacer(),
@@ -304,28 +301,12 @@ class _OnboardingSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final textTheme = Theme.of(context).textTheme;
-    final previewWidth = size.width * data.previewWidthFactor;
-    final mascotWidth = size.width * data.mascotWidthFactor;
-    final floatingMascotWidth = size.width * data.floatingMascotWidthFactor;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
       child: Column(
         children: [
-          // Area visual FLEKSIBEL: mengecil sendiri di layar pendek sehingga
-          // blok teks di bawah selalu tampil (tidak akan terpotong tombol).
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => data.hasFloatingMascot
-                  ? _floatingVisual(
-                      size,
-                      box,
-                      previewWidth,
-                      floatingMascotWidth,
-                    )
-                  : _stackedVisual(previewWidth, mascotWidth),
-            ),
-          ),
+          Expanded(child: _modernVisual(size)),
           const SizedBox(height: 14),
           Text(
             data.title,
@@ -356,6 +337,46 @@ class _OnboardingSlide extends StatelessWidget {
     );
   }
 
+  Widget _modernVisual(Size size) {
+    const accent = Color(0xFFFF6338);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 18, 8, 0),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned.fill(
+            top: 64,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.86),
+                borderRadius: BorderRadius.circular(34),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x12000000),
+                    blurRadius: 28,
+                    offset: Offset(0, 16),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 90, 18, 22),
+              child: _OnboardingMockCard(accent: accent, title: data.title),
+            ),
+          ),
+          SizedBox(
+            height: 220,
+            child: AppAssetImage(
+              data.mascotAsset,
+              fit: BoxFit.contain,
+              cacheWidth: (size.width * 1.2).round(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Legacy visual helpers retained for other slide variants.
   // Slide 1 & 3: preview di atas, mascot (lebih besar) di bawah. Keduanya
   // Flexible + BoxFit.contain → selalu muat berapa pun tinggi yang tersedia.
   Widget _stackedVisual(double previewWidth, double mascotWidth) {
@@ -503,6 +524,73 @@ class _OnboardingSlide extends StatelessWidget {
                 data.previewAsset,
                 fit: BoxFit.contain,
                 cacheWidth: (previewWidth * 2).round(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OnboardingMockCard extends StatelessWidget {
+  const _OnboardingMockCard({required this.accent, required this.title});
+
+  final Color accent;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'Piposmart',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'PRO',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF20242B),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          height: 10,
+          decoration: BoxDecoration(
+            color: Color(0xFFFFE2D8),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: 0.72,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: accent,
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
           ),
