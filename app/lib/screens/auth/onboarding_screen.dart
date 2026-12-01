@@ -29,7 +29,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       previewAsset: 'assets/onboarding/1/image 272.png',
       topRibbonAsset: 'assets/onboarding/1/image 281.png',
       mascotAsset:
-          'assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png',
+          'assets/asset_piposmartPro/mascots/Mini Robot Vinyl Mascot-1.png',
       accessoryAsset: 'assets/onboarding/1/image 303.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.29,
@@ -54,7 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Dapatkan informasi status cucian secara langsung untuk membantu tim bekerja lebih cepat dan tepat waktu.',
       previewAsset: 'assets/onboarding/2/Frame 3588.png',
       mascotAsset:
-          'assets/asset_piposmartPro/mascots/Red helmet Tech Explorer mascot-4.png',
+          'assets/asset_piposmartPro/mascots/Mini Robot Vinyl Mascot-1.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.43,
       previewWidthFactor: 0.98,
@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Pantau penjualan, transaksi, dan performa layanan melalui laporan yang jelas untuk membantu mengambil keputusan lebih baik.',
       previewAsset: 'assets/onboarding/3/image 300.png',
       mascotAsset:
-          'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
+          'assets/asset_piposmartPro/mascots/Mini Robot Vinyl Mascot-1.png',
       accessoryAsset: 'assets/onboarding/3/image 302.png',
       buttonLabel: 'Mulai Sekarang',
       previewHeightFactor: 0.27,
@@ -306,7 +306,21 @@ class _OnboardingSlide extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
       child: Column(
         children: [
-          Expanded(child: _modernVisual(size)),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => data.hasFloatingMascot
+                  ? _floatingVisual(
+                      size,
+                      box,
+                      size.width * data.previewWidthFactor,
+                      size.width * data.floatingMascotWidthFactor,
+                    )
+                  : _stackedVisual(
+                      size.width * data.previewWidthFactor,
+                      size.width * data.mascotWidthFactor,
+                    ),
+            ),
+          ),
           const SizedBox(height: 14),
           Text(
             data.title,
