@@ -1,7 +1,9 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:convert';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:flutter/services.dart';
+
+import '../widgets/auth_theme.dart';
 
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/legal_document_model.dart';
@@ -10,13 +12,26 @@ import 'package:flutter/material.dart';
 
 enum LegalDocumentType { terms, privacy }
 
-class LegalDocumentPage extends StatelessWidget {
+class LegalDocumentPage extends StatefulWidget {
   final LegalDocumentType type;
 
   const LegalDocumentPage({super.key, required this.type});
 
+  @override
+  State<LegalDocumentPage> createState() => _LegalDocumentPageState();
+}
+
+class _LegalDocumentPageState extends State<LegalDocumentPage> {
+  late Future<LegalDocumentModel> _document = _fetchDocument();
+
+  @override
+  void didUpdateWidget(covariant LegalDocumentPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.type != widget.type) _document = _fetchDocument();
+  }
+
   String get _typeKey {
-    switch (type) {
+    switch (widget.type) {
       case LegalDocumentType.terms:
         return 'terms';
       case LegalDocumentType.privacy:
@@ -25,11 +40,11 @@ class LegalDocumentPage extends StatelessWidget {
   }
 
   String get _fallbackTitle {
-    switch (type) {
+    switch (widget.type) {
       case LegalDocumentType.terms:
-        return 'SYARAT & KETENTUAN';
+        return 'Syarat & Ketentuan';
       case LegalDocumentType.privacy:
-        return 'KEBIJAKAN PRIVASI';
+        return 'Kebijakan Privasi';
     }
   }
 
@@ -81,156 +96,138 @@ class LegalDocumentPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppPalette.primary,
-              AppPalette.primaryWarm,
-              AppPalette.primaryBorder,
-              AppPalette.primaryPale,
-            ],
-            stops: [0.0, 0.35, 0.7, 1.0],
+    return withAuthTheme(
+      context,
+      AppScaffold(
+        backgroundColor: const Color(0xFFF4F6FA),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          foregroundColor: authRed,
+          surfaceTintColor: Colors.transparent,
+          systemOverlayStyle: SystemUiOverlayStyle.dark,
+          leadingWidth: 112,
+          leading: TextButton.icon(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back, size: 20),
+            label: const Text('Kembali'),
+          ),
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1, color: Color(0xFFE5EAF0)),
           ),
         ),
-        child: SafeArea(
+        body: SafeArea(
+          top: false,
           child: FutureBuilder<LegalDocumentModel>(
-            future: _fetchDocument(),
+            future: _document,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(
-                  child: SizedBox(
-                    width: 220,
-                    child: AppCircularLoader(color: Colors.white),
-                  ),
-                );
+                return const Center(child: AppCircularLoader(color: authRed));
               }
 
-              if (snapshot.hasError || !snapshot.hasData) {
-                return _LegalErrorState(
-                  title: _fallbackTitle,
-                  onRetry: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) => LegalDocumentPage(type: type),
-                      ),
-                    );
-                  },
-                );
-              }
-
-              final doc = snapshot.data!;
-              final sections = _parseSections(doc.body);
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    child: Row(
+              final doc = snapshot.data;
+              final sections = doc == null
+                  ? const <_LegalSection>[]
+                  : _parseSections(doc.body);
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                itemCount: 1 + (doc == null ? 1 : sections.length),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  if (index == 0) return _buildHeader(doc);
+                  if (doc == null) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(
-                            Icons.arrow_back_ios_new,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                        ),
-                        const Text(
-                          'Kembali',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: AppFont.w400,
-                          ),
+                        const Text('Dokumen belum berhasil dimuat.'),
+                        const SizedBox(height: 12),
+                        ElevatedButton(
+                          onPressed: () => setState(() {
+                            _document = _fetchDocument();
+                          }),
+                          child: const Text('Coba lagi'),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: Text(
-                      doc.title.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: AppFont.w700,
-                        letterSpacing: 1.2,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black12,
-                            offset: Offset(0, 1),
-                            blurRadius: 2,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      doc.effectiveLabel.isNotEmpty
-                          ? doc.effectiveLabel
-                          : 'Terakhir diperbarui',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: AppFont.w400,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black12,
-                            offset: Offset(0, 1),
-                            blurRadius: 2,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  Expanded(
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final section in sections)
-                              _LegalSectionView(section: section),
-                            const SizedBox(height: 20),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
+                    );
+                  }
+                  return _LegalSectionView(section: sections[index - 1]);
+                },
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(LegalDocumentModel? doc) {
+    final effectiveLabel = doc?.effectiveLabel.trim() ?? '';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF90142E),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                widget.type == LegalDocumentType.terms
+                    ? Icons.description_outlined
+                    : Icons.shield_outlined,
+                color: Colors.white,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      doc?.title ?? _fallbackTitle,
+                      style: const TextStyle(
+                        fontSize: 27,
+                        height: 1.15,
+                        fontWeight: AppFont.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  if (effectiveLabel.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        effectiveLabel,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -251,121 +248,42 @@ class _LegalSectionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: AppPalette.primary,
-                  borderRadius: BorderRadius.circular(2),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE1E6EF)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                section.title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  height: 1.3,
+                  fontWeight: AppFont.w700,
+                  color: Color(0xFF90142E),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  section.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: AppFont.w700,
-                    color: Color(0xFF333333),
-                    letterSpacing: 0.3,
-                  ),
+            ),
+            if (section.content.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText(
+                section.content,
+                style: const TextStyle(
+                  fontSize: 15,
+                  height: 1.65,
+                  color: Color(0xFF46546A),
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            section.content,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w400,
-              color: Color(0xFF666666),
-              height: 1.6,
-              letterSpacing: 0.2,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LegalErrorState extends StatelessWidget {
-  final String title;
-  final VoidCallback onRetry;
-
-  const _LegalErrorState({required this.title, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const Text(
-                  'Kembali',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: AppFont.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          Center(
-            child: Column(
-              children: [
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Dokumen belum berhasil dimuat. Silakan coba lagi.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: onRetry,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppPalette.primary,
-                  ),
-                  child: const Text('Coba Lagi'),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-        ],
+          ],
+        ),
       ),
     );
   }

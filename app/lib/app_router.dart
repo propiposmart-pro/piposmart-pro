@@ -38,7 +38,10 @@ class AppRouter {
   static Map<String, WidgetBuilder> get routes => {
     '/': (context) => const SplashScreen(),
     '/onboarding': (context) => const OnboardingScreen(),
-    '/login': (context) => const LoginScreen(),
+    '/login': (context) {
+      final argument = ModalRoute.of(context)?.settings.arguments;
+      return LoginScreen(initialEmail: argument is String ? argument : null);
+    },
     '/register': (context) => const RegisterMasterScreen(),
     '/forgot-password': (context) => const ForgotPasswordScreen(),
     '/home': (context) => const HomeScreen(),

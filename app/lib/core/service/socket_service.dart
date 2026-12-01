@@ -36,7 +36,7 @@ class SocketService {
     const String baseUrl = String.fromEnvironment(
       'WS_BASE_URL',
       // Default PROD; dev wajib lewat dart_defines/dev.json.
-      defaultValue: 'wss://api.piposmart.example/api/v1/ws',
+      defaultValue: 'wss://api-dev.piposmart.com/api/v1/ws',
     );
     final Uri url = Uri.parse("$baseUrl?outlet_id=$outletId");
 

@@ -1,3 +1,5 @@
+import 'widgets/auth_theme.dart';
+import 'package:flutter/services.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -48,21 +50,21 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
 
   void _jumpToStep(int targetStep) {
     final regProv = context.read<RegisterProvider>();
-    if (_mapDisplayStepToCurrentStep(regProv, targetStep) >= _currentStep)
-      return;
-    setState(
-      () => _currentStep = _mapDisplayStepToCurrentStep(regProv, targetStep),
-    );
+    final step = _mapDisplayStepToCurrentStep(regProv, targetStep);
+    if (step >= _currentStep) return;
+    _showStep(step);
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
+    final screen = AppScaffold(
       backgroundColor: const Color(0xFF90142E),
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         bottom: false,
         child: CustomScrollView(
+          // Start at the top when the form changes, even from a long step.
+          key: ValueKey(_currentStep),
           physics: const ClampingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
@@ -97,6 +99,17 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
             ),
           ],
         ),
+      ),
+    );
+    return withAuthTheme(
+      context,
+      AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.white,
+          systemNavigationBarIconBrightness: Brightness.dark,
+        ),
+        child: screen,
       ),
     );
   }

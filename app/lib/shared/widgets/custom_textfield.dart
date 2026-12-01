@@ -21,6 +21,7 @@ class CustomTextField extends StatelessWidget {
   final bool? enabled;
   final bool readOnly; // Parameter baru
   final Color? fillColor;
+  final Color accentColor;
   final TextCapitalization textCapitalization;
   final List<TextInputFormatter>? inputFormatters;
   final FocusNode? focusNode;
@@ -49,6 +50,7 @@ class CustomTextField extends StatelessWidget {
     this.onTap,
     this.maxLines = 1,
     this.fillColor,
+    this.accentColor = AppPalette.primary,
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
     this.focusNode,
@@ -67,10 +69,10 @@ class CustomTextField extends StatelessWidget {
             child: Row(
               children: [
                 if (isRequired)
-                  const Text(
+                  Text(
                     '*',
                     style: TextStyle(
-                      color: AppPalette.primary,
+                      color: accentColor,
                       fontWeight: AppFont.w700,
                       fontSize: 14,
                     ),
@@ -154,23 +156,17 @@ class CustomTextField extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 borderSide: BorderSide(
                   // Jika readOnly, border fokus tetap warna biasa, bukan orange
-                  color: readOnly ? Colors.grey[300]! : AppPalette.primary,
+                  color: readOnly ? Colors.grey[300]! : accentColor,
                   width: readOnly ? 1 : 1.5,
                 ),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(20),
-                borderSide: const BorderSide(
-                  color: AppPalette.primary,
-                  width: 1,
-                ),
+                borderSide: BorderSide(color: accentColor, width: 1),
               ),
               focusedErrorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(20),
-                borderSide: const BorderSide(
-                  color: AppPalette.primary,
-                  width: 1.5,
-                ),
+                borderSide: BorderSide(color: accentColor, width: 1.5),
               ),
             ),
             validator: validator,
