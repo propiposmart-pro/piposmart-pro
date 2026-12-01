@@ -4,7 +4,9 @@ name: piposmart_pro_api_prod
 services:
   api:
     image: ${API_IMAGE}
-    container_name: piposmart-pro-api
+    deploy:
+      # Keep at 1 until OTP and other process-local state are shared.
+      replicas: ${API_REPLICAS:-1}
     restart: unless-stopped
     env_file:
       - .env
@@ -25,6 +27,9 @@ services:
       - "traefik.http.routers.piposmart-pro-api.tls=true"
       - "traefik.http.routers.piposmart-pro-api.tls.certresolver=letsencrypt"
       - "traefik.http.services.piposmart-pro-api.loadbalancer.server.port=8080"
+      - "traefik.http.services.piposmart-pro-api.loadbalancer.healthcheck.path=/health"
+      - "traefik.http.services.piposmart-pro-api.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.piposmart-pro-api.loadbalancer.healthcheck.timeout=3s"
 
   redis:
     image: redis:7-alpine

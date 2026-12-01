@@ -86,17 +86,27 @@ jobs:
           docker compose -f compose.yml up -d --remove-orphans
           docker logout ghcr.io
 
-          echo "==> Health check"
+          echo "==> Health check setiap replika"
           for i in $(seq 1 30); do
-            IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' piposmart-pro-admin-dev | awk '{print $1}')"
-            if [ -n "$IP" ] && curl -fsS -o /dev/null "http://$IP:3000/login"; then
-              echo "Admin healthy"
+            healthy=true
+            ids="$(docker compose -f compose.yml ps -q admin)"
+            expected="${ADMIN_REPLICAS:-2}"
+            count=0
+            for id in $ids; do
+              count=$((count + 1))
+              IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "traefik-network").IPAddress}}' "$id")"
+              if [ -z "$IP" ] || ! curl -fsS --max-time 3 -o /dev/null "http://$IP:3000/login"; then
+                healthy=false
+              fi
+            done
+            if [ "$count" -eq "$expected" ] && [ "$healthy" = true ]; then
+              echo "Semua replika admin sehat"
               docker image prune -f >/dev/null
               exit 0
             fi
             sleep 4
           done
-          echo "Admin health check gagal"
-          docker logs --tail=100 piposmart-pro-admin-dev || true
+          docker compose -f compose.yml ps
+          docker compose -f compose.yml logs --tail=100 admin || true
           exit 1
           EOF

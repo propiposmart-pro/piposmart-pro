@@ -8,6 +8,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'step_email_verification.dart' show registrationRed;
 
 class StepPhone extends StatefulWidget {
   final VoidCallback onNext;
@@ -60,17 +61,22 @@ class _StepPhoneState extends State<StepPhone> {
     final auth = context.read<AuthProvider>();
 
     try {
-      // Langsung panggil sendOtp untuk registrasi dan Foonte WA check.
       final otpRes = await auth.sendOtp(phone);
       if (!mounted) return;
-      
-      if (otpRes['success']) {
-        // Karena OTP sudah dibypass dengan validasi aktif WA dari Fonte,
-        // kita ambil token verifikasi yang dihasilkan backend.
+      if (otpRes['success'] == true) {
         final token = otpRes['verification_token'];
-        regProv.setOtpVerificationToken(token);
-        
-        // Pindah ke step berikutnya
+        final normalizedPhone = otpRes['normalized_phone'];
+        if (token is! String || token.isEmpty || normalizedPhone is! String) {
+          CustomToast.show(
+            context,
+            message: 'Hasil pengecekan WhatsApp belum tersedia.',
+            isError: true,
+          );
+          return;
+        }
+        regProv.phoneController.text = normalizedPhone;
+        regProv.phoneVerificationToken = token;
+        regProv.setOtpVerificationToken(null);
         widget.onNext();
       } else {
         CustomToast.show(context, message: otpRes['message'], isError: true);
@@ -103,10 +109,8 @@ class _StepPhoneState extends State<StepPhone> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            regProv.isSocialLogin
-                ? 'Masukkan nomor WhatsApp owner. Untuk login sosial, nomor ini hanya divalidasi dan disimpan sebagai identitas akun.'
-                : 'Gunakan nomor WhatsApp pribadi Owner untuk menerima kode verifikasi keamanan.',
+          const Text(
+            'Kami cek apakah nomor WhatsApp owner aktif sebelum Anda melanjutkan ke verifikasi email.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,
@@ -191,7 +195,10 @@ class _StepPhoneState extends State<StepPhone> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _handleStepPhone,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
+                      backgroundColor: registrationRed,
+                      disabledBackgroundColor: registrationRed,
+                      foregroundColor: Colors.white,
+                      overlayColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
@@ -208,7 +215,7 @@ class _StepPhoneState extends State<StepPhone> {
                             ),
                           )
                         : const Text(
-                            'LANJUTKAN',
+                            'Cek WhatsApp',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: AppFont.w700,

@@ -67,11 +67,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path_android: "assets/icons/logo/logo_piposmart_512x512.png"
-  image_path_ios: "assets/icons/logo/logo_piposmart_512x512_ios.png"
+  image_path_android: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
+  image_path_ios: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
   remove_alpha_ios: true
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/icons/logo/logo_piposmart_512x512.png"
 
 flutter:
   config:
@@ -90,6 +88,14 @@ flutter:
           weight: 700
   assets:
     - assets/
+    - assets/asset_piposmartPro/
+    - assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp
+    - assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png
+    - assets/asset_piposmartPro/mascots/onboarding_robot.png
+    - assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png
+    - assets/asset_piposmartPro/mascots/Red helmet Tech Explorer mascot-4.png
+    - assets/asset_piposmartPro/mascots/Professional hero vinyl mascot-2.png
+    - assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png
     - assets/images/
     - assets/images/koin/
     - assets/images/layanan/
