@@ -41,7 +41,7 @@
     <application
         android:name="${applicationName}"
         android:label="${appLabel}"
-        android:icon="@drawable/app_logo_pure"
+        android:icon="@mipmap/launcher_icon"
         android:allowBackup="false">
 
         <meta-data
