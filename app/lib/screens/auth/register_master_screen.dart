@@ -20,8 +20,25 @@ class RegisterMasterScreen extends StatefulWidget {
 class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
   int _currentStep = 0;
 
-  void _nextPage() => setState(() => _currentStep++);
-  void _prevPage() => setState(() => _currentStep--);
+  bool get _hasVerifiedGoogleEmail {
+    final registration = context.read<RegisterProvider>();
+    return registration.isGoogleLogin &&
+        registration.googleEmailVerified &&
+        (registration.googleRegistrationToken?.isNotEmpty ?? false);
+  }
+
+  void _nextPage() => _showStep(
+    _currentStep == 0 && _hasVerifiedGoogleEmail ? 2 : _currentStep + 1,
+  );
+
+  void _prevPage() => _showStep(
+    _currentStep == 2 && _hasVerifiedGoogleEmail ? 0 : _currentStep - 1,
+  );
+
+  void _showStep(int step) {
+    FocusScope.of(context).unfocus();
+    setState(() => _currentStep = step);
+  }
 
   int _maxStep(RegisterProvider regProv) => 4;
 

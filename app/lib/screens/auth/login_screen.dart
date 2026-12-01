@@ -195,9 +195,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (result['success']) {
       if (result['is_registered'] == false) {
         if (!mounted) return;
+        regProv.reset();
         regProv.initGoogleData(result['google_data']);
         Navigator.pushNamed(context, '/register');
-        CustomToast.show(context, message: "Silakan lengkapi pendaftaran Anda");
       } else {
         if (result['has_outlet'] == true) {
           await appProv.fetchAppData(force: true);
@@ -617,7 +617,11 @@ class _LoginScreenState extends State<LoginScreen> {
         style: TextStyle(fontSize: 12, color: Colors.black87),
       ),
       GestureDetector(
-        onTap: () => Navigator.pushNamed(context, '/register'),
+        onTap: () {
+          final registration = context.read<RegisterProvider>();
+          if (registration.isSocialLogin) registration.reset();
+          Navigator.pushNamed(context, '/register');
+        },
         child: const Text(
           "Daftar sekarang",
           style: TextStyle(

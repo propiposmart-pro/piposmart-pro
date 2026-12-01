@@ -1,10 +1,6 @@
 package service
 
 import (
-	"piposmart/internal/config"
-	"piposmart/internal/middleware"
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"bytes"
 	"crypto/rsa"
 	"crypto/subtle"
@@ -15,6 +11,10 @@ import (
 	"log"
 	"math/big"
 	"net/http"
+	"piposmart/internal/config"
+	"piposmart/internal/middleware"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strconv"
 	"strings"
 	"sync"
@@ -553,8 +553,12 @@ func (s *AuthService) GoogleLogin(email, googleID, name string) (interface{}, st
 	roleName := "Owner"
 
 	err := s.db.Where("usr_email = ?", email).First(&user).Error
-	if err != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, "", "", false, "", nil, errors.New("USER_NOT_FOUND")
+	}
+
+	if err != nil {
+		return nil, "", "", false, "", nil, err
 	}
 
 	if user.LastOutletID != nil {
