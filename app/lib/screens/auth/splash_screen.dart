@@ -346,7 +346,7 @@ class _SplashScreenState extends State<SplashScreen>
               child: ScaleTransition(
                 scale: _logoScale,
                 child: Image.asset(
-                  'assets/asset_piposmartPro/logos/logo_text_piposmart.webp',
+                  'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
                   width: 300,
                   errorBuilder: (context, error, stackTrace) => const Icon(
                     Icons.wash_rounded,
