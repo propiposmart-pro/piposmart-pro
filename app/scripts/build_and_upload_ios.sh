@@ -4,9 +4,9 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$ROOT_DIR"
 APP_ENV="production"
-API_BASE_URL="https://api.piposmart.example/api/v1"
-API_PLAIN_URL="https://api.piposmart.example"
-WS_BASE_URL="wss://api.piposmart.example/api/v1/ws"
+API_BASE_URL="https://api.piposmart.com/api/v1"
+API_PLAIN_URL="https://api.piposmart.com"
+WS_BASE_URL="wss://api.piposmart.com/api/v1/ws"
 
 ASC_API_KEY_ID="ASC_API_KEY_ID_PLACEHOLDER"
 ASC_API_ISSUER_ID="ASC_API_ISSUER_ID_PLACEHOLDER"

@@ -19,14 +19,14 @@ ENV="${ENV:-dev}" # dev | prod
 
 if [[ "$ENV" == "prod" ]]; then
   APP_ENV="production"
-  API_BASE_URL="https://api.piposmart.example/api/v1"
-  API_PLAIN_URL="https://api.piposmart.example"
-  WS_BASE_URL="wss://api.piposmart.example/api/v1/ws"
+  API_BASE_URL="https://api.piposmart.com/api/v1"
+  API_PLAIN_URL="https://api.piposmart.com"
+  WS_BASE_URL="wss://api.piposmart.com/api/v1/ws"
 else
   APP_ENV="development"
-  API_BASE_URL="https://api-dev.piposmart.example/api/v1"
-  API_PLAIN_URL="https://api-dev.piposmart.example"
-  WS_BASE_URL="wss://api-dev.piposmart.example/api/v1/ws"
+  API_BASE_URL="https://api-dev.piposmart.com/api/v1"
+  API_PLAIN_URL="https://api-dev.piposmart.com"
+  WS_BASE_URL="wss://api-dev.piposmart.com/api/v1/ws"
 fi
 
 echo "Android run — ENV=$ENV, APP_IS_ANDROID=true"

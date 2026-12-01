@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run app di environment DEV (server api-dev.piposmart.example).
+# Run app di environment DEV (server api-dev.piposmart.com).
 # Semua dart-define diambil dari dart_defines/dev.json — anti lupa/ketinggalan.
 # Contoh: ./scripts/run_dev.sh -d CPH2239
 #         ./scripts/run_dev.sh -d CPH2239 --release

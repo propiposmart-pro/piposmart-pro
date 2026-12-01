@@ -1,0 +1,53 @@
+name: Bootstrap prod server
+
+# Sekali jalan di VPS production baru: pasang Docker, Traefik (HTTPS) dan MySQL.
+# Aman diulang (idempotent). Butuh secret PROD_SSH_HOST, PROD_SSH_KEY,
+# PROD_MYSQL_ROOT_PASSWORD, PROD_MYSQL_APP_PASSWORD dan variable ACME_EMAIL.
+on:
+  workflow_dispatch:
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup SSH
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_HOST" || { echo "Secret PROD_SSH_HOST belum diisi"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Install Docker & start infra
+        env:
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          ACME_EMAIL: ${{ vars.ACME_EMAIL }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.PROD_MYSQL_ROOT_PASSWORD }}
+          MYSQL_APP_PASSWORD: ${{ secrets.PROD_MYSQL_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for k in ACME_EMAIL MYSQL_ROOT_PASSWORD MYSQL_APP_PASSWORD; do
+            test -n "${!k}" || { echo "$k wajib diisi"; exit 1; }
+          done
+          ssh root@"$SSH_HOST" "mkdir -p /opt/piposmart/infra"
+          scp deploy/prod/infra.compose.yml root@"$SSH_HOST":/opt/piposmart/infra/compose.yml
+          printf "ACME_EMAIL='%s'\nMYSQL_ROOT_PASSWORD='%s'\nMYSQL_APP_PASSWORD='%s'\n" \
+            "$ACME_EMAIL" "$MYSQL_ROOT_PASSWORD" "$MYSQL_APP_PASSWORD" > infra.env
+          scp infra.env root@"$SSH_HOST":/opt/piposmart/infra/.env
+          rm -f infra.env
+          ssh root@"$SSH_HOST" bash -s <<'EOF'
+          set -euo pipefail
+          if ! command -v docker >/dev/null; then
+            curl -fsSL https://get.docker.com | sh
+          fi
+          cd /opt/piposmart/infra
+          chmod 600 .env
+          docker compose -f compose.yml up -d
+          docker compose -f compose.yml ps
+          EOF

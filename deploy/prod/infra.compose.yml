@@ -1,0 +1,59 @@
+# Infrastruktur dasar VPS production Piposmart Pro (dedicated, tidak dipakai bersama).
+# Dijalankan sekali / saat upgrade lewat workflow "Bootstrap prod server".
+name: piposmart_infra
+
+services:
+  traefik:
+    image: traefik:v3.6
+    container_name: piposmart-traefik
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/acme/acme.json
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - acme:/acme
+    networks:
+      - traefik-network
+
+  mysql:
+    image: mysql:8.4
+    container_name: piposmart-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: piposmart_db
+      MYSQL_USER: piposmart
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  traefik-network:
+    name: traefik-network
+  mysql:
+    name: piposmart-mysql
+
+volumes:
+  acme:
+  mysql-data:

@@ -1,0 +1,66 @@
+name: Build Android (AAB)
+
+# Membuat .aab bertanda tangan upload key untuk di-upload ke Play Console.
+# backend=dev  -> app mengarah ke api-dev.piposmart.com (untuk internal testing)
+# backend=prod -> app mengarah ke api.piposmart.com
+on:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: "Backend yang dipakai app"
+        type: choice
+        options: [dev, prod]
+        default: dev
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.1
+          cache: true
+
+      - name: Restore upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" || { echo "Secret ANDROID_KEYSTORE_BASE64 belum diisi"; exit 1; }
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$RUNNER_TEMP/upload.jks" > android/key.properties
+
+      - name: Build AAB
+        run: |
+          set -euo pipefail
+          flutter pub get
+          NAME="$(grep -E '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//; s/+.*//')"
+          # Nomor build naik otomatis per run agar Play Console tidak menolak.
+          NUMBER=$(( 100 + ${{ github.run_number }} ))
+          flutter build appbundle --release --flavor prod \
+            --dart-define-from-file=dart_defines/${{ inputs.backend }}.json \
+            --build-name="$NAME" --build-number="$NUMBER"
+          echo "AAB_NAME=piposmart-pro-$NAME-$NUMBER-${{ inputs.backend }}.aab" >> "$GITHUB_ENV"
+          cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "$RUNNER_TEMP/$NAME.aab"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.AAB_NAME }}
+          path: ${{ runner.temp }}/*.aab
+          retention-days: 30

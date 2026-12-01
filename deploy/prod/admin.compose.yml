@@ -1,0 +1,26 @@
+# Piposmart Pro admin web — production.
+name: piposmart_pro_admin_prod
+
+services:
+  admin:
+    image: ${ADMIN_IMAGE}
+    container_name: piposmart-pro-admin
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    networks:
+      - traefik-network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-network"
+      - "traefik.http.routers.piposmart-pro-admin.rule=Host(`${ADMIN_HOST}`)"
+      - "traefik.http.routers.piposmart-pro-admin.entrypoints=websecure"
+      - "traefik.http.routers.piposmart-pro-admin.tls=true"
+      - "traefik.http.routers.piposmart-pro-admin.tls.certresolver=letsencrypt"
+      - "traefik.http.services.piposmart-pro-admin.loadbalancer.server.port=3000"
+
+networks:
+  traefik-network:
+    external: true

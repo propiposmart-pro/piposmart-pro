@@ -5,9 +5,9 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$ROOT_DIR"
 
 APP_ENV="production"
-API_BASE_URL="https://api.piposmart.example/api/v1"
-API_PLAIN_URL="https://api.piposmart.example"
-WS_BASE_URL="wss://api.piposmart.example/api/v1/ws"
+API_BASE_URL="https://api.piposmart.com/api/v1"
+API_PLAIN_URL="https://api.piposmart.com"
+WS_BASE_URL="wss://api.piposmart.com/api/v1/ws"
 
 VERSION_LINE="$(grep -E '^version:' "$APP_DIR/pubspec.yaml" | head -n 1 | sed 's/^version:[[:space:]]*//')"
 if [[ -z "${VERSION_LINE:-}" ]]; then

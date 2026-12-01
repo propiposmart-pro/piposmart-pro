@@ -1,0 +1,177 @@
+name: Deploy API (prod)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "deploy/prod/api.compose.yml"
+      - ".github/workflows/deploy-api-prod.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api-prod
+  cancel-in-progress: false
+
+env:
+  IMAGE_REPO: ghcr.io/propiposmart-pro/piposmart-pro-api
+  API_HOST: api.piposmart.com
+  DEPLOY_PATH: /opt/piposmart/api
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.c.outputs.ready }}
+    steps:
+      - id: c
+        env:
+          HOST: ${{ secrets.PROD_SSH_HOST }}
+        run: |
+          if [ -n "$HOST" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::PROD_SSH_HOST belum diisi, deploy prod dilewati"; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
+  build:
+    runs-on: ubuntu-latest
+    needs: check
+    if: needs.check.outputs.ready == 'true'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          file: ./api/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}:prod
+            ${{ env.IMAGE_REPO }}:prod-${{ github.sha }}
+          cache-from: type=gha,scope=api-prod
+          cache-to: type=gha,mode=max,scope=api-prod
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [check, build]
+    if: needs.check.outputs.ready == 'true'
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write .env
+        env:
+          DB_DSN: ${{ secrets.PROD_DB_DSN }}
+          JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+          SEED_ADMIN_EMAIL: ${{ secrets.PROD_SEED_ADMIN_EMAIL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.PROD_SEED_ADMIN_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.PROD_REDIS_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.PROD_GOOGLE_CLIENT_ID }}
+          FONNTE_TOKEN: ${{ secrets.PROD_FONNTE_TOKEN }}
+          FONNTE_TOKEN_SECONDARY: ${{ secrets.PROD_FONNTE_TOKEN_SECONDARY }}
+          FONNTE_TOKENS: ${{ secrets.PROD_FONNTE_TOKENS }}
+          RESEND_API_KEY: ${{ secrets.PROD_RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.PROD_RESEND_FROM_EMAIL }}
+          FIREBASE_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.PROD_FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 }}
+          REVENUECAT_SECRET_API_KEY: ${{ secrets.PROD_REVENUECAT_SECRET_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.PROD_GEMINI_API_KEY }}
+          OSS_ACCESS_KEY_ID: ${{ secrets.PROD_OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.PROD_OSS_ACCESS_KEY_SECRET }}
+          OSS_BUCKET: ${{ vars.PROD_OSS_BUCKET }}
+          OSS_PUBLIC_BASE_URL: ${{ vars.PROD_OSS_PUBLIC_BASE_URL }}
+          STORAGE_DRIVER: ${{ vars.PROD_STORAGE_DRIVER }}
+        run: |
+          set -euo pipefail
+          for k in DB_DSN JWT_SECRET REDIS_PASSWORD; do
+            test -n "${!k}" || { echo "Secret $k wajib diisi"; exit 1; }
+          done
+          w() { local v="${2//\'/\'\\\'\'}"; printf "%s='%s'\n" "$1" "$v" >> .env; }
+          : > .env
+          w APP_PORT 8080
+          w ENV production
+          w APP_NAME "Piposmart Pro"
+          w API_HOST "$API_HOST"
+          w DB_DSN "$DB_DSN"
+          w JWT_SECRET "$JWT_SECRET"
+          w SEED_ADMIN_EMAIL "$SEED_ADMIN_EMAIL"
+          w SEED_ADMIN_PASSWORD "$SEED_ADMIN_PASSWORD"
+          w REDIS_ADDR "piposmart-pro-redis:6379"
+          w REDIS_PASSWORD "$REDIS_PASSWORD"
+          w REDIS_DB 0
+          w GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
+          w FONNTE_TOKEN "$FONNTE_TOKEN"
+          w FONNTE_TOKEN_SECONDARY "$FONNTE_TOKEN_SECONDARY"
+          w FONNTE_TOKENS "$FONNTE_TOKENS"
+          w RESEND_API_KEY "$RESEND_API_KEY"
+          w RESEND_FROM_EMAIL "$RESEND_FROM_EMAIL"
+          w RESEND_FROM_NAME "Piposmart Pro"
+          w FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 "$FIREBASE_SERVICE_ACCOUNT_JSON_BASE64"
+          w REVENUECAT_SECRET_API_KEY "$REVENUECAT_SECRET_API_KEY"
+          w GEMINI_API_KEY "$GEMINI_API_KEY"
+          w NOBU_QRIS_ENABLED false
+          w STORAGE_DRIVER "${STORAGE_DRIVER:-local}"
+          w OSS_ENDPOINT "https://oss-ap-southeast-3.aliyuncs.com"
+          w OSS_BUCKET "$OSS_BUCKET"
+          w OSS_ACCESS_KEY_ID "$OSS_ACCESS_KEY_ID"
+          w OSS_ACCESS_KEY_SECRET "$OSS_ACCESS_KEY_SECRET"
+          w OSS_PREFIX uploads
+          w OSS_OBJECT_ACL public-read
+          w OSS_PUBLIC_BASE_URL "$OSS_PUBLIC_BASE_URL"
+
+      - name: Setup SSH
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy
+        env:
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          API_IMAGE: ${{ env.IMAGE_REPO }}:prod-${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ssh root@"$SSH_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp .env root@"$SSH_HOST":"$DEPLOY_PATH/.env"
+          scp deploy/prod/api.compose.yml root@"$SSH_HOST":"$DEPLOY_PATH/compose.yml"
+          ssh root@"$SSH_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' API_IMAGE='$API_IMAGE' API_HOST='$API_HOST' GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' bash -s" <<'EOF'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          chmod 600 .env
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          REDIS_PASSWORD="$(grep '^REDIS_PASSWORD=' .env | cut -d= -f2- | sed "s/^'//;s/'$//")"
+          export API_IMAGE API_HOST REDIS_PASSWORD
+          docker compose -f compose.yml pull api
+          docker compose -f compose.yml up -d --remove-orphans
+          docker logout ghcr.io
+
+          echo "==> Health check"
+          for i in $(seq 1 30); do
+            IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' piposmart-pro-api | awk '{print $1}')"
+            if [ -n "$IP" ] && curl -fsS "http://$IP:8080/health" >/dev/null 2>&1; then
+              echo "API healthy"
+              docker image prune -f >/dev/null
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "API health check gagal"
+          docker compose -f compose.yml ps
+          docker logs --tail=150 piposmart-pro-api || true
+          exit 1
+          EOF

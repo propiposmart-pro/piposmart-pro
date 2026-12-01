@@ -12,7 +12,7 @@ parser.add_argument("artifact", type=Path)
 parser.add_argument("--version", required=True)
 parser.add_argument("--build", required=True)
 args = parser.parse_args()
-required = [b"https://api.piposmart.example/api/v1", b"wss://api.piposmart.example/api/v1/ws"]
+required = [b"https://api.piposmart.com/api/v1", b"wss://api.piposmart.com/api/v1/ws"]
 checked = []
 
 def proto_fields(data):
@@ -70,7 +70,7 @@ with zipfile.ZipFile(args.artifact) as archive:
     for name in binaries:
         data = archive.read(name)
         assert all(endpoint in data for endpoint in required), f"Missing production endpoints in {name}"
-        assert b"api-dev.piposmart.example" not in data, f"Development endpoint embedded in {name}"
+        assert b"api-dev.piposmart.com" not in data, f"Development endpoint embedded in {name}"
         checked.append(name)
 print(json.dumps({"artifact": str(args.artifact), "version": args.version, "build": args.build,
                   "sha256": hashlib.sha256(args.artifact.read_bytes()).hexdigest(),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run app di environment PROD (server api.piposmart.example).
+# Run app di environment PROD (server api.piposmart.com).
 # Semua dart-define diambil dari dart_defines/prod.json.
 # Contoh: ./scripts/run_prod.sh -d CPH2239 --release
 set -e
