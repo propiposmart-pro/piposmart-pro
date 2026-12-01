@@ -89,6 +89,10 @@ flutter:
   assets:
     - assets/
     - assets/asset_piposmartPro/
+    - assets/asset_piposmartPro/icons/
+    - assets/asset_piposmartPro/illustrations/
+    - assets/asset_piposmartPro/mascots/
+    - assets/asset_piposmartPro/status/
     - assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp
     - assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png
     - assets/asset_piposmartPro/mascots/onboarding_robot.png

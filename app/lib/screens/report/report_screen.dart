@@ -247,10 +247,12 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
         ),
         title: const AppAssetImage(
-          'assets/icons/ic_logo.webp',
+          'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
           width: 126,
           height: 36,
           fit: BoxFit.contain,
+          color: AppPalette.primaryDeep,
+          colorBlendMode: BlendMode.srcIn,
         ),
         backgroundColor: Colors.white,
         elevation: 0,

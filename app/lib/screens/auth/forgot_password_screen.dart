@@ -296,7 +296,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ],
                         ),
                         child: Image.asset(
-                          'assets/icons/logo/logo_final_with_frame.webp',
+                          'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                           height: 50,
                         ),
                       ),

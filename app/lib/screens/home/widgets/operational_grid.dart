@@ -6,249 +6,326 @@ import '../../../shared/widgets/app_asset_image.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
+const _pp = 'assets/asset_piposmartPro';
+
+/// Penanda ikon "Lainnya": digambar sebagai 4 titik, bukan aset.
+const _dotsIcon = '_dots';
+
+/// Satu menu beranda. [route] dipakai bila [onTap] kosong.
+class _HomeMenu {
+  final String label;
+  final String icon;
+  final String? route;
+  final VoidCallback? onTap;
+  final bool hasAccess;
+
+  const _HomeMenu({
+    required this.label,
+    required this.icon,
+    this.route,
+    this.onTap,
+    this.hasAccess = true,
+  });
+}
+
+/// Grid "Menu Utama" (4×2). Menu ke-8 "Lainnya" membuka sheet berisi menu
+/// tambahan. [onNewOrder] menjalankan alur buat pesanan baru.
 class OperationalGrid extends StatelessWidget {
-  const OperationalGrid({super.key});
+  final VoidCallback onNewOrder;
+  const OperationalGrid({super.key, required this.onNewOrder});
+
+  static bool _canReadServices(AuthProvider auth) => const [
+    'layanan',
+    'parfum',
+    'item',
+    'diskon',
+  ].any((module) => auth.canAccess(module, 'read'));
+
+  List<_HomeMenu> _extraMenus(AuthProvider auth) => [
+    _HomeMenu(
+      label: 'Absensi & Payroll',
+      icon: 'assets/icons/home/absensi_payroll_home.png',
+      route: '/pegawai-list',
+      // Pegawai butuh hub ini untuk Absensi Saya.
+      hasAccess:
+          auth.actorType == 'pegawai' || auth.canAccess('pegawai', 'read'),
+    ),
+    _HomeMenu(
+      label: 'Inventory',
+      icon: 'assets/icons/home/inventory_home.png',
+      route: '/item-list',
+      hasAccess: auth.canAccess('item', 'read'),
+    ),
+    _HomeMenu(
+      label: 'Membership',
+      icon: '$_pp/status/badge_reward.webp',
+      route: '/membership',
+      hasAccess: auth.isOwnerOrAdmin,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    // Memantau tipe aktor saat ini dari AuthProvider
     final auth = context.watch<AuthProvider>();
-    final canManageOutletFeatures = auth.isOwnerOrAdmin;
+    final canManageOutlet = auth.isOwnerOrAdmin;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 18),
-      padding: const EdgeInsets.all(14),
-      decoration: AppDecorations.card(radius: 25, shadow: AppShadows.card),
-      child: GridView.count(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisCount: 4,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.72,
+    final menus = [
+      _HomeMenu(
+        label: 'Pesanan',
+        icon: '$_pp/icons/icon_delivery_cart.webp',
+        onTap: onNewOrder,
+      ),
+      _HomeMenu(
+        label: 'Layanan',
+        icon: '$_pp/icons/icon_laundry_basket.webp',
+        route: '/kelola-layanan',
+        hasAccess: _canReadServices(auth),
+      ),
+      _HomeMenu(
+        label: 'Pelanggan',
+        icon: '$_pp/illustrations/illustration_employee.webp',
+        route: '/customer-list',
+        hasAccess: auth.canAccess('pelanggan', 'read'),
+      ),
+      _HomeMenu(
+        label: 'Karyawan',
+        icon: '$_pp/illustrations/illustration_laundry_worker.webp',
+        route: '/pegawai-data',
+        hasAccess: canManageOutlet || auth.canAccess('pegawai', 'read'),
+      ),
+      _HomeMenu(
+        label: 'Outlet',
+        icon: '$_pp/illustrations/illustration_storefront.webp',
+        route: '/manage-outlet',
+        hasAccess: canManageOutlet || auth.allOutletAccess,
+      ),
+      _HomeMenu(
+        label: 'Pengeluaran',
+        icon: '$_pp/icons/icon_coin_withdrawal.webp',
+        route: '/expense-list',
+        hasAccess: auth.canAccess('pengeluaran', 'read'),
+      ),
+      _HomeMenu(
+        label: 'Laporan',
+        icon: '$_pp/icons/icon_report_search.webp',
+        route: '/laporan',
+        hasAccess: auth.canReadAnyReport,
+      ),
+      _HomeMenu(
+        label: 'Lainnya',
+        icon: _dotsIcon,
+        onTap: () => _showMore(context, _extraMenus(auth)),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Menu Utama',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: AppFont.w700,
+            color: AppPalette.ink,
+          ),
+        ),
+        const SizedBox(height: 14),
+        GridView.count(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 4,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 8,
+          childAspectRatio: 0.82,
+          children: menus.map((m) => _MenuTile(menu: m)).toList(),
+        ),
+      ],
+    );
+  }
+
+  void _showMore(BuildContext context, List<_HomeMenu> menus) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDE2E8),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Menu Lainnya',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppFont.w700,
+                  color: AppPalette.ink,
+                ),
+              ),
+              const SizedBox(height: 16),
+              GridView.count(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 4,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.82,
+                children: menus
+                    .map(
+                      (m) => _MenuTile(
+                        menu: m,
+                        beforeNavigate: () => Navigator.pop(sheetContext),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  final _HomeMenu menu;
+  final VoidCallback? beforeNavigate;
+
+  const _MenuTile({required this.menu, this.beforeNavigate});
+
+  void _handleTap(BuildContext context) {
+    if (!menu.hasAccess) {
+      CustomToast.show(
+        context,
+        message: 'Akses ${menu.label} belum diberikan untuk akun ini.',
+        isError: true,
+      );
+      return;
+    }
+    beforeNavigate?.call();
+    if (menu.onTap != null) {
+      menu.onTap!();
+    } else if (menu.route != null) {
+      Navigator.pushNamed(context, menu.route!);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = !menu.hasAccess;
+    return InkWell(
+      onTap: () => _handleTap(context),
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
         children: [
-          _menuItem(
-            context,
-            'Layanan',
-            'home/layanan_home.png',
-            '/kelola-layanan',
-            isProtected: true,
-            hasAccess: _canReadServices(auth),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                padding: const EdgeInsets.all(10),
+                decoration: const BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Opacity(
+                  opacity: locked ? 0.5 : 1,
+                  child: menu.icon == _dotsIcon
+                      ? const _DotsIcon()
+                      : AppAssetImage(
+                          menu.icon,
+                          fit: BoxFit.contain,
+                          cacheWidth: 160,
+                          errorWidget: const Icon(
+                            Icons.apps_rounded,
+                            color: AppPalette.primary,
+                          ),
+                        ),
+                ),
+              ),
+              if (locked)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppPalette.primaryBorder),
+                    ),
+                    child: const Icon(
+                      Icons.lock_rounded,
+                      size: 11,
+                      color: AppPalette.primary,
+                    ),
+                  ),
+                ),
+            ],
           ),
-          _menuItem(
-            context,
-            'Pelanggan',
-            'home/pelanggan_home.png',
-            '/customer-list',
-            isProtected: true,
-            hasAccess: auth.canAccess('pelanggan', 'read'),
-          ),
-          _menuItem(
-            context,
-            'Karyawan',
-            'home/karyawan_home.png',
-            '/pegawai-data',
-            isProtected: true,
-            hasAccess:
-                canManageOutletFeatures || auth.canAccess('pegawai', 'read'),
-          ),
-          _menuItem(
-            context,
-            'Absensi & Payroll',
-            'home/absensi_payroll_home.png',
-            '/pegawai-list',
-            isProtected: true,
-            // Pegawai harus dapat membuka hub untuk mengakses Absensi Saya.
-            // Hak `pegawai.read` tetap diperlukan untuk layar pengelolaan
-            // karyawan milik owner; status add-on diperiksa di dalam hub.
-            hasAccess:
-                auth.actorType == 'pegawai' ||
-                auth.canAccess('pegawai', 'read'),
-          ),
-          _menuItem(
-            context,
-            'Pengeluaran',
-            'home/pengeluaran_home.png',
-            '/expense-list',
-            isProtected: true,
-            hasAccess: auth.canAccess('pengeluaran', 'read'),
-          ),
-          _menuItem(
-            context,
-            'Inventory',
-            'home/inventory_home.png',
-            '/item-list',
-            isProtected: true,
-            hasAccess: auth.canAccess('item', 'read'),
-          ),
-
-          _menuItem(
-            context,
-            'Laporan',
-            'home/laporan_home.png',
-            '/laporan',
-            isProtected: true,
-            hasAccess: auth.canReadAnyReport,
-          ),
-          _menuItem(
-            context,
-            'Outlet',
-            'home/outlet_home.png',
-            '/manage-outlet',
-            isProtected: true,
-            hasAccess: canManageOutletFeatures || auth.allOutletAccess,
+          const SizedBox(height: 8),
+          Text(
+            menu.label,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.15,
+              fontWeight: AppFont.w500,
+              color: AppPalette.ink,
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  bool _canReadServices(AuthProvider auth) {
-    return const [
-      'layanan',
-      'parfum',
-      'item',
-      'diskon',
-    ].any((module) => auth.canAccess(module, 'read'));
-  }
+class _DotsIcon extends StatelessWidget {
+  const _DotsIcon();
 
-  Widget _menuItem(
-    BuildContext context,
-    String label,
-    String iconName,
-    String route, {
-    bool isProtected = false,
-    bool hasAccess = true,
-    bool comingSoon = false,
-    String? lockedMessage,
-  }) {
-    final isLocked = isProtected && !hasAccess;
-
-    return GestureDetector(
-      onTap: () {
-        if (comingSoon) {
-          CustomToast.show(
-            context,
-            message: 'Inventory Coming Soon',
-            icon: Icons.notifications_none_rounded,
-          );
-          return;
-        }
-        // Proteksi hanya dijalankan saat di-tap
-        if (isProtected && !hasAccess) {
-          CustomToast.show(
-            context,
-            message:
-                lockedMessage ?? 'Akses $label belum diberikan untuk akun ini.',
-            isError: true,
-          );
-          if (lockedMessage?.startsWith('Upgrade paket membership') == true) {
-            Navigator.pushNamed(context, '/membership');
-          }
-          return;
-        }
-        Navigator.pushNamed(context, route);
-      },
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final double iconBoxSize = constraints.maxWidth * 0.78;
-
-          return Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                height: iconBoxSize,
-                width: iconBoxSize,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  // Tampilan disamakan semua (Pink muda khas Piposmart Pro)
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      child: Opacity(
-                        opacity: isLocked ? 0.58 : 1,
-                        child: AppAssetImage(
-                          'assets/icons/$iconName',
-                          fit: BoxFit.contain,
-                          cacheWidth: 180,
-                          errorWidget: const Icon(
-                            Icons.apps,
-                            color: AppPalette.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (isLocked)
-                      Positioned(
-                        top: -5,
-                        right: -5,
-                        child: Container(
-                          width: 21,
-                          height: 21,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppPalette.primary.withValues(alpha: 0.25),
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x16000000),
-                                blurRadius: 5,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.lock_rounded,
-                            size: 12,
-                            color: AppPalette.primary,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 32,
-                child: label == 'Absensi & Payroll'
-                    ? const Text(
-                        'Absensi & Payroll',
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          height: 1.15,
-                          fontWeight: AppFont.w600,
-                          color: Color(0xFF2C3E50),
-                        ),
-                      )
-                    : Align(
-                        alignment: Alignment.topCenter,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: AppFont.w600,
-                              color: Color(0xFF2C3E50),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          );
-        },
+  @override
+  Widget build(BuildContext context) {
+    Widget dot() => Container(
+      width: 13,
+      height: 13,
+      decoration: const BoxDecoration(
+        color: AppPalette.primary,
+        shape: BoxShape.circle,
       ),
+    );
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [dot(), const SizedBox(width: 5), dot()],
+        ),
+        const SizedBox(height: 5),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [dot(), const SizedBox(width: 5), dot()],
+        ),
+      ],
     );
   }
 }

@@ -450,12 +450,12 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
                       ),
                       fit: BoxFit.cover,
                       errorWidget: Image.asset(
-                        'assets/icons/logo/logo_final_with_frame.webp',
+                        'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                         fit: BoxFit.contain,
                       ),
                     )
                   : Image.asset(
-                      'assets/icons/logo/logo_final_with_frame.webp',
+                      'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                       fit: BoxFit.contain,
                     ),
             ),

@@ -11,10 +11,10 @@ import 'package:piposmart_pro/core/utils/app_image_cache.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/screens/home/widgets/home_header.dart';
-import 'package:piposmart_pro/screens/home/widgets/info_slider.dart';
 import 'package:piposmart_pro/screens/home/widgets/promo_slider.dart';
 import 'package:piposmart_pro/screens/ringkasan/summary_screen.dart';
 import 'package:piposmart_pro/screens/status/status_pesanan_screen.dart';
+import 'package:piposmart_pro/screens/status/widgets/qr_scanner_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/order_screen.dart';
 import 'package:piposmart_pro/screens/settings/setting_screen.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +23,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'widgets/summary_card.dart';
 import 'widgets/operational_grid.dart';
-import 'widgets/desktop_version_banner.dart';
 import 'widgets/tutorial/first_home_tutorial_overlay.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -141,21 +140,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       icon: Icons.grid_view_rounded,
       title: 'Menu operasional',
       description:
-          'Mulai atur layanan, pelanggan, karyawan, pengeluaran, laporan, sampai outlet dari shortcut ini.',
+          'Buat pesanan baru, atur layanan, pelanggan, karyawan, outlet, pengeluaran dan laporan dari sini. Menu lain ada di Lainnya.',
     ),
     TutorialStepData(
       targetKey: _fabKey,
-      icon: Icons.add_shopping_cart_rounded,
-      title: 'Buat pesanan baru',
+      icon: Icons.qr_code_scanner_rounded,
+      title: 'Scan QR nota',
       description:
-          'Tombol utama ini dipakai untuk membuat order laundry baru. Ini akan jadi alur yang paling sering dipakai kasir.',
+          'Pindai QR di nota untuk langsung membuka status pesanan. Untuk membuat pesanan baru, pakai menu Pesanan di Menu Utama.',
     ),
     TutorialStepData(
       targetKey: _navKey,
       icon: Icons.touch_app_rounded,
       title: 'Navigasi utama',
       description:
-          'Pindah ke Status, Ringkasan, dan Setting dari bawah layar. Selesaikan panduan ini dulu, setelah itu aplikasi siap dipakai.',
+          'Pindah ke Transaksi, Status, dan Akun dari bawah layar. Selesaikan panduan ini dulu, setelah itu aplikasi siap dipakai.',
     ),
   ];
 
@@ -170,10 +169,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Widget> _getPages() {
     return [
       _buildHomeContent(),
-      const StatusPesananScreen(),
       const SummaryScreen(),
+      const StatusPesananScreen(),
       const SettingScreen(),
     ];
+  }
+
+  Future<void> _startNewOrder() async {
+    final transactionProv = context.read<TransactionProvider>();
+    transactionProv.startNewOrder();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const OrderScreen()),
+    );
+    if (mounted) transactionProv.endOrder();
+  }
+
+  /// Scan QR nota lalu buka tab Status dengan pesanan yang dipindai.
+  Future<void> _scanQr() async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+    if (result == null || result.isEmpty || !mounted) return;
+    setState(() => _currentIndex = 2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      statusScanRequest.value = result;
+    });
   }
 
   @override
@@ -192,24 +214,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             offset: const Offset(0, 10),
             child: SizedBox(
               key: _fabKey,
-              width: 60,
-              height: 60,
+              width: 62,
+              height: 62,
               child: FloatingActionButton(
-                onPressed: () async {
-                  final transactionProv = context.read<TransactionProvider>();
-                  transactionProv.startNewOrder();
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const OrderScreen(),
-                    ),
-                  );
-                  if (mounted) transactionProv.endOrder();
-                },
+                onPressed: _scanQr,
                 backgroundColor: AppPalette.primary,
                 elevation: 6,
-                shape: const CircleBorder(),
-                child: const Icon(Icons.add, color: Colors.white, size: 40),
+                shape: const CircleBorder(
+                  side: BorderSide(color: Colors.white, width: 4),
+                ),
+                child: const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
             ),
           ),
@@ -251,129 +269,130 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _buildHomeContent() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Phone-first: di tablet/iPad konten dikunci selebar ponsel & di tengah
-        // agar kartu tidak melar. (Sebelumnya 800 → terlalu lebar.)
-        bool isTablet = constraints.maxWidth > 600;
-        double contentWidth = isTablet ? 500 : constraints.maxWidth;
+        // Phone-first: di tablet konten dikunci selebar ponsel & di tengah.
+        final isTablet = constraints.maxWidth > 600;
+        final contentWidth = isTablet ? 500.0 : constraints.maxWidth;
 
-        return Stack(
-          children: [
-            // ✅ Gradient Background: Dibuat tinggi agar transisinya melandai halus
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                height: MediaQuery.of(context).size.height * 0.58,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppPalette.primaryDeep,
-                      AppPalette.primary,
-                      AppPalette.surface,
-                    ],
-                    stops: [
-                      0.0,
-                      0.7,
-                      1.0,
-                    ], // Haluskan transisi ke background putih
-                  ),
-                ),
+        return ColoredBox(
+          color: AppPalette.surface,
+          child: RefreshIndicator(
+            color: AppPalette.primary,
+            backgroundColor: Colors.white,
+            onRefresh: () async {
+              await Future.wait([
+                context.read<AppProvider>().fetchAppData(force: true),
+                context.read<ContentProvider>().fetchContent(),
+              ]);
+            },
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const ClampingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
               ),
-            ),
-            // ✅ Content Layer
-            SafeArea(
-              bottom: false,
-              child: Center(
-                child: SizedBox(
-                  width: contentWidth,
-                  child: Column(
-                    children: [
-                      Padding(
-                        key: _headerKey,
-                        padding: const EdgeInsets.only(top: 10, bottom: 5),
-                        child: const HomeHeader(),
+              child: Stack(
+                children: [
+                  // Latar marun di belakang header & awal kartu putih.
+                  Container(
+                    height: 260 + MediaQuery.of(context).padding.top,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AppPalette.primaryDeep, AppPalette.primary],
                       ),
-                      Expanded(
-                        child: RefreshIndicator(
-                          color: AppPalette.primary,
-                          backgroundColor: Colors.white,
-                          onRefresh: () async {
-                            await Future.wait([
-                              context.read<AppProvider>().fetchAppData(
-                                force: true,
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(28),
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Center(
+                      child: SizedBox(
+                        width: contentWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 12),
+                            KeyedSubtree(
+                              key: _headerKey,
+                              child: const HomeHeader(),
+                            ),
+                            const SizedBox(height: 14),
+                            const HomeGreetingCard(),
+                            const SizedBox(height: 16),
+                            _HomeSection(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  KeyedSubtree(
+                                    key: _incomeKey,
+                                    child: SummaryCard(
+                                      onOpenSummary: () =>
+                                          setState(() => _currentIndex = 1),
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 18),
+                                    child: Divider(
+                                      height: 1,
+                                      color: Color(0xFFEDEFF3),
+                                    ),
+                                  ),
+                                  KeyedSubtree(
+                                    key: _operationalKey,
+                                    child: OperationalGrid(
+                                      onNewOrder: _startNewOrder,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              context.read<ContentProvider>().fetchContent(),
-                            ]);
-                          },
-                          child: SingleChildScrollView(
-                            controller: _scrollController,
-                            physics: const ClampingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics(),
                             ),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isTablet ? 20 : 0,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(height: 20),
-                                KeyedSubtree(
-                                  key: _incomeKey,
-                                  child: const SummaryCard(),
-                                ),
-                                const SizedBox(height: 25),
-                                KeyedSubtree(
-                                  key: _operationalKey,
-                                  child: const OperationalGrid(),
-                                ),
-                                const SizedBox(height: 16),
-                                const DesktopVersionBanner(),
-                                const SizedBox(height: 30),
-                                Builder(
-                                  builder: (context) {
-                                    final offset = _scrollController.hasClients
-                                        ? _scrollController.offset
-                                        : 0.0;
-                                    // Promo slider is dark if it's high enough in the scroll view (near top)
-                                    // and the scroll hasn't pushed it past the orange area.
-                                    // Since orange is at the top, as we scroll DOWN (offset increases),
-                                    // the elements move UP.
-                                    // So if offset is high, PromoSlider moves into the orange area?
-                                    // No, PromoSlider starts at the bottom.
-                                    // If offset is high, it moves UP into the top (orange) area.
-                                    final isDark = offset > 200;
-                                    return PromoSlider(
-                                      isDarkBackground: isDark,
-                                    );
-                                  },
-                                ),
-                                const SizedBox(height: 20),
-                                Builder(
-                                  builder: (context) {
-                                    final offset = _scrollController.hasClients
-                                        ? _scrollController.offset
-                                        : 0.0;
-                                    final isDark = offset > 450;
-                                    return InfoSlider(isDarkBackground: isDark);
-                                  },
-                                ),
-                                const SizedBox(height: 120),
-                              ],
-                            ),
-                          ),
+                            const SizedBox(height: 12),
+                            if (context
+                                .watch<ContentProvider>()
+                                .promos
+                                .isNotEmpty)
+                              const _HomeSection(
+                                padding: EdgeInsets.fromLTRB(0, 18, 0, 16),
+                                child: PromoSlider(),
+                              ),
+                            const SizedBox(height: 110),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-          ],
+          ),
         );
       },
+    );
+  }
+}
+
+class _HomeSection extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  const _HomeSection({
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 18),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: AppShadows.cardSoft,
+      ),
+      child: child,
     );
   }
 }
