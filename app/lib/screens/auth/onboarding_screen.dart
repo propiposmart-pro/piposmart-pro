@@ -1,6 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/service/fcm_service.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../shared/widgets/app_asset_image.dart';
@@ -28,8 +27,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Pantau status cucian, proses pengerjaan, hingga pesanan selesai dalam satu tampilan yang rapi dan terorganisir.',
       previewAsset: 'assets/onboarding/1/image 272.png',
       topRibbonAsset: 'assets/onboarding/1/image 281.png',
-      mascotAsset:
-          'assets/asset_piposmartPro/mascots/onboarding_robot.png',
+      mascotAsset: 'assets/asset_piposmartPro/mascots/onboarding_robot.png',
       accessoryAsset: 'assets/onboarding/1/image 303.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.29,
@@ -53,8 +51,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body:
           'Dapatkan informasi status cucian secara langsung untuk membantu tim bekerja lebih cepat dan tepat waktu.',
       previewAsset: 'assets/onboarding/2/Frame 3588.png',
-      mascotAsset:
-          'assets/asset_piposmartPro/mascots/onboarding_robot.png',
+      mascotAsset: 'assets/asset_piposmartPro/mascots/onboarding_robot.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.43,
       previewWidthFactor: 0.98,
@@ -72,8 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body:
           'Pantau penjualan, transaksi, dan performa layanan melalui laporan yang jelas untuk membantu mengambil keputusan lebih baik.',
       previewAsset: 'assets/onboarding/3/image 300.png',
-      mascotAsset:
-          'assets/asset_piposmartPro/mascots/onboarding_robot.png',
+      mascotAsset: 'assets/asset_piposmartPro/mascots/onboarding_robot.png',
       accessoryAsset: 'assets/onboarding/3/image 302.png',
       buttonLabel: 'Mulai Sekarang',
       previewHeightFactor: 0.27,
@@ -144,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFEFE8), Colors.white, Color(0xFFFFF6F2)],
+            colors: [Color(0xFFFFFCFB), Colors.white, Color(0xFFFFF8F7)],
             stops: [0, 0.5, 1],
           ),
         ),
@@ -153,12 +149,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const Positioned(
               top: -120,
               right: -80,
-              child: _AmbientGlow(size: 240, color: Color(0x15FF7A45)),
+              child: _AmbientGlow(size: 240, color: Color(0x12FF3B30)),
             ),
             const Positioned(
               left: -90,
               top: 180,
-              child: _AmbientGlow(size: 180, color: Color(0x10FFB58F)),
+              child: _AmbientGlow(size: 180, color: Color(0x0CFF6B61)),
             ),
             SafeArea(
               child: ResponsiveCenter(
@@ -173,7 +169,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               Text(
                                 'Piposmart PRO',
                                 style: textTheme.headlineSmall?.copyWith(
-                                  color: AppPalette.primary,
+                                  color: Color(0xFFF04438),
                                   fontWeight: AppFont.w800,
                                   letterSpacing: -0.8,
                                 ),
@@ -188,15 +184,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   color: Colors.white.withValues(alpha: 0.8),
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: AppPalette.primary.withValues(
-                                      alpha: 0.12,
-                                    ),
+                                    color: Color(
+                                      0xFFF04438,
+                                    ).withValues(alpha: 0.12),
                                   ),
                                 ),
                                 child: Text(
                                   '${_index + 1}/${_slides.length}',
                                   style: textTheme.labelMedium?.copyWith(
-                                    color: AppPalette.primaryDeep,
+                                    color: Color(0xFFE12D24),
                                     fontWeight: AppFont.w700,
                                   ),
                                 ),
@@ -218,14 +214,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   decoration: BoxDecoration(
                                     gradient: index <= _index
                                         ? const LinearGradient(
-                                            colors: AppPalette.brandGradient,
+                                            colors: [
+                                              Color(0xFFFF5147),
+                                              Color(0xFFE92F27),
+                                            ],
                                           )
                                         : null,
                                     color: index <= _index
                                         ? null
-                                        : AppPalette.primary.withValues(
-                                            alpha: 0.14,
-                                          ),
+                                        : Color(
+                                            0xFFF04438,
+                                          ).withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                 ),
@@ -254,7 +253,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: ElevatedButton(
                           onPressed: _isFinishing ? null : _next,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppPalette.primary,
+                            backgroundColor: const Color(0xFFF04438),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shadowColor: Colors.transparent,
@@ -338,7 +337,7 @@ class _OnboardingSlide extends StatelessWidget {
   }
 
   Widget _modernVisual(Size size) {
-    const accent = Color(0xFFFF6338);
+    const accent = Color(0xFFF04438);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 18, 8, 0),
       child: Stack(
@@ -581,7 +580,7 @@ class _OnboardingMockCard extends StatelessWidget {
         Container(
           height: 10,
           decoration: BoxDecoration(
-            color: Color(0xFFFFE2D8),
+            color: Color(0xFFFFDCD8),
             borderRadius: BorderRadius.circular(99),
           ),
           child: FractionallySizedBox(
@@ -614,7 +613,7 @@ class _SoftFramedPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x10FF7C45),
+            color: Color(0x10F04438),
             blurRadius: 28,
             offset: Offset(0, 16),
           ),
