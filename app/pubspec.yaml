@@ -89,6 +89,7 @@ flutter:
   assets:
     - assets/
     - assets/asset_piposmartPro/
+    - assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp
     - assets/images/
     - assets/images/koin/
     - assets/images/layanan/

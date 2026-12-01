@@ -348,11 +348,6 @@ class _SplashScreenState extends State<SplashScreen>
                 child: Image.asset(
                   'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
                   width: 300,
-                  errorBuilder: (context, error, stackTrace) => const Icon(
-                    Icons.wash_rounded,
-                    size: 100,
-                    color: Colors.white,
-                  ),
                 ),
               ),
             ),
