@@ -302,12 +302,15 @@ class _OnboardingSlide extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.topCenter,
         children: [
-          Positioned.fill(
-            top: 64,
+          Positioned(
+            top: 154,
+            left: 0,
+            right: 0,
+            height: 104,
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.86),
-                borderRadius: BorderRadius.circular(34),
+                borderRadius: BorderRadius.circular(22),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x12000000),
@@ -316,12 +319,12 @@ class _OnboardingSlide extends StatelessWidget {
                   ),
                 ],
               ),
-              padding: const EdgeInsets.fromLTRB(18, 90, 18, 22),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
               child: _OnboardingMockCard(accent: accent, title: data.title),
             ),
           ),
           SizedBox(
-            height: 220,
+            height: 154,
             child: AppAssetImage(
               data.mascotAsset,
               fit: BoxFit.contain,
@@ -509,34 +512,37 @@ class _OnboardingMockCard extends StatelessWidget {
               style: TextStyle(
                 color: accent,
                 fontWeight: FontWeight.w800,
-                fontSize: 12,
+                fontSize: 9,
               ),
             ),
             const Spacer(),
-            const Text('Meja 08', style: TextStyle(color: Color(0xFF9AA0A8))),
+            const Text(
+              'Meja 08',
+              style: TextStyle(color: Color(0xFF9AA0A8), fontSize: 9),
+            ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         Text(
           'Kasir: Sarah (Shift 1)',
           style: const TextStyle(
-            fontSize: 16,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
             color: Color(0xFF20242B),
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 4),
         const Text(
           '3 Item · Pesanan Kilat',
-          style: TextStyle(fontSize: 12, color: Color(0xFF9AA0A8)),
+          style: TextStyle(fontSize: 8, color: Color(0xFF9AA0A8)),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 2),
         Align(
           alignment: Alignment.centerRight,
           child: Text(
             'Rp 60.000',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
               color: accent,
             ),
