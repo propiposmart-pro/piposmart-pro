@@ -95,7 +95,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
   }
 
   Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/aktivasi-akun');
+    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_DEPOSIT');
     if (!mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }

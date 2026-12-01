@@ -16,7 +16,7 @@ class AddonLockedPlaceholder extends StatelessWidget {
     required this.message,
     required this.features,
     required this.onActionTap,
-    this.actionLabel = 'Lihat Add-On',
+    this.actionLabel = 'Lihat Paket',
     this.mascotAsset = 'assets/maskot/4 1.webp',
   });
 

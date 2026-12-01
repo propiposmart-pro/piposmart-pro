@@ -256,7 +256,7 @@ class _MenuCard extends StatelessWidget {
                   'Upgrade paket membership ${data.lockedAddonName ?? "terkait"} terlebih dahulu.',
               isError: true,
             );
-            Navigator.pushNamed(context, '/aktivasi-akun');
+            Navigator.pushNamed(context, '/membership');
             return;
           }
           if (data.route == null) {

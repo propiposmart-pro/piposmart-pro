@@ -451,7 +451,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                         'Analisa per kategori',
                       ],
                       onActionTap: () =>
-                          Navigator.pushNamed(context, '/aktivasi-akun'),
+                          Navigator.pushNamed(context, '/membership'),
                     ),
                   );
                 }

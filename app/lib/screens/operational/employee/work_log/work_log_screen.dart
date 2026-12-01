@@ -109,7 +109,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
             'Analisis produktivitas per tahap pengerjaan',
             'Laporan performa dan penanganan transaksi',
           ],
-          onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+          onActionTap: () => Navigator.pushNamed(context, '/membership', arguments: 'KARYAWAN_PERFORMANCE'),
         ),
       );
     }

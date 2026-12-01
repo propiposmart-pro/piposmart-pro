@@ -143,7 +143,7 @@ class OperationalGrid extends StatelessWidget {
             isError: true,
           );
           if (lockedMessage?.startsWith('Upgrade paket membership') == true) {
-            Navigator.pushNamed(context, '/aktivasi-akun');
+            Navigator.pushNamed(context, '/membership');
           }
           return;
         }

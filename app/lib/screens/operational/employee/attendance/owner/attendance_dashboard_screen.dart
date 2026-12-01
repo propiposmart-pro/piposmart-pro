@@ -589,7 +589,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             'Pengaturan shift kerja & lokasi radius outlet',
             'Riwayat & kelola persetujuan izin/lembur',
           ],
-          onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+          onActionTap: () => Navigator.pushNamed(context, '/membership', arguments: 'ATTENDANCE'),
         ),
       );
     }

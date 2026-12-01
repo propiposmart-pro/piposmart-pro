@@ -69,7 +69,7 @@ class InventoryAddonLockedScreen extends StatelessWidget {
           'Stock opname serta riwayat pergerakan barang',
           'Peringatan stok menipis dan analitik inventory',
         ],
-        onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+        onActionTap: () => Navigator.pushNamed(context, '/membership', arguments: 'INVENTORY'),
       ),
     );
   }

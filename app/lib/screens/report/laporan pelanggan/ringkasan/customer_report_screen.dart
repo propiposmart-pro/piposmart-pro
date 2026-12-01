@@ -89,7 +89,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
   }
 
   Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/aktivasi-akun');
+    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_CUSTOMER_GROWTH');
     if (!mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }
