@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "240320715651-ocs8ltu6k7ebjvnra0jsnjdnkem6p873.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app",
+            "certificate_hash": "0c3ec7a883a865fe40757cbfabb8556b3d37c68c"
+          }
+        },
+        {
           "client_id": "240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -57,6 +65,14 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "240320715651-cd8tj1k478sh7hbv1f1k4a96dgirng0j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.piposmart.pro.app.dev",
+            "certificate_hash": "b0312951ffe0e43f3c45010ba5f2f2b938bfd825"
+          }
+        },
         {
           "client_id": "240320715651-fngpee6muetn4odhdd3vj343u4ivjpq6.apps.googleusercontent.com",
           "client_type": 1,

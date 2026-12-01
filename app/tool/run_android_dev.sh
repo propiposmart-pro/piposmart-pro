@@ -8,8 +8,5 @@ fi
 
 flutter run \
   --flavor dev \
-  --dart-define=APP_ENV=development \
-  --dart-define=API_BASE_URL=https://api-dev.piposmart.example/api/v1 \
-  --dart-define=API_PLAIN_URL=https://api-dev.piposmart.example \
-  --dart-define=WS_BASE_URL=wss://api-dev.piposmart.example/api/v1/ws \
+  --dart-define-from-file=dart_defines/dev.json \
   "$@"
