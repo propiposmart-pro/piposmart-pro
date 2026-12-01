@@ -28,7 +28,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Pantau status cucian, proses pengerjaan, hingga pesanan selesai dalam satu tampilan yang rapi dan terorganisir.',
       previewAsset: 'assets/onboarding/1/image 272.png',
       topRibbonAsset: 'assets/onboarding/1/image 281.png',
-      mascotAsset: 'assets/onboarding/1/2 12.png',
+      mascotAsset:
+          'assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png',
       accessoryAsset: 'assets/onboarding/1/image 303.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.29,
@@ -52,7 +53,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body:
           'Dapatkan informasi status cucian secara langsung untuk membantu tim bekerja lebih cepat dan tepat waktu.',
       previewAsset: 'assets/onboarding/2/Frame 3588.png',
-      mascotAsset: 'assets/onboarding/2/4 2.png',
+      mascotAsset:
+          'assets/asset_piposmartPro/mascots/Red helmet Tech Explorer mascot-4.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.43,
       previewWidthFactor: 0.98,
@@ -70,7 +72,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       body:
           'Pantau penjualan, transaksi, dan performa layanan melalui laporan yang jelas untuk membantu mengambil keputusan lebih baik.',
       previewAsset: 'assets/onboarding/3/image 300.png',
-      mascotAsset: 'assets/maskot/1 501.webp',
+      mascotAsset:
+          'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
       accessoryAsset: 'assets/onboarding/3/image 302.png',
       buttonLabel: 'Mulai Sekarang',
       previewHeightFactor: 0.27,
