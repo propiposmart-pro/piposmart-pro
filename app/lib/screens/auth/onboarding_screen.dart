@@ -1,96 +1,38 @@
-import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/core/service/fcm_service.dart';
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/service/fcm_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../shared/widgets/app_asset_image.dart';
-import '../../shared/widgets/responsive_center.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
-
   static const seenKey = 'has_seen_first_run_onboarding_v2';
-
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _controller = PageController();
+  final _controller = PageController();
   int _index = 0;
-  bool _isFinishing = false;
-
-  static const List<_OnboardingSlideData> _slides = [
-    _OnboardingSlideData(
-      eyebrow: '',
-      title: 'Siap Terima Pesanan',
-      body:
-          'Pantau status cucian, proses pengerjaan, hingga pesanan selesai dalam satu tampilan yang rapi dan terorganisir.',
-      previewAsset: 'assets/onboarding/1/image 272.png',
-      topRibbonAsset: 'assets/onboarding/1/image 281.png',
-      mascotAsset: 'assets/asset_piposmartPro/mascots/onboarding_robot.png',
-      accessoryAsset: 'assets/onboarding/1/image 303.png',
-      buttonLabel: 'Selanjutnya',
-      previewHeightFactor: 0.29,
-      previewWidthFactor: 0.92,
-      mascotWidthFactor: 0.46,
-      mascotTopOffset: -22,
-      mascotAlignX: 0,
-      previewTopOffset: 24,
-      previewFlex: 7,
-      mascotFlex: 6,
-      accessoryWidthFactor: 0.42,
-      accessoryLeftFactor: -0.26,
-      accessoryBottom: 16,
-      titleTopSpacing: 6,
-      eyebrowTopSpacing: 10,
-      contentShift: 0.035,
+  bool _finishing = false;
+  static const _slides = [
+    _Slide(
+      'Kelola Penjualan & Antrian Lebih Cepat',
+      'Optimalkan operasional toko secara real-time, percepat checkout kasir, dan pantau status pesanan tanpa kendala.',
+      'Lanjut ke Langkah 2',
+      ['Smart POS Kilat', 'Cloud Sync', 'Multi Bayar QRIS'],
     ),
-    _OnboardingSlideData(
-      eyebrow: '',
-      title: 'Jangan Sampai Terlewat',
-      body:
-          'Dapatkan informasi status cucian secara langsung untuk membantu tim bekerja lebih cepat dan tepat waktu.',
-      previewAsset: 'assets/onboarding/2/Frame 3588.png',
-      mascotAsset: 'assets/asset_piposmartPro/mascots/onboarding_robot.png',
-      buttonLabel: 'Selanjutnya',
-      previewHeightFactor: 0.43,
-      previewWidthFactor: 0.98,
-      floatingMascotWidthFactor: 0.30,
-      floatingMascotBottomFactor: 0.62,
-      floatingMascotRightFactor: 0.07,
-      titleTopSpacing: 8,
-      eyebrowTopSpacing: 8,
-      textHorizontalPadding: 22,
-      contentShift: 0.03,
+    _Slide(
+      'Pantau Omzet & Laporan Real-Time',
+      'Dapatkan rekapitulasi penjualan, laporan laba rugi, dan performa kasir harian secara otomatis tanpa ribet hitung manual.',
+      'Lanjut ke Langkah 3',
+      ['Smart POS Kilat', 'Laporan Real-Time', 'Auto Cloud Sync'],
     ),
-    _OnboardingSlideData(
-      eyebrow: '',
-      title: 'Bisnis Terus Tumbuh',
-      body:
-          'Pantau penjualan, transaksi, dan performa layanan melalui laporan yang jelas untuk membantu mengambil keputusan lebih baik.',
-      previewAsset: 'assets/onboarding/3/image 300.png',
-      mascotAsset: 'assets/asset_piposmartPro/mascots/onboarding_robot.png',
-      accessoryAsset: 'assets/onboarding/3/image 302.png',
-      buttonLabel: 'Mulai Sekarang',
-      previewHeightFactor: 0.27,
-      previewWidthFactor: 0.56,
-      previewOffsetX: -70,
-      previewTopOffset: 60,
-      previewScale: 1.35,
-      mascotWidthFactor: 0.52,
-      mascotTopOffset: -8,
-      mascotAlignX: -0.14,
-      accessoryWidthFactor: 0.62,
-      accessoryLeftFactor: 0.62,
-      accessoryBottom: 4,
-      titleTopSpacing: 6,
-      eyebrowTopSpacing: 8,
-      textHorizontalPadding: 26,
-      contentShift: 0.025,
+    _Slide(
+      'Kirim Nota & Notifikasi Otomatis',
+      'Kirim nota digital instan langsung ke WhatsApp pelanggan dan pantau status pengiriman secara otomatis.',
+      'Mulai Sekarang 🚀',
+      ['WhatsApp API Terhubung', 'Kirim Nota Otomatis', 'Loyalty Member'],
     ),
   ];
-
-  bool get _isLastStep => _index == _slides.length - 1;
 
   @override
   void dispose() {
@@ -98,144 +40,158 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  Future<void> _next() async {
-    if (!_isLastStep) {
-      await _controller.nextPage(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-      );
-      return;
-    }
-    if (_isFinishing) return;
-    setState(() => _isFinishing = true);
+  Future<void> _finish() async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
     try {
-      await FCMService.ensureNotificationReadiness(
-        context: context,
-        promptIfNeeded: true,
-        reason: 'onboarding_finish',
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isFinishing = false);
+      if (_index == _slides.length - 1) {
+        await FCMService.ensureNotificationReadiness(
+          context: context,
+          promptIfNeeded: true,
+          reason: 'onboarding_finish',
+        );
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(OnboardingScreen.seenKey, true);
+      if (mounted) Navigator.pushReplacementNamed(context, '/login');
+    } finally {
+      if (mounted) setState(() => _finishing = false);
     }
-    await _finish();
   }
 
-  Future<void> _finish() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(OnboardingScreen.seenKey, true);
-    if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/login');
+  Future<void> _next() async {
+    if (_index < 2) {
+      await _controller.nextPage(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      await _finish();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
+    final slide = _slides[_index];
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFFFCFB), Colors.white, Color(0xFFFFF8F7)],
-            stops: [0, 0.5, 1],
-          ),
-        ),
-        child: Stack(
+      backgroundColor: const Color(0xFFFFFCFB),
+      body: SafeArea(
+        child: Column(
           children: [
-            const Positioned(
-              top: -120,
-              right: -80,
-              child: _AmbientGlow(size: 240, color: Color(0x12FF3B30)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+              child: Row(
+                children: [
+                  const _BrandMark(),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Piposmart PRO',
+                    style: TextStyle(
+                      color: Color(0xFFEF4444),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _finish,
+                    child: const Text(
+                      'Lewati',
+                      style: TextStyle(
+                        color: Color(0xFF8B929C),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const Positioned(
-              left: -90,
-              top: 180,
-              child: _AmbientGlow(size: 180, color: Color(0x0CFF6B61)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+              child: Row(
+                children: List.generate(
+                  3,
+                  (i) => Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      height: 4,
+                      margin: EdgeInsets.only(right: i == 2 ? 0 : 7),
+                      decoration: BoxDecoration(
+                        color: i == _index
+                            ? const Color(0xFFEF4444)
+                            : const Color(0xFFE8EBEF),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            SafeArea(
-              child: ResponsiveCenter(
-                child: Column(
+            Expanded(
+              child: PageView.builder(
+                controller: _controller,
+                itemCount: 3,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (_, i) => _SlideView(slide: _slides[i], step: i),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                3,
+                (i) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: i == _index ? 18 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: i == _index
+                        ? const Color(0xFFEF4444)
+                        : const Color(0xFFD9DDE2),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _finishing ? null : _next,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFEF4444),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: _finishing
+                      ? const CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        )
+                      : Text(
+                          slide.cta,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 8, bottom: 12),
+              child: Text.rich(
+                TextSpan(
+                  text: 'Sudah punya akun? ',
+                  style: TextStyle(fontSize: 11, color: Color(0xFF8B929C)),
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                      child: Row(
-                        children: List.generate(
-                          _slides.length,
-                          (index) => Expanded(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOut,
-                              height: 5,
-                              margin: EdgeInsets.only(
-                                right: index == _slides.length - 1 ? 0 : 8,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: index <= _index
-                                    ? const LinearGradient(
-                                        colors: [
-                                          Color(0xFFFF5147),
-                                          Color(0xFFE92F27),
-                                        ],
-                                      )
-                                    : null,
-                                color: index <= _index
-                                    ? null
-                                    : Color(0xFFF04438).withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: PageView.builder(
-                        controller: _controller,
-                        itemCount: _slides.length,
-                        onPageChanged: (value) =>
-                            setState(() => _index = value),
-                        itemBuilder: (context, index) {
-                          return _OnboardingSlide(data: _slides[index]);
-                        },
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(24, 18, 24, 25),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: ElevatedButton(
-                          onPressed: _isFinishing ? null : _next,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF04438),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(29),
-                            ),
-                          ),
-                          child: _isFinishing
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.4,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  _slides[_index].buttonLabel,
-                                  style: textTheme.labelLarge?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: AppFont.w800,
-                                  ),
-                                ),
-                        ),
+                    TextSpan(
+                      text: 'Masuk',
+                      style: TextStyle(
+                        color: Color(0xFFEF4444),
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -249,423 +205,294 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _OnboardingSlide extends StatelessWidget {
-  const _OnboardingSlide({required this.data});
-
-  final _OnboardingSlideData data;
-
+class _SlideView extends StatelessWidget {
+  const _SlideView({required this.slide, required this.step});
+  final _Slide slide;
+  final int step;
   @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
-      child: Column(
-        children: [
-          SizedBox(height: 300, child: _modernVisual(size)),
-          const SizedBox(height: 14),
-          Text(
-            data.title,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: textTheme.headlineLarge?.copyWith(
-              fontSize: 23,
-              height: 1.18,
-              fontWeight: AppFont.w800,
-              color: const Color(0xFF22252C),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            data.body,
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            style: textTheme.bodyMedium?.copyWith(
-              fontSize: 13.5,
-              height: 1.5,
-              fontWeight: AppFont.w500,
-              color: const Color(0xFF6E7480),
-            ),
-          ),
-          const SizedBox(height: 4),
-        ],
-      ),
-    );
-  }
-
-  Widget _modernVisual(Size size) {
-    const accent = Color(0xFFF04438);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 18, 8, 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          Positioned(
-            top: 146,
-            left: 0,
-            right: 0,
-            height: 86,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.86),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x12000000),
-                    blurRadius: 28,
-                    offset: Offset(0, 16),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-              child: _OnboardingMockCard(accent: accent, title: data.title),
-            ),
-          ),
-          SizedBox(
-            height: 148,
-            child: AppAssetImage(
-              data.mascotAsset,
-              fit: BoxFit.contain,
-              cacheWidth: (size.width * 1.2).round(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Legacy visual helpers retained for other slide variants.
-  // Slide 1 & 3: preview di atas, mascot (lebih besar) di bawah. Keduanya
-  // Flexible + BoxFit.contain → selalu muat berapa pun tinggi yang tersedia.
-  Widget _stackedVisual(double previewWidth, double mascotWidth) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+    child: Column(
       children: [
-        Flexible(
-          flex: data.previewFlex,
-          // Transform.translate menurunkan kartu tanpa mengubah layout mascot.
-          child: Transform.translate(
-            offset: Offset(data.previewOffsetX, data.previewTopOffset),
-            child: Transform.scale(
-              scale: data.previewScale,
-              child: _previewBlock(previewWidth),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Flexible(
-          flex: data.mascotFlex,
-          // mascotAlignX menggeser horizontal, mascotTopOffset menariknya naik
-          // agar overlap dengan kartu di atasnya (mis. slide 1).
-          child: Transform.translate(
-            offset: Offset(
-              mascotWidth * data.mascotAlignX,
-              data.mascotTopOffset,
-            ),
-            child: _mascotBlock(mascotWidth),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _previewBlock(double previewWidth) {
-    final preview = SizedBox(
-      width: previewWidth,
-      child: AppAssetImage(
-        data.previewAsset,
-        fit: BoxFit.contain,
-        cacheWidth: (previewWidth * 2).round(),
-      ),
-    );
-    if (data.topRibbonAsset == null) {
-      return Center(child: preview);
-    }
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        SizedBox(
-          width: previewWidth,
-          height: 34,
-          child: AppAssetImage(
-            data.topRibbonAsset!,
-            fit: BoxFit.contain,
-            cacheWidth: (previewWidth * 2).round(),
-          ),
-        ),
-        const SizedBox(height: 8),
         Expanded(
-          child: Center(
-            child: SizedBox(
-              width: previewWidth,
-              child: _SoftFramedPreview(child: preview),
-            ),
+          child: Stack(
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                top: 130,
+                left: 0,
+                right: 0,
+                child: _PreviewCard(step: step),
+              ),
+              const Positioned(top: 2, child: _HeroMascot()),
+              Positioned(
+                top: 36,
+                left: 0,
+                child: _Badge(label: '✦  ${slide.badges[0]}'),
+              ),
+              Positioned(
+                top: 24,
+                right: 0,
+                child: _Badge(label: '▣  ${slide.badges[1]}'),
+              ),
+              Positioned(
+                top: 150,
+                right: 0,
+                child: _Badge(label: '●  ${slide.badges[2]}'),
+              ),
+            ],
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _mascotBlock(double mascotWidth) {
-    final mascot = AppAssetImage(
-      data.mascotAsset,
-      fit: BoxFit.contain,
-      cacheWidth: (mascotWidth * 2).round(),
-    );
-    if (data.accessoryAsset == null) {
-      return Center(
-        child: SizedBox(width: mascotWidth, child: mascot),
-      );
-    }
-    return Center(
-      child: SizedBox(
-        width: mascotWidth,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
-          children: [
-            Positioned(
-              left: mascotWidth * data.accessoryLeftFactor,
-              bottom: data.accessoryBottom,
-              width: mascotWidth * data.accessoryWidthFactor,
-              child: AppAssetImage(
-                data.accessoryAsset!,
-                fit: BoxFit.contain,
-                cacheWidth: ((mascotWidth * data.accessoryWidthFactor) * 2)
-                    .round(),
-              ),
-            ),
-            mascot,
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Slide 2: kartu-kartu dengan mascot MENYEMBUL di atas (overlap tepi atas).
-  Widget _floatingVisual(
-    Size size,
-    BoxConstraints box,
-    double previewWidth,
-    double floatingMascotWidth,
-  ) {
-    // Seberapa jauh kartu digeser turun = bagian mascot yang tampak di atasnya.
-    final peek = floatingMascotWidth * 0.5;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // Mascot DI BELAKANG kartu (child pertama = paling belakang), menyembul
-        // di atas. Bagian bawahnya nanti tertutup kartu.
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: Align(
-            alignment: const Alignment(0.4, 0),
-            child: SizedBox(
-              width: floatingMascotWidth,
-              child: AppAssetImage(
-                data.mascotAsset,
-                fit: BoxFit.contain,
-                cacheWidth: (floatingMascotWidth * 2).round(),
-              ),
-            ),
-          ),
-        ),
-        // Kartu di DEPAN, digeser turun sehingga menutupi bagian bawah mascot.
-        Padding(
-          padding: EdgeInsets.only(top: peek),
-          child: Center(
-            child: SizedBox(
-              width: previewWidth,
-              child: AppAssetImage(
-                data.previewAsset,
-                fit: BoxFit.contain,
-                cacheWidth: (previewWidth * 2).round(),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _OnboardingMockCard extends StatelessWidget {
-  const _OnboardingMockCard({required this.accent, required this.title});
-
-  final Color accent;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              '●  ANTRIAN #04',
-              style: TextStyle(
-                color: accent,
-                fontWeight: FontWeight.w800,
-                fontSize: 9,
-              ),
-            ),
-            const Spacer(),
-            const Text(
-              'Meja 08',
-              style: TextStyle(color: Color(0xFF9AA0A8), fontSize: 9),
-            ),
-          ],
         ),
         const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Kasir: Sarah (Shift 1)',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF20242B),
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '3 Item · Pesanan Kilat',
-                    style: TextStyle(fontSize: 8, color: Color(0xFF9AA0A8)),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              'Rp 60.000',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: accent,
-              ),
-            ),
-          ],
+        Text(
+          slide.title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 19,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF20242B),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Text(
+          slide.body,
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          style: const TextStyle(
+            fontSize: 11,
+            height: 1.4,
+            color: Color(0xFF7A828D),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _HeroMascot extends StatelessWidget {
+  const _HeroMascot();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 166,
+    height: 166,
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(colors: [Color(0x30EF4444), Color(0x00EF4444)]),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Image.asset(
+        'assets/asset_piposmartPro/mascots/onboarding_robot.png',
+        fit: BoxFit.contain,
+      ),
+    ),
+  );
+}
+
+class _PreviewCard extends StatelessWidget {
+  const _PreviewCard({required this.step});
+  final int step;
+  @override
+  Widget build(BuildContext context) {
+    final decoration = BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFF0F1F3)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x12000000),
+          blurRadius: 18,
+          offset: Offset(0, 8),
         ),
       ],
     );
-  }
-}
-
-class _SoftFramedPreview extends StatelessWidget {
-  const _SoftFramedPreview({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
+    if (step == 1)
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: decoration,
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'RINGKASAN PENJUALAN',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 9),
+                ),
+                Spacer(),
+                Text(
+                  '+28.5% vs lalu',
+                  style: TextStyle(color: Color(0xFF18A875), fontSize: 8),
+                ),
+              ],
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Rp 4.250.000',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 8),
+            Text(
+              '〰〰〰〰〰〰〰〰',
+              style: TextStyle(color: Color(0xFFEF4444), fontSize: 18),
+            ),
+            Text(
+              '64 Pesanan       Margin Laba +32%',
+              style: TextStyle(fontSize: 8, color: Color(0xFF7A828D)),
+            ),
+          ],
+        ),
+      );
+    if (step == 2)
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: decoration,
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Nota Digital #INV-8821',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 10),
+                ),
+                Spacer(),
+                Text(
+                  'Terkirim 100%',
+                  style: TextStyle(color: Color(0xFF18A875), fontSize: 8),
+                ),
+              ],
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Auto WhatsApp Bot',
+              style: TextStyle(color: Color(0xFF9AA0A8), fontSize: 8),
+            ),
+            SizedBox(height: 8),
+            Text(
+              '“Halo Kak Budi Santoso, terima kasih! Nota transaksi Anda telah terbit.”',
+              style: TextStyle(fontSize: 9, color: Color(0xFF7A828D)),
+            ),
+          ],
+        ),
+      );
     return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.82),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x10F04438),
-            blurRadius: 28,
-            offset: Offset(0, 16),
+      padding: const EdgeInsets.all(12),
+      decoration: decoration,
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '●  ANTRIAN #04',
+                style: TextStyle(
+                  color: Color(0xFFEF4444),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 10,
+                ),
+              ),
+              Spacer(),
+              Text(
+                'Meja 08',
+                style: TextStyle(color: Color(0xFF9AA0A8), fontSize: 9),
+              ),
+            ],
+          ),
+          SizedBox(height: 9),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kasir: Sarah (Shift 1)',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      '3 Item · Pesanan Kilat',
+                      style: TextStyle(fontSize: 8, color: Color(0xFF9AA0A8)),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                'Rp 60.000',
+                style: TextStyle(
+                  color: Color(0xFFEF4444),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+            ],
           ),
         ],
       ),
-      child: child,
     );
   }
 }
 
-class _AmbientGlow extends StatelessWidget {
-  const _AmbientGlow({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label});
+  final String label;
   @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, Colors.transparent]),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(99),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x18000000),
+          blurRadius: 8,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 8,
+        fontWeight: FontWeight.w700,
+        color: Color(0xFF4F5863),
+      ),
+    ),
+  );
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 24,
+    height: 24,
+    decoration: const BoxDecoration(
+      color: Color(0xFFEF4444),
+      shape: BoxShape.circle,
+    ),
+    child: const Center(
+      child: Text(
+        'P',
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w900,
+          fontSize: 16,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _OnboardingSlideData {
-  const _OnboardingSlideData({
-    required this.eyebrow,
-    required this.title,
-    required this.body,
-    required this.previewAsset,
-    required this.mascotAsset,
-    required this.buttonLabel,
-    this.topRibbonAsset,
-    this.accessoryAsset,
-    this.previewHeightFactor = 0.25,
-    this.previewWidthFactor = 0.85,
-    this.mascotWidthFactor = 0.5,
-    this.floatingMascotWidthFactor = 0,
-    this.floatingMascotBottomFactor = 0,
-    this.floatingMascotRightFactor = 0,
-    this.accessoryWidthFactor = 0.3,
-    this.accessoryLeftFactor = 0,
-    this.accessoryBottom = 28,
-    this.mascotTopOffset = 0,
-    this.mascotAlignX = 0,
-    this.previewTopOffset = 0,
-    this.previewOffsetX = 0,
-    this.previewScale = 1.0,
-    this.previewFlex = 5,
-    this.mascotFlex = 6,
-    this.titleTopSpacing = 10,
-    this.eyebrowTopSpacing = 6,
-    this.textHorizontalPadding = 16,
-    this.contentShift = 0,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String body;
-  final String previewAsset;
-  final String mascotAsset;
-  final String buttonLabel;
-  final String? topRibbonAsset;
-  final String? accessoryAsset;
-  final double previewHeightFactor;
-  final double previewWidthFactor;
-  final double mascotWidthFactor;
-  final double mascotAlignX;
-  final double previewTopOffset;
-  final double previewOffsetX;
-  final double previewScale;
-  final int previewFlex;
-  final int mascotFlex;
-  final double floatingMascotWidthFactor;
-  final double floatingMascotBottomFactor;
-  final double floatingMascotRightFactor;
-  final double accessoryWidthFactor;
-  final double accessoryLeftFactor;
-  final double accessoryBottom;
-  final double mascotTopOffset;
-  final double titleTopSpacing;
-  final double eyebrowTopSpacing;
-  final double textHorizontalPadding;
-  final double contentShift;
-
-  bool get hasFloatingMascot => floatingMascotWidthFactor > 0;
+class _Slide {
+  const _Slide(this.title, this.body, this.cta, this.badges);
+  final String title, body, cta;
+  final List<String> badges;
 }
