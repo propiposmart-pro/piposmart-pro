@@ -161,77 +161,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Piposmart PRO',
-                                style: textTheme.headlineSmall?.copyWith(
-                                  color: Color(0xFFF04438),
-                                  fontWeight: AppFont.w800,
-                                  letterSpacing: -0.8,
-                                ),
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                      child: Row(
+                        children: List.generate(
+                          _slides.length,
+                          (index) => Expanded(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                              height: 5,
+                              margin: EdgeInsets.only(
+                                right: index == _slides.length - 1 ? 0 : 8,
                               ),
-                              const Spacer(),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: Color(
-                                      0xFFF04438,
-                                    ).withValues(alpha: 0.12),
-                                  ),
-                                ),
-                                child: Text(
-                                  '${_index + 1}/${_slides.length}',
-                                  style: textTheme.labelMedium?.copyWith(
-                                    color: Color(0xFFE12D24),
-                                    fontWeight: AppFont.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          Row(
-                            children: List.generate(
-                              _slides.length,
-                              (index) => Expanded(
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeOut,
-                                  height: 5,
-                                  margin: EdgeInsets.only(
-                                    right: index == _slides.length - 1 ? 0 : 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: index <= _index
-                                        ? const LinearGradient(
-                                            colors: [
-                                              Color(0xFFFF5147),
-                                              Color(0xFFE92F27),
-                                            ],
-                                          )
-                                        : null,
-                                    color: index <= _index
-                                        ? null
-                                        : Color(
-                                            0xFFF04438,
-                                          ).withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                ),
+                              decoration: BoxDecoration(
+                                gradient: index <= _index
+                                    ? const LinearGradient(
+                                        colors: [
+                                          Color(0xFFFF5147),
+                                          Color(0xFFE92F27),
+                                        ],
+                                      )
+                                    : null,
+                                color: index <= _index
+                                    ? null
+                                    : Color(0xFFF04438).withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                     Expanded(
@@ -546,34 +504,42 @@ class _OnboardingMockCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
+            Text(
+              '●  ANTRIAN #04',
+              style: TextStyle(
                 color: accent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Piposmart',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'PRO',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-            ),
+            const Spacer(),
+            const Text('Meja 08', style: TextStyle(color: Color(0xFF9AA0A8))),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         Text(
-          title,
+          'Kasir: Sarah (Shift 1)',
           style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
             color: Color(0xFF20242B),
+          ),
+        ),
+        const SizedBox(height: 7),
+        const Text(
+          '3 Item · Pesanan Kilat',
+          style: TextStyle(fontSize: 12, color: Color(0xFF9AA0A8)),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            'Rp 60.000',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: accent,
+            ),
           ),
         ),
         const SizedBox(height: 12),
