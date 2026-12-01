@@ -459,7 +459,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
               child: AddonLockedPlaceholder(
                 title: 'Analisa pertumbuhan belum aktif',
                 message:
-                    'Aktifkan add-on untuk melihat tren pelanggan dan pertumbuhan per periode.',
+                    'Upgrade paket membership untuk melihat tren pelanggan dan pertumbuhan per periode.',
                 features: const [
                   'Tren pelanggan baru',
                   'Grafik pertumbuhan harian',

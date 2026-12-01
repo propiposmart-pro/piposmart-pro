@@ -42,10 +42,6 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 
 	auth := r.Group("/auth")
 	{
-		// --- EMERGENCY SEEDER (Public - Jalankan sekali saja) ---
-		// Tembak POST /api/v1/auth/seed-admin untuk mengisi data admin@piposmart.example
-		auth.POST("/seed-admin", authCtrl.SeedAdmin)
-
 		location := r.Group("/location")
 		{
 			location.GET("/provinces", locCtrl.GetProvinces)

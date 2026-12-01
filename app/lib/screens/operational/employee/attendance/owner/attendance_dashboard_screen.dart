@@ -583,7 +583,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
         body: AddonLockedPlaceholder(
           title: 'Add-on Absensi Karyawan',
           message:
-              'Aktifkan add-on Absensi Karyawan untuk mencatat, mengatur jadwal shift, dan memantau kehadiran karyawan.',
+              'Upgrade paket membership Absensi Karyawan untuk mencatat, mengatur jadwal shift, dan memantau kehadiran karyawan.',
           features: const [
             'Pencatatan absen masuk & pulang karyawan',
             'Pengaturan shift kerja & lokasi radius outlet',

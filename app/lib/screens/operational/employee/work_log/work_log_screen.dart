@@ -103,7 +103,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
         body: AddonLockedPlaceholder(
           title: 'Add-on Karyawan Performance',
           message:
-              'Aktifkan add-on Karyawan Performance untuk memantau performa, produktivitas, dan analisis pekerjaan karyawan secara mendalam.',
+              'Upgrade paket membership Karyawan Performance untuk memantau performa, produktivitas, dan analisis pekerjaan karyawan secara mendalam.',
           features: const [
             'Pemantauan aktivitas dan log kerja karyawan',
             'Analisis produktivitas per tahap pengerjaan',

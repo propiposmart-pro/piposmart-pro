@@ -30,6 +30,7 @@ class _ReportErrorViewState extends State<ReportErrorView> {
   bool _isAddonLockedMessage(String message) {
     final n = message.toLowerCase();
     return n.contains('memerlukan add-on aktif') ||
+        n.contains('paket membership') ||
         n.contains('silakan lakukan aktivasi terlebih dahulu');
   }
 

@@ -11,7 +11,8 @@ type FeatureChecker interface {
 	CheckFeatureAccess(outletID string, featureLink string) (bool, error)
 }
 
-// RequireAddon mengunci fitur berdasarkan Add-on eceran yang dibeli
+// RequireAddon mengunci fitur berdasarkan paket membership outlet (Basic/Business/Pro).
+// Kode respons ADDON_REQUIRED dipertahankan agar kompatibel dengan app.
 func RequireAddon(featureLink string, svc FeatureChecker) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Ambil outlet_id dari context (setelah JWTAuth)
@@ -34,7 +35,7 @@ func RequireAddon(featureLink string, svc FeatureChecker) gin.HandlerFunc {
 				"status":  false,
 				"code":    "ADDON_REQUIRED",
 				"feature": featureLink,
-				"message": "Fitur ini memerlukan Add-on aktif. Silakan lakukan aktivasi terlebih dahulu.",
+				"message": "Fitur ini belum termasuk paket membership outlet. Upgrade paket membership untuk membukanya.",
 			})
 			c.Abort()
 			return

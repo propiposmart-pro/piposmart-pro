@@ -253,7 +253,7 @@ class _MenuCard extends StatelessWidget {
             CustomToast.show(
               context,
               message:
-                  'Aktifkan add-on ${data.lockedAddonName ?? "terkait"} terlebih dahulu.',
+                  'Upgrade paket membership ${data.lockedAddonName ?? "terkait"} terlebih dahulu.',
               isError: true,
             );
             Navigator.pushNamed(context, '/aktivasi-akun');

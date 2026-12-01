@@ -141,7 +141,7 @@ class PegawaiProvider extends ChangeNotifier {
             'success': true,
             'data': body['data'],
             'message': isNewAddonPending
-                ? "Pegawai berhasil disimpan sebagai 'Add-on', namun status non-aktif. Silakan lakukan aktivasi/pembayaran."
+                ? 'Pegawai berhasil disimpan, namun non-aktif karena melebihi batas paket. Upgrade paket membership untuk mengaktifkannya.'
                 : body['message'],
           };
         }

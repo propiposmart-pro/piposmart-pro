@@ -192,7 +192,7 @@ class ApiClient {
           feature: feature,
           message: body['message']?.toString().trim().isNotEmpty == true
               ? body['message'].toString()
-              : 'Add-on diperlukan untuk membuka fitur ini.',
+              : 'Fitur ini belum termasuk paket membership outlet.',
         ),
       );
     } catch (_) {

@@ -142,7 +142,7 @@ class OperationalGrid extends StatelessWidget {
                 lockedMessage ?? 'Akses $label belum diberikan untuk akun ini.',
             isError: true,
           );
-          if (lockedMessage?.startsWith('Aktifkan add-on') == true) {
+          if (lockedMessage?.startsWith('Upgrade paket membership') == true) {
             Navigator.pushNamed(context, '/aktivasi-akun');
           }
           return;

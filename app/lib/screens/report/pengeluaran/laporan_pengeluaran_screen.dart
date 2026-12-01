@@ -43,6 +43,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
   bool _isAddonLockedMessage(String? message) {
     final normalized = (message ?? '').toLowerCase();
     return normalized.contains('memerlukan add-on aktif') ||
+        normalized.contains('paket membership') ||
         normalized.contains('fitur ini memerlukan add-on aktif') ||
         normalized.contains('silakan lakukan aktivasi terlebih dahulu');
   }
@@ -231,7 +232,8 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => ReportDownloadSheet(
         isExporting: _isExporting,
-        description: 'Download laporan pengeluaran dengan branding Piposmart Pro.',
+        description:
+            'Download laporan pengeluaran dengan branding Piposmart Pro.',
         onExportPdf: () {
           Navigator.of(sheetContext).pop();
           _exportPdf();
@@ -442,7 +444,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                     child: AddonLockedPlaceholder(
                       title: 'Laporan pengeluaran belum aktif',
                       message:
-                          'Aktifkan add-on untuk melihat biaya operasional dan ringkasan pengeluaran.',
+                          'Upgrade paket membership untuk melihat biaya operasional dan ringkasan pengeluaran.',
                       features: const [
                         'Biaya operasional',
                         'Ringkasan pengeluaran',

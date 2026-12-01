@@ -63,7 +63,7 @@ class InventoryAddonLockedScreen extends StatelessWidget {
       body: AddonLockedPlaceholder(
         title: 'Add-on Inventory',
         message:
-            'Aktifkan add-on Inventory untuk mengelola persediaan dan memantau pergerakan stok operasional laundry.',
+            'Upgrade paket membership Inventory untuk mengelola persediaan dan memantau pergerakan stok operasional laundry.',
         features: const [
           'Pencatatan stok masuk, keluar, dan penyesuaian',
           'Stock opname serta riwayat pergerakan barang',

@@ -97,7 +97,9 @@ class InventoryProvider extends ChangeNotifier {
       final body = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 402 && body['code'] == 'ADDON_REQUIRED') {
         _addonRequired = true;
-        throw Exception(_message(body, 'Add-on Inventory diperlukan'));
+        throw Exception(
+          _message(body, 'Inventory butuh paket Business atau Pro'),
+        );
       }
       if (response.statusCode != 200 || body['status'] != true) {
         throw Exception(body['message'] ?? 'Gagal memuat inventory');

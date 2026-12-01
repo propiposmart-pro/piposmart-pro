@@ -153,7 +153,7 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
         body: AddonLockedPlaceholder(
           title: 'Add-on Payroll Karyawan',
           message:
-              'Aktifkan add-on Payroll Karyawan untuk mengelola komponen gaji, slip gaji, dan pembayaran payroll otomatis.',
+              'Upgrade paket membership Payroll Karyawan untuk mengelola komponen gaji, slip gaji, dan pembayaran payroll otomatis.',
           features: const [
             'Pengaturan gaji pokok, bonus & potongan',
             'Perhitungan payroll otomatis per periode',

@@ -57,6 +57,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   bool _isAddonLockedMessage(String? message) {
     final normalized = (message ?? '').toLowerCase();
     return normalized.contains('memerlukan add-on aktif') ||
+        normalized.contains('paket membership') ||
         normalized.contains('fitur ini memerlukan add-on aktif') ||
         normalized.contains('silakan lakukan aktivasi terlebih dahulu');
   }
@@ -722,7 +723,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
                   child: AddonLockedPlaceholder(
                     title: 'Laporan laba rugi belum aktif',
                     message:
-                        'Aktifkan add-on untuk melihat profit usaha dan performa per periode.',
+                        'Upgrade paket membership untuk melihat profit usaha dan performa per periode.',
                     features: const [
                       'Profit periode',
                       'Biaya operasional',
@@ -736,7 +737,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
                   child: AddonLockedPlaceholder(
                     title: 'Laporan laba rugi belum aktif',
                     message:
-                        'Aktifkan add-on untuk melihat profit usaha dan performa per periode.',
+                        'Upgrade paket membership untuk melihat profit usaha dan performa per periode.',
                     features: const [
                       'Pendapatan usaha',
                       'Biaya operasional',

@@ -40,7 +40,7 @@ class DepositAnalyticsScreen extends StatelessWidget {
           child: AddonLockedPlaceholder(
             title: 'Analitik deposit belum aktif',
             message:
-                'Aktifkan add-on Laporan Deposit untuk melihat perkembangan deposit pelanggan ini.',
+                'Upgrade paket membership untuk melihat perkembangan deposit pelanggan ini.',
             features: const [
               'Ringkasan saldo deposit pelanggan',
               'Total top up dan pemakaian',

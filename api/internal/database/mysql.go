@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"gorm.io/driver/mysql"
@@ -151,20 +152,27 @@ func InitDB(dsn string) (*gorm.DB, error) {
 	// --- AUTO SEED ADMIN (If Empty) ---
 	var adminCount int64
 	db.Model(&model.Admin{}).Count(&adminCount)
-	if adminCount == 0 {
-		fmt.Println("🌱 Seeding Default Admin Account...")
-		hashedPassword, _ := utils.HashPassword("admin123")
+	seedEmail := strings.TrimSpace(os.Getenv("SEED_ADMIN_EMAIL"))
+	seedPassword := os.Getenv("SEED_ADMIN_PASSWORD")
+	if adminCount == 0 && (seedEmail == "" || len(seedPassword) < 12) {
+		fmt.Println("⚠️  Belum ada admin. Set SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD (min. 12 karakter) untuk membuat super admin pertama.")
+	} else if adminCount == 0 {
+		fmt.Println("🌱 Seeding super admin dari SEED_ADMIN_EMAIL...")
+		hashedPassword, err := utils.HashPassword(seedPassword)
+		if err != nil {
+			return nil, fmt.Errorf("hash seed admin password: %w", err)
+		}
 		admin := model.Admin{
 			ID:       "ADM.000001",
 			Nama:     "Super Admin",
-			Email:    "admin@piposmart.example",
+			Email:    seedEmail,
 			Password: hashedPassword,
 			IsMaster: true, // Super Admin punya akses penuh ke semua fitur
 		}
 		if err := db.Create(&admin).Error; err != nil {
 			fmt.Printf("❌ Failed to seed Admin: %v\n", err)
 		} else {
-			fmt.Println("✅ Default Admin Seeded: admin@piposmart.example / admin123")
+			fmt.Printf("✅ Super admin dibuat: %s\n", seedEmail)
 		}
 	}
 

@@ -194,7 +194,8 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => ReportDownloadSheet(
         isExporting: _isExporting,
-        description: 'Download laporan penjualan dengan branding Piposmart Pro.',
+        description:
+            'Download laporan penjualan dengan branding Piposmart Pro.',
         onExportPdf: () {
           Navigator.of(sheetContext).pop();
           _exportPdf();
@@ -376,7 +377,7 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
             child: AddonLockedPlaceholder(
               title: 'Laporan penjualan belum aktif',
               message:
-                  'Aktifkan add-on untuk melihat nilai penjualan dan tren pemasukan.',
+                  'Upgrade paket membership untuk melihat nilai penjualan dan tren pemasukan.',
               features: const [
                 'Nilai penjualan',
                 'Tren pemasukan',
@@ -442,7 +443,7 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
                   child: AddonLockedPlaceholder(
                     title: 'Laporan penjualan belum aktif',
                     message:
-                        'Aktifkan add-on untuk melihat nilai penjualan dan tren pemasukan.',
+                        'Upgrade paket membership untuk melihat nilai penjualan dan tren pemasukan.',
                     features: const [
                       'Nilai penjualan',
                       'Tren pemasukan',

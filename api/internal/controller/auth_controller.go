@@ -15,7 +15,6 @@ import (
 
 	"cloud.google.com/go/auth/credentials/idtoken"
 	"github.com/gin-gonic/gin"
-	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
@@ -31,26 +30,6 @@ func NewAuthController(s *service.AuthService, o *service.OTPService, db *gorm.D
 		otpService:  o,
 		db:          db, // Inject db ke controller
 	}
-}
-
-// --- SEED ADMIN (Cuma buat sekali jalan kalau manual SQL gagal) ---
-func (ctrl *AuthController) SeedAdmin(c *gin.Context) {
-	password := "admin123"
-	hashed, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-
-	admin := model.Admin{
-		ID:       "ADM.000001",
-		Nama:     "Super Admin",
-		Email:    "admin@piposmart.example",
-		Password: string(hashed),
-	}
-
-	// Simpan ke DB langsung lewat controller (karena ini emergency seeder)
-	if err := ctrl.db.Create(&admin).Error; err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal seed: "+err.Error())
-		return
-	}
-	utils.JSONResponse(c, http.StatusOK, "Admin seeded successfully!", nil)
 }
 
 // --- REFRESH TOKEN ---

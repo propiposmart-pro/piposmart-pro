@@ -114,7 +114,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
               child: AddonLockedPlaceholder(
                 title: 'Laporan deposit belum aktif',
                 message:
-                    'Aktifkan add-on untuk memantau saldo dan seluruh pergerakan deposit pelanggan.',
+                    'Upgrade paket membership untuk memantau saldo dan seluruh pergerakan deposit pelanggan.',
                 features: const [
                   'Ringkasan saldo deposit aktif',
                   'Riwayat top up dan pemakaian',

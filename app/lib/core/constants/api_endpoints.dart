@@ -1,32 +1,14 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
-  // Auth & Profile
-  static String get register => '/auth/register';
-  static String get login => '/auth/login';
-  static String get googleLogin => '/auth/google-login';
-  static String get updateProfile => '/auth/update-profile';
-  static String get userProfile => '/auth/profile';
-  static String get resetPassword => '/auth/reset-password';
-  static String get sendOTP => '/auth/send-otp';
-  static String get verifyOTP => '/auth/verify-otp';
-
   // Core Business
-  static String get createOutlet => '/outlet/create';
-  static String get outlet => '/outlet';
-  static String get services => '/services';
-  static String get customers => '/customers';
-  static String get employees => '/employees';
   static String get transactions => '/transactions';
   static String get performanceTransactions => '/transactions/performance';
   static String get nobuQris => '/transactions/qris/nobu';
   static String get items => '/items';
 
   // Master Data
-  static String get parfum => '/master/parfums';
-  static String get diskon => '/master/discounts';
-  static String get pengeluaran => '/pengeluaran';
-  static String get kategoriPengeluaran => '/kategori-pengeluaran';
+  static String get diskon => '/discounts';
   static String get paymentMethods => '/payment-methods';
   static String get notaSettings => '/nota-setting';
   static String get notaLogo => '/nota-setting/logo';
@@ -43,13 +25,11 @@ class ApiEndpoints {
 
   // Pengeluaran
   static String get reportExpense => '/finance/report-expense';
-  static String get reportExpenseCategory => '/finance/report-expense/category';
   static String get reportExpenseDetail => '/finance/report-expense/detail';
 
   // Pendapatan
   static String get reportIncome => '/finance/report-income';
   static String get reportIncomeMethods => '/finance/report-income/methods';
-  static String get reportDeposit => '/finance/report-deposit';
 
   // Laporan Transaksi
   static String get reportTransactions => '/report/transactions';

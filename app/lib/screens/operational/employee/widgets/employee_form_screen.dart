@@ -260,7 +260,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              Navigator.pushNamed(context, '/addon-shop');
+              Navigator.pushNamed(context, '/membership');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppPalette.primary,
@@ -298,7 +298,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
             onPressed: () {
               Navigator.pop(dialogContext);
               Navigator.pop(context);
-              Navigator.pushNamed(context, '/addon-shop');
+              Navigator.pushNamed(context, '/membership');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppPalette.primary,

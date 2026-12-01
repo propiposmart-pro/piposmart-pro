@@ -475,7 +475,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   child: AddonLockedPlaceholder(
                     title: 'Ringkasan per layanan belum aktif',
                     message:
-                        'Aktifkan add-on untuk melihat ringkasan transaksi per layanan.',
+                        'Upgrade paket membership untuk melihat ringkasan transaksi per layanan.',
                     features: const [
                       'Ranking layanan',
                       'Jumlah transaksi',

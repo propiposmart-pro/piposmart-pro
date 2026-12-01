@@ -59,6 +59,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   bool _isAddonLockedMessage(String? message) {
     final normalized = (message ?? '').toLowerCase();
     return normalized.contains('memerlukan add-on aktif') ||
+        normalized.contains('paket membership') ||
         normalized.contains('fitur ini memerlukan add-on aktif') ||
         normalized.contains('silakan lakukan aktivasi terlebih dahulu');
   }
@@ -471,7 +472,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
               child: AddonLockedPlaceholder(
                 title: 'Laporan piutang belum aktif',
                 message:
-                    'Aktifkan add-on untuk melihat piutang pelanggan dalam satu layar.',
+                    'Upgrade paket membership untuk melihat piutang pelanggan dalam satu layar.',
                 features: const [
                   'Tagihan aktif',
                   'Saldo outstanding',
@@ -487,7 +488,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
                     child: AddonLockedPlaceholder(
                       title: 'Laporan piutang belum aktif',
                       message:
-                          'Aktifkan add-on untuk melihat piutang pelanggan dalam satu layar.',
+                          'Upgrade paket membership untuk melihat piutang pelanggan dalam satu layar.',
                       features: const [
                         'Tagihan aktif',
                         'Saldo outstanding',
