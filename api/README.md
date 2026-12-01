@@ -1,56 +1,72 @@
-# Piposmart Pro API 🧺
+# Piposmart Pro API
 
-Backend API untuk sistem manajemen laundry berbasis SaaS (Software as a Service) menggunakan Go (Golang) dan Gin Framework.
+Backend Go (Gin + GORM) untuk Piposmart Pro: REST API di `/api/v1`, WebSocket di `/api/v1/ws`, health check di `/health`.
 
-## Fitur Utama Kita
+## Stack
 
-- **Multi-Tenant SaaS**: Mendukung banyak outlet dengan manajemen paket langganan (Hemat, Reguler, Sultan).
-- **Audit Trail**: Tracking perubahan data menggunakan `actor_id` dan `actor_type` secara konsisten.
-- **Sistem Nota Dinamis**: Konfigurasi nota per-outlet dengan QR Code generator untuk sinkronisasi app karyawan.
-- **Role-Based Access Control (RBAC)**: Pengaturan hak akses pegawai berdasarkan role yang fleksibel, termasuk manajemen karyawan dan role pada modul `pegawai`.
+- Go 1.25, Gin, GORM, MySQL 8, Redis 7
+- Firebase Admin (FCM), Fonnte (WhatsApp), Resend (email), RevenueCat (verifikasi pembelian)
+- Storage file: disk lokal (`uploads/`) atau Alibaba OSS
 
-## Tech Stack
+## Menjalankan lokal
 
-- **Framework**: [Gin Gonic](https://github.com/gin-gonic/gin)
-- **ORM**: [GORM](https://gorm.io/)
-- **Database**: MySQL
-- **Auth**: JWT (JSON Web Token)
+```bash
+docker compose -f docker-compose.local.yml up -d   # MySQL + Redis
+cp .env.local.example .env                          # lalu isi
+go run ./cmd/api
+```
 
-## Storage Upload
+Minimal yang wajib di `.env`: `DB_DSN`, `JWT_SECRET`, `REDIS_ADDR`. Layanan lain (Fonnte, Resend, Firebase, RevenueCat, OSS) boleh kosong; fiturnya saja yang tidak aktif.
 
-Upload gambar default tetap disimpan lokal di folder `uploads` supaya development tidak berubah. Untuk production OSS Alibaba Cloud, set environment berikut:
+Saat start, API menjalankan `AutoMigrate` dan migrasi terlacak (`ac_data_migrations`), jadi database kosong langsung siap dipakai.
+
+### Super admin pertama
+
+Dibuat hanya jika tabel admin masih kosong **dan** env berikut diisi (password min. 12 karakter):
+
+```env
+SEED_ADMIN_EMAIL=admin@contoh.com
+SEED_ADMIN_PASSWORD=...
+```
+
+## Test
+
+```bash
+JWT_SECRET=test go test ./internal/...
+```
+
+## Struktur
+
+```
+cmd/api/              entrypoint
+internal/route/v1/    definisi rute
+internal/controller/  handler HTTP
+internal/service/     logika bisnis (subscription_service.go = membership)
+internal/model/       model GORM
+internal/middleware/  JWT, izin role, gate paket (RequireAddon)
+internal/thirdparty/  fonnte, resend, revenuecat
+```
+
+## Membership
+
+- Paket & produk di-seed oleh `internal/database/subscription_seed.go`.
+- `POST /api/v1/subscriptions/claim` — app mengirim transaksi; API memverifikasi ke RevenueCat (`REVENUECAT_SECRET_API_KEY`, key **V1**) lalu menambah masa aktif outlet. Idempoten per `transaction_id`.
+- `GET /api/v1/subscriptions/status` — status, paket, fitur dan batas outlet.
+- Fitur per paket dikunci dengan `middleware.RequireAddon(...)` (respons `402`, kode `ADDON_REQUIRED`).
+
+## Storage OSS (prod)
 
 ```env
 STORAGE_DRIVER=oss
 OSS_ENDPOINT=https://oss-ap-southeast-3.aliyuncs.com
-OSS_BUCKET=piposmart-data
+OSS_BUCKET=...
 OSS_ACCESS_KEY_ID=...
 OSS_ACCESS_KEY_SECRET=...
 OSS_PREFIX=uploads
 OSS_OBJECT_ACL=public-read
-OSS_PUBLIC_BASE_URL=https://piposmart-data.oss-ap-southeast-3.aliyuncs.com
+OSS_PUBLIC_BASE_URL=...
 ```
 
-Route `/uploads` tetap dipertahankan untuk membaca file legacy yang belum dimigrasikan ke OSS.
+## Deploy
 
-## GitHub Actions Secrets
-
-Deploy membuat `.env` server dari GitHub Environment secrets. Stage yang dipakai:
-
-- `development`: push ke branch `development`, deploy ke server development.
-- `production`: push ke branch `main`, deploy ke server production.
-
-Untuk panduan lengkap setup branch, environment, secrets, Redis, dan host domain, lihat [docs/deployment-stages.md](docs/deployment-stages.md).
-
-Untuk OSS upload, pastikan secrets berikut ada di environment yang memakai OSS:
-
-```text
-OSS_ACCESS_KEY_ID
-OSS_ACCESS_KEY_SECRET
-```
-
-Secret seperti `DB_DSN`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `FONNTE_TOKEN`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `FIREBASE_SERVICE_ACCOUNT_JSON_BASE64`, `REDIS_ADDR`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_DB`, `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_KEY`, dan `DEPLOY_PATH` dipakai oleh workflow deploy.
-
-# Notes
-
-**Udah Running**: Gass
+Lewat GitHub Actions di root repo (`deploy-api-dev.yml`, `deploy-api-prod.yml`). Lihat [README utama](../README.md#cicd).
