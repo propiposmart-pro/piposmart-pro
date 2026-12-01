@@ -263,7 +263,7 @@ class _OnboardingSlide extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
       child: Column(
         children: [
-          Expanded(child: _modernVisual(size)),
+          SizedBox(height: 300, child: _modernVisual(size)),
           const SizedBox(height: 14),
           Text(
             data.title,
@@ -303,10 +303,10 @@ class _OnboardingSlide extends StatelessWidget {
         alignment: Alignment.topCenter,
         children: [
           Positioned(
-            top: 154,
+            top: 146,
             left: 0,
             right: 0,
-            height: 104,
+            height: 86,
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.86),
@@ -324,7 +324,7 @@ class _OnboardingSlide extends StatelessWidget {
             ),
           ),
           SizedBox(
-            height: 154,
+            height: 148,
             child: AppAssetImage(
               data.mascotAsset,
               fit: BoxFit.contain,
@@ -502,7 +502,6 @@ class _OnboardingMockCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      mainAxisAlignment: MainAxisAlignment.end,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -523,48 +522,38 @@ class _OnboardingMockCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Text(
-          'Kasir: Sarah (Shift 1)',
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF20242B),
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          '3 Item · Pesanan Kilat',
-          style: TextStyle(fontSize: 8, color: Color(0xFF9AA0A8)),
-        ),
-        const SizedBox(height: 2),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            'Rp 60.000',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: accent,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 10,
-          decoration: BoxDecoration(
-            color: Color(0xFFFFDCD8),
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: 0.72,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(99),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Kasir: Sarah (Shift 1)',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF20242B),
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    '3 Item · Pesanan Kilat',
+                    style: TextStyle(fontSize: 8, color: Color(0xFF9AA0A8)),
+                  ),
+                ],
               ),
             ),
-          ),
+            Text(
+              'Rp 60.000',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
+          ],
         ),
       ],
     );
