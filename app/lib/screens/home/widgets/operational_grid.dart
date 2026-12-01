@@ -162,7 +162,7 @@ class OperationalGrid extends StatelessWidget {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   // Tampilan disamakan semua (Pink muda khas Piposmart Pro)
-                  color: const Color(0xFFFFF1F0),
+                  color: AppPalette.primarySoft,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Stack(

@@ -49,7 +49,7 @@ class _CeremonialSuccessScreenState extends State<CeremonialSuccessScreen>
     Color(0xFF2897FF),
     Color(0xFFFF4B92),
     Colors.white,
-    Color(0xFFFF7A2F),
+    AppPalette.primary,
   ];
 
   late final AnimationController _controller;

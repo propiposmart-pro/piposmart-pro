@@ -22,7 +22,7 @@ class _CustomerFilterSheetState extends State<CustomerFilterSheet> {
   late int _selectedMonth;
   late int _selectedYear;
 
-  static const _primary = Color(0xFFFF5F4D);
+  static const _primary = AppPalette.primary;
   static const _textDark = Color(0xFF241815);
   static const _textSoft = Color(0xFF8D807A);
 

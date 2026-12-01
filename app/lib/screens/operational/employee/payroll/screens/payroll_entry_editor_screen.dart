@@ -253,7 +253,7 @@ class _PayrollEntryEditorScreenState extends State<_PayrollEntryEditorScreen> {
                         ),
                         amount:
                             '-${PayrollProvider.formatCurrency(PayrollProvider.toNum(c['amount']))}',
-                        amountColor: const Color(0xFFFF5A3C),
+                        amountColor: AppPalette.primary,
                         onDelete: () => _removeComponent(context, component: c),
                       ),
                     ),

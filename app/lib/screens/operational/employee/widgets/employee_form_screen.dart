@@ -1266,7 +1266,7 @@ class SalarySettingsScreenEmbeddedState
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFF7A3D), Color(0xFFFF5A1F)],
+              colors: [AppPalette.primary, AppPalette.primary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),

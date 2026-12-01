@@ -289,7 +289,7 @@ class _ContentListCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF1F0),
+                      color: AppPalette.primarySoft,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(

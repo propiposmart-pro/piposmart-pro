@@ -375,7 +375,7 @@ class _HeroCard extends StatelessWidget {
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF1E2B3A), Color(0xFF2C3E50)],
+            colors: [AppPalette.heroDark, AppPalette.primaryDeep],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -390,7 +390,7 @@ class _HeroCard extends StatelessWidget {
             Positioned(
               right: 40,
               bottom: -70,
-              child: _Glow(color: AppPalette.primaryWarm, size: 130),
+              child: _Glow(color: AppPalette.primaryAccent, size: 130),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
@@ -411,8 +411,8 @@ class _HeroCard extends StatelessWidget {
                                 letterSpacing: 1.2,
                                 fontWeight: FontWeight.w800,
                                 color: expired
-                                    ? const Color(0xFFFF8787)
-                                    : AppPalette.primaryWarm,
+                                    ? const Color(0xFFFFC9C9)
+                                    : AppPalette.primaryBorder,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -452,7 +452,7 @@ class _HeroCard extends StatelessWidget {
                     subtitle,
                     style: const TextStyle(
                       fontSize: 13,
-                      color: Color(0xFFB8C2CE),
+                      color: Color(0xFFF3D6DD),
                       height: 1.4,
                     ),
                   ),
@@ -553,7 +553,7 @@ class _OutletStatusPill extends StatelessWidget {
               status,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Color(0xFFB8C2CE)),
+              style: const TextStyle(fontSize: 12, color: Color(0xFFF3D6DD)),
             ),
           ),
         ],

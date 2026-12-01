@@ -123,7 +123,7 @@ class CustomerPreviewSheet extends StatelessWidget {
                   builder: (context, deposit, _) => Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF7043),
+                      color: AppPalette.primary,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Column(

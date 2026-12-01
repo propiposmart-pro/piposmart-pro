@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'dart:convert';
 import 'package:piposmart_pro/core/events/app_events.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
@@ -588,7 +589,7 @@ class FCMService {
             channelDescription: 'Status membership outlet dan informasi akun.',
             icon: android?.smallIcon ?? 'ic_notification',
             sound: const RawResourceAndroidNotificationSound(_channelSound),
-            color: const Color(0xFFFF5A36),
+            color: AppPalette.primary,
             importance: Importance.max,
             priority: Priority.high,
             category: AndroidNotificationCategory.status,

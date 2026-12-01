@@ -1004,7 +1004,7 @@ class _LeaveApprovalTile extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFFF1EC), Color(0xFFFFE3D8)],
+                  colors: [AppPalette.primarySoft, AppPalette.primarySoft],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),

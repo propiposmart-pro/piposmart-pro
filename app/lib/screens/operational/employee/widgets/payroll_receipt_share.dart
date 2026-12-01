@@ -281,7 +281,7 @@ class PayrollReceiptWidget extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFFFF7A3D), Color(0xFFFF5A1F)],
+                    colors: [AppPalette.primary, AppPalette.primary],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),

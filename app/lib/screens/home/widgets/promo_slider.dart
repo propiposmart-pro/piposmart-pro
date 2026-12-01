@@ -101,7 +101,7 @@ class _ContentSlider extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isDarkBackground
                       ? Colors.white.withValues(alpha: 0.2)
-                      : const Color(0xFFFFF1F0),
+                      : AppPalette.primarySoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(

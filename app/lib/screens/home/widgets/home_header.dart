@@ -20,10 +20,10 @@ class HomeHeader extends StatelessWidget {
         children: [
           // Logo
           SizedBox(
-            height: 35, // kecilkan biar sejajar
+            height: 44,
             child: AppAssetImage(
-              'assets/icons/ic_logo_home.webp',
-              height: 35,
+              'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+              height: 44,
               fit: BoxFit.contain,
             ),
           ),

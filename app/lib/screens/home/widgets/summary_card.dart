@@ -64,7 +64,7 @@ class _SummaryCardState extends State<SummaryCard> {
           borderRadius: BorderRadius.circular(26),
           border: Border.all(color: Colors.white.withValues(alpha: .22), width: 1),
           boxShadow: const [
-            BoxShadow(color: Color(0x3D7A2E00), blurRadius: 26, offset: Offset(0, 14)),
+            BoxShadow(color: Color(0x3D5F102D), blurRadius: 26, offset: Offset(0, 14)),
             BoxShadow(color: Color(0x1F000000), blurRadius: 6, offset: Offset(0, 3)),
           ],
         ),
@@ -122,7 +122,7 @@ class _SummaryCardState extends State<SummaryCard> {
         border: Border.all(color: Colors.white.withValues(alpha: .5), width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1F7A2E00),
+            color: Color(0x1F5F102D),
             blurRadius: 16,
             offset: Offset(0, 6),
           ),

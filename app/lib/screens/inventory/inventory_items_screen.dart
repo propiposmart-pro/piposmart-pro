@@ -1202,7 +1202,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? const Color(0xFFFFF1EC)
+                                    ? AppPalette.primarySoft
                                     : const Color(0xFFFAFBFC),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(

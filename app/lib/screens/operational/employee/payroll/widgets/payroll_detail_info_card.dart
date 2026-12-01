@@ -287,7 +287,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                         '${component['type']?.toString().toLowerCase() == 'deduction' ? '-' : '+'}${PayrollProvider.formatCurrency(PayrollProvider.toNum(component['amount']))}',
                         component['type']?.toString().toLowerCase() ==
                                 'deduction'
-                            ? const Color(0xFFFF5A3C)
+                            ? AppPalette.primary
                             : AppPalette.success,
                       ),
                     ),
@@ -315,7 +315,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                   _breakdownRow(
                     'Potongan alfa (belum diterapkan)',
                     '-${PayrollProvider.formatCurrency(pendingDeduction!)}',
-                    const Color(0xFFFF5A3C),
+                    AppPalette.primary,
                   ),
                   if ((workDays ?? 0) > 0 && (alfaDays ?? 0) > 0)
                     Padding(
@@ -336,7 +336,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                     (component) => _breakdownRow(
                       component['name']?.toString() ?? 'Potongan',
                       '-${PayrollProvider.formatCurrency(PayrollProvider.toNum(component['amount']))}',
-                      const Color(0xFFFF5A3C),
+                      AppPalette.primary,
                     ),
                   ),
                 ],
@@ -346,7 +346,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                 _breakdownRow(
                   'Total Potongan',
                   '- ${PayrollProvider.formatCurrency(totalDeduction)}',
-                  const Color(0xFFFF5A3C),
+                  AppPalette.primary,
                 ),
                 if (workDays != null) ...[
                   const SizedBox(height: 18),
@@ -381,7 +381,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                       icon: const Icon(Icons.remove_circle_outline, size: 15),
                       label: const Text('Potong Gaji'),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFFF5A3C),
+                        foregroundColor: AppPalette.primary,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         textStyle: const TextStyle(
                           fontSize: 11,

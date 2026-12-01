@@ -7,7 +7,7 @@ Widget _header(String name) => Padding(
     padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFFFF7043), Color(0xFFFFA646)],
+        colors: [AppPalette.primary, Color(0xFFFFA646)],
       ),
       borderRadius: BorderRadius.circular(22),
     ),

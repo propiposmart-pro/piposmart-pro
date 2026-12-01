@@ -17,7 +17,7 @@ class _DashboardHeader extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFFF7043), Color(0xFFFFA447)],
+        colors: [AppPalette.primary, Color(0xFFFFA447)],
       ),
       borderRadius: BorderRadius.circular(22),
       boxShadow: const [

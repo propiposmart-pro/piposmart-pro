@@ -395,7 +395,7 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
             Container(
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(color: const Color(0xFFFFF1E8), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.more_time_rounded, color: Color(0xFFFF6B3D), size: 21),
+              child: const Icon(Icons.more_time_rounded, color: AppPalette.primary, size: 21),
             ),
             const SizedBox(width: 10),
             const Text('Ajukan Lembur', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -430,7 +430,7 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
                 fillColor: const Color(0xFFF8FAFC),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE8EDF3))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFFF6B3D), width: 1.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppPalette.primary, width: 1.5)),
               ),
             ),
             if (formError != null) ...[
