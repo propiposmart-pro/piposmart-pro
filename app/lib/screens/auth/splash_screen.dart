@@ -30,6 +30,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _logoOpacity;
   late final Animation<double> _logoScale;
   late final Animation<Offset> _logoOffset;
+  late final Future<void> _minimumSplashDuration;
   AppUpdateCheckResult? _blockingUpdate;
   bool _isChecking = false;
   bool _isRetryingUpdate = false;
@@ -56,6 +57,9 @@ class _SplashScreenState extends State<SplashScreen>
       begin: const Offset(0, 0.12),
       end: Offset.zero,
     ).animate(curved);
+    _minimumSplashDuration = Future<void>.delayed(
+      const Duration(milliseconds: 1800),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkStatus();
     });
@@ -117,6 +121,8 @@ class _SplashScreenState extends State<SplashScreen>
         await AppImageCache.precacheHeaderBrandAsset(context);
         if (!mounted) return;
 
+        await _minimumSplashDuration;
+        if (!mounted) return;
         Navigator.pushReplacementNamed(context, '/onboarding');
         return;
       }
@@ -143,6 +149,8 @@ class _SplashScreenState extends State<SplashScreen>
         await AppImageCache.precacheHeaderBrandAsset(context);
         if (!mounted) return;
 
+        await _minimumSplashDuration;
+        if (!mounted) return;
         Navigator.pushReplacementNamed(context, '/login');
         return;
       }
@@ -173,6 +181,8 @@ class _SplashScreenState extends State<SplashScreen>
         appProv.initRealtime(outletId);
       }
 
+      await _minimumSplashDuration;
+      if (!mounted) return;
       Navigator.pushReplacementNamed(context, '/home');
     } finally {
       _isChecking = false;
