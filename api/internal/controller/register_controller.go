@@ -168,10 +168,15 @@ func (ctrl *RegisterController) SendEmailOTP(c *gin.Context) {
 		utils.ErrorResponse(c, http.StatusConflict, "Email sudah terdaftar. Silakan masuk.")
 		return
 	}
-	if err := service.SendRegistrationEmailOTP(email); err != nil {
-		if errors.Is(err, service.ErrRegistrationOTPLimit) {
+	if err := service.SendRegistrationEmailOTP(email, c.ClientIP()); err != nil {
+		switch {
+		case errors.Is(err, service.ErrRegistrationOTPLimit):
 			utils.ErrorResponse(c, http.StatusTooManyRequests, "Tunggu 30 detik sebelum meminta kode baru")
-		} else {
+		case errors.Is(err, service.ErrRegistrationOTPLocked):
+			utils.ErrorResponse(c, http.StatusTooManyRequests, "Terlalu banyak percobaan untuk email ini. Coba lagi dalam 30 menit.")
+		case errors.Is(err, service.ErrRegistrationOTPIPLimit):
+			utils.ErrorResponse(c, http.StatusTooManyRequests, "Terlalu banyak permintaan kode. Coba lagi dalam 15 menit.")
+		default:
 			utils.ErrorResponse(c, http.StatusBadGateway, "Email verifikasi gagal dikirim. Periksa alamat dan coba lagi.")
 		}
 		return
@@ -262,7 +267,9 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 			phoneVerified = true
 		}
 	}
-	if !phoneVerified && !c.GetBool("require_registration_email") {
+	// Jalur email tetap memvalidasi nomor WhatsApp owner supaya nomor orang
+	// lain tidak bisa didaftarkan begitu saja.
+	if !phoneVerified {
 		validation, err := ctrl.otpService.ValidateWhatsAppNumber(normalizedPhone, "register")
 		if err != nil || validation == nil || validation.Phone != normalizedPhone {
 			utils.ErrorResponse(c, http.StatusUnauthorized, "Nomor WhatsApp owner belum aktif atau tidak valid")
