@@ -182,7 +182,7 @@ func (ctrl *RegisterController) SendEmailOTP(c *gin.Context) {
 func (ctrl *RegisterController) VerifyEmailOTP(c *gin.Context) {
 	var req struct {
 		Email string `json:"email" binding:"required,email,max=254"`
-		Code  string `json:"otp_code" binding:"required,len=6,numeric"`
+		Code  string `json:"otp_code" binding:"required,len=4,numeric"`
 	}
 	if c.ShouldBindJSON(&req) != nil || !service.VerifyRegistrationEmailOTP(strings.ToLower(strings.TrimSpace(req.Email)), req.Code) {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Kode salah atau kedaluwarsa. Periksa kode atau kirim ulang.")

@@ -26,11 +26,11 @@ var registrationCodes = struct {
 }{entries: make(map[string]registrationCode)}
 
 func SendRegistrationEmailOTP(email string) error {
-	number, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	number, err := rand.Int(rand.Reader, big.NewInt(10000))
 	if err != nil {
 		return err
 	}
-	code := fmt.Sprintf("%06d", number.Int64())
+	code := fmt.Sprintf("%04d", number.Int64())
 	registrationCodes.Lock()
 	now := time.Now()
 	for key, entry := range registrationCodes.entries {
