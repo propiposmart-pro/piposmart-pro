@@ -29,7 +29,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       previewAsset: 'assets/onboarding/1/image 272.png',
       topRibbonAsset: 'assets/onboarding/1/image 281.png',
       mascotAsset:
-          'assets/asset_piposmartPro/mascots/Mini Robot Vinyl Mascot-1.png',
+          'assets/asset_piposmartPro/mascots/onboarding_robot.png',
       accessoryAsset: 'assets/onboarding/1/image 303.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.29,
@@ -54,7 +54,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Dapatkan informasi status cucian secara langsung untuk membantu tim bekerja lebih cepat dan tepat waktu.',
       previewAsset: 'assets/onboarding/2/Frame 3588.png',
       mascotAsset:
-          'assets/asset_piposmartPro/mascots/Mini Robot Vinyl Mascot-1.png',
+          'assets/asset_piposmartPro/mascots/onboarding_robot.png',
       buttonLabel: 'Selanjutnya',
       previewHeightFactor: 0.43,
       previewWidthFactor: 0.98,
@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Pantau penjualan, transaksi, dan performa layanan melalui laporan yang jelas untuk membantu mengambil keputusan lebih baik.',
       previewAsset: 'assets/onboarding/3/image 300.png',
       mascotAsset:
-          'assets/asset_piposmartPro/mascots/Mini Robot Vinyl Mascot-1.png',
+          'assets/asset_piposmartPro/mascots/onboarding_robot.png',
       accessoryAsset: 'assets/onboarding/3/image 302.png',
       buttonLabel: 'Mulai Sekarang',
       previewHeightFactor: 0.27,
