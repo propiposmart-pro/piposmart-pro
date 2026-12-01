@@ -306,21 +306,7 @@ class _OnboardingSlide extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
       child: Column(
         children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => data.hasFloatingMascot
-                  ? _floatingVisual(
-                      size,
-                      box,
-                      size.width * data.previewWidthFactor,
-                      size.width * data.floatingMascotWidthFactor,
-                    )
-                  : _stackedVisual(
-                      size.width * data.previewWidthFactor,
-                      size.width * data.mascotWidthFactor,
-                    ),
-            ),
-          ),
+          Expanded(child: _modernVisual(size)),
           const SizedBox(height: 14),
           Text(
             data.title,
