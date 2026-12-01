@@ -70,8 +70,6 @@ flutter_launcher_icons:
   image_path_android: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
   image_path_ios: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
   remove_alpha_ios: true
-  adaptive_icon_background: "#E6002D"
-  adaptive_icon_foreground: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
 
 flutter:
   config:
