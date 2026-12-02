@@ -1,13 +1,13 @@
 package controller
 
 import (
+	"fmt"
+	"net/http"
 	"piposmart/internal/database"
 	"piposmart/internal/middleware"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"fmt"
-	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -177,7 +177,8 @@ func (ctrl *TransaksiController) UpdateStatus(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.svc.UpdateStatus(req.IDs, req.Status, actorID, actorType, req.Alasan); err != nil {
+	scopeOutletID := c.MustGet("outlet_id").(string)
+	if err := ctrl.svc.UpdateStatus(req.IDs, scopeOutletID, req.Status, actorID, actorType, req.Alasan); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -221,8 +222,10 @@ func (ctrl *TransaksiController) ProcessPayment(c *gin.Context) {
 	actorID := c.MustGet("actor_id").(string)
 	actorType := c.MustGet("actor_type").(string)
 
+	scopeOutletID := c.MustGet("outlet_id").(string)
 	if err := ctrl.svc.ProcessPayment(
 		trxID,
+		scopeOutletID,
 		req.Amount,
 		req.MethodID,
 		req.JemputAlamat,

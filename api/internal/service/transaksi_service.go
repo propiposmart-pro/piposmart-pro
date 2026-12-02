@@ -1,13 +1,13 @@
 package service
 
 import (
+	"errors"
+	"fmt"
+	"math"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/notifier"
 	"piposmart/internal/utils"
-	"errors"
-	"fmt"
-	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -57,12 +57,12 @@ var TerminalStatus = map[string]bool{
 }
 
 type TransaksiService struct {
-	db      *gorm.DB
+	db *gorm.DB
 }
 
 func NewTransaksiService(db *gorm.DB) *TransaksiService {
 	return &TransaksiService{
-		db:      db,
+		db: db,
 	}
 }
 
@@ -559,8 +559,16 @@ func normalizedDelivery(address string, fee float64) (string, float64) {
 	return address, fee
 }
 
+// transaksiByIDInOutlet membatasi pencarian transaksi ke outlet pemanggil.
+// ID transaksi saja tidak cukup: tanpa filter ini, pengguna outlet lain bisa
+// mengubah transaksi yang bukan miliknya.
+func transaksiByIDInOutlet(tx *gorm.DB, trxID, outletID string) *gorm.DB {
+	return tx.Where("tr_id = ? AND tr_outlet = ?", trxID, outletID)
+}
+
 func (s *TransaksiService) ProcessPayment(
 	trxID string,
+	scopeOutletID string,
 	bayar float64,
 	metodeID string,
 
@@ -578,7 +586,7 @@ func (s *TransaksiService) ProcessPayment(
 
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var trx model.Transaksi
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&trx, "tr_id = ?", trxID).Error; err != nil {
+		if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), trxID, scopeOutletID).First(&trx).Error; err != nil {
 			return errors.New("transaksi tidak ditemukan")
 		}
 		outletID = trx.OutletID
@@ -818,14 +826,14 @@ func (s *TransaksiService) ProcessPayment(
 	return nil
 }
 
-func (s *TransaksiService) UpdateStatus(ids []string, status, actorID, actorType, alasan string) error {
+func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, actorID, actorType, alasan string) error {
 	cancelledOutlets := make(map[string]struct{})
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		kasirNama := s.resolveActorName(tx, actorID, actorType)
 
 		for _, id := range ids {
 			var trx model.Transaksi
-			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&trx, "tr_id = ?", id).Error; err != nil {
+			if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), id, scopeOutletID).First(&trx).Error; err != nil {
 				continue
 			}
 			if TerminalStatus[trx.StatusOrder] {
