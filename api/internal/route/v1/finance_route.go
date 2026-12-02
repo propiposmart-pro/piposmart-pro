@@ -37,6 +37,20 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			),
 			ctrl.GetDashboardSummary,
 		)
+		// Halaman Ringkasan di app (semua paket, butuh izin laporan).
+		finance.GET(
+			"/ringkasan",
+			middleware.AuthAnyPermission(
+				"laporan",
+				"read_daily_summary",
+				"read_omset",
+				"read_pengeluaran",
+				"read_pendapatan",
+				"read_profit_loss",
+				"read_transaction",
+			),
+			ctrl.GetRingkasan,
+		)
 		finance.GET(
 			"/dashboard/chart",
 			middleware.AuthPermission("laporan", "read_omset"),
