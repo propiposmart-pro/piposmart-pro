@@ -90,6 +90,7 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 		protected.Use(middleware.JWTAuth())
 		{
 			protected.GET("/me", authCtrl.GetMe)
+			protected.POST("/logout", authCtrl.Logout)
 			protected.POST("/device-session", controller.DeviceSessionReport(db))
 			protected.POST("/device-session/end", controller.DeviceSessionEnd(db))
 			protected.POST("/refresh-token", authCtrl.RefreshToken)

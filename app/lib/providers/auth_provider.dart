@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:async';
+
 import '../core/service/device_activity_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/events/app_events.dart';
 import '../core/service/fcm_service.dart';
 import '../core/utils/api_client.dart';
@@ -562,8 +565,7 @@ class AuthProvider extends ChangeNotifier {
       if (e.code == AuthorizationErrorCode.unknown) {
         return {
           'success': false,
-          'message':
-              'Apple login gagal. Biasanya karena capability Sign in with Apple belum aktif, build lama belum terpasang ulang, atau sedang dites di environment yang tidak didukung.',
+          'message': 'Apple login gagal. Biasanya karena capability Sign in with Apple belum aktif, build lama belum terpasang ulang, atau sedang dites di environment yang tidak didukung.',
         };
       }
       return {'success': false, 'message': 'Apple login gagal: ${e.code.name}'};
@@ -588,6 +590,15 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     await DeviceActivityService.end();
     await FCMService.unregisterTokenFromBackend(authTokenOverride: _token);
+    // Cabut sesi di server agar token ini tidak bisa dipakai lagi.
+    // Gagal jaringan tidak menghalangi logout lokal.
+    if (_token != null && _token!.isNotEmpty) {
+      try {
+        await ApiClient.post('/auth/logout', token: _token);
+      } catch (e) {
+        debugPrint("Logout server gagal: $e");
+      }
+    }
 
     try {
       await _googleSignIn.signOut();

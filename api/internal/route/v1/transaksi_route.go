@@ -26,7 +26,7 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		trx.GET("", ctrl.GetAll)
 		trx.GET("/performance", middleware.RequireAddon("KARYAWAN_PERFORMANCE", addonSvc), ctrl.GetAll)
 		trx.GET("/detail", ctrl.GetByID)
-		trx.POST("/payment", ctrl.ProcessPayment)
+		trx.POST("/payment", Idempotency(), ctrl.ProcessPayment)
 		trx.POST("/qris/nobu", controller.NewNobuController(service.NewNobuPaymentService(db)).GenerateQR)
 		trx.GET("/qris/nobu", controller.NewNobuController(service.NewNobuPaymentService(db)).QRStatus)
 		trx.PUT("/update", ctrl.Update)
