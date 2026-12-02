@@ -141,8 +141,8 @@ func (ctrl *AdminNotifController) SendBroadcast(c *gin.Context) {
 			path, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
 				SubFolder: "notifications",
 				Prefix:    "notif",
-				MaxWidth:  1280,
-				Quality:   78,
+				MaxWidth:  1080,
+				Quality:   70,
 			})
 			if err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"status": false, "message": err.Error()})

@@ -20,7 +20,7 @@ func SaveUploadedFile(file *multipart.FileHeader, subFolder string) (string, err
 		SubFolder: subFolder,
 		Prefix:    subFolder,
 		MaxWidth:  1000,
-		Quality:   75,
+		Quality:   65,
 	})
 	if err != nil {
 		return "", err
