@@ -3,6 +3,8 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
+	"strings"
 
 	"piposmart/internal/config"
 	"piposmart/internal/database"
@@ -60,6 +62,12 @@ func main() {
 	inventoryReminderSvc.Start()
 
 	// 3. Setup Gin Engine
+	// Mode debug membocorkan detail request/route. Produksi wajib release.
+	switch strings.ToLower(os.Getenv("ENV")) {
+	case "development", "local", "dev":
+	default:
+		gin.SetMode(gin.ReleaseMode)
+	}
 	r := gin.Default()
 	// Di belakang Cloudflare, IP klien asli ada di CF-Connecting-IP. Header ini
 	// hanya boleh dipercaya karena API tidak menerima trafik publik langsung
