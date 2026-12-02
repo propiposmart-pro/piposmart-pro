@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../shared/widgets/app_asset_image.dart';
 import '../../../shared/widgets/currency_formatter.dart';
+import '../../../shared/widgets/info_dialog.dart';
 
 const _salesIcon = 'assets/asset_piposmartPro/icons/icon_wallet.webp';
 
@@ -49,43 +50,8 @@ class _SummaryCardState extends State<SummaryCard> {
     await preferences.setBool(_hiddenPreferenceKey, nextValue);
   }
 
-  void _explain(String title, String body) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: AppFont.w700,
-                  color: AppPalette.ink,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                body,
-                style: const TextStyle(
-                  fontSize: 13,
-                  height: 1.5,
-                  color: AppPalette.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  void _explain(String title, String body) =>
+      showInfoDialog(context, title: title, message: body);
 
   num _num(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 

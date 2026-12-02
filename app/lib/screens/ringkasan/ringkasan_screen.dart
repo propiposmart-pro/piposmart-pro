@@ -11,6 +11,8 @@ import '../../core/utils/api_client.dart';
 import '../../core/utils/auth_storage.dart';
 import '../../data/models/ringkasan_model.dart';
 import '../../shared/widgets/currency_formatter.dart';
+import '../../shared/widgets/custom_toast.dart';
+import '../../shared/widgets/info_dialog.dart';
 
 const _cPenjualan = Color(0xFF2F6FE4);
 const _cPendapatan = AppPalette.success;
@@ -68,7 +70,6 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
   late DateTimeRange _range = _presetRange(_Preset.today);
   _Series _series = _Series.semua;
   int _tab = 0;
-  int _prevTab = 0;
   RingkasanData? _data;
   bool _loading = true;
   String? _error;
@@ -139,37 +140,18 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
       _range = picked.range;
     });
     if (!changed) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppPalette.ink,
-          duration: const Duration(seconds: 2),
-          content: Row(
-            children: [
-              const Icon(
-                Icons.filter_alt_rounded,
-                color: Colors.white,
-                size: 18,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Menampilkan ${_presetLabel(_preset).toLowerCase()}: $_rangeText',
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    CustomToast.show(
+      context,
+      message: 'Menampilkan ${_presetLabel(_preset).toLowerCase()}',
+      icon: Icons.event_available_rounded,
+      duration: const Duration(seconds: 2),
+    );
     _load();
   }
 
   void _setTab(int t) {
     if (t == _tab) return;
     setState(() {
-      _prevTab = _tab;
       _tab = t;
     });
   }
@@ -210,114 +192,146 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
       body: RefreshIndicator(
         color: AppPalette.primary,
         onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-          children: [
-            const Text(
-              'Ringkasan',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: AppFont.w800,
-                color: AppPalette.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Lihat ringkasan transaksi secara detail',
-              style: TextStyle(fontSize: 13, color: AppPalette.muted),
-            ),
-            const SizedBox(height: 14),
-            _PeriodBox(
-              preset: _presetLabel(_preset),
-              range: _rangeText,
-              loading: _loading,
-              onTap: _openFilter,
-            ),
-            const SizedBox(height: 14),
-            if (_error != null && !_loading)
-              _ErrorBox(message: _error!, onRetry: _load)
-            else ...[
-              _Card(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _SeriesChips(
-                      value: _series,
-                      onChanged: (s) => setState(() => _series = s),
-                    ),
-                    const SizedBox(height: 12),
-                    _Legend(series: _series),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 200,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
-                        child: showSkeleton
-                            ? const _ChartSkeleton(key: ValueKey('sk'))
-                            : Padding(
-                                key: ValueKey(_range),
-                                padding: const EdgeInsets.only(
-                                  top: 12,
-                                  right: 14,
-                                ),
-                                child: _Chart(points: d.chart, series: _series),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _MetricGrid(k: d?.keuangan, loading: showSkeleton),
-                  ],
+        // SingleChildScrollView (bukan ListView): semua bagian selalu
+        // ter-layout, sehingga posisi scroll tidak dikoreksi/melompat saat
+        // pindah tab atau saat bagian atas dibangun ulang.
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            32 + MediaQuery.of(context).padding.bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Ringkasan',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
                 ),
               ),
-              const SizedBox(height: 16),
-              _Tabs(value: _tab, onChanged: _setTab),
-              const SizedBox(height: 12),
-              GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragEnd: (e) {
-                  final v = e.primaryVelocity ?? 0;
-                  if (v < -250) _setTab(1);
-                  if (v > 250) _setTab(0);
-                },
-                child: ClipRect(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 280),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.topCenter,
-                      children: [...previous, ?current],
-                    ),
-                    transitionBuilder: (child, anim) {
-                      final key = child.key;
-                      final isIncoming = key == ValueKey('tab$_tab');
-                      // Masuk dari arah tab tujuan, keluar ke arah sebaliknya.
-                      final dir = _tab > _prevTab ? 1.0 : -1.0;
-                      final begin = Offset(isIncoming ? dir : -dir, 0);
-                      return SlideTransition(
-                        position: Tween(
-                          begin: begin,
-                          end: Offset.zero,
-                        ).animate(anim),
-                        child: child,
-                      );
-                    },
+              const SizedBox(height: 4),
+              const Text(
+                'Lihat ringkasan transaksi secara detail',
+                style: TextStyle(fontSize: 13, color: AppPalette.muted),
+              ),
+              const SizedBox(height: 14),
+              _PeriodBox(
+                preset: _presetLabel(_preset),
+                range: _rangeText,
+                loading: _loading,
+                onTap: _openFilter,
+              ),
+              const SizedBox(height: 14),
+              if (_error != null && !_loading)
+                _ErrorBox(message: _error!, onRetry: _load)
+              else ...[
+                _Card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SeriesChips(
+                        value: _series,
+                        onChanged: (s) => setState(() => _series = s),
+                      ),
+                      const SizedBox(height: 12),
+                      _Legend(series: _series),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 200,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          child: showSkeleton
+                              ? const _ChartSkeleton(key: ValueKey('sk'))
+                              : Padding(
+                                  key: ValueKey(_range),
+                                  padding: const EdgeInsets.only(
+                                    top: 12,
+                                    right: 14,
+                                  ),
+                                  child: _Chart(
+                                    points: d.chart,
+                                    series: _series,
+                                  ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _MetricGrid(k: d?.keuangan, loading: showSkeleton),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _Tabs(value: _tab, onChanged: _setTab),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (e) {
+                    final v = e.primaryVelocity ?? 0;
+                    if (v < -250) _setTab(1);
+                    if (v > 250) _setTab(0);
+                  },
+                  child: ClipRect(
                     child: showSkeleton
-                        ? _DetailSkeleton(key: ValueKey('tab$_tab'))
-                        : _tab == 0
-                        ? _KeuanganDetail(
-                            key: const ValueKey('tab0'),
-                            k: d.keuangan,
-                          )
-                        : _TransaksiDetail(
-                            key: const ValueKey('tab1'),
-                            t: d.transaksi,
+                        ? const _DetailSkeleton()
+                        // Tinggi area mengikuti tab aktif dengan animasi
+                        // (tanpa ruang kosong dan tanpa lompatan), isi tab
+                        // digeser sesuai arah perpindahan.
+                        : AnimatedSize(
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              layoutBuilder: (current, previous) => Stack(
+                                alignment: Alignment.topCenter,
+                                children: [
+                                  // Panel lama tidak ikut menentukan tinggi.
+                                  for (final w in previous)
+                                    Positioned(
+                                      top: 0,
+                                      left: 0,
+                                      right: 0,
+                                      child: w,
+                                    ),
+                                  ?current,
+                                ],
+                              ),
+                              transitionBuilder: (child, anim) {
+                                final incoming =
+                                    child.key == ValueKey('tab$_tab');
+                                // Transaksi masuk dari kanan, Keuangan dari kiri.
+                                final dir = _tab == 1 ? 1.0 : -1.0;
+                                return SlideTransition(
+                                  position: Tween(
+                                    begin: Offset(incoming ? dir : -dir, 0),
+                                    end: Offset.zero,
+                                  ).animate(anim),
+                                  child: child,
+                                );
+                              },
+                              child: _tab == 0
+                                  ? KeyedSubtree(
+                                      key: const ValueKey('tab0'),
+                                      child: _KeuanganDetail(k: d.keuangan),
+                                    )
+                                  : KeyedSubtree(
+                                      key: const ValueKey('tab1'),
+                                      child: _TransaksiDetail(t: d.transaksi),
+                                    ),
+                            ),
                           ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -543,7 +557,7 @@ class _ChartSkeleton extends StatelessWidget {
 }
 
 class _DetailSkeleton extends StatelessWidget {
-  const _DetailSkeleton({super.key});
+  const _DetailSkeleton();
 
   @override
   Widget build(BuildContext context) {
@@ -604,43 +618,8 @@ class _ErrorBox extends StatelessWidget {
   );
 }
 
-void _explain(BuildContext context, String title, String body) {
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (_) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: AppFont.w700,
-                color: AppPalette.ink,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.5,
-                color: AppPalette.muted,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
+void _explain(BuildContext context, String title, String body) =>
+    showInfoDialog(context, title: title, message: body);
 
 String _rp(num v) => CurrencyFormatter.formatToRupiah(v);
 
@@ -1156,7 +1135,7 @@ class _Row extends StatelessWidget {
 
 class _KeuanganDetail extends StatelessWidget {
   final RingkasanKeuangan k;
-  const _KeuanganDetail({super.key, required this.k});
+  const _KeuanganDetail({required this.k});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -1206,7 +1185,7 @@ class _KeuanganDetail extends StatelessWidget {
 
 class _TransaksiDetail extends StatelessWidget {
   final RingkasanTransaksi t;
-  const _TransaksiDetail({super.key, required this.t});
+  const _TransaksiDetail({required this.t});
 
   String _n(int v) => '$v Transaksi';
 
