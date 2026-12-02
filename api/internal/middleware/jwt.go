@@ -2,10 +2,10 @@
 package middleware
 
 import (
-	"piposmart/internal/config"
 	"errors"
 	"log"
 	"net/http"
+	"piposmart/internal/config"
 	"strings"
 	"time"
 
@@ -25,6 +25,9 @@ type PegawaiSessionState struct {
 
 var PegawaiSessionStateChecker func(actorID string) (PegawaiSessionState, error)
 var MasterKeySessionChecker func(version string) bool
+
+// UserSessionVersionChecker mengembalikan versi sesi terkini untuk owner (ac_user).
+var UserSessionVersionChecker func(actorID string) (int, error)
 
 type Claims struct {
 	ActorID          string `json:"actor_id"`
@@ -181,6 +184,23 @@ func JWTAuth() gin.HandlerFunc {
 			// Permission role dapat berubah tanpa memutus sesi pegawai. Ambil
 			// nilai terkini dari database, bukan snapshot di JWT lama.
 			c.Set("role_permissions", state.RolePermissions)
+		}
+
+		// Satu sesi aktif per akun owner: token dari login lama di perangkat lain ditolak.
+		if claims.ActorType == "user" && UserSessionVersionChecker != nil {
+			current, err := UserSessionVersionChecker(claims.ActorID)
+			if err != nil || current != claims.TokenVersion {
+				log.Printf(
+					"auth:jwt unauthorized reason=user_session_replaced method=%s path=%s ip=%s actor=%s",
+					c.Request.Method, c.Request.URL.Path, c.ClientIP(), claims.ActorID,
+				)
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+					"status":       false,
+					"message":      "Akun Anda sedang digunakan di perangkat lain. Anda telah keluar dari perangkat ini.",
+					"force_logout": true,
+				})
+				return
+			}
 		}
 
 		c.Next()

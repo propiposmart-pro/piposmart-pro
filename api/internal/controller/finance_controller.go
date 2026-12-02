@@ -1,9 +1,9 @@
 package controller
 
 import (
+	"net/http"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"net/http"
 	"strconv"
 	"time"
 
@@ -340,4 +340,22 @@ func (ctrl *FinanceController) GetProfitLossDetailPengeluaran(c *gin.Context) {
 		return
 	}
 	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}
+
+// GetRingkasan: GET /finance/ringkasan?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD
+// Tanpa parameter = hari ini (zona waktu outlet).
+func (ctrl *FinanceController) GetRingkasan(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+	if startDate == "" || endDate == "" {
+		today := time.Now().In(ctrl.getOutletLocation(outletID)).Format("2006-01-02")
+		startDate, endDate = today, today
+	}
+	res, err := ctrl.svc.GetRingkasan(outletID, startDate, endDate)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil ringkasan", res)
 }
