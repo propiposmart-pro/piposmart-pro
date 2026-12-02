@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:convert';
@@ -102,7 +103,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
         backgroundColor: const Color(0xFFF4F6FA),
         appBar: AppBar(
           backgroundColor: Colors.white,
-          foregroundColor: authRed,
+          foregroundColor: AppPalette.primary,
           surfaceTintColor: Colors.transparent,
           systemOverlayStyle: SystemUiOverlayStyle.dark,
           leadingWidth: 112,
@@ -122,7 +123,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
             future: _document,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: AppCircularLoader(color: authRed));
+                return const Center(child: AppCircularLoader(color: AppPalette.primary));
               }
 
               final doc = snapshot.data;
@@ -164,7 +165,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
     final effectiveLabel = doc?.effectiveLabel.trim() ?? '';
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF90142E),
+        color: AppPalette.primaryDeep,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Padding(
@@ -267,7 +268,7 @@ class _LegalSectionView extends StatelessWidget {
                   fontSize: 18,
                   height: 1.3,
                   fontWeight: AppFont.w700,
-                  color: Color(0xFF90142E),
+                  color: AppPalette.primaryDeep,
                 ),
               ),
             ),

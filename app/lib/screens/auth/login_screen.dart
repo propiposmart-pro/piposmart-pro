@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'widgets/auth_theme.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // lib/screens/auth/login_screen.dart
@@ -18,6 +19,7 @@ import '../../providers/auth_provider.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_version_text.dart';
 import '../../shared/widgets/app_asset_image.dart';
+import '../../shared/widgets/app_brand_logo.dart';
 
 /// Aktif hanya di build internal: `flutter build ... --dart-define=IMPERSONATION=true`.
 /// Default false → tombol impersonation TIDAK ADA di build store.
@@ -33,7 +35,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const _brandRed = Color(0xFFC91C39);
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _storage = const FlutterSecureStorage();
@@ -326,10 +327,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   Align(
                                     alignment: Alignment.centerLeft,
-                                    child: Image.asset(
-                                      'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-                                      width: 146,
-                                      semanticLabel: 'Piposmart Pro',
+                                    child: const AppBrandLogo(
+                                      width: 190,
+                                      height: 62,
+                                      alignment: Alignment.centerLeft,
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -460,7 +461,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: _brandRed, width: 2),
+        borderSide: const BorderSide(color: AppPalette.primary, width: 2),
       ),
       suffixIcon: password
           ? IconButton(
@@ -491,7 +492,7 @@ class _LoginScreenState extends State<LoginScreen> {
             width: 24,
             child: Checkbox(
               value: _rememberMe,
-              activeColor: _brandRed,
+              activeColor: AppPalette.primary,
               onChanged: (v) => setState(() => _rememberMe = v!),
             ),
           ),
@@ -511,7 +512,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: const Text(
           'Lupa kata sandi?',
           style: TextStyle(
-            color: _brandRed,
+            color: AppPalette.primary,
             fontSize: 12,
             fontWeight: AppFont.w700,
           ),
@@ -525,7 +526,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ElevatedButton(
         onPressed: auth.isLoading ? null : _handleLogin,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _brandRed,
+          backgroundColor: AppPalette.primary,
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -551,8 +552,8 @@ class _LoginScreenState extends State<LoginScreen> {
           label: const Text('Impersonate User (Internal)'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 50),
-            foregroundColor: authRed,
-            side: BorderSide(color: authRed.withValues(alpha: 0.5)),
+            foregroundColor: AppPalette.primary,
+            side: BorderSide(color: AppPalette.primary.withValues(alpha: 0.5)),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(25),
             ),
@@ -633,7 +634,7 @@ class _LoginScreenState extends State<LoginScreen> {
           "Daftar sekarang",
           style: TextStyle(
             fontSize: 12,
-            color: _brandRed,
+            color: AppPalette.primary,
             fontWeight: AppFont.w700,
           ),
         ),

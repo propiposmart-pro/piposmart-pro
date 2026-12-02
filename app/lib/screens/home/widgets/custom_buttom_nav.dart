@@ -1,6 +1,9 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../shared/widgets/app_asset_image.dart';
+
+const _navIconRoot = 'assets/asset_piposmartPro/icons';
 
 /// Navigasi bawah: Beranda, Transaksi, [Scan QR], Status, Akun.
 /// Tombol Scan QR berada di tengah sebagai FAB (lihat HomeScreen); di sini
@@ -17,103 +20,81 @@ class CustomBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 8,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-      child: BottomAppBar(
-        height: 72,
-        color: Colors.white,
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        elevation: 0,
-        padding: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        surfaceTintColor: Colors.white,
-        child: Row(
-          children: [
-            _item(0, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
-            _item(
-              1,
-              Icons.inventory_2_outlined,
-              Icons.inventory_2_rounded,
-              'Transaksi',
-            ),
-            const Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(top: 34),
-                child: Text(
-                  'Scan QR',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppPalette.muted,
-                    fontWeight: AppFont.w500,
-                  ),
+    return BottomAppBar(
+      height: 72,
+      color: Colors.white,
+      elevation: 0,
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.none,
+      surfaceTintColor: Colors.white,
+      child: Row(
+        children: [
+          _item(0, '$_navIconRoot/icon_nav_home.webp', 'Beranda'),
+          _item(1, '$_navIconRoot/icon_nav_transactions.webp', 'Transaksi'),
+          const Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: 34),
+              child: Text(
+                'Scan QR',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppPalette.muted,
+                  fontWeight: AppFont.w500,
                 ),
               ),
             ),
-            _item(2, Icons.schedule_outlined, Icons.schedule_rounded, 'Status'),
-            _item(
-              3,
-              Icons.person_outline_rounded,
-              Icons.person_rounded,
-              'Akun',
-            ),
-          ],
-        ),
+          ),
+          _item(2, '$_navIconRoot/icon_nav_status.webp', 'Status'),
+          _item(3, '$_navIconRoot/icon_nav_account.webp', 'Akun'),
+        ],
       ),
     );
   }
 
-  Widget _item(int index, IconData icon, IconData activeIcon, String label) {
+  Widget _item(int index, String iconPath, String label) {
     final active = currentIndex == index;
     final color = active ? AppPalette.primary : AppPalette.muted;
     return Expanded(
-      child: InkWell(
+      child: GestureDetector(
         onTap: () => onTap(index),
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Stack(
-          alignment: Alignment.center,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Garis penanda tab aktif di tepi atas.
-            Positioned(
-              top: 0,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: active ? 28 : 0,
-                height: 3,
-                decoration: BoxDecoration(
-                  color: AppPalette.primary,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(3),
-                  ),
-                ),
+            Container(
+              width: 42,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? AppPalette.primarySoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
               ),
+              child: label == 'Status'
+                  ? Icon(
+                      Icons.access_time_rounded,
+                      size: 26,
+                      color: color,
+                    )
+                  : AppAssetImage(
+                      iconPath,
+                      width: 26,
+                      height: 26,
+                      color: color,
+                      colorBlendMode: BlendMode.srcIn,
+                      filterQuality: FilterQuality.high,
+                    ),
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(active ? activeIcon : icon, size: 24, color: color),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: color,
-                    fontWeight: active ? AppFont.w700 : AppFont.w500,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: active ? AppFont.w700 : AppFont.w500,
+              ),
             ),
           ],
         ),

@@ -1,5 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/auth/legal/kebijakan_privasi.dart';
 import 'package:piposmart_pro/screens/auth/legal/syarat_dan_ketentuan.dart';
@@ -12,7 +13,6 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/register_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
-import 'step_email_verification.dart' show registrationRed;
 import '../widgets/registration_success_screen.dart';
 
 class StepPassword extends StatefulWidget {
@@ -214,7 +214,7 @@ class _StepPasswordState extends State<StepPassword> {
 
                   // INPUT PASSWORD UTAMA
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: _passwordController,
                     labelText: 'Password',
                     hintText: 'Masukkan password',
@@ -231,7 +231,7 @@ class _StepPasswordState extends State<StepPassword> {
 
                   // INPUT KONFIRMASI
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: _confirmPasswordController,
                     labelText: 'Konfirmasi Password',
                     hintText: 'Ulangi password',
@@ -269,7 +269,7 @@ class _StepPasswordState extends State<StepPassword> {
                 width: 24,
                 child: Checkbox(
                   value: _isAgreed,
-                  activeColor: registrationRed,
+                  activeColor: AppPalette.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -368,7 +368,7 @@ class _StepPasswordState extends State<StepPassword> {
                             _handleFinalRegister();
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: registrationRed,
+                      backgroundColor: AppPalette.primary,
                       disabledBackgroundColor: Colors.grey[300],
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
@@ -410,14 +410,14 @@ class _StepPasswordState extends State<StepPassword> {
               ? Icons.check_circle_rounded
               : Icons.radio_button_unchecked_rounded,
           size: 18,
-          color: isValid ? registrationRed : Colors.grey[400],
+          color: isValid ? AppPalette.primary : Colors.grey[400],
         ),
         const SizedBox(width: 10),
         Text(
           text,
           style: TextStyle(
             fontSize: 12,
-            color: isValid ? registrationRed : const Color(0xFF95A5A6),
+            color: isValid ? AppPalette.primary : const Color(0xFF95A5A6),
             fontWeight: isValid ? AppFont.w700 : AppFont.w400,
           ),
         ),

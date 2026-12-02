@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
@@ -7,7 +8,6 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/register_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
-import 'step_email_verification.dart' show registrationRed;
 
 class StepOutlet extends StatefulWidget {
   final VoidCallback onNext;
@@ -188,7 +188,7 @@ class _StepOutletState extends State<StepOutlet> {
                         return const Padding(
                           padding: EdgeInsets.symmetric(vertical: 40),
                           child: Center(
-                            child: AppCircularLoader(color: registrationRed),
+                            child: AppCircularLoader(color: AppPalette.primary),
                           ),
                         );
                       }
@@ -220,7 +220,7 @@ class _StepOutletState extends State<StepOutlet> {
                                 vertical: 18,
                               ),
                               color: isSelected
-                                  ? registrationRed.withValues(alpha: 0.05)
+                                  ? AppPalette.primary.withValues(alpha: 0.05)
                                   : Colors.transparent,
                               child: Row(
                                 children: [
@@ -233,7 +233,7 @@ class _StepOutletState extends State<StepOutlet> {
                                             ? AppFont.w800
                                             : AppFont.w500,
                                         color: isSelected
-                                            ? registrationRed
+                                            ? AppPalette.primary
                                             : const Color(0xFF2C3E50),
                                       ),
                                     ),
@@ -241,7 +241,7 @@ class _StepOutletState extends State<StepOutlet> {
                                   if (isSelected)
                                     const Icon(
                                       Icons.check_circle_rounded,
-                                      color: registrationRed,
+                                      color: AppPalette.primary,
                                       size: 20,
                                     ),
                                 ],
@@ -409,7 +409,7 @@ class _StepOutletState extends State<StepOutlet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: regProv.outletNameController,
                     labelText: 'Nama outlet',
                     hintText: 'Piposmart Pro',
@@ -418,7 +418,7 @@ class _StepOutletState extends State<StepOutlet> {
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: regProv.outletPhoneController,
                     labelText: 'No handphone outlet',
                     hintText: '08123456789',
@@ -494,7 +494,7 @@ class _StepOutletState extends State<StepOutlet> {
                   const SizedBox(height: 16),
 
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: regProv.outletAddressController,
                     labelText: 'Alamat Lengkap',
                     hintText: 'Jl. Ahmad Yani No. 123...',
@@ -541,7 +541,7 @@ class _StepOutletState extends State<StepOutlet> {
                   const Text(
                     '*Wajib diisi',
                     style: TextStyle(
-                      color: registrationRed,
+                      color: AppPalette.primary,
                       fontSize: 11,
                       fontWeight: AppFont.w700,
                     ),
@@ -727,10 +727,10 @@ class _StepOutletState extends State<StepOutlet> {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? registrationRed.withValues(alpha: 0.1)
+                      ? AppPalette.primary.withValues(alpha: 0.1)
                       : const Color(0xFFF9F9F9),
                   border: Border.all(
-                    color: isSelected ? registrationRed : Colors.grey.shade300,
+                    color: isSelected ? AppPalette.primary : Colors.grey.shade300,
                   ),
                   borderRadius: BorderRadius.circular(18),
                 ),
@@ -744,11 +744,11 @@ class _StepOutletState extends State<StepOutlet> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isSelected
-                            ? registrationRed
+                            ? AppPalette.primary
                             : Colors.transparent,
                         border: Border.all(
                           color: isSelected
-                              ? registrationRed
+                              ? AppPalette.primary
                               : Colors.grey.shade400,
                           width: 1.5,
                         ),
@@ -766,7 +766,7 @@ class _StepOutletState extends State<StepOutlet> {
                       option,
                       style: TextStyle(
                         color: isSelected
-                            ? registrationRed
+                            ? AppPalette.primary
                             : const Color(0xFF2C3E50),
                         fontSize: 12,
                         fontWeight: isSelected ? AppFont.w800 : AppFont.w600,
@@ -790,7 +790,7 @@ class _StepOutletState extends State<StepOutlet> {
           const Text(
             '*',
             style: TextStyle(
-              color: registrationRed,
+              color: AppPalette.primary,
               fontWeight: AppFont.w700,
               fontSize: 14,
             ),
@@ -846,7 +846,7 @@ class _StepOutletState extends State<StepOutlet> {
                     width: 18,
                     child: AppCircularLoader(
                       strokeWidth: 2,
-                      color: registrationRed,
+                      color: AppPalette.primary,
                     ),
                   )
                 : const Icon(
@@ -894,7 +894,7 @@ class _StepOutletState extends State<StepOutlet> {
                       _handleStepOutlet();
                     },
               style: ElevatedButton.styleFrom(
-                backgroundColor: registrationRed,
+                backgroundColor: AppPalette.primary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),

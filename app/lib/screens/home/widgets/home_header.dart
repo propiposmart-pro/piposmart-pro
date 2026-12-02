@@ -9,8 +9,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../shared/widgets/app_asset_image.dart';
 
-const _monogram =
-    'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png';
+const _monogram = 'assets/asset_piposmartPro/logos/logo_apk_pro_master.png';
 const _greetingMascot = 'assets/asset_piposmartPro/mascots/mascot_robot.webp';
 
 /// Baris atas beranda: avatar brand, nama akun, peran, dan notifikasi.
@@ -31,15 +30,16 @@ class HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            padding: const EdgeInsets.all(6),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
+          const SizedBox(
+            width: 64,
+            height: 64,
+            child: AppAssetImage(
+              _monogram,
+              fit: BoxFit.contain,
+              alignment: Alignment.center,
+              cacheWidth: 192,
+              cacheHeight: 192,
             ),
-            child: const AppAssetImage(_monogram, fit: BoxFit.contain),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -145,7 +145,15 @@ class HomeGreetingCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const AppAssetImage(_greetingMascot, width: 46, height: 46),
+          const SizedBox(
+            width: 46,
+            height: 46,
+            child: AppAssetImage(
+              _greetingMascot,
+              fit: BoxFit.contain,
+              alignment: Alignment.center,
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

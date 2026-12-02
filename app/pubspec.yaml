@@ -67,8 +67,8 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path_android: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
-  image_path_ios: "assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png"
+  image_path_android: "assets/asset_piposmartPro/logos/logo_apk_pro_red_full.png"
+  image_path_ios: "assets/asset_piposmartPro/logos/logo_apk_pro_red_full.png"
   remove_alpha_ios: true
 
 flutter:
@@ -94,6 +94,8 @@ flutter:
     - assets/asset_piposmartPro/mascots/
     - assets/asset_piposmartPro/status/
     - assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp
+    - assets/asset_piposmartPro/logos/logo_apk_pro_master.png
+    - assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp
     - assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png
     - assets/asset_piposmartPro/mascots/onboarding_robot.png
     - assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png

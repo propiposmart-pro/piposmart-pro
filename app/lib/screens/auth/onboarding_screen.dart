@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/app_brand_logo.dart';
 import 'widgets/auth_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -99,13 +101,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
                           child: Row(
                             children: [
-                              Image.asset(
-                                'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-                                width: 122,
-                                height: 42,
-                                fit: BoxFit.contain,
-                                semanticLabel: 'Piposmart PRO',
-                              ),
+                              const AppBrandLogo(width: 180, height: 58),
                               const Spacer(),
                               TextButton(
                                 onPressed: _finish,
@@ -194,8 +190,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           child: ElevatedButton(
                             onPressed: _finishing ? null : _next,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFC91C39),
-                              disabledBackgroundColor: const Color(0xFFC91C39),
+                              backgroundColor: AppPalette.primary,
+                              disabledBackgroundColor: AppPalette.primary,
                               foregroundColor: Colors.white,
                               overlayColor: Colors.white,
                               elevation: 5,

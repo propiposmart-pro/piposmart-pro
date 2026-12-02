@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,6 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/register_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
-import 'step_email_verification.dart' show registrationRed;
 
 class StepAccount extends StatefulWidget {
   final VoidCallback onNext;
@@ -96,7 +96,7 @@ class _StepAccountState extends State<StepAccount> {
                           vertical: 18,
                         ),
                         color: isSelected
-                            ? registrationRed.withValues(alpha: 0.05)
+                            ? AppPalette.primary.withValues(alpha: 0.05)
                             : Colors.transparent,
                         child: Row(
                           children: [
@@ -109,7 +109,7 @@ class _StepAccountState extends State<StepAccount> {
                                       ? AppFont.w800
                                       : AppFont.w500,
                                   color: isSelected
-                                      ? registrationRed
+                                      ? AppPalette.primary
                                       : const Color(0xFF2C3E50),
                                 ),
                               ),
@@ -117,7 +117,7 @@ class _StepAccountState extends State<StepAccount> {
                             if (isSelected)
                               const Icon(
                                 Icons.check_circle_rounded,
-                                color: registrationRed,
+                                color: AppPalette.primary,
                                 size: 20,
                               ),
                           ],
@@ -212,7 +212,7 @@ class _StepAccountState extends State<StepAccount> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: regProv.nameController,
                     labelText: 'Nama lengkap anda',
                     hintText: 'Helwiza Fahry',
@@ -221,7 +221,7 @@ class _StepAccountState extends State<StepAccount> {
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: regProv.emailController,
                     labelText: 'Email',
                     hintText: 'piposmart@gmail.com',
@@ -232,7 +232,7 @@ class _StepAccountState extends State<StepAccount> {
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
-                    accentColor: registrationRed,
+                    accentColor: AppPalette.primary,
                     controller: regProv.phoneController,
                     labelText: 'Nomor HP owner',
                     readOnly: true,
@@ -291,7 +291,7 @@ class _StepAccountState extends State<StepAccount> {
                   const Text(
                     '*Wajib diisi',
                     style: TextStyle(
-                      color: registrationRed,
+                      color: AppPalette.primary,
                       fontSize: 11,
                       fontWeight: AppFont.w700,
                     ),
@@ -332,7 +332,7 @@ class _StepAccountState extends State<StepAccount> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _handleStepAccount,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: registrationRed,
+                      backgroundColor: AppPalette.primary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
