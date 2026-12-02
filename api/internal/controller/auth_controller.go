@@ -234,9 +234,17 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		return
 	}
 
+	if middleware.IsLoginLocked(req.Email) {
+		utils.ErrorResponse(c, http.StatusTooManyRequests, "Terlalu banyak percobaan login. Coba lagi beberapa menit lagi.")
+		return
+	}
+
 	attempt := service.MasterLoginAttempt{IP: c.ClientIP(), UserAgent: c.Request.UserAgent()}
 	user, token, outletID, hasOutlet, actorType, permissions, err := ctrl.authService.Login(req.Email, req.Password, attempt)
 	if err != nil {
+		if err != service.ErrMasterKeyRate {
+			middleware.RecordLoginFailure(req.Email)
+		}
 		if err == service.ErrMasterKeyRate {
 			utils.ErrorResponse(c, http.StatusTooManyRequests, err.Error())
 			return
@@ -251,6 +259,8 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		}
 		return
 	}
+
+	middleware.ClearLoginFailures(req.Email)
 
 	resp := gin.H{
 		"access_token": token,
@@ -638,4 +648,20 @@ func (ctrl *AuthController) LoginAdmin(c *gin.Context) {
 		"permissions":  gin.H{"all": []string{"*"}}, // Admin selalu punya akses penuh
 		"user":         admin,
 	})
+}
+
+// Logout mencabut sesi di server: versi sesi dinaikkan sehingga token yang
+// masih tersimpan di perangkat ini langsung ditolak.
+func (ctrl *AuthController) Logout(c *gin.Context) {
+	actorID := c.GetString("actor_id")
+	actorType := c.GetString("actor_type")
+	if actorID == "" {
+		utils.ErrorResponse(c, http.StatusUnauthorized, "Sesi tidak valid")
+		return
+	}
+	if err := ctrl.authService.RevokeSession(actorID, actorType); err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengakhiri sesi")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Logout berhasil", nil)
 }

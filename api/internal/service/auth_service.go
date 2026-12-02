@@ -1177,3 +1177,20 @@ func (s *AuthService) LoginAdmin(email, password string) (model.Admin, string, e
 	token, errGen := utils.GenerateToken(claims)
 	return admin, token, errGen
 }
+
+// RevokeSession menaikkan versi sesi agar token aktif di server tidak berlaku lagi.
+func (s *AuthService) RevokeSession(actorID, actorType string) error {
+	switch actorType {
+	case "user":
+		id, err := strconv.ParseUint(actorID, 10, 64)
+		if err != nil {
+			return err
+		}
+		_, err = s.bumpUserSession(uint(id))
+		return err
+	case "pegawai":
+		return s.db.Model(&model.Pegawai{}).Where("pg_id = ?", actorID).
+			Update("pg_token_version", gorm.Expr("pg_token_version + 1")).Error
+	}
+	return nil
+}
