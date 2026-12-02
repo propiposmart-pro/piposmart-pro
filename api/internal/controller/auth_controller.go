@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -61,25 +62,51 @@ func (ctrl *AuthController) RefreshToken(c *gin.Context) {
 }
 
 // --- FORGOT PASSWORD FLOW ---
+//
+// Alur: lookup-account (server menerbitkan lookup_token) -> send-otp ->
+// verify-otp -> reset. Client hanya membawa lookup_token; email dan nomor HP
+// asli tidak pernah dikirim ulang oleh client dan tidak pernah dikembalikan
+// ke client dalam bentuk utuh.
+
+const forgotSessionExpiredMsg = "Sesi pemulihan habis, silakan ulangi dari awal"
+
+// resolveRecoveryAccount mengubah lookup_token menjadi email+HP di server.
+func (ctrl *AuthController) resolveRecoveryAccount(c *gin.Context, token string) (string, string, bool) {
+	email, phone, ok := service.ResolveRecoveryToken(token)
+	if !ok || phone == "" {
+		utils.ErrorResponse(c, http.StatusUnauthorized, forgotSessionExpiredMsg)
+		return "", "", false
+	}
+	return email, phone, true
+}
+
 func (ctrl *AuthController) ForgotPasswordSendOTP(c *gin.Context) {
 	var req struct {
-		Phone   string `json:"phone" binding:"required"`
-		Email   string `json:"email" binding:"required,email"`
-		Channel string `json:"channel" binding:"required"`
+		LookupToken string `json:"lookup_token" binding:"required"`
+		Channel     string `json:"channel" binding:"required,oneof=email whatsapp"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Data pengiriman OTP tidak lengkap")
 		return
 	}
 
-	email, err := ctrl.authService.ValidateForgotPasswordAccount(req.Email, req.Phone)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusNotFound, "Akun tidak ditemukan atau data tidak cocok")
+	email, phone, ok := ctrl.resolveRecoveryAccount(c, req.LookupToken)
+	if !ok {
 		return
 	}
 
-	if err := ctrl.otpService.GenerateAndSendOTPByChannel(req.Phone, email, req.Channel, "forgot_password"); err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengirim OTP")
+	// Pastikan akun masih valid sebelum mengirim OTP.
+	if _, err := ctrl.authService.ValidateForgotPasswordAccount(email, phone); err != nil {
+		utils.ErrorResponse(c, http.StatusUnauthorized, forgotSessionExpiredMsg)
+		return
+	}
+
+	if err := ctrl.otpService.GenerateAndSendOTPByChannel(phone, email, req.Channel, "forgot_password"); err != nil {
+		if errors.Is(err, service.ErrOTPCooldown) {
+			utils.ErrorResponse(c, http.StatusTooManyRequests, err.Error())
+			return
+		}
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengirim OTP, silakan coba lagi")
 		return
 	}
 	utils.JSONResponse(c, http.StatusOK, "OTP berhasil dikirim", gin.H{"channel": req.Channel})
@@ -96,42 +123,52 @@ func (ctrl *AuthController) ForgotPasswordLookupAccount(c *gin.Context) {
 	}
 
 	account, err := ctrl.authService.FindForgotPasswordAccount(req.Method, req.Value)
-	if err != nil {
+	if err != nil || account.Phone == "" {
 		utils.ErrorResponse(c, http.StatusNotFound, "Akun tidak ditemukan")
 		return
 	}
 
-	utils.JSONResponse(c, http.StatusOK, "Akun ditemukan", account)
+	token, err := service.IssueRecoveryToken(account.Email, account.Phone)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal memulai pemulihan akun")
+		return
+	}
+
+	utils.JSONResponse(c, http.StatusOK, "Akun ditemukan", gin.H{
+		"name":              account.Name,
+		"masked_email":      account.MaskedEmail,
+		"masked_phone":      account.MaskedPhone,
+		"can_send_email":    account.CanSendEmail,
+		"can_send_whatsapp": account.CanSendWA,
+		"lookup_token":      token,
+	})
 }
 
 func (ctrl *AuthController) ForgotPasswordVerifyOTP(c *gin.Context) {
 	var req struct {
-		Email string `json:"email" binding:"required,email"`
-		Phone string `json:"phone" binding:"required"`
-		OTP   string `json:"otp" binding:"required"`
+		LookupToken string `json:"lookup_token" binding:"required"`
+		OTP         string `json:"otp" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")
 		return
 	}
 
-	if !ctrl.otpService.VerifyOTP(req.Phone, req.OTP, true, "forgot_password") {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "OTP salah atau kedaluwarsa")
+	_, phone, ok := ctrl.resolveRecoveryAccount(c, req.LookupToken)
+	if !ok {
 		return
 	}
 
-	email, err := ctrl.authService.ValidateForgotPasswordAccount(req.Email, req.Phone)
-	if err != nil {
-		utils.ErrorResponse(c, http.StatusUnauthorized, "Email dan nomor HP tidak cocok")
+	if !ctrl.otpService.VerifyOTP(phone, req.OTP, true, "forgot_password") {
+		utils.ErrorResponse(c, http.StatusUnauthorized, "OTP salah atau kedaluwarsa")
 		return
 	}
-	utils.JSONResponse(c, http.StatusOK, "OTP valid", gin.H{"email": email})
+	utils.JSONResponse(c, http.StatusOK, "OTP valid", gin.H{"valid": true})
 }
 
 func (ctrl *AuthController) ForgotPasswordReset(c *gin.Context) {
 	var req struct {
-		Email       string `json:"email" binding:"required,email"`
-		Phone       string `json:"phone" binding:"required"`
+		LookupToken string `json:"lookup_token" binding:"required"`
 		OTP         string `json:"otp" binding:"required"`
 		NewPassword string `json:"new_password" binding:"required,min=6"`
 	}
@@ -140,15 +177,23 @@ func (ctrl *AuthController) ForgotPasswordReset(c *gin.Context) {
 		return
 	}
 
-	if !ctrl.otpService.VerifyOTP(req.Phone, req.OTP, false, "forgot_password") {
+	email, phone, ok := ctrl.resolveRecoveryAccount(c, req.LookupToken)
+	if !ok {
+		return
+	}
+
+	if !ctrl.otpService.VerifyOTP(phone, req.OTP, false, "forgot_password") {
 		utils.ErrorResponse(c, http.StatusUnauthorized, "Sesi verifikasi habis, silakan coba lagi")
 		return
 	}
 
-	if err := ctrl.authService.ResetPasswordByEmailAndPhone(req.Email, req.Phone, req.NewPassword); err != nil {
-		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+	if err := ctrl.authService.ResetPasswordByEmailAndPhone(email, phone, req.NewPassword); err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mereset password, silakan coba lagi")
 		return
 	}
+
+	// Token sekali pakai: habis setelah password berhasil diganti.
+	service.ConsumeRecoveryToken(req.LookupToken)
 	utils.JSONResponse(c, http.StatusOK, "Password berhasil direset", nil)
 }
 
@@ -196,7 +241,14 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 			utils.ErrorResponse(c, http.StatusTooManyRequests, err.Error())
 			return
 		}
-		utils.ErrorResponse(c, http.StatusUnauthorized, err.Error())
+		// Pesan yang sama untuk email tidak terdaftar dan password salah,
+		// agar endpoint login tidak bisa dipakai untuk menebak akun terdaftar.
+		switch err.Error() {
+		case "password salah", "akun tidak ditemukan atau tidak aktif", "USER_NOT_FOUND":
+			utils.ErrorResponse(c, http.StatusUnauthorized, "Email atau password salah")
+		default:
+			utils.ErrorResponse(c, http.StatusUnauthorized, err.Error())
+		}
 		return
 	}
 

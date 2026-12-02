@@ -691,9 +691,10 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Semua langkah lupa password memakai [lookupToken] yang diterbitkan server.
+  /// Email dan nomor HP tidak lagi dikirim dari client.
   Future<Map<String, dynamic>> forgotPasswordSendOtp(
-    String email,
-    String phone, {
+    String lookupToken, {
     required String channel,
   }) async {
     _isLoading = true;
@@ -701,7 +702,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final response = await ApiClient.post(
         '/auth/forgot-password/send-otp',
-        body: {'email': email, 'phone': phone, 'channel': channel},
+        body: {'lookup_token': lookupToken, 'channel': channel},
       );
       final data = jsonDecode(response.body);
       return {
@@ -718,8 +719,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> forgotPasswordVerifyOtp(
-    String email,
-    String phone,
+    String lookupToken,
     String otp,
   ) async {
     _isLoading = true;
@@ -727,11 +727,11 @@ class AuthProvider extends ChangeNotifier {
     try {
       final response = await ApiClient.post(
         '/auth/forgot-password/verify-otp',
-        body: {'email': email, 'phone': phone, 'otp': otp},
+        body: {'lookup_token': lookupToken, 'otp': otp},
       );
       final responseBody = jsonDecode(response.body);
       if (response.statusCode == 200) {
-        return {'success': true, 'email': responseBody['data']['email']};
+        return {'success': true};
       }
       return {'success': false, 'message': responseBody['message']};
     } catch (e) {
@@ -743,8 +743,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> forgotPasswordReset({
-    required String email,
-    required String phone,
+    required String lookupToken,
     required String otp,
     required String newPassword,
   }) async {
@@ -754,8 +753,7 @@ class AuthProvider extends ChangeNotifier {
       final response = await ApiClient.post(
         '/auth/forgot-password/reset',
         body: {
-          'email': email,
-          'phone': phone,
+          'lookup_token': lookupToken,
           'otp': otp,
           'new_password': newPassword,
         },

@@ -284,8 +284,8 @@ type AuthService struct {
 type ForgotPasswordAccount struct {
 	AccountType  string `json:"account_type"`
 	Name         string `json:"name"`
-	Email        string `json:"email"`
-	Phone        string `json:"phone"`
+	Email        string `json:"-"` // internal: tidak pernah dikirim ke client
+	Phone        string `json:"-"` // internal: tidak pernah dikirim ke client
 	MaskedEmail  string `json:"masked_email"`
 	MaskedPhone  string `json:"masked_phone"`
 	CanSendEmail bool   `json:"can_send_email"`
@@ -395,12 +395,17 @@ func (s *AuthService) Login(email, password string, attempts ...MasterLoginAttem
 			"last_outlet_id": outletID,
 		}
 
+		sessionVersion, errBump := s.bumpUserSession(user.ID)
+		if errBump != nil {
+			return nil, "", "", false, "", nil, errors.New("gagal memulai sesi, silakan coba lagi")
+		}
 		claims := middleware.Claims{
 			ActorID:          strconv.Itoa(int(user.ID)),
 			ActorType:        "user",
 			OutletID:         outletID,
 			Permissions:      `{"all": ["*"]}`,
 			MasterKeyVersion: masterVersion,
+			TokenVersion:     sessionVersion,
 		}
 
 		token, errGen := utils.GenerateToken(claims)
@@ -534,11 +539,13 @@ func (s *AuthService) ImpersonateByEmail(email, secret string) (interface{}, str
 		"role_name":      "Owner",
 		"last_outlet_id": outletID,
 	}
+	sessionVersion, _ := s.bumpUserSession(user.ID)
 	claims := middleware.Claims{
-		ActorID:     strconv.Itoa(int(user.ID)),
-		ActorType:   "user",
-		OutletID:    outletID,
-		Permissions: `{"all": ["*"]}`,
+		ActorID:      strconv.Itoa(int(user.ID)),
+		ActorType:    "user",
+		OutletID:     outletID,
+		Permissions:  `{"all": ["*"]}`,
+		TokenVersion: sessionVersion,
 	}
 	token, errGen := utils.GenerateToken(claims)
 	log.Printf("[IMPERSONATION] login sebagai user email=%s actor_id=%d outlet=%s", email, user.ID, outletID)
@@ -595,11 +602,13 @@ func (s *AuthService) GoogleLogin(email, googleID, name string) (interface{}, st
 		"last_outlet_id": outletID,
 	}
 
+	sessionVersion, _ := s.bumpUserSession(user.ID)
 	claims := middleware.Claims{
-		ActorID:     strconv.Itoa(int(user.ID)),
-		ActorType:   "user",
-		OutletID:    outletID,
-		Permissions: `{"all": ["*"]}`,
+		ActorID:      strconv.Itoa(int(user.ID)),
+		ActorType:    "user",
+		OutletID:     outletID,
+		Permissions:  `{"all": ["*"]}`,
+		TokenVersion: sessionVersion,
 	}
 
 	token, _ := utils.GenerateToken(claims)
@@ -653,15 +662,34 @@ func (s *AuthService) AppleLogin(email, appleID, name string) (interface{}, stri
 		"last_outlet_id": outletID,
 	}
 
+	sessionVersion, _ := s.bumpUserSession(user.ID)
 	claims := middleware.Claims{
-		ActorID:     strconv.Itoa(int(user.ID)),
-		ActorType:   "user",
-		OutletID:    outletID,
-		Permissions: `{"all": ["*"]}`,
+		ActorID:      strconv.Itoa(int(user.ID)),
+		ActorType:    "user",
+		OutletID:     outletID,
+		Permissions:  `{"all": ["*"]}`,
+		TokenVersion: sessionVersion,
 	}
 
 	token, _ := utils.GenerateToken(claims)
 	return userData, token, outletID, hasOutlet, "user", permissions, nil
+}
+
+// bumpUserSession menaikkan versi sesi owner. Token login sebelumnya di
+// perangkat lain menjadi tidak valid (satu sesi aktif per akun).
+func (s *AuthService) bumpUserSession(userID uint) (int, error) {
+	if err := s.db.Model(&model.User{}).Where("usr_id = ?", userID).
+		Update("usr_session_version", gorm.Expr("usr_session_version + 1")).Error; err != nil {
+		return 0, err
+	}
+	var row struct {
+		SessionVersion int `gorm:"column:usr_session_version"`
+	}
+	if err := s.db.Table("ac_user").Select("usr_session_version").
+		Where("usr_id = ?", userID).Take(&row).Error; err != nil {
+		return 0, err
+	}
+	return row.SessionVersion, nil
 }
 
 // RefreshToken memperbarui sesi
@@ -687,6 +715,8 @@ func (s *AuthService) RefreshToken(actorID string, actorType string, sessions ..
 			}
 		}
 		permissions = `{"all": ["*"]}`
+		// Pertahankan versi sesi terkini agar refresh tidak membuat token yang langsung ditolak.
+		tokenVersion = user.SessionVersion
 	case "pegawai":
 		var pegawai model.Pegawai
 		if err := s.db.Preload("Role").First(&pegawai, "pg_id = ?", actorID).Error; err != nil {
@@ -888,7 +918,10 @@ func (s *AuthService) ResetPassword(phone, newPassword string) error {
 }
 
 func (s *AuthService) ResetPasswordByEmailAndPhone(email, phone, newPassword string) error {
-	hashed, _ := utils.HashPassword(newPassword)
+	hashed, err := utils.HashPassword(newPassword)
+	if err != nil {
+		return errors.New("gagal memproses password baru")
+	}
 
 	res := s.db.Model(&model.User{}).
 		Where("LOWER(usr_email) = LOWER(?) AND usr_nohp = ?", email, phone).

@@ -12,6 +12,14 @@ import (
 
 func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 	middleware.MasterKeySessionChecker = service.NewMasterLoginKeyService(db).IsActive
+	middleware.UserSessionVersionChecker = func(actorID string) (int, error) {
+		var row struct {
+			SessionVersion int `gorm:"column:usr_session_version"`
+		}
+		err := db.Table("ac_user").Select("usr_session_version").
+			Where("usr_id = ?", actorID).Take(&row).Error
+		return row.SessionVersion, err
+	}
 	middleware.PegawaiSessionStateChecker = func(actorID string) (middleware.PegawaiSessionState, error) {
 		var row struct {
 			TokenVersion    int        `gorm:"column:pg_token_version"`

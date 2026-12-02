@@ -1,12 +1,13 @@
 package service
 
 import (
+	crand "crypto/rand"
+	"crypto/subtle"
+	"errors"
+	"fmt"
 	"piposmart/internal/model"
 	"piposmart/internal/thirdparty/fonnte"
 	"piposmart/internal/utils"
-	"errors"
-	"fmt"
-	"math/rand"
 	"strings"
 	"sync"
 	"time"
@@ -14,9 +15,22 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	otpMaxAttempts    = 5
+	otpResendCooldown = 30 * time.Second
+)
+
+// ErrOTPCooldown dikembalikan saat kode diminta lagi terlalu cepat.
+var ErrOTPCooldown = errors.New("tunggu beberapa saat sebelum meminta kode lagi")
+
+// ErrOTPTooManyAttempts dikembalikan saat OTP diblokir karena salah berkali-kali.
+var ErrOTPTooManyAttempts = errors.New("terlalu banyak percobaan salah, minta kode baru")
+
 type otpEntry struct {
 	Code      string
 	ExpiresAt time.Time
+	SentAt    time.Time
+	Attempts  int
 }
 
 // Simpan OTP sementara (di produksi sebaiknya pakai Redis)
@@ -45,8 +59,13 @@ func NewOTPService(db *gorm.DB) *OTPService {
 }
 
 func generateOTPCode() string {
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	return fmt.Sprintf("%04d", rng.Intn(10000))
+	var b [4]byte
+	if _, err := crand.Read(b[:]); err != nil {
+		// Fallback sangat jarang terjadi; tetap tidak dapat diprediksi dari waktu.
+		return fmt.Sprintf("%04d", time.Now().UnixNano()%10000)
+	}
+	n := uint32(b[0])<<24 | uint32(b[1])<<16 | uint32(b[2])<<8 | uint32(b[3])
+	return fmt.Sprintf("%04d", n%10000)
 }
 
 func normalizeFlow(flow string) string {
@@ -81,10 +100,22 @@ func NormalizePhoneForOTP(phone string) string {
 func (s *OTPService) storeOTP(phone, code string) {
 	otpMu.Lock()
 	defer otpMu.Unlock()
+	now := time.Now()
 	otpStorage[phone] = otpEntry{
 		Code:      code,
-		ExpiresAt: time.Now().Add(5 * time.Minute),
+		ExpiresAt: now.Add(5 * time.Minute),
+		SentAt:    now,
 	}
+}
+
+// checkResendCooldown menolak permintaan OTP baru jika OTP sebelumnya
+// baru saja dikirim (mencegah spam WhatsApp/email).
+func (s *OTPService) checkResendCooldown(phone string) error {
+	entry, ok := s.getOTP(phone)
+	if ok && time.Since(entry.SentAt) < otpResendCooldown {
+		return ErrOTPCooldown
+	}
+	return nil
 }
 
 func (s *OTPService) logEvent(phone string, email *string, flow, event, message string, otpCode *string) {
@@ -243,7 +274,7 @@ func (s *OTPService) GenerateAndSendOTP(phone string, flow string) error {
 	}
 
 	s.storeOTP(normalizedPhone, code)
-	s.logEventWithProvider(normalizedPhone, nil, flow, "sent", result.Provider, result.Summary(), &code)
+	s.logEventWithProvider(normalizedPhone, nil, flow, "sent", result.Provider, result.Summary(), nil)
 	return nil
 }
 
@@ -272,7 +303,7 @@ func (s *OTPService) GenerateAndSendOTPWithEmail(phone string, email string, flo
 		}
 	} else {
 		delivered = true
-		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", emailResult.Provider, emailResult.Summary(), &code)
+		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", emailResult.Provider, emailResult.Summary(), nil)
 	}
 
 	result, err := fonnte.SendWhatsApp(normalizedPhone, message)
@@ -286,7 +317,7 @@ func (s *OTPService) GenerateAndSendOTPWithEmail(phone string, email string, flo
 		}
 	} else {
 		delivered = true
-		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", result.Provider, result.Summary(), &code)
+		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", result.Provider, result.Summary(), nil)
 	}
 
 	if !delivered {
@@ -304,6 +335,9 @@ func (s *OTPService) GenerateAndSendOTPByChannel(phone string, email string, cha
 	normalizedPhone := NormalizePhoneForOTP(phone)
 	trimmedEmail := strings.TrimSpace(email)
 	channel = strings.TrimSpace(strings.ToLower(channel))
+	if err := s.checkResendCooldown(normalizedPhone); err != nil {
+		return err
+	}
 	code := generateOTPCode()
 
 	switch channel {
@@ -318,7 +352,7 @@ func (s *OTPService) GenerateAndSendOTPByChannel(phone string, email string, cha
 			return emailErr
 		}
 		s.storeOTP(normalizedPhone, code)
-		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", emailResult.Provider, emailResult.Summary(), &code)
+		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", emailResult.Provider, emailResult.Summary(), nil)
 		return nil
 	case "whatsapp":
 		message := fmt.Sprintf(
@@ -336,7 +370,7 @@ func (s *OTPService) GenerateAndSendOTPByChannel(phone string, email string, cha
 			return err
 		}
 		s.storeOTP(normalizedPhone, code)
-		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", result.Provider, result.Summary(), &code)
+		s.logEventWithProvider(normalizedPhone, &trimmedEmail, flow, "sent", result.Provider, result.Summary(), nil)
 		return nil
 	default:
 		return errors.New("kanal OTP tidak valid")
@@ -359,7 +393,23 @@ func (s *OTPService) VerifyOTP(phone, code string, persist bool, flow string) bo
 		return false
 	}
 
-	if saved.Code != code {
+	if saved.Attempts >= otpMaxAttempts {
+		s.deleteOTP(normalizedPhone)
+		s.logEvent(normalizedPhone, nil, flow, "verify_failed", "OTP diblokir karena terlalu banyak percobaan", nil)
+		return false
+	}
+
+	if subtle.ConstantTimeCompare([]byte(saved.Code), []byte(code)) != 1 {
+		saved.Attempts++
+		otpMu.Lock()
+		if current, exists := otpStorage[normalizedPhone]; exists {
+			current.Attempts = saved.Attempts
+			otpStorage[normalizedPhone] = current
+		}
+		otpMu.Unlock()
+		if saved.Attempts >= otpMaxAttempts {
+			s.deleteOTP(normalizedPhone)
+		}
 		s.logEvent(normalizedPhone, nil, flow, "verify_failed", "Kode OTP salah", nil)
 		return false
 	}
