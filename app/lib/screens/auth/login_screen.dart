@@ -103,10 +103,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (result['success']) {
       if (result['has_outlet'] == true) {
-        await appProv.fetchAppData(force: true);
-        if (!mounted) return;
-        final String? outletId = appProv.outlet?.id.toString();
-        if (outletId != null) appProv.initRealtime(outletId);
+        // Jangan tunggu data beranda: navigasi langsung, data dimuat di background.
+        appProv.fetchAppData(force: true).then((_) {
+          final String? outletId = appProv.outlet?.id.toString();
+          if (outletId != null) appProv.initRealtime(outletId);
+        });
       }
 
       if (mounted) {
