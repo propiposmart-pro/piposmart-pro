@@ -27,27 +27,64 @@ class RingkasanScreen extends StatefulWidget {
   State<RingkasanScreen> createState() => _RingkasanScreenState();
 }
 
+enum _Preset { today, week, month, custom }
+
+DateTime _todayDate() {
+  final n = DateTime.now();
+  return DateTime(n.year, n.month, n.day);
+}
+
+DateTimeRange _presetRange(_Preset p) {
+  final today = _todayDate();
+  return switch (p) {
+    _Preset.week => DateTimeRange(
+      start: today.subtract(Duration(days: today.weekday - 1)),
+      end: today,
+    ),
+    _Preset.month => DateTimeRange(
+      start: DateTime(today.year, today.month, 1),
+      end: today,
+    ),
+    _ => DateTimeRange(start: today, end: today),
+  };
+}
+
+String _presetLabel(_Preset p) => switch (p) {
+  _Preset.today => 'Hari Ini',
+  _Preset.week => 'Minggu Ini',
+  _Preset.month => 'Bulan Ini',
+  _Preset.custom => 'Rentang Tanggal',
+};
+
+/// Hasil sheet filter.
+class _FilterResult {
+  final _Preset preset;
+  final DateTimeRange range;
+  const _FilterResult(this.preset, this.range);
+}
+
 class _RingkasanScreenState extends State<RingkasanScreen> {
-  late DateTimeRange _range;
+  _Preset _preset = _Preset.today;
+  late DateTimeRange _range = _presetRange(_Preset.today);
   _Series _series = _Series.semua;
   int _tab = 0;
+  int _prevTab = 0;
   RingkasanData? _data;
   bool _loading = true;
   String? _error;
+  int _requestId = 0;
 
-  final _dayFmt = DateFormat('dd-MM-yy');
+  final _rangeFmt = DateFormat('d MMM yyyy', 'id_ID');
   final _apiFmt = DateFormat('yyyy-MM-dd');
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    _range = DateTimeRange(start: today, end: today);
     _load();
   }
 
   Future<void> _load() async {
+    final requestId = ++_requestId;
     setState(() {
       _loading = true;
       _error = null;
@@ -59,7 +96,8 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
         token: AuthStorage.token,
       );
       final body = jsonDecode(res.body);
-      if (!mounted) return;
+      // Abaikan respons lama bila filter sudah diganti lagi.
+      if (!mounted || requestId != _requestId) return;
       if (res.statusCode == 200 && body['data'] is Map) {
         setState(() {
           _data = RingkasanData.fromJson(
@@ -74,7 +112,7 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
         });
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || requestId != _requestId) return;
       setState(() {
         _error = 'Gagal memuat ringkasan. Periksa koneksi lalu coba lagi.';
         _loading = false;
@@ -82,21 +120,65 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
     }
   }
 
+  String get _rangeText {
+    if (_range.start == _range.end) return _rangeFmt.format(_range.start);
+    return '${_rangeFmt.format(_range.start)} – ${_rangeFmt.format(_range.end)}';
+  }
+
   Future<void> _openFilter() async {
-    final picked = await showModalBottomSheet<DateTimeRange>(
+    final picked = await showModalBottomSheet<_FilterResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _FilterSheet(initial: _range),
+      builder: (_) => _FilterSheet(preset: _preset, range: _range),
     );
     if (picked == null || !mounted) return;
-    setState(() => _range = picked);
+    final changed = picked.preset != _preset || picked.range != _range;
+    setState(() {
+      _preset = picked.preset;
+      _range = picked.range;
+    });
+    if (!changed) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppPalette.ink,
+          duration: const Duration(seconds: 2),
+          content: Row(
+            children: [
+              const Icon(
+                Icons.filter_alt_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Menampilkan ${_presetLabel(_preset).toLowerCase()}: $_rangeText',
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
     _load();
+  }
+
+  void _setTab(int t) {
+    if (t == _tab) return;
+    setState(() {
+      _prevTab = _tab;
+      _tab = t;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final d = _data;
+    final showSkeleton = _loading || d == null;
+    final filtered = _preset != _Preset.today;
     return Scaffold(
       backgroundColor: AppPalette.surface,
       appBar: AppBar(
@@ -111,10 +193,18 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
         actions: [
           IconButton(
             tooltip: 'Filter periode',
-            icon: const Icon(Icons.tune_rounded),
-            color: AppPalette.ink,
             onPressed: _openFilter,
+            icon: Badge(
+              isLabelVisible: filtered,
+              smallSize: 8,
+              backgroundColor: AppPalette.primary,
+              child: Icon(
+                Icons.tune_rounded,
+                color: filtered ? AppPalette.primary : AppPalette.ink,
+              ),
+            ),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
@@ -138,12 +228,13 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
             ),
             const SizedBox(height: 14),
             _PeriodBox(
-              label:
-                  'Periode : ${_dayFmt.format(_range.start)} sampai ${_dayFmt.format(_range.end)}',
+              preset: _presetLabel(_preset),
+              range: _rangeText,
+              loading: _loading,
               onTap: _openFilter,
             ),
             const SizedBox(height: 14),
-            if (_error != null && d == null)
+            if (_error != null && !_loading)
               _ErrorBox(message: _error!, onRetry: _load)
             else ...[
               _Card(
@@ -159,43 +250,72 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
                     const SizedBox(height: 8),
                     SizedBox(
                       height: 200,
-                      child: d == null
-                          ? const Center(
-                              child: CircularProgressIndicator(
-                                color: AppPalette.primary,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: showSkeleton
+                            ? const _ChartSkeleton(key: ValueKey('sk'))
+                            : Padding(
+                                key: ValueKey(_range),
+                                padding: const EdgeInsets.only(
+                                  top: 12,
+                                  right: 14,
+                                ),
+                                child: _Chart(points: d.chart, series: _series),
                               ),
-                            )
-                          : Padding(
-                              padding: const EdgeInsets.only(
-                                top: 12,
-                                right: 14,
-                              ),
-                              child: _Chart(points: d.chart, series: _series),
-                            ),
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    _MetricGrid(k: d?.keuangan, loading: _loading && d == null),
+                    _MetricGrid(k: d?.keuangan, loading: showSkeleton),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-              _Tabs(value: _tab, onChanged: (t) => setState(() => _tab = t)),
+              _Tabs(value: _tab, onChanged: _setTab),
               const SizedBox(height: 12),
-              if (d != null)
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: _tab == 0
-                      ? _KeuanganDetail(key: const ValueKey(0), k: d.keuangan)
-                      : _TransaksiDetail(
-                          key: const ValueKey(1),
-                          t: d.transaksi,
-                        ),
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: (e) {
+                  final v = e.primaryVelocity ?? 0;
+                  if (v < -250) _setTab(1);
+                  if (v > 250) _setTab(0);
+                },
+                child: ClipRect(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
+                    transitionBuilder: (child, anim) {
+                      final key = child.key;
+                      final isIncoming = key == ValueKey('tab$_tab');
+                      // Masuk dari arah tab tujuan, keluar ke arah sebaliknya.
+                      final dir = _tab > _prevTab ? 1.0 : -1.0;
+                      final begin = Offset(isIncoming ? dir : -dir, 0);
+                      return SlideTransition(
+                        position: Tween(
+                          begin: begin,
+                          end: Offset.zero,
+                        ).animate(anim),
+                        child: child,
+                      );
+                    },
+                    child: showSkeleton
+                        ? _DetailSkeleton(key: ValueKey('tab$_tab'))
+                        : _tab == 0
+                        ? _KeuanganDetail(
+                            key: const ValueKey('tab0'),
+                            k: d.keuangan,
+                          )
+                        : _TransaksiDetail(
+                            key: const ValueKey('tab1'),
+                            t: d.transaksi,
+                          ),
+                  ),
                 ),
-              if (_loading && d != null)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: LinearProgressIndicator(color: AppPalette.primary),
-                ),
+              ),
             ],
           ],
         ),
@@ -224,41 +344,236 @@ class _Card extends StatelessWidget {
   );
 }
 
+/// Kotak periode yang jelas bisa diketuk: label preset, rentang tanggal, dan
+/// tombol "Ubah". Menampilkan spinner kecil saat data periode baru dimuat.
 class _PeriodBox extends StatelessWidget {
-  final String label;
+  final String preset;
+  final String range;
+  final bool loading;
   final VoidCallback onTap;
-  const _PeriodBox({required this.label, required this.onTap});
+  const _PeriodBox({
+    required this.preset,
+    required this.range,
+    required this.loading,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(14),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE5E8EC)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppPalette.primaryBorder),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.calendar_month_outlined,
-              size: 18,
-              color: AppPalette.muted,
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppPalette.primarySoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.calendar_month_rounded,
+                size: 20,
+                color: AppPalette.primary,
+              ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 13, color: AppPalette.ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    preset,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: AppFont.w700,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    range,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.only(right: 10),
+                child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppPalette.primary,
+                  ),
+                ),
+              ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppPalette.primarySoft,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Ubah',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w700,
+                      color: AppPalette.primary,
+                    ),
+                  ),
+                  SizedBox(width: 2),
+                  Icon(
+                    Icons.expand_more_rounded,
+                    size: 16,
+                    color: AppPalette.primary,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
       ),
     ),
   );
+}
+
+// --- Skeleton -------------------------------------------------------------------
+
+class _Shimmer extends StatefulWidget {
+  final Widget child;
+  const _Shimmer({required this.child});
+
+  @override
+  State<_Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<_Shimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: Tween(
+      begin: 0.45,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+    child: widget.child,
+  );
+}
+
+class _Bone extends StatelessWidget {
+  final double? width;
+  final double height;
+  final double radius;
+  const _Bone({this.width, required this.height, this.radius = 6});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: const Color(0xFFE6E9EE),
+      borderRadius: BorderRadius.circular(radius),
+    ),
+  );
+}
+
+class _ChartSkeleton extends StatelessWidget {
+  const _ChartSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => _Shimmer(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 12, right: 14, bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          const Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _Bone(width: 28, height: 8),
+              _Bone(width: 28, height: 8),
+              _Bone(width: 28, height: 8),
+              _Bone(width: 28, height: 8),
+              _Bone(width: 18, height: 8),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final h in const <double>[40, 70, 55, 110, 85, 140, 95])
+                  _Bone(width: 14, height: h, radius: 4),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget section(int rows) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Bone(width: 110, height: 12),
+            const SizedBox(height: 14),
+            for (var i = 0; i < rows; i++)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _Bone(width: 150, height: 10),
+                    _Bone(width: 60, height: 10),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    return _Shimmer(
+      child: Column(children: [section(1), section(5), section(3)]),
+    );
+  }
 }
 
 class _ErrorBox extends StatelessWidget {
@@ -632,18 +947,26 @@ class _MetricGrid extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    loading ? 'Rp …' : _rp(value),
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: AppFont.w800,
-                      color: color,
+                if (loading)
+                  const _Shimmer(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4),
+                      child: _Bone(width: 96, height: 16),
+                    ),
+                  )
+                else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _rp(value),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: AppFont.w800,
+                        color: color,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -693,6 +1016,7 @@ class _MetricGrid extends StatelessWidget {
 
 // --- Tab rincian ------------------------------------------------------------------
 
+/// Segmented tab dengan indikator yang bergeser ke tab aktif.
 class _Tabs extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
@@ -700,35 +1024,60 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(int i, String label) {
-      final active = value == i;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () => onChanged(i),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: active ? AppPalette.primarySoft : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: active ? AppFont.w700 : AppFont.w500,
-                color: active ? AppPalette.primary : AppPalette.ink,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
+    const labels = ['Keuangan', 'Transaksi'];
     return _Card(
       padding: const EdgeInsets.all(4),
-      child: Row(children: [tab(0, 'Keuangan'), tab(1, 'Transaksi')]),
+      child: SizedBox(
+        height: 40,
+        child: Stack(
+          children: [
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: value == 0
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              child: FractionallySizedBox(
+                widthFactor: 0.5,
+                heightFactor: 1,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppPalette.primarySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              children: [
+                for (var i = 0; i < labels.length; i++)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => onChanged(i),
+                      child: Center(
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 200),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 13,
+                            fontWeight: value == i
+                                ? AppFont.w700
+                                : AppFont.w500,
+                            color: value == i
+                                ? AppPalette.primary
+                                : AppPalette.ink,
+                          ),
+                          child: Text(labels[i]),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -893,36 +1242,50 @@ class _TransaksiDetail extends StatelessWidget {
 
 // --- Filter --------------------------------------------------------------------
 
+/// Sheet filter periode. Pilihan cepat dan rentang tanggal hanya mengubah
+/// pilihan di sheet; data baru dimuat setelah "Terapkan Filter".
 class _FilterSheet extends StatefulWidget {
-  final DateTimeRange initial;
-  const _FilterSheet({required this.initial});
+  final _Preset preset;
+  final DateTimeRange range;
+  const _FilterSheet({required this.preset, required this.range});
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
 }
 
 class _FilterSheetState extends State<_FilterSheet> {
-  late DateTime _start = widget.initial.start;
-  late DateTime _end = widget.initial.end;
-  final _fmt = DateFormat('dd/MM/yyyy');
+  late _Preset _preset = widget.preset;
+  late DateTime _start = widget.range.start;
+  late DateTime _end = widget.range.end;
+  final _fmt = DateFormat('dd MMM yyyy', 'id_ID');
 
-  DateTime get _today {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
+  void _choose(_Preset p) {
+    final r = _presetRange(p);
+    setState(() {
+      _preset = p;
+      _start = r.start;
+      _end = r.end;
+    });
   }
-
-  void _quick(DateTime start) =>
-      Navigator.pop(context, DateTimeRange(start: start, end: _today));
 
   Future<void> _pick(bool isStart) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: isStart ? _start : _end,
       firstDate: DateTime(2020),
-      lastDate: _today,
+      lastDate: _todayDate(),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: Theme.of(
+            context,
+          ).colorScheme.copyWith(primary: AppPalette.primary),
+        ),
+        child: child!,
+      ),
     );
     if (picked == null) return;
     setState(() {
+      _preset = _Preset.custom;
       if (isStart) {
         _start = picked;
         if (_end.isBefore(_start)) _end = _start;
@@ -935,54 +1298,98 @@ class _FilterSheetState extends State<_FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final today = _today;
-    Widget quick(String label, DateTime start) => OutlinedButton(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppPalette.ink,
-        side: const BorderSide(color: Color(0xFFDDE2E8)),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      onPressed: () => _quick(start),
-      child: Text(label),
-    );
-    Widget dateField(String label, DateTime value, bool isStart) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppPalette.ink),
-          ),
-          const SizedBox(height: 6),
-          InkWell(
-            onTap: () => _pick(isStart),
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFDDE2E8)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.calendar_today_outlined,
-                    size: 15,
-                    color: AppPalette.muted,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _fmt.format(value),
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                ],
+    final days = _end.difference(_start).inDays + 1;
+
+    Widget quick(_Preset p) {
+      final active = _preset == p;
+      return Expanded(
+        child: InkWell(
+          onTap: () => _choose(p),
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: active ? AppPalette.primarySoft : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: active ? AppPalette.primary : const Color(0xFFDDE2E8),
+                width: active ? 1.6 : 1,
               ),
             ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (active) ...[
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: AppPalette.primary,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  _presetLabel(p),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: active ? AppFont.w700 : AppFont.w500,
+                    color: active ? AppPalette.primary : AppPalette.ink,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-    );
+        ),
+      );
+    }
+
+    Widget dateField(String label, DateTime value, bool isStart) {
+      final active = _preset == _Preset.custom;
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+            ),
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: () => _pick(isStart),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: active
+                        ? AppPalette.primary
+                        : const Color(0xFFDDE2E8),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: 15,
+                      color: active ? AppPalette.primary : AppPalette.muted,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _fmt.format(value),
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Container(
       decoration: const BoxDecoration(
@@ -992,16 +1399,26 @@ class _FilterSheetState extends State<_FilterSheet> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDE2E8),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
               Row(
                 children: [
                   const Expanded(
                     child: Text(
-                      'Filter',
+                      'Filter Periode',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: AppFont.w800,
@@ -1022,32 +1439,16 @@ class _FilterSheetState extends State<_FilterSheet> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: quick('Hari Ini', today)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: quick(
-                      'Minggu Ini',
-                      today.subtract(Duration(days: today.weekday - 1)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: quick(
-                      'Bulan Ini',
-                      DateTime(today.year, today.month, 1),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(child: SizedBox()),
+                  quick(_Preset.today),
+                  const SizedBox(width: 8),
+                  quick(_Preset.week),
+                  const SizedBox(width: 8),
+                  quick(_Preset.month),
                 ],
               ),
               const SizedBox(height: 18),
               const Text(
-                'Pilih Rentang Tanggal',
+                'Atau Pilih Rentang Tanggal',
                 style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
               ),
               const SizedBox(height: 10),
@@ -1058,7 +1459,35 @@ class _FilterSheetState extends State<_FilterSheet> {
                   dateField('Tanggal Akhir', _end, false),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppPalette.surface,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: AppPalette.muted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${_presetLabel(_preset)} · $days hari dipilih',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
@@ -1070,7 +1499,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () => _quick(today),
+                      onPressed: () => _choose(_Preset.today),
                       child: const Text('Reset'),
                     ),
                   ),
@@ -1087,7 +1516,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                       ),
                       onPressed: () => Navigator.pop(
                         context,
-                        DateTimeRange(start: _start, end: _end),
+                        _FilterResult(
+                          _preset,
+                          DateTimeRange(start: _start, end: _end),
+                        ),
                       ),
                       child: const Text('Terapkan Filter'),
                     ),
