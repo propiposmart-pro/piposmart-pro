@@ -114,7 +114,7 @@ func (s *PengeluaranService) recomputePayrollExpenseTotal(pengeluaranID, outletI
 		// Best-effort: kalau gagal ditulis, response tetap pakai nilai yang
 		// sudah dihitung ulang di atas, cuma belum "sembuh" permanen di DB.
 		s.db.Model(&model.Pengeluaran{}).
-			Where("pg_id = ?", pengeluaranID).
+			Where("pg_id = ? AND pg_outlet = ?", pengeluaranID, outletID).
 			Update("pg_total", total)
 		// Dashboard/finance summary di-cache terpisah (lihat GetDashboardSummary
 		// di summary_service.go) dan tidak otomatis tahu pg_total berubah lewat

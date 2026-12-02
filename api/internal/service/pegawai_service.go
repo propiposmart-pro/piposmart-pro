@@ -207,7 +207,7 @@ func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[s
 		}
 
 		var updated model.Pegawai
-		if err := tx.Where("pg_id = ?", id).First(&updated).Error; err == nil {
+		if err := tx.Where("pg_id = ? AND pg_outlet = ?", id, outletID).First(&updated).Error; err == nil {
 			_ = s.recordPegawaiHistory(tx, updated, "updated", actorID, "pegawai")
 		}
 		return nil
