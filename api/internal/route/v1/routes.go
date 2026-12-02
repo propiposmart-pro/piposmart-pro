@@ -1,6 +1,10 @@
 package v1
 
 import (
+	"net/http"
+	"os"
+	"strings"
+
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
@@ -54,13 +58,26 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 	r.RedirectTrailingSlash = false
 	r.RedirectFixedPath = false
 
+	// Batas ukuran body untuk semua request (upload gambar dibatasi lagi di helper).
+	r.Use(func(c *gin.Context) {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 12<<20)
+		c.Next()
+	})
+
 	r.Use(func(c *gin.Context) {
 		origin := c.Request.Header.Get("Origin")
-		if origin != "" {
+		// Hanya origin dari ALLOWED_ORIGINS yang boleh membaca respons dengan
+		// kredensial. Jika env belum diisi, perilaku lama dipertahankan.
+		if origin != "" && originAllowed(origin) {
+			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+			c.Writer.Header().Add("Vary", "Origin")
+		} else if origin != "" && allowedOriginsConfigured() {
+			c.Writer.Header().Add("Vary", "Origin")
+		} else if origin != "" {
 			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
 		}
 
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PUT, DELETE, PATCH")
 
 		// --- BAGIAN KRUSIAL: Tambahkan semua header yang mungkin dikirim browser ---
@@ -143,4 +160,18 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		SetupLeadOpsRoutes(v1, db)
 		SetupFeatureRequestRoutes(v1, db)
 	}
+}
+
+func allowedOriginsConfigured() bool {
+	return strings.TrimSpace(os.Getenv("ALLOWED_ORIGINS")) != ""
+}
+
+// originAllowed mencocokkan Origin dengan daftar ALLOWED_ORIGINS (dipisah koma).
+func originAllowed(origin string) bool {
+	for _, o := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
+		if strings.EqualFold(strings.TrimSpace(o), origin) {
+			return true
+		}
+	}
+	return false
 }

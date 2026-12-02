@@ -1,7 +1,7 @@
 package utils
 
 import (
-	// "net/http"
+	"log"
 
 	"github.com/gin-gonic/gin"
 )
@@ -29,6 +29,12 @@ func JSONResponse(c *gin.Context, statusCode int, message string, data interface
 
 // ErrorResponse mempermudah pengiriman error
 func ErrorResponse(c *gin.Context, statusCode int, message string) {
+	// Error server tidak boleh membocorkan detail internal (SQL, path, stack)
+	// ke klien. Detail asli tetap dicatat di log server.
+	if statusCode >= 500 {
+		log.Printf("api error status=%d path=%s detail=%s", statusCode, c.Request.URL.Path, message)
+		message = "Terjadi kesalahan pada server, silakan coba lagi"
+	}
 	// Pastikan field Status, Message, dan Data bisa diakses (Kapital)
 	c.JSON(statusCode, Response{
 		Status:  false,
