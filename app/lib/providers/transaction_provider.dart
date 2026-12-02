@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
 import '../core/utils/money.dart';
+
 import 'package:piposmart_pro/core/events/app_events.dart';
 import 'package:piposmart_pro/core/utils/unit_label.dart';
 import 'package:piposmart_pro/data/models/antar_jemput_model.dart';
@@ -1154,23 +1158,72 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
+  // Pembayaran yang sedang berjalan: mencegah klik ganda mengirim dua request.
+  bool _paymentInFlight = false;
+  // Kunci idempotensi per transaksi; dipakai ulang sampai pembayaran berhasil.
+  final Map<String, String> _paymentIdempotencyKeys = {};
+  static const List<Duration> _paymentRetryDelays = [
+    Duration(seconds: 1),
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+  ];
+
+  String _paymentKeyFor(String transactionId) {
+    return _paymentIdempotencyKeys.putIfAbsent(transactionId, () {
+      final rnd = Random.secure();
+      final bytes = List<int>.generate(16, (_) => rnd.nextInt(256));
+      return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    });
+  }
+
+  /// Kirim pembayaran dengan retry maksimal 3 kali (jeda 1s, 2s, 4s).
+  /// Retry hanya untuk error jaringan/timeout dan 5xx; 4xx langsung dikembalikan.
+  Future<http.Response> _postPaymentWithRetry({
+    required String url,
+    required Map<String, dynamic> body,
+    required String? token,
+    required String idempotencyKey,
+  }) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        final response = await ApiClient.post(
+          url,
+          body: body,
+          token: token,
+          headers: {'Idempotency-Key': idempotencyKey},
+        );
+        if (response.statusCode < 500) return response;
+        if (attempt >= _paymentRetryDelays.length) return response;
+      } catch (_) {
+        if (attempt >= _paymentRetryDelays.length) rethrow;
+      }
+      await Future<void>.delayed(_paymentRetryDelays[attempt]);
+    }
+  }
+
   Future<Map<String, dynamic>> processPayment(
     String transactionId,
     double amount,
     String methodId,
   ) async {
+    if (_paymentInFlight) {
+      return _error('Pembayaran sedang diproses');
+    }
+    _paymentInFlight = true;
     _setLoading(true);
 
     try {
       final token = AuthStorage.token;
 
-      final response = await ApiClient.post(
-        '${ApiEndpoints.transactions}/payment?id=$transactionId',
+      final response = await _postPaymentWithRetry(
+        url: '${ApiEndpoints.transactions}/payment?id=$transactionId',
         body: {'amount': amount, 'method_id': methodId, ..._jemputAntarPayload},
         token: token,
+        idempotencyKey: _paymentKeyFor(transactionId),
       );
 
       if (response.statusCode == 200) {
+        _paymentIdempotencyKeys.remove(transactionId);
         await fetchAllTransactions();
         await fetchTransactionById(transactionId, silent: true);
         appEventBus.add(OrderStatusChanged());
@@ -1182,6 +1235,7 @@ class TransactionProvider extends ChangeNotifier {
     } catch (e) {
       return _error(e.toString());
     } finally {
+      _paymentInFlight = false;
       _setLoading(false);
     }
   }
@@ -1194,6 +1248,10 @@ class TransactionProvider extends ChangeNotifier {
     final transactionId = transactionIdFromDetail;
     if (transactionId == null) return _error('ID transaksi tidak ditemukan');
 
+    if (_paymentInFlight) {
+      return _error('Pembayaran sedang diproses');
+    }
+    _paymentInFlight = true;
     _setLoading(true);
     try {
       final token = AuthStorage.token;
@@ -1204,19 +1262,21 @@ class TransactionProvider extends ChangeNotifier {
         return _error('Nominal pelunasan tidak boleh nol');
       }
 
-      final response = await ApiClient.post(
-        '${ApiEndpoints.transactions}/payment?id=$transactionId',
+      final response = await _postPaymentWithRetry(
+        url: '${ApiEndpoints.transactions}/payment?id=$transactionId',
         body: {
           'amount': amountToPay,
           'method_id': _selectedPaymentMethod!.id,
           ..._jemputAntarPayload,
         },
         token: token,
+        idempotencyKey: _paymentKeyFor(transactionId),
       );
 
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
+        _paymentIdempotencyKeys.remove(transactionId);
         await fetchAllTransactions();
         await fetchTransactionById(transactionId);
         appEventBus.add(OrderStatusChanged());
@@ -1227,6 +1287,7 @@ class TransactionProvider extends ChangeNotifier {
     } catch (e) {
       return _error(e.toString());
     } finally {
+      _paymentInFlight = false;
       _setLoading(false);
     }
   }

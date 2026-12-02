@@ -1,9 +1,11 @@
 // lib/core/utils/api_client.dart
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../events/app_events.dart';
 
 class ApiClient {
@@ -280,13 +282,14 @@ class ApiClient {
     String endpoint, {
     dynamic body,
     String? token,
+    Map<String, String>? headers,
   }) async {
     final uri = _getUri(endpoint);
     _logRequest('POST', uri, body);
     final response = await _client
         .post(
           uri,
-          headers: _getHeaders(token),
+          headers: {..._getHeaders(token), ...?headers},
           body: body is String ? body : jsonEncode(body),
         )
         .timeout(_requestTimeout);
