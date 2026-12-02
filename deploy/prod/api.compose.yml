@@ -4,10 +4,17 @@ name: piposmart_pro_api_prod
 services:
   api:
     image: ${API_IMAGE}
+    # Batas atas agar kebocoran memori tidak melumpuhkan seluruh server.
+    mem_limit: ${API_MEM_LIMIT:-1g}
     deploy:
       # Keep at 1 until OTP and other process-local state are shared.
       replicas: ${API_REPLICAS:-1}
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     env_file:
       - .env
     depends_on:
@@ -35,6 +42,11 @@ services:
     image: redis:7-alpine
     container_name: piposmart-pro-redis
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
     volumes:
       - redis-data:/data

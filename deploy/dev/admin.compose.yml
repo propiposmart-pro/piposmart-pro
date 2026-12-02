@@ -7,6 +7,11 @@ services:
     deploy:
       replicas: ${ADMIN_REPLICAS:-2}
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     environment:
       NODE_ENV: production
       PORT: 3000

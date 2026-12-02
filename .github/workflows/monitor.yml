@@ -1,0 +1,64 @@
+name: Monitor server
+
+# Cek /health dan sisa disk. Jadwal GitHub hanya berjalan dari branch default
+# dan bisa terlambat beberapa menit. Kalau gagal, GitHub mengirim email; isi
+# secret TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID untuk peringatan Telegram.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: dev
+            url: https://api-dev.piposmart.com/health
+            host_secret: SSH_HOST
+            key_secret: SSH_KEY
+          - name: prod
+            url: https://api.piposmart.com/health
+            host_secret: PROD_SSH_HOST
+            key_secret: PROD_SSH_KEY
+    env:
+      NAME: ${{ matrix.name }}
+      URL: ${{ matrix.url }}
+      SSH_HOST: ${{ secrets[matrix.host_secret] }}
+      SSH_KEY: ${{ secrets[matrix.key_secret] }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DISK_LIMIT: "85"
+    steps:
+      - name: Cek API dan disk
+        run: |
+          set -uo pipefail
+          # Server yang belum dikonfigurasi dilewati.
+          if [ -z "$SSH_HOST" ]; then echo "::notice::$NAME belum dikonfigurasi"; exit 0; fi
+          problems=""
+          if ! curl -fsS --max-time 15 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null "$URL"; then
+            problems="API $NAME tidak sehat ($URL)."
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          used="$(ssh -o ConnectTimeout=15 root@"$SSH_HOST" "df --output=pcent / | tail -1" | tr -dc '0-9')"
+          if [ -z "$used" ]; then
+            problems="$problems Disk server $NAME tidak bisa dicek."
+          elif [ "$used" -ge "$DISK_LIMIT" ]; then
+            problems="$problems Disk server $NAME terpakai $used%."
+          fi
+          if [ -z "$problems" ]; then echo "$NAME aman (disk $used%)"; exit 0; fi
+          echo "::error::$problems"
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -sS --max-time 15 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+              --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+              --data-urlencode "text=Piposmart Pro: $problems"
+          fi
+          exit 1
