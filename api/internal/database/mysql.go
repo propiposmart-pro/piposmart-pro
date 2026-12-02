@@ -64,6 +64,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.CustomerDepositAdjustment{},
 		&model.CustomerDepositLedger{},
 		&model.Parfum{},
+		&model.Rak{},
 		&model.Diskon{},
 		&model.MetodePembayaran{},
 		&model.Item{},

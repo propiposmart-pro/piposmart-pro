@@ -84,6 +84,12 @@ func GenParfumID(db *gorm.DB, outletID string) string {
 	return fmt.Sprintf("%s%02d", prefix, seq)
 }
 
+func GenRakID(db *gorm.DB, outletID string) string {
+	prefix := fmt.Sprintf("RK.%s.", outletID)
+	seq := getLastNumericSuffix(db, "ac_rak", "rk_id", prefix) + 1
+	return fmt.Sprintf("%s%02d", prefix, seq)
+}
+
 func GenKatPengeluaranID(db *gorm.DB, outletID string) string {
 	prefix := fmt.Sprintf("KP.%s.", outletID)
 	seq := getLastNumericSuffix(db, "ac_kategori_pengeluaran", "kp_id", prefix) + 1
