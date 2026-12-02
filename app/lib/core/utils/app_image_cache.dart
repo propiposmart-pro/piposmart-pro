@@ -24,7 +24,6 @@ class AppImageCache {
   ];
 
   static const List<String> secondaryAssets = [
-    'assets/icons/ic_logo.webp',
     'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
     'assets/icons/icon_cash.webp',
     'assets/icons/icon_qris.webp',
