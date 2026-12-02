@@ -10,24 +10,29 @@ import (
 	"strings"
 	"time"
 
-	mysqldriver "github.com/go-sql-driver/mysql"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
-func InitDB(dsn string) (*gorm.DB, error) {
-	// Zona waktu ditaruh di DSN supaya berlaku di SEMUA koneksi pool
-	// (WIB +07:00, agar NOW() dan filter tanggal sinkron).
-	dsnCfg, err := mysqldriver.ParseDSN(dsn)
-	if err != nil {
-		return nil, err
+// withSessionTimeZone menambahkan time_zone WIB (+07:00) ke DSN supaya berlaku
+// di SEMUA koneksi pool. DSN sengaja tidak di-parse lalu ditulis ulang: itu
+// mengubah loc=Local menjadi loc=WIB (nama zona buatan di main) yang tidak
+// dikenal driver.
+func withSessionTimeZone(dsn string) string {
+	// Cari "?" setelah "/" terakhir, karena password bisa memuat "?".
+	query := dsn[strings.LastIndex(dsn, "/")+1:]
+	if strings.Contains(query, "time_zone=") {
+		return dsn
 	}
-	if dsnCfg.Params == nil {
-		dsnCfg.Params = map[string]string{}
+	sep := "?"
+	if strings.Contains(query, "?") {
+		sep = "&"
 	}
-	dsnCfg.Params["time_zone"] = "'+07:00'"
+	return dsn + sep + "time_zone=%27%2B07%3A00%27"
+}
 
-	db, err := gorm.Open(mysql.Open(dsnCfg.FormatDSN()), &gorm.Config{
+func InitDB(dsn string) (*gorm.DB, error) {
+	db, err := gorm.Open(mysql.Open(withSessionTimeZone(dsn)), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
