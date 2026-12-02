@@ -13,6 +13,7 @@ import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/screens/home/widgets/home_header.dart';
 import 'package:piposmart_pro/screens/home/widgets/promo_slider.dart';
 import 'package:piposmart_pro/screens/ringkasan/summary_screen.dart';
+import 'package:piposmart_pro/screens/ringkasan/ringkasan_screen.dart';
 import 'package:piposmart_pro/screens/status/status_pesanan_screen.dart';
 import 'package:piposmart_pro/screens/status/widgets/qr_scanner_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/order_screen.dart';
@@ -328,8 +329,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   KeyedSubtree(
                                     key: _incomeKey,
                                     child: SummaryCard(
-                                      onOpenSummary: () =>
-                                          setState(() => _currentIndex = 1),
+                                      onOpenSummary: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const RingkasanScreen(),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                   const Padding(
