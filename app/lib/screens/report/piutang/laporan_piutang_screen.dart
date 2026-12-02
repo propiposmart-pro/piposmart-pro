@@ -96,7 +96,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   }
 
   Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/aktivasi-akun');
+    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_DEBT');
     if (!mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }

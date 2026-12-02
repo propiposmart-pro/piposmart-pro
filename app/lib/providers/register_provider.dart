@@ -25,6 +25,7 @@ class RegisterProvider extends ChangeNotifier {
   DateTime? selectedBusinessStartDate;
 
   bool isGoogleLogin = false;
+  bool googleEmailVerified = false;
   String? googleId;
   String? googleRegistrationToken;
   bool isAppleLogin = false;
@@ -57,6 +58,7 @@ class RegisterProvider extends ChangeNotifier {
     selectedMachineCount = null;
     selectedBusinessStartDate = null;
     isGoogleLogin = false;
+    googleEmailVerified = false;
     googleId = null;
     googleRegistrationToken = null;
     isAppleLogin = false;
@@ -74,6 +76,7 @@ class RegisterProvider extends ChangeNotifier {
       nameController.text = data['name'] ?? '';
       emailController.text = data['email'] ?? '';
       googleId = data['google_id'];
+      googleEmailVerified = data['email_verified'] == true;
       googleRegistrationToken = data['registration_token'];
       otpVerificationToken = null;
       isGoogleLogin = true;
@@ -96,6 +99,7 @@ class RegisterProvider extends ChangeNotifier {
 
   void resetSocialState() {
     isGoogleLogin = false;
+    googleEmailVerified = false;
     googleId = null;
     googleRegistrationToken = null;
     isAppleLogin = false;

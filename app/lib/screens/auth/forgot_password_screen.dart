@@ -1,8 +1,8 @@
+import 'widgets/auth_theme.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/custom_textfield.dart';
@@ -253,11 +253,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    return GestureDetector(
+    final screen = GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => FocusScope.of(context).unfocus(),
       child: AppScaffold(
-        backgroundColor: AppPalette.primary,
+        backgroundColor: authRed,
         body: Column(
           children: [
             _buildHeader(),
@@ -296,7 +296,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           ],
                         ),
                         child: Image.asset(
-                          'assets/icons/logo/logo_final_with_frame.webp',
+                          'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                           height: 50,
                         ),
                       ),
@@ -309,6 +309,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
       ),
     );
+    return withAuthTheme(context, screen);
   }
 
   Widget _buildHeader() {
@@ -496,7 +497,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: Text(
                     _start == 0 ? 'KIRIM ULANG KODE' : 'Kirim ulang dalam ${_start}s',
                     style: TextStyle(
-                      color: _start == 0 ? AppPalette.primary : Colors.grey,
+                      color: _start == 0 ? authRed : Colors.grey,
                       fontWeight: AppFont.w700,
                       fontSize: 13,
                     ),
@@ -594,7 +595,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppPalette.primary, fontSize: 16, fontWeight: AppFont.w700),
+          style: const TextStyle(color: authRed, fontSize: 16, fontWeight: AppFont.w700),
         ),
         const SizedBox(height: 10),
         Text(
@@ -613,9 +614,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: active ? AppPalette.primary : const Color(0xFFF7F7F7),
+          color: active ? authRed : const Color(0xFFF7F7F7),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: active ? AppPalette.primary : Colors.grey.shade200),
+          border: Border.all(color: active ? authRed : Colors.grey.shade200),
         ),
         child: Text(
           label,
@@ -652,9 +653,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: active ? AppPalette.primary.withValues(alpha: 0.06) : const Color(0xFFF9F9F9),
+          color: active ? authRed.withValues(alpha: 0.06) : const Color(0xFFF9F9F9),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: active ? AppPalette.primary : Colors.grey.shade200),
+          border: Border.all(color: active ? authRed : Colors.grey.shade200),
         ),
         child: Row(
           children: [
@@ -665,7 +666,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Icon(icon, color: AppPalette.primary),
+              child: Icon(icon, color: authRed),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -678,7 +679,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ],
               ),
             ),
-            if (active) const Icon(Icons.check_circle, color: AppPalette.primary),
+            if (active) const Icon(Icons.check_circle, color: authRed),
           ],
         ),
       ),
@@ -699,14 +700,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isActive || hasValue ? AppPalette.primary : Colors.grey.shade200,
+          color: isActive || hasValue ? authRed : Colors.grey.shade200,
           width: 2,
         ),
         color: const Color(0xFFF9F9F9),
       ),
       child: Text(
         digit,
-        style: const TextStyle(fontSize: 20, fontWeight: AppFont.w900, color: AppPalette.primary),
+        style: const TextStyle(fontSize: 20, fontWeight: AppFont.w900, color: authRed),
       ),
     );
   }
@@ -744,7 +745,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: ElevatedButton(
               onPressed: isLoading ? null : onNext,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppPalette.primary,
+                backgroundColor: authRed,
                 elevation: 0,
                 shape: const StadiumBorder(),
               ),
@@ -797,7 +798,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       children: [
         Icon(
           isValid ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: isValid ? AppPalette.primary : Colors.grey,
+          color: isValid ? authRed : Colors.grey,
           size: 20,
         ),
         const SizedBox(width: 12),
@@ -806,7 +807,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             text,
             style: TextStyle(
               fontSize: 12,
-              color: isValid ? AppPalette.primary : Colors.grey,
+              color: isValid ? authRed : Colors.grey,
               fontWeight: isValid ? AppFont.w700 : AppFont.w400,
             ),
           ),

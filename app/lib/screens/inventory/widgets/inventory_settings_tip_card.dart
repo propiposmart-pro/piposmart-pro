@@ -8,7 +8,7 @@ class InventorySettingsTipCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF1EC),
+      color: AppPalette.primarySoft,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: AppPalette.primaryBorder),
     ),

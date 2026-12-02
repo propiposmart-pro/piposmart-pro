@@ -12,37 +12,101 @@ import (
 	"piposmart/internal/thirdparty/resend"
 )
 
-var ErrRegistrationOTPLimit = errors.New("tunggu 30 detik sebelum meminta kode baru")
+var (
+	// ErrRegistrationOTPLimit: email yang sama minta kode lagi < 30 detik.
+	ErrRegistrationOTPLimit = errors.New("tunggu 30 detik sebelum meminta kode baru")
+	// ErrRegistrationOTPLocked: terlalu banyak percobaan untuk satu email.
+	ErrRegistrationOTPLocked = errors.New("terlalu banyak percobaan, coba lagi nanti")
+	// ErrRegistrationOTPIPLimit: satu IP meminta terlalu banyak kode.
+	ErrRegistrationOTPIPLimit = errors.New("terlalu banyak permintaan kode dari jaringan ini")
+)
+
+const (
+	registrationOTPTTL      = 5 * time.Minute
+	registrationOTPCooldown = 30 * time.Second
+	// Jatah percobaan per email dihitung per jendela, tidak di-reset saat
+	// kirim ulang, supaya kode 4 digit tidak bisa ditebak dengan terus
+	// meminta kode baru.
+	registrationOTPWindow      = 30 * time.Minute
+	registrationOTPMaxAttempts = 10
+	registrationOTPMaxSends    = 5
+	registrationIPWindow       = 15 * time.Minute
+	registrationIPMaxSends     = 10
+)
 
 type registrationCode struct {
-	code     string
-	issued   time.Time
-	attempts int
+	code        string
+	issued      time.Time
+	windowStart time.Time
+	attempts    int
+	sends       int
+}
+
+type ipQuota struct {
+	windowStart time.Time
+	sends       int
 }
 
 var registrationCodes = struct {
 	sync.Mutex
 	entries map[string]registrationCode
-}{entries: make(map[string]registrationCode)}
+	ips     map[string]ipQuota
+}{entries: make(map[string]registrationCode), ips: make(map[string]ipQuota)}
 
-func SendRegistrationEmailOTP(email string) error {
+func pruneRegistrationOTP(now time.Time) {
+	for key, e := range registrationCodes.entries {
+		if now.Sub(e.windowStart) >= registrationOTPWindow && now.Sub(e.issued) >= registrationOTPTTL {
+			delete(registrationCodes.entries, key)
+		}
+	}
+	for ip, q := range registrationCodes.ips {
+		if now.Sub(q.windowStart) >= registrationIPWindow {
+			delete(registrationCodes.ips, ip)
+		}
+	}
+}
+
+// SendRegistrationEmailOTP mengirim kode 4 digit ke email. Dibatasi per email
+// (cooldown, jumlah kirim dan percobaan per jendela) dan per IP pengirim.
+func SendRegistrationEmailOTP(email, ip string) error {
 	number, err := rand.Int(rand.Reader, big.NewInt(10000))
 	if err != nil {
 		return err
 	}
 	code := fmt.Sprintf("%04d", number.Int64())
+
 	registrationCodes.Lock()
 	now := time.Now()
-	for key, entry := range registrationCodes.entries {
-		if now.Sub(entry.issued) >= 5*time.Minute {
-			delete(registrationCodes.entries, key)
-		}
+	pruneRegistrationOTP(now)
+
+	entry, ok := registrationCodes.entries[email]
+	if !ok || now.Sub(entry.windowStart) >= registrationOTPWindow {
+		entry = registrationCode{windowStart: now}
 	}
-	if previous, ok := registrationCodes.entries[email]; (ok && now.Sub(previous.issued) < 30*time.Second) || len(registrationCodes.entries) >= 10000 {
+	switch {
+	case entry.attempts >= registrationOTPMaxAttempts || entry.sends >= registrationOTPMaxSends:
+		registrationCodes.Unlock()
+		return ErrRegistrationOTPLocked
+	case !entry.issued.IsZero() && now.Sub(entry.issued) < registrationOTPCooldown:
 		registrationCodes.Unlock()
 		return ErrRegistrationOTPLimit
 	}
-	registrationCodes.entries[email] = registrationCode{issued: now}
+
+	q, ok := registrationCodes.ips[ip]
+	if !ok || now.Sub(q.windowStart) >= registrationIPWindow {
+		q = ipQuota{windowStart: now}
+	}
+	if q.sends >= registrationIPMaxSends {
+		registrationCodes.Unlock()
+		return ErrRegistrationOTPIPLimit
+	}
+	q.sends++
+	registrationCodes.ips[ip] = q
+
+	entry.issued = now
+	entry.code = ""
+	entry.sends++
+	registrationCodes.entries[email] = entry
 	registrationCodes.Unlock()
 
 	_, err = resend.SendEmail(resend.SendEmailRequest{
@@ -53,9 +117,9 @@ func SendRegistrationEmailOTP(email string) error {
 	})
 	registrationCodes.Lock()
 	defer registrationCodes.Unlock()
-	if entry := registrationCodes.entries[email]; entry.issued == now && err == nil {
-		entry.code = code
-		registrationCodes.entries[email] = entry
+	if e, ok := registrationCodes.entries[email]; ok && e.issued.Equal(now) && err == nil {
+		e.code = code
+		registrationCodes.entries[email] = e
 	}
 	return err
 }
@@ -93,7 +157,7 @@ func VerifyRegistrationEmailOTP(email, code string) bool {
 	registrationCodes.Lock()
 	defer registrationCodes.Unlock()
 	entry, ok := registrationCodes.entries[email]
-	if !ok || entry.code == "" || entry.attempts >= 5 || time.Since(entry.issued) >= 5*time.Minute {
+	if !ok || entry.code == "" || entry.attempts >= registrationOTPMaxAttempts || time.Since(entry.issued) >= registrationOTPTTL {
 		return false
 	}
 	entry.attempts++
@@ -101,7 +165,6 @@ func VerifyRegistrationEmailOTP(email, code string) bool {
 		registrationCodes.entries[email] = entry
 		return false
 	}
-	entry.code = ""
-	registrationCodes.entries[email] = entry
+	delete(registrationCodes.entries, email)
 	return true
 }

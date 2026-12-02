@@ -82,6 +82,7 @@ class _StepPasswordState extends State<StepPassword> {
 
     // 4. Pengumpulan Payload (Otomatis menyertakan google_id jika login google)
     final payload = regProv.collectFinalData();
+    final registeredEmail = regProv.emailController.text.trim();
     payload['password'] = _passwordController.text;
     payload['confirmPassword'] = _confirmPasswordController.text;
 
@@ -91,15 +92,25 @@ class _StepPasswordState extends State<StepPassword> {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('pending_first_home_tutorial', true);
         await prefs.remove('first_home_tutorial_done');
+        if (!mounted) return;
         regProv.reset();
+        final transitionDuration = MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 220);
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(
-            builder: (successContext) => RegistrationSuccessScreen(
+          PageRouteBuilder<void>(
+            transitionDuration: transitionDuration,
+            reverseTransitionDuration: transitionDuration,
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+            pageBuilder: (successContext, _, _) => RegistrationSuccessScreen(
               onPrimary: () {
-                Navigator.of(
-                  successContext,
-                ).pushNamedAndRemoveUntil('/login', (route) => false);
+                Navigator.of(successContext).pushNamedAndRemoveUntil(
+                  '/login',
+                  (route) => false,
+                  arguments: registeredEmail,
+                );
               },
             ),
           ),
@@ -203,6 +214,7 @@ class _StepPasswordState extends State<StepPassword> {
 
                   // INPUT PASSWORD UTAMA
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: _passwordController,
                     labelText: 'Password',
                     hintText: 'Masukkan password',
@@ -219,6 +231,7 @@ class _StepPasswordState extends State<StepPassword> {
 
                   // INPUT KONFIRMASI
                   CustomTextField(
+                    accentColor: registrationRed,
                     controller: _confirmPasswordController,
                     labelText: 'Konfirmasi Password',
                     hintText: 'Ulangi password',

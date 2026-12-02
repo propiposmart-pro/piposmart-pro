@@ -11,7 +11,7 @@ import '../../shared/widgets/custom_toast.dart';
 class ReportExportService {
   static Future<Uint8List?> loadLogoBytes() async {
     try {
-      final data = await rootBundle.load('assets/icons/logo/logo_final.webp');
+      final data = await rootBundle.load('assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png');
       return data.buffer.asUint8List();
     } catch (_) {
       return null;

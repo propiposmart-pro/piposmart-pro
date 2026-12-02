@@ -52,7 +52,7 @@ class _PromoSliderState extends State<PromoSlider> {
         final promos = provider.promos;
         if (promos.isEmpty) return const SizedBox.shrink();
         return _ContentSlider(
-          label: 'Promo',
+          label: 'Promo Terbaru',
           items: promos,
           pageController: _pageController,
           currentPage: _currentPage.clamp(0, promos.length - 1),
@@ -94,24 +94,12 @@ class _ContentSlider extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                constraints: const BoxConstraints(minWidth: 92, minHeight: 40),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isDarkBackground
-                      ? Colors.white.withValues(alpha: 0.2)
-                      : const Color(0xFFFFF1F0),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: isDarkBackground ? Colors.white : AppPalette.primary,
-                    fontSize: 12,
-                    fontWeight: AppFont.w800,
-                    height: 1,
-                  ),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 16,
+                  fontWeight: AppFont.w700,
                 ),
               ),
               GestureDetector(

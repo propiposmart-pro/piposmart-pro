@@ -9,7 +9,7 @@ fi
 flutter run \
   --flavor prod \
   --dart-define=APP_ENV=production \
-  --dart-define=API_BASE_URL=https://api.piposmart.example/api/v1 \
-  --dart-define=API_PLAIN_URL=https://api.piposmart.example \
-  --dart-define=WS_BASE_URL=wss://api.piposmart.example/api/v1/ws \
+  --dart-define=API_BASE_URL=https://api.piposmart.com/api/v1 \
+  --dart-define=API_PLAIN_URL=https://api.piposmart.com \
+  --dart-define=WS_BASE_URL=wss://api.piposmart.com/api/v1/ws \
   "$@"

@@ -589,7 +589,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             'Pengaturan shift kerja & lokasi radius outlet',
             'Riwayat & kelola persetujuan izin/lembur',
           ],
-          onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+          onActionTap: () => Navigator.pushNamed(context, '/membership', arguments: 'ATTENDANCE'),
         ),
       );
     }
@@ -1004,7 +1004,7 @@ class _LeaveApprovalTile extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFFF1EC), Color(0xFFFFE3D8)],
+                  colors: [AppPalette.primarySoft, AppPalette.primarySoft],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),

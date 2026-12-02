@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -181,7 +182,7 @@ class _OutletLocationPickerState extends State<OutletLocationPicker> {
                     children: [
                       const Icon(
                         Icons.my_location_rounded,
-                        color: Color(0xFFFF6B3D),
+                        color: AppPalette.primary,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -219,7 +220,7 @@ class _OutletLocationPickerState extends State<OutletLocationPicker> {
                       else
                         const Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFFFF6B3D),
+                          color: AppPalette.primary,
                         ),
                     ],
                   ),
@@ -276,10 +277,10 @@ class _OutletLocationPickerState extends State<OutletLocationPicker> {
                               : () => Navigator.pop(context, _selectedLocation),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFFFF6B3D),
+                            foregroundColor: AppPalette.primary,
                             elevation: 0,
                             side: const BorderSide(
-                              color: Color(0xFFFF6B3D),
+                              color: AppPalette.primary,
                               width: 1.2,
                             ),
                             shape: RoundedRectangleBorder(

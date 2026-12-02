@@ -43,7 +43,7 @@ class ReportHeaderCard extends StatelessWidget {
                         )
                       : const DecorationImage(
                           image: AssetImage(
-                            'assets/icons/logo/logo_final_with_frame.webp',
+                            'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                           ),
                           fit: BoxFit.cover,
                         ),

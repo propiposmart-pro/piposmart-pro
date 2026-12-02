@@ -32,6 +32,10 @@ class StatusPesananScreen extends StatefulWidget {
   State<StatusPesananScreen> createState() => _StatusPesananScreenState();
 }
 
+/// Hasil scan QR dari luar layar ini (tombol Scan QR di nav beranda).
+/// Layar Status memproses lalu mengosongkannya kembali.
+final ValueNotifier<String?> statusScanRequest = ValueNotifier<String?>(null);
+
 class _StatusPesananScreenState extends State<StatusPesananScreen>
     with SingleTickerProviderStateMixin {
   TabController? _tabController;
@@ -46,6 +50,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
   @override
   void initState() {
     super.initState();
+    statusScanRequest.addListener(_onExternalScan);
     final skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     _statuses = skipProses
         ? ["Antrian", "Selesai", "Batal"]
@@ -84,6 +89,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
 
   @override
   void dispose() {
+    statusScanRequest.removeListener(_onExternalScan);
     _tabController?.dispose();
     _searchController.dispose();
     super.dispose();
@@ -210,12 +216,24 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
     }
   }
 
+  void _onExternalScan() {
+    final result = statusScanRequest.value;
+    if (result == null || result.isEmpty) return;
+    statusScanRequest.value = null;
+    if (_tabController == null) return;
+    _applyScanResult(result);
+  }
+
   Future<void> _handleQrScan() async {
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) => const QrScannerScreen()),
     );
     if (result == null || result.isEmpty || !mounted) return;
+    _applyScanResult(result);
+  }
+
+  void _applyScanResult(String result) {
 
     _searchController.text = result;
     setState(() {});
@@ -287,16 +305,14 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 100,
-              height: 100,
-              decoration: const BoxDecoration(
-                color: Colors.transparent,
-                shape: BoxShape.circle,
-              ),
-              clipBehavior: Clip.antiAlias,
+              width: 132,
+              height: 40,
               child: Image.asset(
-                'assets/icons/ic_logo.webp',
+                'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
                 fit: BoxFit.contain,
+                alignment: Alignment.centerLeft,
+                color: AppPalette.primaryDeep,
+                colorBlendMode: BlendMode.srcIn,
               ),
             ),
           ],

@@ -1,3 +1,4 @@
+import 'widgets/auth_theme.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // lib/screens/auth/login_screen.dart
 
@@ -17,14 +18,15 @@ import '../../providers/auth_provider.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_version_text.dart';
 import '../../shared/widgets/app_asset_image.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 /// Aktif hanya di build internal: `flutter build ... --dart-define=IMPERSONATION=true`.
 /// Default false → tombol impersonation TIDAK ADA di build store.
 const bool kImpersonationEnabled = bool.fromEnvironment('IMPERSONATION');
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialEmail});
+
+  final String? initialEmail;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -47,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    _emailController.text = widget.initialEmail ?? '';
     _loadRememberMeStatus();
   }
 
@@ -55,10 +58,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final rememberMeStr = await _storage.read(key: 'remember_me');
     final savedEmail = await _storage.read(key: 'saved_email');
 
+    if (!mounted) return;
     if (rememberMeStr == 'true') {
       setState(() {
         _rememberMe = true;
-        if (savedEmail != null) {
+        if (widget.initialEmail == null &&
+            _emailController.text.isEmpty &&
+            savedEmail != null) {
           _emailController.text = savedEmail;
         }
       });
@@ -195,9 +201,9 @@ class _LoginScreenState extends State<LoginScreen> {
     if (result['success']) {
       if (result['is_registered'] == false) {
         if (!mounted) return;
+        regProv.reset();
         regProv.initGoogleData(result['google_data']);
         Navigator.pushNamed(context, '/register');
-        CustomToast.show(context, message: "Silakan lengkapi pendaftaran Anda");
       } else {
         if (result['has_outlet'] == true) {
           await appProv.fetchAppData(force: true);
@@ -276,7 +282,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
-    return AppScaffold(
+    final screen = AppScaffold(
       backgroundColor: Colors.white,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(
@@ -422,6 +428,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
+    return withAuthTheme(context, screen);
   }
 
   Widget _loginField({bool password = false}) => TextField(
@@ -544,8 +551,8 @@ class _LoginScreenState extends State<LoginScreen> {
           label: const Text('Impersonate User (Internal)'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 50),
-            foregroundColor: AppPalette.primaryDeep,
-            side: BorderSide(color: AppPalette.primary.withValues(alpha: 0.5)),
+            foregroundColor: authRed,
+            side: BorderSide(color: authRed.withValues(alpha: 0.5)),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(25),
             ),
@@ -617,7 +624,11 @@ class _LoginScreenState extends State<LoginScreen> {
         style: TextStyle(fontSize: 12, color: Colors.black87),
       ),
       GestureDetector(
-        onTap: () => Navigator.pushNamed(context, '/register'),
+        onTap: () {
+          final registration = context.read<RegisterProvider>();
+          if (registration.isSocialLogin) registration.reset();
+          Navigator.pushNamed(context, '/register');
+        },
         child: const Text(
           "Daftar sekarang",
           style: TextStyle(

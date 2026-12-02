@@ -128,7 +128,7 @@ class _InventoryScheduleEditorSheetState
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF8F5),
+                color: AppPalette.primaryPale,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppPalette.primaryBorder),
               ),
@@ -274,7 +274,7 @@ class _InventoryScheduleEditorSheetState
         duration: const Duration(milliseconds: 150),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFFE3D8) : Colors.white,
+          color: selected ? AppPalette.primarySoft : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? AppPalette.primary : const Color(0xFFE6EAF0),

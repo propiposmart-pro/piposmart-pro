@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/data/models/printer_device_model.dart';
 import 'package:flutter/material.dart';
@@ -238,7 +239,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                         ? null
                         : _handleRequestPermission,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE85C40),
+                      backgroundColor: AppPalette.primary,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -264,7 +265,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                         ? null
                         : _handleScanBluetooth,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE85C40),
+                      backgroundColor: AppPalette.primary,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -435,7 +436,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                                   provider.getDeviceIcon(device),
                                   color: isConnected
                                       ? Colors.green
-                                      : const Color(0xFFE85C40),
+                                      : AppPalette.primary,
                                   size: 32,
                                 ),
                                 title: Text(
@@ -500,7 +501,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: isConnected
                                               ? Colors.grey
-                                              : const Color(0xFFE85C40),
+                                              : AppPalette.primary,
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(
                                               6,

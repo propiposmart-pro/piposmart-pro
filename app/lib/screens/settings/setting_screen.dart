@@ -129,16 +129,14 @@ class _SettingScreenState extends State<SettingScreen> {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 100,
-              height: 100,
-              decoration: const BoxDecoration(
-                color: Colors.transparent,
-                shape: BoxShape.circle,
-              ),
-              clipBehavior: Clip.antiAlias,
+              width: 132,
+              height: 40,
               child: Image.asset(
-                'assets/icons/ic_logo.webp',
+                'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
                 fit: BoxFit.contain,
+                alignment: Alignment.centerLeft,
+                color: AppPalette.primaryDeep,
+                colorBlendMode: BlendMode.srcIn,
               ),
             ),
           ],
@@ -473,7 +471,7 @@ class _SettingScreenState extends State<SettingScreen> {
                       )
                     : const DecorationImage(
                         image: AssetImage(
-                          'assets/icons/logo/logo_final_with_frame.webp',
+                          'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                         ),
                         fit: BoxFit.contain,
                       ),

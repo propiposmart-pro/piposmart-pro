@@ -21,7 +21,7 @@ class DepositAnalyticsScreen extends StatelessWidget {
   const DepositAnalyticsScreen({super.key, this.customer});
 
   Future<void> _openAddonActivation(BuildContext context) async {
-    await Navigator.pushNamed(context, '/aktivasi-akun');
+    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_DEPOSIT');
     if (!context.mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }
@@ -167,7 +167,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                     ),
                     _MetricRow(
                       icon: Icons.shopping_bag_outlined,
-                      color: const Color(0xFFFF6B4A),
+                      color: AppPalette.primary,
                       label: 'Deposit sudah digunakan',
                       value: _money.format(a.totalUsageRupiah),
                       valueColor: AppPalette.primary,
@@ -209,7 +209,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                     ),
                     _MetricRow(
                       icon: Icons.shopping_bag_outlined,
-                      color: const Color(0xFFFF6B4A),
+                      color: AppPalette.primary,
                       label: 'Kiloan sudah digunakan',
                       value: '${formatCompactQuantity(a.totalUsageKg)} Kg',
                       valueColor: const Color(0xFF0F9D82),

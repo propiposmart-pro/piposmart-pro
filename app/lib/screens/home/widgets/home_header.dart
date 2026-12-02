@@ -4,93 +4,177 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../providers/app_provider.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../shared/widgets/app_asset_image.dart';
 
+const _monogram =
+    'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png';
+const _greetingMascot = 'assets/asset_piposmartPro/mascots/mascot_robot.webp';
+
+/// Baris atas beranda: avatar brand, nama akun, peran, dan notifikasi.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final name = (auth.userName?.trim().isNotEmpty ?? false)
+        ? auth.userName!.trim()
+        : 'Juragan';
+    final role = (auth.userRole?.trim().isNotEmpty ?? false)
+        ? auth.userRole!.trim()
+        : (auth.isOwnerOrAdmin ? 'Owner' : 'Pegawai');
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Logo
-          SizedBox(
-            height: 35, // kecilkan biar sejajar
-            child: AppAssetImage(
-              'assets/icons/ic_logo_home.webp',
-              height: 35,
-              fit: BoxFit.contain,
+          Container(
+            width: 44,
+            height: 44,
+            padding: const EdgeInsets.all(6),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const AppAssetImage(_monogram, fit: BoxFit.contain),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  role,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontSize: 12,
+                    fontWeight: AppFont.w500,
+                  ),
+                ),
+              ],
             ),
           ),
-
-          // Bell Notifikasi
-          _buildNotificationBell(context),
+          _NotificationBell(),
         ],
       ),
     );
   }
+}
 
-  Widget _buildNotificationBell(BuildContext context) {
+class _NotificationBell extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
     return Consumer<NotificationProvider>(
       builder: (context, notifProv, _) {
         return Stack(
-          alignment: Alignment.topRight,
+          clipBehavior: Clip.none,
           children: [
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => Navigator.pushNamed(context, '/notifications'),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.35),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.notifications_none_rounded,
-                    color: Colors.white,
-                    size: 26,
-                  ),
-                ),
+            IconButton(
+              onPressed: () => Navigator.pushNamed(context, '/notifications'),
+              icon: const Icon(
+                Icons.notifications_none_rounded,
+                color: Colors.white,
+                size: 26,
               ),
             ),
             if (notifProv.unreadCount > 0)
               Positioned(
-                top: 2,
-                right: 2,
+                top: 6,
+                right: 6,
                 child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: AppPalette.primaryDeep,
-                    shape: BoxShape.circle,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   constraints: const BoxConstraints(
                     minWidth: 16,
                     minHeight: 16,
                   ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  alignment: Alignment.center,
                   child: Text(
                     notifProv.unreadCount > 9
                         ? '9+'
-                        : notifProv.unreadCount.toString(),
+                        : '${notifProv.unreadCount}',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 8,
-                      fontWeight: AppFont.w700,
+                      color: AppPalette.primary,
+                      fontSize: 10,
+                      fontWeight: AppFont.w800,
                     ),
-                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Kartu sapaan transparan di bawah header: maskot + nama outlet.
+class HomeGreetingCard extends StatelessWidget {
+  const HomeGreetingCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final outletName = context.watch<AppProvider>().outlet?.nama.trim() ?? '';
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        children: [
+          const AppAssetImage(_greetingMascot, width: 46, height: 46),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  outletName.isEmpty ? 'Hai Juragan!' : 'Hai $outletName!',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Saatnya raih penjualan terbaik hari ini',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12,
+                    fontWeight: AppFont.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

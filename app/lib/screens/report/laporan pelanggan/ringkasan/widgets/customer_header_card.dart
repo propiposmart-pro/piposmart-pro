@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 
 class CustomerHeaderCard extends StatelessWidget {
@@ -26,7 +27,7 @@ class CustomerHeaderCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF5F2E), Color(0xFFFF9F43)],
+          colors: [AppPalette.primary, AppPalette.primaryWarm],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -145,7 +146,7 @@ class _CustomerCountBadge extends StatelessWidget {
               count.toString(),
               maxLines: 1,
               style: const TextStyle(
-                color: Color(0xFFFF5F4D),
+                color: AppPalette.primary,
                 fontSize: 24,
                 fontWeight: AppFont.w900,
                 height: 0.95,
@@ -160,7 +161,7 @@ class _CustomerCountBadge extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               style: const TextStyle(
-                color: Color(0xFFFF5F4D),
+                color: AppPalette.primary,
                 fontSize: 9,
                 fontWeight: AppFont.w800,
               ),

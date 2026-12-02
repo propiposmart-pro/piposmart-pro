@@ -613,7 +613,7 @@ class _InventoryUpdateStockScreenState
             width: 68,
             height: 68,
             decoration: const BoxDecoration(
-              color: Color(0xFFFFF1EC),
+              color: AppPalette.primarySoft,
               shape: BoxShape.circle,
             ),
             child: Icon(

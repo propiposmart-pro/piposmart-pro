@@ -383,7 +383,7 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
                 'Tren pemasukan',
                 'Ringkasan per periode',
               ],
-              onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+              onActionTap: () => Navigator.pushNamed(context, '/membership'),
             ),
           );
         }
@@ -450,7 +450,7 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
                       'Ringkasan per periode',
                     ],
                     onActionTap: () =>
-                        Navigator.pushNamed(context, '/aktivasi-akun'),
+                        Navigator.pushNamed(context, '/membership'),
                   ),
                 )
               : RefreshIndicator(

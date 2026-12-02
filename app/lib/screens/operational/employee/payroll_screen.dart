@@ -159,7 +159,7 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
             'Perhitungan payroll otomatis per periode',
             'Riwayat slip gaji dan konfirmasi pembayaran',
           ],
-          onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
+          onActionTap: () => Navigator.pushNamed(context, '/membership', arguments: 'PAYROLL'),
         ),
       );
     }

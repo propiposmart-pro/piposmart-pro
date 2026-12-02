@@ -1,16 +1,16 @@
 package controller
 
 import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
 	"piposmart/internal/config"
 	"piposmart/internal/middleware"
 	"piposmart/internal/model"
 	"piposmart/internal/push"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"context"
-	"fmt"
-	"log"
-	"net/http"
 	"strings"
 
 	"cloud.google.com/go/auth/credentials/idtoken"
@@ -259,7 +259,11 @@ func (ctrl *AuthController) GoogleLogin(c *gin.Context) {
 		return
 	}
 
-	webClientID := config.GetEnv("GOOGLE_CLIENT_ID", "")
+	webClientID := strings.TrimSpace(config.GetEnv("GOOGLE_CLIENT_ID", ""))
+	if webClientID == "" {
+		utils.ErrorResponse(c, http.StatusServiceUnavailable, "Login Google belum dikonfigurasi")
+		return
+	}
 	payload, err := idtoken.Validate(context.Background(), body.IDToken, webClientID)
 
 	if err != nil {
@@ -268,16 +272,21 @@ func (ctrl *AuthController) GoogleLogin(c *gin.Context) {
 		return
 	}
 
-	email := payload.Claims["email"].(string)
+	email, _ := payload.Claims["email"].(string)
+	emailVerified, _ := payload.Claims["email_verified"].(bool)
+	if strings.TrimSpace(email) == "" || !emailVerified || payload.Subject == "" {
+		utils.ErrorResponse(c, http.StatusUnauthorized, "Email akun Google belum terverifikasi")
+		return
+	}
 	googleID := payload.Subject
-	name := payload.Claims["name"].(string)
+	name, _ := payload.Claims["name"].(string)
 
 	user, token, outletID, hasOutlet, actorType, permissions, err := ctrl.authService.GoogleLogin(email, googleID, name)
 
 	if err != nil {
 		if err.Error() == "USER_NOT_FOUND" {
 			registrationToken, tokenErr := utils.GenerateRegistrationTicket(
-				"google_registration",
+				"google_registration_verified_email",
 				email,
 				googleID,
 				"",
@@ -291,6 +300,7 @@ func (ctrl *AuthController) GoogleLogin(c *gin.Context) {
 				"email":              email,
 				"name":               name,
 				"google_id":          googleID,
+				"email_verified":     true,
 				"registration_token": registrationToken,
 			})
 			return

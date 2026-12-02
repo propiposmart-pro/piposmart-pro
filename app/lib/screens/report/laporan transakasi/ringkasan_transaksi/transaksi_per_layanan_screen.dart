@@ -88,7 +88,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   }
 
   Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/aktivasi-akun');
+    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_SERVICE_SUMMARY');
     if (!mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }

@@ -210,14 +210,14 @@ class _HeroRevenueCard extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFF6A43), Color(0xFFFFB13D)],
+              colors: [AppPalette.primary, Color(0xFFFFB13D)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFFF6A43).withValues(alpha: 0.20),
+                color: AppPalette.primary.withValues(alpha: 0.20),
                 blurRadius: 18,
                 offset: const Offset(0, 10),
               ),

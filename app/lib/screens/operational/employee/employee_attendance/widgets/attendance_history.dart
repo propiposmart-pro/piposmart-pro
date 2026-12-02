@@ -122,7 +122,7 @@ Widget _emptyHistory() => Container(
     children: [
       CircleAvatar(
         radius: 26,
-        backgroundColor: Color(0xFFFFF1EC),
+        backgroundColor: AppPalette.primarySoft,
         child: Icon(
           Icons.event_note_rounded,
           color: AppPalette.primary,

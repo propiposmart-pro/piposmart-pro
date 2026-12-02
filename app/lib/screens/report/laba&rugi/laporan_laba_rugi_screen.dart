@@ -129,7 +129,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   }
 
   Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/aktivasi-akun');
+    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_PROFIT_LOSS');
     if (!mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }

@@ -117,7 +117,7 @@ class TentangKamiPage extends StatelessWidget {
 
                       // LOGO
                       Image.asset(
-                        'assets/icons/ic_logo_home.webp',
+                        'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
                         height: 50,
                         errorBuilder: (context, error, stackTrace) {
                           return const Icon(

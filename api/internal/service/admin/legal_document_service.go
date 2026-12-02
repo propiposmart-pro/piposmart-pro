@@ -1,8 +1,10 @@
 package admin
 
 import (
-	"piposmart/internal/model"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"piposmart/internal/model"
 	"strings"
 
 	"gorm.io/gorm"
@@ -41,148 +43,114 @@ func defaultLegalDocuments() []model.LegalDocument {
 		{
 			Type:           LegalTypeTerms,
 			Title:          "Syarat & Ketentuan",
-			EffectiveLabel: "Terakhir diperbarui: Januari 2025",
-			Body: `## Penerimaan Syarat
-Dengan mengunduh, mengakses, atau menggunakan aplikasi Piposmart Pro, Anda menyetujui untuk terikat oleh syarat dan ketentuan ini. Jika Anda tidak menyetujui syarat ini, harap tidak menggunakan aplikasi kami.
+			EffectiveLabel: "Terakhir diperbarui: 1 Desember 2026",
+			Body: `## Syarat dan Ketentuan Penggunaan Layanan Aplikasi Piposmart Laundry
+Syarat dan Ketentuan Penggunaan Layanan Piposmart Laundry (“Syarat dan Ketentuan”) ini adalah perjanjian antara pengguna (“Anda”) dengan PT Piposmart Digital Indonesia (“Kami”), sebuah perseroan terbatas yang didirikan dan beroperasi secara sah berdasarkan hukum negara Republik Indonesia dan berdomisili di Batam, Kepulauan Riau, Indonesia.
 
-## Layanan yang Disediakan
-Piposmart Pro menyediakan platform digital untuk mengelola layanan laundry, termasuk:
-
-• Pendaftaran dan manajemen pesanan laundry
-• Pelacakan status cucian
-• Sistem pembayaran digital
-• Notifikasi dan reminder
-• Riwayat transaksi dan laporan
-
-## Akun Pengguna
-Untuk menggunakan layanan kami, Anda harus:
-
-• Berusia minimal 17 tahun atau memiliki izin orang tua/wali
-• Memberikan informasi yang akurat dan lengkap
-• Menjaga kerahasiaan kata sandi Anda
-• Bertanggung jawab atas semua aktivitas di akun Anda
-• Segera memberitahu kami jika terjadi penggunaan tidak sah
-
-## Pesanan dan Pembayaran
-Ketentuan terkait pesanan:
-
-• Semua pesanan harus dikonfirmasi melalui aplikasi
-• Harga dapat berubah sewaktu-waktu tanpa pemberitahuan
-• Pembayaran harus dilakukan sesuai metode yang tersedia
-• Pembatalan pesanan tunduk pada kebijakan yang berlaku
-• Kami berhak menolak pesanan yang mencurigakan
-
-## Tanggung Jawab Pengguna
-Anda setuju untuk tidak:
-
-• Menggunakan aplikasi untuk tujuan ilegal
-• Mengganggu atau merusak layanan aplikasi
-• Menyalahgunakan atau mencoba mengakses data pengguna lain
-• Mengirimkan konten yang melanggar hukum atau merugikan
-• Melakukan reverse engineering pada aplikasi
-
-## Kualitas Layanan
-Kami berusaha memberikan layanan terbaik, namun:
-
-• Tidak menjamin layanan akan selalu tersedia tanpa gangguan
-• Tidak bertanggung jawab atas kerugian akibat gangguan teknis
-• Dapat melakukan pemeliharaan sistem secara berkala
-• Berhak mengubah atau menghentikan fitur tertentu
-
-## Penanganan Keluhan
-Untuk keluhan terkait layanan:
-
-• Laporkan melalui fitur bantuan di aplikasi
-• Kami akan merespons dalam 1x24 jam
-• Resolusi akan diberikan sesuai kebijakan yang berlaku
-• Bukti transaksi mungkin diperlukan untuk verifikasi
+Dengan mendaftar dan/atau menggunakan Layanan, maka Anda dianggap telah membaca, mengerti, memahami, dan menyetujui semua isi dalam Syarat & Ketentuan ini.
 
 ## Hak Kekayaan Intelektual
-Semua konten, logo, merek dagang, dan materi lainnya dalam aplikasi Piposmart Pro adalah milik kami atau pemberi lisensi kami. Anda tidak diperkenankan menggunakan, menyalin, atau mendistribusikan konten tanpa izin tertulis.
+a. Hak paten, merek dagang, hak cipta (termasuk hak dalam perangkat lunak), nama dagang, nama domain internet, topografi, hak desain, hak moral, hak-hak dalam basis data, rahasia dagang, cara penggunaan, dan informasi rahasia lainnya.
+b. Hak berdasarkan lisensi, persetujuan, perintah, peraturan perundang-undangan, atau berdasarkan apa pun sehubungan dengan poin a di atas.
 
-## Pembatasan Tanggung Jawab
-Piposmart Pro tidak bertanggung jawab atas:
+## Kebijakan Layanan
+Akses dan penggunaan Layanan oleh Anda akan tunduk pada ketentuan dalam Syarat dan Ketentuan ini, Ketentuan Penggunaan Piposmart Laundry, dan Kebijakan Privasi.
 
-• Kerusakan perangkat akibat penggunaan aplikasi
-• Kehilangan data akibat kesalahan teknis
-• Kerugian tidak langsung atau konsekuensial
-• Tindakan pihak ketiga yang bekerja sama dengan kami
+Anda sepakat untuk melakukan kerja sama dengan Kami terkait penggunaan Layanan pada seluruh atau sebagian outlet yang dimiliki, dikelola, dan didaftarkan oleh Anda pada Piposmart Laundry.
 
-## Perubahan Syarat
-Kami berhak mengubah syarat dan ketentuan ini kapan saja. Perubahan akan diberitahukan melalui aplikasi atau email. Penggunaan aplikasi setelah perubahan berarti Anda menyetujui syarat yang diperbarui.
+## Layanan yang Disediakan
+Kami menyediakan Layanan sebagaimana adanya dan Anda menanggung sepenuhnya risiko yang mungkin terjadi sebagai akibat dari penggunaan Layanan. Kami akan memberikan informasi atas seluruh permasalahan teknis yang terjadi sehubungan dengan Layanan. Kami tidak menjamin bahwa:
 
-## Penghentian Layanan
-Kami berhak menangguhkan atau menghentikan akses Anda ke aplikasi jika:
+• Layanan akan memenuhi kebutuhan khusus Anda.
+• Layanan tidak akan memiliki gangguan, cepat, aman, dan/atau bebas dari kekeliruan.
+• Layanan akan akurat dan dapat diandalkan.
+• Layanan akan memenuhi ekspektasi Anda.
+• Segala kekeliruan dalam Layanan akan diperbaiki dalam waktu yang singkat.
 
-• Anda melanggar syarat dan ketentuan ini
-• Terdapat aktivitas mencurigakan pada akun Anda
-• Diperlukan untuk menjaga keamanan sistem
-• Diwajibkan oleh hukum yang berlaku
+## Membership Akun
+Harga barang yang terdapat dalam Layanan adalah harga yang ditetapkan oleh Anda. Anda dilarang memanipulasi harga barang dengan cara apa pun.
 
-## Hukum yang Berlaku
-Syarat dan ketentuan ini diatur oleh dan ditafsirkan sesuai dengan hukum Republik Indonesia. Setiap perselisihan akan diselesaikan melalui pengadilan yang berwenang di Indonesia.
+## Masa Berlaku
+Syarat dan Ketentuan ini berlaku sejak tanggal Anda memberikan persetujuan dan berlangsung secara terus-menerus selama Anda menggunakan Layanan (“Masa Berlaku”).
 
-## Kontak
-Untuk pertanyaan tentang syarat dan ketentuan ini, hubungi kami:
+## Komisi
+Kami tidak mengenakan komisi untuk transaksi yang dilakukan melalui Layanan, kecuali apabila Anda menggunakan fitur atau layanan tertentu yang dikenakan biaya layanan. Apabila di kemudian hari akan diberlakukan sistem komisi dalam transaksi melalui Layanan, maka Kami akan melakukan pemberitahuan kepada Anda sebelum pemberlakuan komisi tersebut.
 
-Email: support@piposmart.example
-WhatsApp: 08xx-xxxx-xxxx
+## Kerahasiaan
+Anda sepakat bahwa pertukaran informasi yang muncul karena Syarat dan Ketentuan ini dikategorikan sebagai informasi rahasia dan untuk itu Anda sepakat untuk saling menjaga kerahasiaan informasi tersebut, kecuali telah mendapatkan izin tertulis dari Kami dan/atau informasi tersebut telah berlaku dan diketahui secara umum atau telah disepakati dalam Syarat dan Ketentuan ini.
 
-Dengan menggunakan aplikasi Piposmart Pro, Anda mengakui bahwa telah membaca, memahami, dan menyetujui syarat dan ketentuan ini.`,
+## Pengakhiran Syarat dan Ketentuan
+Akses dan penggunaan Syarat dan Ketentuan ini berakhir jika terdapat salah satu dari kejadian-kejadian sebagai berikut:
+
+• Berakhirnya Masa Berlaku.
+• Anda tidak memperpanjang penggunaan Layanan Piposmart Laundry.
+
+## Cara Menghubungi Kami
+Anda dapat menghubungi Kami melalui surat elektronik ke support@piposmartlaundry.com. Semua korespondensi akan dicatat, direkam, atau disimpan untuk arsip Kami.
+
+## Persetujuan
+Saya telah membaca dan mengerti seluruh Syarat dan Ketentuan ini dan konsekuensinya dan dengan ini menerima setiap hak dan kewajibannya.`,
 		},
 		{
 			Type:           LegalTypePrivacy,
 			Title:          "Kebijakan Privasi",
-			EffectiveLabel: "Terakhir diperbarui: Januari 2025",
+			EffectiveLabel: "Terakhir diperbarui: 1 Desember 2026",
 			Body: `## Pendahuluan
-Selamat datang di Piposmart Pro. Kami menghargai privasi Anda dan berkomitmen untuk melindungi data pribadi Anda. Kebijakan privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan melindungi informasi Anda saat menggunakan aplikasi kami.
+Kebijakan Privasi ini merupakan panduan dari PIPOSMART (PT Piposmart Digital Indonesia) menyimpan dan melindungi Informasi Pribadi pengguna ( dalam hal ini disebut sebagai “anda”). Kebijakan Privasi ini berlaku bagi seluruh pengguna aplikasi, situs web www.piposmartlaundry.com, pada layanan, atau produk (“Aplikasi”). Kami menggunakan data yang dikumpulkan untuk berbagai tujuan:
 
-## Informasi yang Kami Kumpulkan
-Kami mengumpulkan informasi yang Anda berikan secara langsung, termasuk:
+• Menyediakan dan memelihara Layanan.
+• Memberikan layanan dan dukungan pelanggan.
+• Memantau penggunaan Layanan
+• Informasi Pribadi pelanggan
+• Menyimpan Informasi Pribadi Anda
+• Keamanan Informasi, Mendeteksi, mencegah, dan mengatasi Data Pribadi pelanggan
+• Hubungi Kami
 
-• Nama dan informasi kontak
-• Informasi outlet/toko
-• Data transaksi laundry
-• Informasi pembayaran
-• Riwayat pesanan dan layanan
+## Menyediakan dan memelihara Layanan
+Kami berusaha memberikan layanan panduan terbaik untuk memfasilitasi Layanan kami ("Penyedia Layanan"), untuk menyediakan Layanan atas nama kami, untuk melakukan layanan terkait Layanan atau untuk membantu kami dalam menganalisis bagaimana Layanan kami digunakan.
 
-## Penggunaan Informasi
-Informasi yang kami kumpulkan digunakan untuk:
+Pihak kami menyimpan data security untuk kemananan Data Pribadi dan Perusahaan Anda untuk dapat berkomunikasi dengan pelanggan kami dan berkewajiban untuk tidak mengungkapkan atau menggunakannya untuk tujuan lain.
 
-• Menyediakan dan meningkatkan layanan kami
-• Memproses transaksi Anda
-• Mengirimkan notifikasi terkait pesanan
-• Memberikan dukungan pelanggan
-• Menganalisis penggunaan aplikasi
 
-## Keamanan Data
-Kami menerapkan langkah-langkah keamanan teknis dan organisasi yang sesuai untuk melindungi data pribadi Anda dari akses, penggunaan, atau pengungkapan yang tidak sah. Data Anda dienkripsi dan disimpan dengan aman di server kami.
+## Memberikan layanan dan dukungan pelanggan.
+Kami dapat menggunakan Informasi Pribadi yang dikumpulkan untuk tujuan sebagai berikut maupun untuk tujuan lain yang diizinkan oleh peraturan perundang-undangan yang berlaku ("Tujuan"):
 
-## Berbagi Informasi
-Kami tidak menjual, menyewakan, atau membagikan informasi pribadi Anda kepada pihak ketiga untuk tujuan pemasaran. Informasi hanya dibagikan dengan penyedia layanan yang membantu kami mengoperasikan aplikasi dan hanya sejauh yang diperlukan.
+Jika anda adalah pengguna (pengguna akhir, misal: customer laundry), kami dapat menggunakan Informasi Pribadi anda:
 
-## Hak Pengguna
-Anda memiliki hak untuk:
+• Mengidentifikasi dan mendaftarkan anda sebagai pengguna dan untuk mengadministrasikan, memverifikasi, validasi, akun anda.
+• Membantu kemungkinan verifikasi apa pun yang menurut pertimbangan kami diperlukan, sebelum penyedia layanan memberikan layanan kepada anda atau sebelum kami mendaftarkan anda sebagai pengguna.
+• Menyediakan fitur layanan yang di butuhkan oleh pelangggan.
+• Membantu dan memfasilitasi apabila ada transaksi yang dilakukan untuk pembayaran berlangganan
+• Mengolah dan menanggapi pertanyaan dan saran yang diterima dari anda sebagai feedback kami.
+• Memelihara, mengembangkan, menguji, meningkatkan, dan mempersonalisasikan Aplikasi untuk memenuhi kebutuhan, dan preferensi anda sebagai pengguna.
 
-• Mengakses data pribadi Anda
-• Memperbaiki informasi yang tidak akurat
-• Menghapus akun dan data Anda
-• Menarik persetujuan penggunaan data
-• Mengajukan keluhan terkait privasi
+## Memantau penggunaan Layanan
+Jika anda adalah pengguna, maka memungkinkan penyedia layanan untuk melakukan atau memberikan layanan.
+Jika anda adalah penyedia layanan, maka memungkinkan pengguna untuk meminta atau menerima layanan dari anda.
+Jika diisyaratkan atau diotorisasikan oleh peraturan perundang-undangan yang berlaku (termasuk namun tidak terbatas pada menanggapi pertanyaan terkait regulasi, penyelidikan atau pedoman.
 
-## Cookies dan Teknologi Pelacakan
-Aplikasi kami menggunakan teknologi pelacakan untuk meningkatkan pengalaman pengguna, menganalisis penggunaan aplikasi, dan menyediakan fitur yang dipersonalisasi.
+## Informasi Pribadi Pelanggan
+Kami berhak menolak permintaan anda untuk mengakses atau untuk memperbaiki, sebagian atau semua Informasi Pribadi anda yang kami miliki atau kuasai jika diizinkan atau diperlukan berdasarkan perundang-undangan yang berlaku. Hal ini termasuk dalam keadaan di mana Informasi Pribadi tersebut dapat berisi referensi kepada orang lain atau di mana permintaan untuk akses atau permintaan untuk mengoreksi adalah untuk alasan yang kami anggap tidak relevan, tidak serius, atau menyulitkan.
 
-## Perubahan Kebijakan
-Kami dapat memperbarui kebijakan privasi ini dari waktu ke waktu. Perubahan signifikan akan diberitahukan melalui aplikasi atau email. Penggunaan berkelanjutan aplikasi setelah perubahan berarti Anda menyetujui kebijakan yang diperbarui.
+
+## Menyimpan Informasi Pribadi Anda
+Informasi Pribadi dari anda yang kami kumpulkan dapat disimpan, ditransfer, atau diolah oleh penyedia layanan pihak ketiga. Kami akan menggunakan semua upaya yang wajar untuk memastikan bahwa semua penyedia layanan pihak ketiga tersebut memberikan tingkat perlindungan yang sebanding dengan komitmen kami berdasarkan Kebijakan Privasi ini.
+
+
+## Keamanan Informasi, Mendeteksi, mencegah, dan mengatasi Data Pribadi pelanggan
+Kerahasiaan Informasi Pribadi anda adalah hal yang terpenting bagi kami. Kami akan memberlakukan upaya terbaik untuk melindungi dan mengamankan data dan Informasi Pribadi anda dari akses, pengumpulan, penggunaan atau pengungkapan oleh orang-orang yang tidak berwenang dan dari pengolahan yang bertentangan dengan hukum, kehilangan yang tidak disengaja, pemusnahan dan kerusakan atau risiko serupa. Namun, pengiriman informasi melalui internet tidak sepenuhnya aman. Walau kami akan berusaha sebaik mungkin untuk melindungi Informasi Pribadi anda, anda mengakui bahwa kami tidak dapat menjamin keutuhan dan keakuratan Informasi Pribadi apa pun yang anda kirimkan melalui Internet, atau menjamin bahwa Informasi Pribadi tersebut tidak akan dicegat, diakses, diungkapkan, diubah atau dihancurkan oleh pihak ketiga yang tidak berwenang, karena faktor-faktor di luar kendali kami. Anda bertanggung jawab untuk menjaga kerahasiaan detail Akun anda, termasuk kata sandi anda dan One Time Password (OTP) dengan siapapun dan harus selalu menjaga dan bertanggung jawab atas keamanan perangkat yang anda gunakan.
+
 
 ## Hubungi Kami
-Jika Anda memiliki pertanyaan tentang kebijakan privasi ini, silakan hubungi kami:
-
-Email: support@piposmart.example
-WhatsApp: 08xx-xxxx-xxxx`,
+Memiliki pertanyan mengenai seputar penggunaan aplikasi piposmart anda dapat menghubungi kami dinomor yang telah kami sediakan, silahkan hubungi support@piposmartlaundry.com dan jika mengalami kendala kami memberikan fast respon dengan nomor WhatsApp yang tertera sebagai Support kami: WhatsApp 0811-773-036 semoga piposmart terus membantu para pengusaha semakin sukses dan maju.`,
 		},
 	}
+}
+
+// Match only the original seed so documents edited by admins are preserved.
+var originalLegalBodyHashes = map[string]string{
+	LegalTypeTerms:   "11e3c7be170cf3cf5ee7a211c34b5d6de0a532c974f8bb510b2a2acd7dd34334",
+	LegalTypePrivacy: "4f0e49c0cea72d5a673c5a0afc278ca3e16fc26112ef3650a8b5420823d5c655",
 }
 
 func (s *adminLegalDocumentService) SeedDefaults() error {
@@ -196,6 +164,22 @@ func (s *adminLegalDocumentService) SeedDefaults() error {
 			continue
 		}
 		if err != nil {
+			return err
+		}
+		hash := sha256.Sum256([]byte(existing.Body))
+		isOriginal := existing.EffectiveLabel == "Terakhir diperbarui: Januari 2025" &&
+			hex.EncodeToString(hash[:]) == originalLegalBodyHashes[item.Type]
+		isUndatedCurrent := existing.EffectiveLabel == "" && existing.Body == item.Body
+		if existing.Title != item.Title || (!isOriginal && !isUndatedCurrent) {
+			continue
+		}
+		if err := s.db.Model(&existing).
+			Where("updated_at = ? AND body = ? AND title = ? AND effective_label = ?",
+				existing.UpdatedAt, existing.Body, existing.Title, existing.EffectiveLabel).
+			Updates(map[string]interface{}{
+				"body":            item.Body,
+				"effective_label": item.EffectiveLabel,
+			}).Error; err != nil {
 			return err
 		}
 	}

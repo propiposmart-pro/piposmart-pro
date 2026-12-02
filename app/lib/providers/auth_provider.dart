@@ -363,15 +363,15 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  static const String _defaultWebClientId =
-      'GOOGLE_WEB_CLIENT_ID_PLACEHOLDER.apps.googleusercontent.com';
   static const String _googleClientId = String.fromEnvironment(
     'GOOGLE_CLIENT_ID',
-    defaultValue: _defaultWebClientId,
   );
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId: _googleClientId,
+    serverClientId:
+        _googleClientId.isEmpty || _googleClientId.contains('PLACEHOLDER')
+        ? null
+        : _googleClientId,
     scopes: ['email'],
   );
 
@@ -415,6 +415,7 @@ class AuthProvider extends ChangeNotifier {
               'email': data['email'] ?? '',
               'name': data['name'] ?? '',
               'google_id': data['google_id'] ?? '',
+              'email_verified': data['email_verified'] == true,
               'registration_token': data['registration_token'] ?? '',
             },
           };

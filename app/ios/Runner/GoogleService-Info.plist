@@ -4,10 +4,12 @@
 <dict>
 	<key>CLIENT_ID</key>
 	<string>240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com</string>
+	<key>SERVER_CLIENT_ID</key>
+	<string>240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
 	<string>com.googleusercontent.apps.240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t</string>
 	<key>ANDROID_CLIENT_ID</key>
-	<string>240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com</string>
+	<string>240320715651-cd8tj1k478sh7hbv1f1k4a96dgirng0j.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyBXojD2O9K2BqoSsHf0rYksIU1VrZR49rE</string>
 	<key>GCM_SENDER_ID</key>

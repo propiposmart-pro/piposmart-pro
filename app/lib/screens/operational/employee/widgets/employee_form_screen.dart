@@ -260,7 +260,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              Navigator.pushNamed(context, '/membership');
+              Navigator.pushNamed(context, '/membership', arguments: 'PEGAWAI');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppPalette.primary,
@@ -298,7 +298,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
             onPressed: () {
               Navigator.pop(dialogContext);
               Navigator.pop(context);
-              Navigator.pushNamed(context, '/membership');
+              Navigator.pushNamed(context, '/membership', arguments: 'PEGAWAI');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppPalette.primary,
@@ -1266,7 +1266,7 @@ class SalarySettingsScreenEmbeddedState
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFF7A3D), Color(0xFFFF5A1F)],
+              colors: [AppPalette.primary, AppPalette.primary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
