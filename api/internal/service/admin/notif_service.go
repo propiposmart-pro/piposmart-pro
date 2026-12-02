@@ -373,6 +373,8 @@ func (s *adminNotifService) Broadcast(judul, pesan, kategori string, targetOutle
 	database.InvalidateNotificationCaches(finalIDs...)
 	// Kita jalankan di background supaya Admin Panel langsung dapet response 200 OK.
 	go func(ids []string, t, p, k, mid string, img *string, navigationPayload map[string]interface{}) {
+		defer utils.Recover("admin_notif_push")
+
 		pushPayload := map[string]string{
 			"category":  k,
 			"master_id": mid,

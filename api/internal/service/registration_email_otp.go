@@ -3,6 +3,7 @@ package service
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -42,6 +43,28 @@ type registrationCode struct {
 	sends       int
 }
 
+// Bentuk JSON untuk disimpan di Redis.
+type registrationCodeJSON struct {
+	Code        string
+	Issued      time.Time
+	WindowStart time.Time
+	Attempts    int
+	Sends       int
+}
+
+func (c registrationCode) MarshalJSON() ([]byte, error) {
+	return json.Marshal(registrationCodeJSON{c.code, c.issued, c.windowStart, c.attempts, c.sends})
+}
+
+func (c *registrationCode) UnmarshalJSON(data []byte) error {
+	var j registrationCodeJSON
+	if err := json.Unmarshal(data, &j); err != nil {
+		return err
+	}
+	*c = registrationCode{j.Code, j.Issued, j.WindowStart, j.Attempts, j.Sends}
+	return nil
+}
+
 type ipQuota struct {
 	windowStart time.Time
 	sends       int
@@ -53,12 +76,16 @@ var registrationCodes = struct {
 	ips     map[string]ipQuota
 }{entries: make(map[string]registrationCode), ips: make(map[string]ipQuota)}
 
+var registrationIPMu sync.Mutex
+
 func pruneRegistrationOTP(now time.Time) {
 	for key, e := range registrationCodes.entries {
 		if now.Sub(e.windowStart) >= registrationOTPWindow && now.Sub(e.issued) >= registrationOTPTTL {
 			delete(registrationCodes.entries, key)
 		}
 	}
+	registrationIPMu.Lock()
+	defer registrationIPMu.Unlock()
 	for ip, q := range registrationCodes.ips {
 		if now.Sub(q.windowStart) >= registrationIPWindow {
 			delete(registrationCodes.ips, ip)
@@ -75,39 +102,34 @@ func SendRegistrationEmailOTP(email, ip string) error {
 	}
 	code := fmt.Sprintf("%04d", number.Int64())
 
-	registrationCodes.Lock()
-	now := time.Now()
-	pruneRegistrationOTP(now)
-
-	entry, ok := registrationCodes.entries[email]
-	if !ok || now.Sub(entry.windowStart) >= registrationOTPWindow {
-		entry = registrationCode{windowStart: now}
+	now := time.Now().Round(0)
+	ipChecked := false
+	var ipErr error
+	err = updateRegistrationCode(email, func(entry registrationCode, ok bool) (registrationCode, registrationAction, error) {
+		if !ok || now.Sub(entry.windowStart) >= registrationOTPWindow {
+			entry = registrationCode{windowStart: now}
+		}
+		switch {
+		case entry.attempts >= registrationOTPMaxAttempts || entry.sends >= registrationOTPMaxSends:
+			return entry, registrationSkip, ErrRegistrationOTPLocked
+		case !entry.issued.IsZero() && now.Sub(entry.issued) < registrationOTPCooldown:
+			return entry, registrationSkip, ErrRegistrationOTPLimit
+		}
+		// Jatah IP hanya diambil sekali walau transaksi diulang.
+		if !ipChecked {
+			ipChecked, ipErr = true, takeRegistrationIPQuota(ip, now)
+		}
+		if ipErr != nil {
+			return entry, registrationSkip, ipErr
+		}
+		entry.issued = now
+		entry.code = ""
+		entry.sends++
+		return entry, registrationSave, nil
+	})
+	if err != nil {
+		return err
 	}
-	switch {
-	case entry.attempts >= registrationOTPMaxAttempts || entry.sends >= registrationOTPMaxSends:
-		registrationCodes.Unlock()
-		return ErrRegistrationOTPLocked
-	case !entry.issued.IsZero() && now.Sub(entry.issued) < registrationOTPCooldown:
-		registrationCodes.Unlock()
-		return ErrRegistrationOTPLimit
-	}
-
-	q, ok := registrationCodes.ips[ip]
-	if !ok || now.Sub(q.windowStart) >= registrationIPWindow {
-		q = ipQuota{windowStart: now}
-	}
-	if q.sends >= registrationIPMaxSends {
-		registrationCodes.Unlock()
-		return ErrRegistrationOTPIPLimit
-	}
-	q.sends++
-	registrationCodes.ips[ip] = q
-
-	entry.issued = now
-	entry.code = ""
-	entry.sends++
-	registrationCodes.entries[email] = entry
-	registrationCodes.Unlock()
 
 	_, err = resend.SendEmail(resend.SendEmailRequest{
 		To:      email,
@@ -115,13 +137,16 @@ func SendRegistrationEmailOTP(email, ip string) error {
 		HTML:    registrationOTPHTML(code),
 		Text:    fmt.Sprintf("Kode verifikasi Anda adalah %s. Berlaku selama 5 menit. Jangan bagikan kode ini.", code),
 	})
-	registrationCodes.Lock()
-	defer registrationCodes.Unlock()
-	if e, ok := registrationCodes.entries[email]; ok && e.issued.Equal(now) && err == nil {
-		e.code = code
-		registrationCodes.entries[email] = e
+	if err != nil {
+		return err
 	}
-	return err
+	return updateRegistrationCode(email, func(e registrationCode, ok bool) (registrationCode, registrationAction, error) {
+		if !ok || !e.issued.Equal(now) {
+			return e, registrationSkip, nil
+		}
+		e.code = code
+		return e, registrationSave, nil
+	})
 }
 
 func registrationOTPHTML(code string) string {
@@ -154,17 +179,18 @@ func registrationOTPHTML(code string) string {
 }
 
 func VerifyRegistrationEmailOTP(email, code string) bool {
-	registrationCodes.Lock()
-	defer registrationCodes.Unlock()
-	entry, ok := registrationCodes.entries[email]
-	if !ok || entry.code == "" || entry.attempts >= registrationOTPMaxAttempts || time.Since(entry.issued) >= registrationOTPTTL {
-		return false
-	}
-	entry.attempts++
-	if subtle.ConstantTimeCompare([]byte(entry.code), []byte(code)) != 1 {
-		registrationCodes.entries[email] = entry
-		return false
-	}
-	delete(registrationCodes.entries, email)
-	return true
+	valid := false
+	err := updateRegistrationCode(email, func(entry registrationCode, ok bool) (registrationCode, registrationAction, error) {
+		valid = false
+		if !ok || entry.code == "" || entry.attempts >= registrationOTPMaxAttempts || time.Since(entry.issued) >= registrationOTPTTL {
+			return entry, registrationSkip, nil
+		}
+		entry.attempts++
+		if subtle.ConstantTimeCompare([]byte(entry.code), []byte(code)) != 1 {
+			return entry, registrationSave, nil
+		}
+		valid = true
+		return entry, registrationDelete, nil
+	})
+	return err == nil && valid
 }

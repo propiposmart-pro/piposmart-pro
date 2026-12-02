@@ -90,12 +90,21 @@ func (s *StatusService) GetFullQueueAggregated(outletID, startDate, endDate stri
 
 	for _, status := range statuses {
 		go func(st string) {
+			sent := false
+			defer func() {
+				if !sent {
+					resChan <- result{status: st, data: []model.QueueDTO{}}
+				}
+			}()
+			defer utils.Recover("status_queue")
+
 			data, err := s.GetQueueByStatusPaged(outletID, st, 1, 20, startDate, endDate, sort)
 			if err != nil {
 				resChan <- result{status: st, data: []model.QueueDTO{}}
 			} else {
 				resChan <- result{status: st, data: data}
 			}
+			sent = true
 		}(status)
 	}
 

@@ -40,6 +40,7 @@ func HandleWS(c *gin.Context) {
 	// Tanpa loop ini, koneksi akan langsung tertutup setelah fungsi selesai
 	go func() {
 		defer utils.AppHub.Unregister(outletID, conn)
+		defer utils.Recover("ws_reader")
 		for {
 			// Kita tidak mengharapkan data dari mobile, 
 			// tapi kita butuh ReadMessage untuk mendeteksi jika koneksi putus

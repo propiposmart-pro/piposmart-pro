@@ -8,22 +8,42 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
+	mysqldriver "github.com/go-sql-driver/mysql"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
 func InitDB(dsn string) (*gorm.DB, error) {
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+	// Zona waktu ditaruh di DSN supaya berlaku di SEMUA koneksi pool
+	// (WIB +07:00, agar NOW() dan filter tanggal sinkron).
+	dsnCfg, err := mysqldriver.ParseDSN(dsn)
+	if err != nil {
+		return nil, err
+	}
+	if dsnCfg.Params == nil {
+		dsnCfg.Params = map[string]string{}
+	}
+	dsnCfg.Params["time_zone"] = "'+07:00'"
+
+	db, err := gorm.Open(mysql.Open(dsnCfg.FormatDSN()), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	// Force Session Timezone ke WIB (+07:00) agar NOW() dan filter tanggal sinkron
-	sqlDB, _ := db.DB()
-	sqlDB.Exec("SET time_zone = '+07:00'")
+	// Batasi pool agar lonjakan request tidak menghabiskan koneksi MySQL
+	// (default server 151).
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	sqlDB.SetMaxOpenConns(50)
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 
 	fmt.Println("🚀 Running Auto Migration...")
 	// Paksa setiap tabel baru dibuat dengan collation utf8mb4_unicode_ci,

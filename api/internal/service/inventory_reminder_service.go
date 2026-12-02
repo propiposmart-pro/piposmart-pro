@@ -1,6 +1,7 @@
 package service
 
 import (
+	"piposmart/internal/utils"
 	"fmt"
 	"log"
 	"strconv"
@@ -32,6 +33,8 @@ func (s *InventoryReminderService) Start() {
 }
 
 func (s *InventoryReminderService) runSweep() {
+	defer utils.Recover("inventory_reminder")
+
 	var settings []model.InventorySetting
 	if err := s.db.Where("is_reminder_enabled = ?", true).Find(&settings).Error; err != nil {
 		log.Printf("inventory reminder gagal mengambil jadwal: %v", err)

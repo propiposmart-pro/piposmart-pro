@@ -33,7 +33,7 @@ type otpEntry struct {
 	Attempts  int
 }
 
-// Simpan OTP sementara (di produksi sebaiknya pakai Redis)
+// Cadangan memori; penyimpanan utama di Redis (lihat otp_redis.go).
 var (
 	otpStorage = make(map[string]otpEntry)
 	otpMu      sync.RWMutex
@@ -98,6 +98,12 @@ func NormalizePhoneForOTP(phone string) string {
 }
 
 func (s *OTPService) storeOTP(phone, code string) {
+	if redisStoreOTP(phone, code) {
+		otpMu.Lock()
+		delete(otpStorage, phone)
+		otpMu.Unlock()
+		return
+	}
 	otpMu.Lock()
 	defer otpMu.Unlock()
 	now := time.Now()
@@ -178,6 +184,10 @@ func (s *OTPService) logEventWithProvider(phone string, email *string, flow, eve
 }
 
 func (s *OTPService) getOTP(phone string) (otpEntry, bool) {
+	if entry, ok := redisGetOTP(phone); ok {
+		return entry, true
+	}
+
 	otpMu.RLock()
 	defer otpMu.RUnlock()
 
@@ -381,6 +391,20 @@ func (s *OTPService) GenerateAndSendOTPByChannel(phone string, email string, cha
 // / persist: jika true, OTP tidak akan dihapus dari storage (digunakan untuk step verifikasi tengah)
 func (s *OTPService) VerifyOTP(phone, code string, persist bool, flow string) bool {
 	normalizedPhone := NormalizePhoneForOTP(phone)
+
+	switch redisVerifyOTP(normalizedPhone, code, persist) {
+	case otpOK:
+		s.logEvent(normalizedPhone, nil, flow, "verify_success", "OTP terverifikasi", nil)
+		return true
+	case otpBlocked:
+		s.logEvent(normalizedPhone, nil, flow, "verify_failed", "OTP diblokir karena terlalu banyak percobaan", nil)
+		return false
+	case otpWrong:
+		s.logEvent(normalizedPhone, nil, flow, "verify_failed", "Kode OTP salah", nil)
+		return false
+	}
+
+	// Tidak ada di Redis: cek cadangan memori.
 	saved, exists := s.getOTP(normalizedPhone)
 	if !exists {
 		s.logEvent(normalizedPhone, nil, flow, "verify_failed", "OTP tidak ditemukan", nil)
