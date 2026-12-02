@@ -191,13 +191,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final regProv = context.read<RegisterProvider>();
     final appProv = context.read<AppProvider>();
 
-    // Simpan status remember me untuk sesi Google juga
-    if (_rememberMe) {
-      await _storage.write(key: 'remember_me', value: 'true');
-    } else {
-      await _storage.write(key: 'remember_me', value: 'false');
-    }
-
+    // remember_me ditulis oleh signInWithGoogle saat login berhasil, jadi tidak
+    // perlu menulis secure storage di sini (itu memperlambat munculnya picker).
     final result = await auth.signInWithGoogle(rememberMe: _rememberMe);
 
     if (result['success']) {
@@ -208,10 +203,11 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pushNamed(context, '/register');
       } else {
         if (result['has_outlet'] == true) {
-          await appProv.fetchAppData(force: true);
-          if (!mounted) return;
-          final String? outletId = appProv.outlet?.id.toString();
-          if (outletId != null) appProv.initRealtime(outletId);
+          // Data beranda dimuat di background; jangan menahan navigasi.
+          appProv.fetchAppData(force: true).then((_) {
+            final String? outletId = appProv.outlet?.id.toString();
+            if (outletId != null) appProv.initRealtime(outletId);
+          });
         }
 
         if (mounted) {
