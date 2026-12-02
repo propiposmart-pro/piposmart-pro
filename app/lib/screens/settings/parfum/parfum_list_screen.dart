@@ -1,4 +1,4 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 
 import '../../../providers/parfum_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -22,6 +24,11 @@ class ParfumListScreen extends StatefulWidget {
 }
 
 class _ParfumListScreenState extends State<ParfumListScreen> {
+  final _searchController = TextEditingController();
+  String _query = '';
+  int _filter = 0; // 0 semua, 1 tersedia, 2 nonaktif
+  String? _togglingId;
+
   @override
   void initState() {
     super.initState();
@@ -33,6 +40,28 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleStatus(Parfum item, bool value) async {
+    if (_togglingId != null) return;
+    HapticFeedback.selectionClick();
+    setState(() => _togglingId = item.id);
+    final res = await context.read<ParfumProvider>().saveParfum(
+      nama: item.nama,
+      id: item.id,
+      status: value ? 1 : 0,
+    );
+    if (!mounted) return;
+    setState(() => _togglingId = null);
+    if (res['success'] != true) {
+      CustomToast.show(context, message: res['message'], isError: true);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<ParfumProvider>();
     final auth = context.watch<AuthProvider>();
@@ -40,294 +69,204 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
     final canUpdate = auth.canAccess('parfum', 'update');
     final canDelete = auth.canAccess('parfum', 'delete');
 
+    final all = provider.parfums;
+    final query = _query.trim().toLowerCase();
+    final items = all
+        .where(
+          (e) =>
+              e.nama.toLowerCase().contains(query) &&
+              (_filter == 0 || (e.status == 1) == (_filter == 1)),
+        )
+        .toList();
+
     return AppScaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        titleSpacing: 0,
+        title: const Text(
+          'Parfum',
+          style: TextStyle(
+            color: AppPalette.ink,
+            fontSize: 20,
+            fontWeight: AppFont.w800,
+          ),
+        ),
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
+            Icons.arrow_back_ios_new_rounded,
+            color: AppPalette.ink,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          "Kembali",
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-          ),
-        ),
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          double horizontalPadding = constraints.maxWidth > 600
-              ? constraints.maxWidth * 0.15
-              : 20;
-
-          return Stack(
-            children: [
-              RefreshIndicator(
-                onRefresh: () => provider.fetchParfums(),
-                color: AppPalette.primary,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  // Padding bottom 140 agar item terakhir tidak tertutup tombol floating
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    10,
-                    horizontalPadding,
-                    140,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeaderRow(provider.parfums.length),
-                      const SizedBox(height: 20),
-                      if (provider.isLoading && provider.parfums.isEmpty)
-                        const ManagementListSkeleton(
-                          showSearch: false,
-                          itemCount: 5,
-                        )
-                      else if (provider.parfums.isEmpty)
-                        _buildEmptyState()
-                      else
-                        ListView.builder(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: provider.parfums.length,
-                          itemBuilder: (context, index) {
-                            return _buildParfumCard(
-                              provider.parfums[index],
-                              canUpdate: canUpdate,
-                              canDelete: canDelete,
-                            );
-                          },
-                        ),
-                    ],
-                  ),
+      bottomNavigationBar: canCreate
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
+                child: ManagementButton(
+                  label: 'Tambah Parfum',
+                  onPressed: () => _showModalForm(),
                 ),
               ),
-
-              // TOMBOL AKSI MODERN (Floating Style)
-              if (canCreate)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _buildFloatingAddButton(),
+            )
+          : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchParfums(),
+        color: AppPalette.primary,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+          children: [
+            AppSearchField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _query = v),
+              hintText: 'Cari aroma',
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildFilterChip('Semua', 0),
+                _buildFilterChip('Tersedia', 1),
+                _buildFilterChip('Nonaktif', 2),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (provider.isLoading && all.isEmpty)
+              const ManagementListSkeleton(showSearch: false, itemCount: 5)
+            else if (items.isEmpty)
+              ManagementEmpty(
+                icon: Icons.opacity_rounded,
+                message: all.isEmpty
+                    ? 'Belum ada data parfum'
+                    : 'Aroma tidak ditemukan',
+              )
+            else
+              for (final item in items)
+                _buildParfumRow(
+                  item,
+                  canUpdate: canUpdate,
+                  canDelete: canDelete,
                 ),
-            ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildHeaderRow(int total) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Text(
-          "List Parfum",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: AppFont.w900,
-            color: Color(0xFF2C3E50),
-          ),
+  Widget _buildFilterChip(String label, int index) {
+    final bool selected = _filter == index;
+
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => setState(() => _filter = index),
+        showCheckmark: false,
+        backgroundColor: Colors.white,
+        selectedColor: AppPalette.primarySoft,
+        shape: const StadiumBorder(),
+        side: BorderSide(
+          color: selected ? AppPalette.primary : managementBorder,
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppPalette.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            "Total : $total",
-            style: const TextStyle(
-              color: AppPalette.primary,
-              fontSize: 12,
-              fontWeight: AppFont.w900,
-            ),
-          ),
+        labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: AppFont.w700,
+          color: selected ? AppPalette.primary : AppPalette.muted,
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildParfumCard(
+  Widget _buildParfumRow(
     Parfum item, {
     required bool canUpdate,
     required bool canDelete,
   }) {
-    bool isActive = item.status == 1;
+    final bool isActive = item.status == 1;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 6),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: managementBorder)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: isActive
+                  ? const LinearGradient(
+                      colors: AppPalette.heroGradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : null,
+              color: isActive ? null : const Color(0xFFF1F3F6),
+            ),
+            child: Icon(
+              Icons.water_drop_rounded,
+              size: 20,
+              color: isActive ? Colors.white : AppPalette.muted,
+            ),
           ),
-        ],
-        border: Border.all(
-          color: isActive
-              ? const Color(0xFFF2F2F2)
-              : Colors.red.withValues(alpha: 0.1),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.nama.toUpperCase(),
-                    style: TextStyle(
-                      fontWeight: AppFont.w700,
-                      fontSize: 15,
-                      color: isActive ? const Color(0xFF2C3E50) : Colors.grey,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: isActive ? Colors.green : Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isActive ? "Tersedia" : "Non-Aktif",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: AppFont.w600,
-                          color: isActive ? Colors.green : Colors.red,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (canUpdate || canDelete)
-              Row(
-                children: [
-                  if (canUpdate)
-                    _buildIconButton(
-                      icon: Icons.edit_rounded,
-                      color: Colors.green,
-                      onTap: () => _showModalForm(existing: item),
-                    ),
-                  if (canUpdate && canDelete) const SizedBox(width: 8),
-                  if (canDelete)
-                    _buildIconButton(
-                      icon: Icons.delete_rounded,
-                      color: AppPalette.primary,
-                      onTap: () => _confirmDelete(item.id),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildIconButton({
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(100),
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 23),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.only(top: 80),
-        child: Column(
-          children: [
-            Icon(Icons.opacity_rounded, size: 60, color: Color(0xFFE0E0E0)),
-            SizedBox(height: 16),
-            Text(
-              "Belum ada data parfum",
-              style: TextStyle(color: Colors.grey, fontWeight: AppFont.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFloatingAddButton() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 30),
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.7,
-          height: 54,
-          child: ElevatedButton(
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              _showModalForm();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
-              ),
-              elevation: 10,
-              shadowColor: AppPalette.primary.withValues(alpha: 0.4),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.add_circle_outline_rounded, size: 20),
-                SizedBox(width: 10),
                 Text(
-                  "TAMBAH PARFUM",
+                  item.nama,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: AppFont.w900,
-                    fontSize: 14,
-                    letterSpacing: 1,
+                    fontSize: 16,
+                    fontWeight: AppFont.w700,
+                    color: isActive ? AppPalette.ink : AppPalette.muted,
                   ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isActive ? 'Tersedia' : 'Nonaktif',
+                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
                 ),
               ],
             ),
           ),
-        ),
+          if (_togglingId == item.id)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: AppCircularLoader(
+                  strokeWidth: 2,
+                  color: AppPalette.primary,
+                ),
+              ),
+            )
+          else
+            Switch(
+              value: isActive,
+              onChanged: canUpdate ? (v) => _toggleStatus(item, v) : null,
+              activeThumbColor: Colors.white,
+              activeTrackColor: AppPalette.primary,
+            ),
+          ManagementActionMenu(
+            onEdit: canUpdate ? () => _showModalForm(existing: item) : null,
+            onDelete: canDelete ? () => _confirmDelete(item.id) : null,
+          ),
+        ],
       ),
     );
   }

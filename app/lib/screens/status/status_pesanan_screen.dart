@@ -234,7 +234,6 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
   }
 
   void _applyScanResult(String result) {
-
     _searchController.text = result;
     setState(() {});
 
@@ -262,6 +261,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
 
   void _onSearchChanged(String value) {
     if (value.isEmpty) {
+      context.read<StatusProvider>().cancelSearch();
       setState(() => _searchResults = null);
       return;
     }
@@ -272,6 +272,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
 
   void _clearSearch() {
     _searchController.clear();
+    context.read<StatusProvider>().cancelSearch();
     setState(() => _searchResults = null);
     // Fetch ulang tab yang aktif sekarang
     context.read<StatusProvider>().fetchQueue(_statuses[_tabController!.index]);

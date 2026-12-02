@@ -1,4 +1,4 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
@@ -36,123 +36,55 @@ class _ItemListScreenState extends State<ItemListScreen> {
     final canCreate = auth.canAccess('item', 'create');
     final canUpdate = auth.canAccess('item', 'update');
     final canDelete = auth.canAccess('item', 'delete');
+    final items = provider.items;
+    final activeCount = items.where((e) => e.status == 1).length;
 
-    return AppScaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
+    return ManagementScaffold(
+      title: 'Item Satuan',
+      subtitle: '${items.length} item  •  $activeCount aktif',
+      light: true,
+      actionLabel: canCreate ? 'Tambah Item' : null,
+      onAction: canCreate ? () => _showModalForm() : null,
+      body: RefreshIndicator(
+        onRefresh: () => provider.fetchItems(),
+        color: AppPalette.primary,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          "Kembali",
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-          ),
-        ),
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          double horizontalPadding = constraints.maxWidth > 600
-              ? constraints.maxWidth * 0.15
-              : 20;
-
-          return Stack(
-            children: [
-              RefreshIndicator(
-                onRefresh: () => provider.fetchItems(),
-                color: AppPalette.primary,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    10,
-                    horizontalPadding,
-                    140,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeaderRow(provider.items.length),
-                      const SizedBox(height: 20),
-                      if (provider.isLoading && provider.items.isEmpty)
-                        const ManagementListSkeleton(
-                          showSearch: false,
-                          itemCount: 5,
-                        )
-                      else if (provider.items.isEmpty)
-                        _buildEmptyState()
-                      else
-                        ListView.builder(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: provider.items.length,
-                          itemBuilder: (context, index) {
-                            return _buildItemCard(
-                              provider.items[index],
-                              canUpdate: canUpdate,
-                              canDelete: canDelete,
-                            );
-                          },
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+          children: [
+            if (provider.isLoading && items.isEmpty)
+              const ManagementListSkeleton(showSearch: false, itemCount: 5)
+            else if (items.isEmpty)
+              const ManagementEmpty(
+                icon: Icons.checkroom_rounded,
+                message: 'Belum ada data item',
+              )
+            else
+              ManagementCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (int i = 0; i < items.length; i++) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 68,
+                          color: managementBorder,
                         ),
+                      _buildItemCard(
+                        items[i],
+                        canUpdate: canUpdate,
+                        canDelete: canDelete,
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-
-              // TOMBOL AKSI MODERN (Floating Style - Centered)
-              if (canCreate)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _buildFloatingAddButton(),
-                ),
-            ],
-          );
-        },
+          ],
+        ),
       ),
-    );
-  }
-
-  Widget _buildHeaderRow(int total) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Text(
-          "Daftar Item",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: AppFont.w900,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppPalette.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            "Total : $total",
-            style: const TextStyle(
-              color: AppPalette.primary,
-              fontSize: 12,
-              fontWeight: AppFont.w900,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -161,176 +93,45 @@ class _ItemListScreenState extends State<ItemListScreen> {
     required bool canUpdate,
     required bool canDelete,
   }) {
-    bool isActive = item.status == 1;
+    final bool isActive = item.status == 1;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 6),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 19,
+            backgroundColor: isActive
+                ? AppPalette.primarySoft
+                : const Color(0xFFF1F3F6),
+            child: Text(
+              item.nama.isEmpty ? '?' : item.nama[0].toUpperCase(),
+              style: TextStyle(
+                fontWeight: AppFont.w900,
+                color: isActive ? AppPalette.primary : AppPalette.muted,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              item.nama,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: AppFont.w700,
+                color: isActive ? AppPalette.ink : AppPalette.muted,
+              ),
+            ),
+          ),
+          if (!isActive)
+            const ManagementStatusPill(label: 'Nonaktif', active: false),
+          ManagementActionMenu(
+            onEdit: canUpdate ? () => _showModalForm(existing: item) : null,
+            onDelete: canDelete ? () => _confirmDelete(item.id) : null,
           ),
         ],
-        border: Border.all(
-          color: isActive
-              ? const Color(0xFFF2F2F2)
-              : Colors.red.withValues(alpha: 0.1),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.nama.toUpperCase(),
-                    style: TextStyle(
-                      fontWeight: AppFont.w700,
-                      fontSize: 15,
-                      color: isActive ? const Color(0xFF2C3E50) : Colors.grey,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: isActive ? Colors.green : Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isActive ? "Aktif" : "Non-Aktif",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: AppFont.w600,
-                          color: isActive ? Colors.green : Colors.red,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (canUpdate || canDelete)
-              Row(
-                children: [
-                  if (canUpdate)
-                    _buildIconButton(
-                      icon: Icons.edit_rounded,
-                      color: Colors.green,
-                      onTap: () => _showModalForm(existing: item),
-                    ),
-                  if (canUpdate && canDelete) const SizedBox(width: 8),
-                  if (canDelete)
-                    _buildIconButton(
-                      icon: Icons.delete_rounded,
-                      color: AppPalette.primary,
-                      onTap: () => _confirmDelete(item.id),
-                    ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildIconButton({
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(100),
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 22),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.only(top: 80),
-        child: Column(
-          children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              size: 60,
-              color: Color(0xFFE0E0E0),
-            ),
-            SizedBox(height: 16),
-            Text(
-              "Belum ada data item",
-              style: TextStyle(color: Colors.grey, fontWeight: AppFont.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFloatingAddButton() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(
-          bottom: 30,
-        ), // Posisi dinaikkan agar lebih ke tengah bawah
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.7,
-          height: 54,
-          child: ElevatedButton(
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              _showModalForm();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
-              ),
-              elevation: 10,
-              shadowColor: AppPalette.primary.withValues(alpha: 0.4),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add_circle_outline_rounded, size: 20),
-                SizedBox(width: 10),
-                Text(
-                  "TAMBAH ITEM",
-                  style: TextStyle(
-                    fontWeight: AppFont.w900,
-                    fontSize: 14,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

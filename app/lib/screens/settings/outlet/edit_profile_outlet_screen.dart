@@ -12,7 +12,6 @@ import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
-import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -27,15 +26,22 @@ class EditProfileOutletScreen extends StatefulWidget {
 }
 
 class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
+  static const Color _ink = Color(0xFF2C3E50);
+  static const Color _muted = Color(0xFF8B98A8);
+  static const Color _border = Color(0xFFE6EAF0);
+  static const Color _field = Color(0xFFF7F8FA);
+  static const List<String> _tabs = ['Info', 'Wilayah', 'Lokasi'];
+
   final _namaController = TextEditingController();
   final _phoneController = TextEditingController();
   final _alamatController = TextEditingController();
 
   bool _isLoading = false;
-  bool _isProvinceLoading = false;
+  final bool _isProvinceLoading = false;
   bool _isCityLoading = false;
   bool _isDistrictLoading = false;
   bool _isInitialDataLoading = true;
+  int _tab = 0;
 
   List<dynamic> _provinces = [];
   List<dynamic> _cities = [];
@@ -253,233 +259,718 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          "Edit Profil Outlet",
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: AppFont.w800,
-            fontSize: 16,
-          ),
-        ),
-      ),
+      backgroundColor: AppPalette.primaryDeep,
       body: _isInitialDataLoading
-          ? const EditOutletProfileSkeleton()
-          : _buildContent(),
+          ? const SafeArea(child: EditOutletProfileSkeleton())
+          : Column(
+              children: [
+                _buildHero(),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                            child: Column(
+                              children: [
+                                _buildTabs(),
+                                const SizedBox(height: 16),
+                                _buildActiveTab(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        _buildSaveBar(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
-  Widget _buildContent() {
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+  Widget _buildHero() {
+    final bool hasLocation = _outletLocation != null;
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: AppPalette.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _buildHeroButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Text(
+                      'Profil Outlet',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: AppFont.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Padding(
+                padding: EdgeInsets.only(left: 58),
+                child: Text(
+                  'Atur identitas, wilayah, dan lokasi absensi outlet.',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildHeroStat(
+                      icon: Icons.my_location_rounded,
+                      label: 'Radius absen',
+                      value: '$_locationRadiusMeters m',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildHeroStat(
+                      icon: hasLocation
+                          ? Icons.place_rounded
+                          : Icons.add_location_alt_rounded,
+                      label: 'Titik lokasi',
+                      value: hasLocation ? 'Aktif' : 'Belum',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.16),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(icon, color: Colors.white, size: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroStat({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildImagePicker(),
-                const SizedBox(height: 32),
-                CustomTextField(
-                  controller: _namaController,
-                  labelText: 'Nama outlet',
-                  isRequired: true,
-                  hintText: 'Masukkan nama outlet Anda',
-                ),
-                const SizedBox(height: 16),
-                CustomTextField(
-                  controller: _phoneController,
-                  labelText: 'No handphone outlet',
-                  keyboardType: TextInputType.phone,
-                  hintText: 'Masukkan nomor handphone outlet Anda',
-                  isRequired: true,
-                ),
-                const SizedBox(height: 16),
-                _buildLabel("Provinsi", isRequired: true),
-                _buildSelectorTrigger(
-                  label: _getNameFromList(_provinces, _selectedProvince),
-                  isLoading: _isProvinceLoading,
-                  onTap: () => _showLocationPicker(
-                    "Pilih Provinsi",
-                    _provinces,
-                    _selectedProvince,
-                    (c) => _fetchCities(c),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: AppFont.w800,
                   ),
                 ),
-                const SizedBox(height: 16),
-                _buildLabel("Kabupaten/Kota", isRequired: true),
-                _buildSelectorTrigger(
-                  label: _getNameFromList(_cities, _selectedCity),
-                  isLoading: _isCityLoading,
-                  onTap: () => _showLocationPicker(
-                    "Pilih Kota",
-                    _cities,
-                    _selectedCity,
-                    (c) => _fetchDistricts(c),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 12,
+                    fontWeight: AppFont.w500,
                   ),
                 ),
-                const SizedBox(height: 16),
-                _buildLabel("Kecamatan", isRequired: true),
-                _buildSelectorTrigger(
-                  label: _getNameFromList(_districts, _selectedDistrict),
-                  isLoading: _isDistrictLoading,
-                  onTap: () => _showLocationPicker(
-                    "Pilih Kecamatan",
-                    _districts,
-                    _selectedDistrict,
-                    (c) => setState(() => _selectedDistrict = c),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                CustomTextField(
-                  controller: _alamatController,
-                  labelText: 'Alamat Lengkap',
-                  maxLines: 3,
-                  hintText: 'Masukkan alamat lengkap outlet Anda',
-                  isRequired: true,
-                ),
-                const SizedBox(height: 16),
-                _buildOutletLocationField(),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabs() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _border),
+      ),
+      child: Row(
+        children: [
+          for (int i = 0; i < _tabs.length; i++)
+            Expanded(child: _buildTabItem(i)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabItem(int index) {
+    final bool selected = _tab == index;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _tab = index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppPalette.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
-        _buildActionButton(),
+        child: Text(
+          _tabs[index],
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? AppFont.w800 : AppFont.w600,
+            color: selected ? Colors.white : _muted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveTab() {
+    switch (_tab) {
+      case 1:
+        return _buildWilayahTab();
+      case 2:
+        return _buildLokasiTab();
+      default:
+        return _buildInfoTab();
+    }
+  }
+
+  Widget _buildInfoTab() {
+    return Column(
+      children: [
+        _buildCard(
+          children: [
+            Row(
+              children: [
+                _buildLogo(),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Logo outlet',
+                        style: TextStyle(
+                          color: _ink,
+                          fontSize: 15,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Ketuk ikon kamera untuk mengganti',
+                        style: TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildCard(
+          children: [
+            _buildTextField(
+              controller: _namaController,
+              label: 'Nama outlet',
+              hint: 'Contoh: Piposmart Laundry',
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              controller: _phoneController,
+              label: 'No handphone',
+              hint: 'Contoh: 6281234567890',
+              keyboardType: TextInputType.phone,
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  Widget _buildOutletLocationField() {
+  Widget _buildWilayahTab() {
+    return Column(
+      children: [
+        _buildCard(
+          children: [
+            _buildSelector(
+              label: 'Provinsi',
+              value: _getNameFromList(_provinces, _selectedProvince),
+              isLoading: _isProvinceLoading,
+              onTap: () => _showLocationPicker(
+                "Pilih Provinsi",
+                _provinces,
+                _selectedProvince,
+                (c) => _fetchCities(c),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildSelector(
+              label: 'Kabupaten/Kota',
+              value: _getNameFromList(_cities, _selectedCity),
+              isLoading: _isCityLoading,
+              onTap: () => _showLocationPicker(
+                "Pilih Kota",
+                _cities,
+                _selectedCity,
+                (c) => _fetchDistricts(c),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildSelector(
+              label: 'Kecamatan',
+              value: _getNameFromList(_districts, _selectedDistrict),
+              isLoading: _isDistrictLoading,
+              onTap: () => _showLocationPicker(
+                "Pilih Kecamatan",
+                _districts,
+                _selectedDistrict,
+                (c) => setState(() => _selectedDistrict = c),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildCard(
+          children: [
+            _buildTextField(
+              controller: _alamatController,
+              label: 'Alamat lengkap',
+              hint: 'Nama jalan, nomor, RT/RW',
+              maxLines: 3,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLokasiTab() {
     final location = _outletLocation;
+    return Column(
+      children: [
+        _buildCard(
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppPalette.primarySoft,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    location == null
+                        ? Icons.add_location_alt_rounded
+                        : Icons.location_on_rounded,
+                    color: AppPalette.primary,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        location == null
+                            ? 'Titik outlet belum dipilih'
+                            : 'Titik outlet',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 15,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        location == null
+                            ? 'Pilih titik lokasi di Google Maps.'
+                            : '${location.latitude.toStringAsFixed(6)}, '
+                                  '${location.longitude.toStringAsFixed(6)}',
+                        style: const TextStyle(
+                          color: _muted,
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton.icon(
+                onPressed: _pickLocation,
+                icon: const Icon(Icons.map_rounded, size: 18),
+                label: Text(
+                  location == null ? 'Pilih di Google Maps' : 'Ubah lokasi',
+                  style: const TextStyle(fontWeight: AppFont.w800),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppPalette.primarySoft,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                color: AppPalette.primary,
+                size: 18,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Karyawan dapat absen dalam radius $_locationRadiusMeters meter dari titik ini.',
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickLocation() async {
+    final selected = await Navigator.push<LatLng>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OutletLocationPicker(initialLocation: _outletLocation),
+      ),
+    );
+    if (selected != null && mounted) {
+      setState(() => _outletLocation = selected);
+    }
+  }
+
+  Widget _buildCard({required List<Widget> children}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _buildLogo() {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: _field,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _border),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: _imageFile != null
+                ? Image.file(_imageFile!, fit: BoxFit.cover)
+                : (_currentImageUrl != null && _currentImageUrl!.isNotEmpty)
+                ? AppCachedNetworkImage(
+                    imageUrl: ApiClient.resolveImageVariantUrl(
+                      _currentImageUrl,
+                      width: 720,
+                    ),
+                    fit: BoxFit.cover,
+                    errorWidget: Image.asset(
+                      'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
+                      fit: BoxFit.contain,
+                    ),
+                  )
+                : Image.asset(
+                    'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
+                    fit: BoxFit.contain,
+                  ),
+          ),
+        ),
+        Positioned(
+          bottom: -4,
+          right: -4,
+          child: GestureDetector(
+            onTap: _pickImage,
+            child: Container(
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: AppPalette.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: const Icon(
+                Icons.camera_alt_rounded,
+                color: Colors.white,
+                size: 12,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFieldLabel(String text) => Padding(
+    padding: const EdgeInsets.only(left: 2, bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: AppFont.w700,
+        color: _ink,
+      ),
+    ),
+  );
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    TextInputType? keyboardType,
+    int maxLines = 1,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildLabel('Lokasi Outlet untuk Absensi', isRequired: true),
-        const SizedBox(height: 8),
+        _buildFieldLabel(label),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          maxLines: maxLines,
+          minLines: 1,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: AppFont.w600,
+            color: _ink,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(
+              fontSize: 14,
+              color: _muted,
+              fontWeight: AppFont.w500,
+            ),
+            filled: true,
+            fillColor: _field,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: _outline(Colors.transparent),
+            enabledBorder: _outline(Colors.transparent),
+            focusedBorder: _outline(AppPalette.primary, width: 1.5),
+          ),
+        ),
+      ],
+    );
+  }
+
+  OutlineInputBorder _outline(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  Widget _buildSelector({
+    required String label,
+    required String value,
+    required VoidCallback onTap,
+    bool isLoading = false,
+  }) {
+    final bool isPlaceholder = value == 'Pilih';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildFieldLabel(label),
         InkWell(
+          onTap: isLoading ? null : onTap,
           borderRadius: BorderRadius.circular(14),
-          onTap: () async {
-            final selected = await Navigator.push<LatLng>(
-              context,
-              MaterialPageRoute(
-                builder: (_) => OutletLocationPicker(initialLocation: location),
-              ),
-            );
-            if (selected != null && mounted) {
-              setState(() => _outletLocation = selected);
-            }
-          },
           child: Container(
-            padding: const EdgeInsets.all(16),
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
+              color: _field,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.location_on_rounded,
-                  color: AppPalette.primary,
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    location == null
-                        ? 'Pilih titik outlet di Google Maps'
-                        : '${location.latitude.toStringAsFixed(6)}, '
-                              '${location.longitude.toStringAsFixed(6)}',
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: location == null ? Colors.grey : Colors.black87,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      fontWeight: isPlaceholder ? AppFont.w500 : AppFont.w600,
+                      color: isPlaceholder ? _muted : _ink,
                     ),
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: AppCircularLoader(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: _muted,
+                      ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Karyawan dapat absen dalam radius $_locationRadiusMeters meter dari titik ini.',
-          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
         ),
       ],
     );
   }
 
-  Widget _buildImagePicker() {
-    return Center(
-      child: Stack(
-        children: [
-          Container(
-            width: 110,
-            height: 110,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 4),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
-            child: ClipOval(
-              child: _imageFile != null
-                  ? Image.file(_imageFile!, fit: BoxFit.cover)
-                  : (_currentImageUrl != null && _currentImageUrl!.isNotEmpty)
-                  ? AppCachedNetworkImage(
-                      imageUrl: ApiClient.resolveImageVariantUrl(
-                        _currentImageUrl,
-                        width: 720,
-                      ),
-                      fit: BoxFit.cover,
-                      errorWidget: Image.asset(
-                        'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
-                        fit: BoxFit.contain,
-                      ),
-                    )
-                  : Image.asset(
-                      'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
-                      fit: BoxFit.contain,
-                    ),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: GestureDetector(
-              onTap: _pickImage,
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: AppPalette.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.camera_alt_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-            ),
+  Widget _buildSaveBar() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, -4),
           ),
         ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _handleUpdate,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppPalette.primary,
+              disabledBackgroundColor: AppPalette.primary.withValues(
+                alpha: 0.6,
+              ),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: AppCircularLoader(
+                      color: Colors.white,
+                      strokeWidth: 3,
+                    ),
+                  )
+                : const Text(
+                    'Simpan Perubahan',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: AppFont.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+          ),
+        ),
       ),
     );
   }
@@ -543,90 +1034,6 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
       ),
     );
   }
-
-  Widget _buildLabel(String text, {bool isRequired = false}) => Padding(
-    padding: const EdgeInsets.only(bottom: 8, left: 4),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: AppFont.w700,
-        color: Color(0xFF2C3E50),
-      ),
-    ),
-  );
-
-  Widget _buildSelectorTrigger({
-    required String label,
-    required VoidCallback onTap,
-    bool isLoading = false,
-  }) {
-    return InkWell(
-      onTap: isLoading ? null : onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        height: 54,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF9F9F9),
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: label == "Pilih" ? Colors.grey : Colors.black,
-                fontWeight: AppFont.w600,
-              ),
-            ),
-            isLoading
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: AppCircularLoader(strokeWidth: 2),
-                  )
-                : const Icon(Icons.keyboard_arrow_down),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton() => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: SizedBox(
-        width: double.infinity,
-        height: 55,
-        child: ElevatedButton(
-          onPressed: _isLoading ? null : _handleUpdate,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppPalette.primary,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-          child: _isLoading
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: AppCircularLoader(color: Colors.white, strokeWidth: 3),
-                )
-              : const Text(
-                  'SIMPAN PERUBAHAN',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: AppFont.w900,
-                    letterSpacing: 1,
-                  ),
-                ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _OutletImageCropScreen extends StatefulWidget {

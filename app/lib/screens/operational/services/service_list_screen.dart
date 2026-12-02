@@ -1,4 +1,5 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 // lib/screens/operational/services/service_list_screen.dart
 
 import 'package:piposmart_pro/providers/transaction_provider.dart';
@@ -83,35 +84,52 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     final canCreate = auth.canAccess('layanan', 'create');
     final canUpdate = auth.canAccess('layanan', 'update');
     final canDelete = auth.canAccess('layanan', 'delete');
+    final categories = serviceProvider.categories;
+    final productCount = categories.fold<int>(
+      0,
+      (total, c) => total + c.products.length,
+    );
 
-    return AppScaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: const Text(
-          'Kembali',
-          style: TextStyle(color: Colors.black, fontSize: 18),
+    return ManagementScaffold(
+      title: 'Kelola Layanan',
+      subtitle: 'Atur kategori, harga, dan durasi layanan outlet.',
+      stats: [
+        ManagementStat(
+          icon: Icons.category_outlined,
+          value: '${categories.length}',
+          label: 'Kategori',
         ),
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
+        ManagementStat(
+          icon: Icons.local_laundry_service_outlined,
+          value: '$productCount',
+          label: 'Layanan',
         ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-      ),
+      ],
+      actionLabel: canCreate ? 'Tambah Layanan' : null,
+      onAction: canCreate
+          ? () {
+              serviceProvider.clearState();
+              Navigator.pushNamed(
+                context,
+                '/add-service',
+              ).then((_) => _refreshData());
+            }
+          : null,
       body: Column(
         children: [
-          _buildSearchSection(),
-          _buildFilterBar(serviceProvider.categories),
-          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: AppSearchField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              hintText: 'Cari Layanan',
+            ),
+          ),
+          _buildFilterBar(categories),
           Expanded(
             child: serviceProvider.isLoading
                 ? const ManagementListSkeleton(grouped: true)
-                : serviceProvider.categories.isEmpty
+                : categories.isEmpty
                 ? const EmptyStateWidget(
                     message: "Belum ada layanan terdaftar.",
                   )
@@ -122,32 +140,6 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                   ),
           ),
         ],
-      ),
-      floatingActionButton: canCreate
-          ? FloatingActionButton(
-              onPressed: () {
-                serviceProvider.clearState();
-                Navigator.pushNamed(
-                  context,
-                  '/add-service',
-                ).then((_) => _refreshData());
-              },
-              backgroundColor: AppPalette.primary,
-              elevation: 4,
-              child: const Icon(Icons.add, color: Colors.white, size: 30),
-            )
-          : null,
-    );
-  }
-
-  Widget _buildSearchSection() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: AppSearchField(
-        controller: _searchController,
-        onChanged: (value) => setState(() => _searchQuery = value),
-        hintText: 'Cari Layanan',
       ),
     );
   }
@@ -162,46 +154,40 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     final sortedUnits = units.toList()
       ..sort((a, b) => a == 'Semua' ? -1 : a.compareTo(b));
 
-    return Container(
-      height: 55,
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: ListView.builder(
+    return SizedBox(
+      height: 60,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         itemCount: sortedUnits.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final unit = sortedUnits[index];
           final isSelected = _selectedUnitFilter == unit;
 
-          return Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: ChoiceChip(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              label: Container(
-                constraints: const BoxConstraints(minWidth: 40),
-                alignment: Alignment.center,
-                child: Text(
-                  TransactionProvider.displayUnit(unit).toUpperCase(),
+          return GestureDetector(
+            onTap: () => setState(() => _selectedUnitFilter = unit),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? AppPalette.primary : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSelected ? AppPalette.primary : managementBorder,
                 ),
               ),
-              selected: isSelected,
-              onSelected: (val) => setState(() => _selectedUnitFilter = unit),
-              selectedColor: AppPalette.primary,
-              backgroundColor: const Color(0xFFF1F3F5),
-              labelStyle: TextStyle(
-                color: isSelected ? Colors.white : Colors.black87,
-                fontSize: 12,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(
-                  color: isSelected ? Colors.transparent : Colors.grey.shade300,
+              child: Text(
+                unit == 'Semua'
+                    ? 'Semua'
+                    : TransactionProvider.displayUnit(unit).toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w700,
+                  color: isSelected ? Colors.white : AppPalette.ink,
                 ),
               ),
-              showCheckmark: false,
-              elevation: 0,
             ),
           );
         },
@@ -230,7 +216,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     }).toList();
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       itemCount: filteredCategories.length,
       itemBuilder: (context, index) {
         return _buildCategoryCard(
@@ -266,68 +252,60 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
 
     if (displayProducts.isEmpty) return const SizedBox.shrink();
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      decoration: AppDecorations.card(radius: 20),
+    return ManagementCard(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 15),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF7F9FC),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-              ),
-              border: Border(bottom: BorderSide(color: Color(0xFFEDF1F5))),
-            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   category.name,
-                  style: const TextStyle(
-                    fontSize: 16.5,
-                    height: 1.2,
-                    color: AppPalette.ink,
-                    fontWeight: FontWeight.w700,
-                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppPalette.ink,
+                    fontWeight: AppFont.w800,
+                  ),
                 ),
                 if (category.processes.isNotEmpty) ...[
-                  const SizedBox(height: 7),
-                  _buildProcessSummary(category.processes),
+                  const SizedBox(height: 4),
+                  Text(
+                    category.processes.join('  •  '),
+                    style: const TextStyle(
+                      color: AppPalette.muted,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
                 ],
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(
-              children: displayProducts
-                  .map(
-                    (product) => _buildProductItem(
-                      product,
-                      category,
-                      serviceProvider,
-                      canDelete: canDelete,
-                    ),
-                  )
-                  .toList(),
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: managementBorder),
+          for (final product in displayProducts)
+            _buildProductItem(
+              product,
+              category,
+              serviceProvider,
+              canDelete: canDelete,
             ),
-          ),
           if (canUpdate)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
                 children: [
                   Expanded(
-                    child: _buildMinimalOutlinedButton(
-                      label: "Edit",
-                      icon: Icons.edit,
-                      color: const Color(0xFF4CAF50),
+                    child: _buildCardButton(
+                      label: 'Ubah',
+                      icon: Icons.edit_outlined,
+                      foreground: AppPalette.ink,
+                      background: const Color(0xFFF4F6F9),
                       onTap: () {
                         serviceProvider.loadCategoryForEdit(category);
                         Navigator.push(
@@ -340,12 +318,13 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: _buildMinimalOutlinedButton(
-                      label: "Tambah",
-                      icon: Icons.add_circle_outline,
-                      color: AppPalette.primary,
+                    child: _buildCardButton(
+                      label: 'Tambah Produk',
+                      icon: Icons.add_rounded,
+                      foreground: AppPalette.primary,
+                      background: AppPalette.primarySoft,
                       onTap: () => _quickAddProduct(category),
                     ),
                   ),
@@ -364,61 +343,65 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     required bool canDelete,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(16, 12, 6, 4),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 46,
+            height: 46,
+            padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: const Color(0xFFE3F2FD),
-              borderRadius: BorderRadius.circular(12),
+              color: AppPalette.primarySoft,
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Image.asset(
               product.iconPath,
-              width: 35,
-              height: 35,
-              errorBuilder: (_, _, _) =>
-                  const Icon(Icons.local_laundry_service, color: Colors.blue),
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.local_laundry_service_outlined,
+                color: AppPalette.primary,
+              ),
             ),
           ),
-          const SizedBox(width: 15),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   product.name,
-                  style: const TextStyle(fontSize: 16, color: Colors.black),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "${CurrencyFormatter.formatToRupiah(product.price)} / ${TransactionProvider.displayUnit(product.unit)} - ${product.duration} ${product.durationUnit}",
                   style: const TextStyle(
-                    color: Color(0xFF636E72),
-                    fontSize: 13,
+                    fontSize: 14,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.ink,
                   ),
                 ),
-                if (product.minimalOrder != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    "Min. order ${product.minimalOrder! % 1 == 0 ? product.minimalOrder!.toStringAsFixed(0) : product.minimalOrder!.toStringAsFixed(1)} ${TransactionProvider.displayUnit(product.unit)}",
-                    style: const TextStyle(
-                      color: AppPalette.primary,
-                      fontSize: 12,
-                    ),
+                const SizedBox(height: 3),
+                Text(
+                  '${CurrencyFormatter.formatToRupiah(product.price)} / ${TransactionProvider.displayUnit(product.unit)}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w800,
+                    color: AppPalette.primary,
                   ),
-                ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${product.duration} ${product.durationUnit}'
+                  '${product.minimalOrder != null ? '  •  Min. order ${product.minimalOrder! % 1 == 0 ? product.minimalOrder!.toStringAsFixed(0) : product.minimalOrder!.toStringAsFixed(1)} ${TransactionProvider.displayUnit(product.unit)}' : ''}',
+                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                ),
               ],
             ),
           ),
           if (canDelete)
             IconButton(
+              tooltip: 'Hapus produk',
               onPressed: () =>
                   _confirmDeleteProduct(product, category, provider),
               icon: const Icon(
-                Icons.delete_outline,
-                color: Colors.redAccent,
-                size: 22,
+                Icons.delete_outline_rounded,
+                color: AppPalette.muted,
+                size: 20,
               ),
             ),
         ],
@@ -426,61 +409,32 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     );
   }
 
-  Widget _buildMinimalOutlinedButton({
+  Widget _buildCardButton({
     required String label,
     required IconData icon,
-    required Color color,
+    required Color foreground,
+    required Color background,
     required VoidCallback onTap,
   }) {
     return SizedBox(
-      height: 45,
-      child: OutlinedButton.icon(
+      height: 42,
+      child: TextButton.icon(
         onPressed: onTap,
-        icon: Icon(icon, size: 18, color: color),
-        label: Text(label, style: TextStyle(color: color, fontSize: 14)),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: Colors.grey.shade300, width: 1),
+        icon: Icon(icon, size: 18),
+        label: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, fontWeight: AppFont.w700),
+        ),
+        style: TextButton.styleFrom(
+          foregroundColor: foreground,
+          backgroundColor: background,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
           ),
-          backgroundColor: const Color(0xFFF8F9FA),
-          elevation: 0,
         ),
       ),
-    );
-  }
-
-  Widget _buildProcessSummary(List<String> processes) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 20,
-          height: 20,
-          decoration: BoxDecoration(
-            color: AppPalette.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: const Icon(
-            Icons.route_rounded,
-            color: AppPalette.primary,
-            size: 13,
-          ),
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Text(
-            processes.join('  •  '),
-            softWrap: true,
-            style: const TextStyle(
-              color: AppPalette.primary,
-              fontSize: 11.5,
-              height: 1.45,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
     );
   }
 

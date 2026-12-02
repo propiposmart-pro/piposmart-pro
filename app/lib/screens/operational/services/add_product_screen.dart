@@ -1,4 +1,3 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:piposmart_pro/data/models/service_model.dart';
@@ -8,6 +7,7 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import '../../../../providers/service_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -244,7 +244,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: AppPalette.primary.withValues(alpha: 0.2),
+                                color: AppPalette.primary.withValues(
+                                  alpha: 0.2,
+                                ),
                                 blurRadius: 8,
                                 spreadRadius: 2,
                               ),
@@ -268,405 +270,173 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text(
-          widget.existingProduct != null ? "Edit Produk" : "Tambah Produk",
-          style: const TextStyle(fontSize: 18, color: Colors.black),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
-      ),
-      body: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLabel("Nama Layanan"),
-              _buildNameSection(),
-              const SizedBox(height: 14),
-              _buildLabel("Satuan"),
-              _buildTriggerBtn(
-                value: _selectedUnit,
-                onTap: () => _showPicker(
-                  title: "Pilih Satuan",
-                  options: [
+    return ManagementScaffold(
+      title: widget.existingProduct != null ? 'Edit Produk' : 'Tambah Produk',
+      subtitle: 'Atur nama, harga, dan durasi pengerjaan.',
+      actionLabel: widget.existingProduct != null
+          ? 'Simpan Perubahan'
+          : 'Tambah Produk',
+      actionIcon: Icons.check_rounded,
+      onAction: _saveProduct,
+      body: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+        children: [
+          ManagementCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ManagementFieldLabel('Nama layanan'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ManagementTextField(
+                        controller: _nameController,
+                        hint: 'Contoh: Reguler, Express, Kilat',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: _showIconPicker,
+                      child: Container(
+                        width: 52,
+                        height: 52,
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: AppPalette.primarySoft,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: _buildProductImage(_selectedIcon),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const ManagementFieldLabel('Satuan'),
+                _buildPickerField(
+                  title: 'Pilih Satuan',
+                  value: _selectedUnit,
+                  options: const [
                     "Kilogram (kg)",
                     "Pieces (pcs)",
                     "Meter Persegi (m²)",
                     "Koin (koin)",
                   ],
-                  currentValue: _selectedUnit,
-                  onSelected: (val) => setState(() => _selectedUnit = val),
+                  onSelected: (val) => _selectedUnit = val,
                 ),
-              ),
-              const SizedBox(height: 14),
-              _buildLabel(_priceLabel),
-              _buildCurrencyInput(_priceController, "Rp 0"),
-              const SizedBox(height: 14),
-              _buildDurationSection(),
-              const SizedBox(height: 14),
-              _buildLabel("Prioritas Pengerjaan"),
-              _buildTriggerBtn(
-                value: _selectedPriorityLabel,
-                onTap: () => _showPicker(
-                  title: "Pilih Prioritas",
+                const SizedBox(height: 16),
+                ManagementTextField(
+                  controller: _priceController,
+                  label: _priceLabel,
+                  hint: '0',
+                  prefixText: 'Rp ',
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (v) {
+                    final formatted = CurrencyFormatter.formatInputToRupiah(v);
+                    _priceController.value = TextEditingValue(
+                      text: formatted,
+                      selection: TextSelection.collapsed(
+                        offset: formatted.length,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          ManagementCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ManagementFieldLabel('Waktu pengerjaan'),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: ManagementTextField(
+                        controller: _durationController,
+                        hint: '0',
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 3,
+                      child: _buildPickerField(
+                        title: 'Pilih Durasi',
+                        value: _selectedDurationUnit,
+                        options: const ["Hari", "Jam", "Minggu"],
+                        onSelected: (val) => _selectedDurationUnit = val,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const ManagementFieldLabel('Prioritas pengerjaan'),
+                _buildPickerField(
+                  title: 'Pilih Prioritas',
+                  value: _selectedPriorityLabel,
                   options: _priorityOptions.keys.toList(),
-                  currentValue: _selectedPriorityLabel,
-                  onSelected: (val) =>
-                      setState(() => _selectedPriorityLabel = val),
+                  onSelected: (val) => _selectedPriorityLabel = val,
                 ),
-              ),
-              const SizedBox(height: 14),
-              _buildLabel("Minimal Order"),
-              _buildMinimumOrderSection(),
-              const SizedBox(height: 24),
-              _buildSubmitButton(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 2),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 13,
-          color: Color(0xFF2C3E50),
-          letterSpacing: 0.3,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNameSection() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _buildCustomInput(
-            _nameController,
-            "Contoh: Reguler, Express, Kilat",
-          ),
-        ),
-        const SizedBox(width: 12),
-        GestureDetector(
-          onTap: _showIconPicker,
-          child: Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFAFAFA),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade300, width: 1.5),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(6.0),
-              child: _buildProductImage(_selectedIcon),
+              ],
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTriggerBtn({
-    required String value,
-    required VoidCallback onTap,
-  }) {
-    final isPlaceholder = value.contains("Pilih");
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFAFAFA),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.grey.shade300, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                value,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isPlaceholder ? Colors.black38 : Colors.black87,
+          ManagementCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ManagementFieldLabel('Minimal order'),
+                ManagementSegment(
+                  options: const ['Tanpa minimal', 'Set minimal'],
+                  selected: _hasMinimumOrder ? 1 : 0,
+                  onChanged: (i) => setState(() {
+                    _hasMinimumOrder = i == 1;
+                    if (i == 0) _minimumOrderController.clear();
+                  }),
                 ),
-              ),
-            ),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: isPlaceholder ? Colors.grey.shade400 : AppPalette.primary,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCustomInput(
-    TextEditingController controller,
-    String hint, {
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-    List<TextInputFormatter>? inputFormatters,
-  }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      maxLines: maxLines,
-      inputFormatters: inputFormatters,
-      style: const TextStyle(fontSize: 14, color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-        filled: true,
-        fillColor: const Color(0xFFFAFAFA),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppPalette.primary, width: 2),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCurrencyInput(TextEditingController controller, String hint) {
-    return TextField(
-      controller: controller,
-      keyboardType: TextInputType.number,
-      style: const TextStyle(fontSize: 15, color: AppPalette.primary),
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      onChanged: (v) {
-        String formatted = CurrencyFormatter.formatInputToRupiah(v);
-        controller.value = TextEditingValue(
-          text: formatted,
-          selection: TextSelection.collapsed(offset: formatted.length),
-        );
-      },
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-        prefixText: "Rp ",
-        prefixStyle: const TextStyle(fontSize: 15, color: AppPalette.primary),
-        filled: true,
-        fillColor: const Color(0xFFFAFAFA),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppPalette.primary, width: 2),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDurationSection() {
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLabel("Waktu"),
-              _buildCustomInput(
-                _durationController,
-                "0",
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          flex: 3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLabel("Durasi"),
-              _buildTriggerBtn(
-                value: _selectedDurationUnit,
-                onTap: () => _showPicker(
-                  title: "Pilih Durasi",
-                  options: ["Hari", "Jam", "Minggu"],
-                  currentValue: _selectedDurationUnit,
-                  onSelected: (val) =>
-                      setState(() => _selectedDurationUnit = val),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMinimumOrderSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Material(
-                color: Colors.white,
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      _hasMinimumOrder = false;
-                      _minimumOrderController.clear();
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: Radio<bool>(
-                            value: false,
-                            groupValue: _hasMinimumOrder,
-                            onChanged: (value) {
-                              setState(() {
-                                _hasMinimumOrder = value ?? false;
-                                _minimumOrderController.clear();
-                              });
-                            },
-                            activeColor: AppPalette.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            "Tanpa minimal order",
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ),
-                      ],
+                if (_hasMinimumOrder) ...[
+                  const SizedBox(height: 12),
+                  ManagementTextField(
+                    controller: _minimumOrderController,
+                    hint: 'Contoh: 3',
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
                   ),
-                ),
-              ),
+                ],
+              ],
             ),
-            Expanded(
-              child: Material(
-                color: Colors.white,
-                child: InkWell(
-                  onTap: () {
-                    setState(() => _hasMinimumOrder = true);
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: Radio<bool>(
-                            value: true,
-                            groupValue: _hasMinimumOrder,
-                            onChanged: (value) {
-                              setState(() => _hasMinimumOrder = value ?? false);
-                            },
-                            activeColor: AppPalette.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Expanded(
-                          child: Text(
-                            "Set minimal order",
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (_hasMinimumOrder) ...[
-          const SizedBox(height: 12),
-          _buildCustomInput(
-            _minimumOrderController,
-            "Contoh: 3",
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-            ],
           ),
         ],
-      ],
+      ),
     );
   }
 
-  Widget _buildSubmitButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: ElevatedButton(
-        onPressed: _saveProduct,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppPalette.primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          elevation: 4,
-          shadowColor: AppPalette.primary.withValues(alpha: 0.4),
-        ),
-        child: Text(
-          widget.existingProduct != null ? "UPDATE PRODUK" : "TAMBAH PRODUK",
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            letterSpacing: 0.5,
-          ),
-        ),
+  Widget _buildPickerField({
+    required String title,
+    required String value,
+    required List<String> options,
+    required ValueChanged<String> onSelected,
+  }) {
+    return ManagementSelector(
+      value: value,
+      placeholder: value.contains('Pilih'),
+      onTap: () => _showPicker(
+        title: title,
+        options: options,
+        currentValue: value,
+        onSelected: (val) => setState(() => onSelected(val)),
       ),
     );
   }

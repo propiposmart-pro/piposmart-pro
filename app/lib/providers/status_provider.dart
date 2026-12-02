@@ -242,8 +242,21 @@ class StatusProvider extends ChangeNotifier {
     }
   }
 
+  int _searchSeq = 0;
+
+  /// Batalkan pencarian yang masih menunggu atau sedang berjalan.
+  void cancelSearch() {
+    _debounce?.cancel();
+    _searchSeq++;
+    if (_isLoading) {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   void searchQueue(String query, Function(List<QueueItem>) onResult) {
-    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce?.cancel();
+    final seq = ++_searchSeq;
     _debounce = Timer(const Duration(milliseconds: 500), () async {
       if (query.isEmpty) return;
       _isLoading = true;
@@ -251,10 +264,11 @@ class StatusProvider extends ChangeNotifier {
       try {
         final token = AuthStorage.token;
         final res = await ApiClient.get(
-          '/status/search?q=$query',
+          '/status/search?q=${Uri.encodeQueryComponent(query)}',
           token: token,
         );
-        if (res.statusCode == 200) {
+        // Abaikan balasan lama jika keyword sudah berubah.
+        if (seq == _searchSeq && res.statusCode == 200) {
           final List rawData = jsonDecode(res.body)['data'] ?? [];
           onResult(rawData.map((e) => QueueItem.fromJson(e)).toList());
         }

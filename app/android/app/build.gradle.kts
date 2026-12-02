@@ -5,6 +5,7 @@ plugins {
     id("kotlin-android")
     // Tambahkan baris ini untuk mengaktifkan Google Services
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
     // Flutter Gradle Plugin harus diletakkan setelah plugin Android dan Kotlin
     id("dev.flutter.flutter-gradle-plugin")
 }

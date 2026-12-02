@@ -1136,6 +1136,8 @@ class LaporanProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get isFetching => _isFetching;
+
   Future<void> fetchPiutangReport(
     String token, {
     required String startDate,

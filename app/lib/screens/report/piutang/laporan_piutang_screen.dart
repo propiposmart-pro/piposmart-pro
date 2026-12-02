@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
@@ -50,6 +51,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     tanggalSelesai: DateTime.now(),
   );
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   final ScrollController _scrollController = ScrollController();
   bool _isExporting = false;
   bool _lastCanAccessAddon = false;
@@ -103,12 +105,26 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   String _toDateStr(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+  void _scheduleSearch() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      // Provider menolak request baru selagi sibuk, jadi coba lagi nanti.
+      if (context.read<LaporanProvider>().isFetching) {
+        _scheduleSearch();
+        return;
+      }
+      _fetchData();
+    });
+  }
 
   Future<void> _fetchData({bool switchingTab = false}) async {
     final provider = context.read<LaporanProvider>();
@@ -556,14 +572,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
                                   setState(() {
                                     _tabCache.clear();
                                   });
-                                  Future.delayed(
-                                    const Duration(milliseconds: 500),
-                                    () {
-                                      if (_searchController.text == v) {
-                                        _fetchData();
-                                      }
-                                    },
-                                  );
+                                  _scheduleSearch();
                                 },
                                 onFilterTap: () => _openFilterPage(allItems),
                                 hasActiveFilter: _hasActiveFilter,

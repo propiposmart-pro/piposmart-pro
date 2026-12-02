@@ -40,7 +40,10 @@ class _InventoryArchivedItemsScreenState
     super.dispose();
   }
 
+  int _loadSeq = 0;
+
   Future<void> _load([String query = '']) async {
+    final seq = ++_loadSeq;
     if (mounted) {
       setState(() {
         _loading = true;
@@ -51,21 +54,21 @@ class _InventoryArchivedItemsScreenState
       final items = await context.read<InventoryProvider>().fetchArchivedItems(
         query: query,
       );
-      if (mounted) setState(() => _items = items);
+      if (mounted && seq == _loadSeq) setState(() => _items = items);
     } catch (error) {
-      if (mounted) {
+      if (mounted && seq == _loadSeq) {
         setState(
           () => _error = error.toString().replaceFirst('Exception: ', ''),
         );
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _loadSeq) setState(() => _loading = false);
     }
   }
 
   void _onSearch(String value) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () => _load(value));
+    _debounce = Timer(const Duration(milliseconds: 500), () => _load(value));
   }
 
   @override
@@ -92,6 +95,7 @@ class _InventoryArchivedItemsScreenState
                     ? null
                     : IconButton(
                         onPressed: () {
+                          _debounce?.cancel();
                           _searchController.clear();
                           _load();
                         },

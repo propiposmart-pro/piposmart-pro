@@ -18,10 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'edit_profile_owner_screen.dart';
 import 'outlet/list_konfigurasi.dart';
 import 'role/role_list_screen.dart';
-import '../operational/services/service_list_screen.dart';
-import 'parfum/parfum_list_screen.dart';
-import 'item/item_list_screen.dart';
-import 'diskon/diskon_list_screen.dart';
+import 'layanan_menu_screen.dart';
 import 'keuangan/kategori%20pengeluaran/kategori_list.dart';
 import 'printer/nota_settings_page.dart';
 import 'printer/kelolah_permission.dart';
@@ -116,7 +113,6 @@ class _SettingScreenState extends State<SettingScreen> {
     final settingProv = context.watch<SettingProvider>();
     final authProv = context.watch<AuthProvider>();
     final outlet = settingProv.outletData;
-    const Color primaryColor = AppPalette.primary;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
@@ -142,242 +138,201 @@ class _SettingScreenState extends State<SettingScreen> {
       ),
       body: settingProv.isLoading
           ? const SettingsHomeSkeleton()
-          : RefreshIndicator(
-              onRefresh: () => settingProv.fetchSettingsData(),
-              color: primaryColor,
-              child: ResponsiveCenter(
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildProfileHeader(outlet, authProv),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildModernInfoCard(
-                              icon: Icons.verified_user_rounded,
-                              iconColor: Colors.blue,
-                              label: "Status Akun",
-                              value: _membershipStatusLabel(),
-                              valueColor: _membershipStatusColor(),
-                              onTap: () =>
-                                  Navigator.pushNamed(context, '/membership'),
-                            ),
+          : ResponsiveCenter(
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildProfileHeader(outlet, authProv),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildModernInfoCard(
+                            icon: Icons.verified_user_rounded,
+                            iconColor: Colors.blue,
+                            label: "Status Akun",
+                            value: _membershipStatusLabel(),
+                            valueColor: _membershipStatusColor(),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/membership'),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildModernInfoCard(
-                              icon: Icons.groups_2_rounded,
-                              iconColor: Colors.orange,
-                              label: "Tim Pegawai",
-                              value: "${settingProv.totalPegawaiRiil} Orang",
-                              valueColor: Colors.black,
-                              onTap: () =>
-                                  Navigator.pushNamed(context, '/pegawai-list'),
-                            ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildModernInfoCard(
+                            icon: Icons.groups_2_rounded,
+                            iconColor: Colors.orange,
+                            label: "Tim Pegawai",
+                            value: "${settingProv.totalPegawaiRiil} Orang",
+                            valueColor: Colors.black,
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/pegawai-list'),
                           ),
-                        ],
-                      ),
-                      // Membership = OWNER-ONLY (billing).
-                      if (authProv.isOwnerOrAdmin) ...[
-                        const SizedBox(height: 16),
-                        _buildMembershipCard(),
+                        ),
                       ],
-                      const SizedBox(height: 25),
+                    ),
+                    // Membership = OWNER-ONLY (billing).
+                    if (authProv.isOwnerOrAdmin) ...[
+                      const SizedBox(height: 16),
+                      _buildMembershipCard(),
+                    ],
+                    const SizedBox(height: 25),
 
-                      _buildSectionTitle("Konfigurasi"),
+                    _buildSectionTitle("Konfigurasi"),
 
-                      // Outlet & Role = OWNER-ONLY (pengaturan sensitif).
-                      if (authProv.isOwnerOrAdmin) ...[
-                        _buildMenuItem(
-                          _getIconPath("s_outlet.webp"),
-                          "Outlet",
-                          "Konfigurasi Profil Outlet",
-                          onTap: () => Navigator.push(
+                    // Outlet & Role = OWNER-ONLY (pengaturan sensitif).
+                    if (authProv.isOwnerOrAdmin) ...[
+                      _buildMenuItem(
+                        _getIconPath("s_outlet.webp"),
+                        "Outlet",
+                        "Konfigurasi Profil Outlet",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const KonfigurasiProfilOutletPage(),
+                          ),
+                        ),
+                      ),
+                      _buildMenuItem(
+                        _getIconPath("s_role.webp"),
+                        "Role",
+                        "Kelola Role dan Permission Role",
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RoleListScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+
+                    _buildMenuItem(
+                      _getIconPath("s_layanan.webp"),
+                      "Layanan",
+                      "Konfigurasi Layanan & Produk",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const LayananMenuScreen(),
+                        ),
+                      ),
+                    ),
+
+                    _buildExpandableMenuItem(
+                      _getIconPath("s_keuangan.webp"),
+                      "Keuangan",
+                      "Kelola Kategori Keuangan",
+                      children: [
+                        _buildSubMenuTile(
+                          Icons.category_rounded,
+                          "Kategori Pengeluaran",
+                          () => Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (_) =>
-                                  const KonfigurasiProfilOutletPage(),
-                            ),
-                          ),
-                        ),
-                        _buildMenuItem(
-                          _getIconPath("s_role.webp"),
-                          "Role",
-                          "Kelola Role dan Permission Role",
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const RoleListScreen(),
+                                  const KategoriPengeluaranListScreen(),
                             ),
                           ),
                         ),
                       ],
+                    ),
 
-                      _buildExpandableMenuItem(
-                        _getIconPath("s_layanan.webp"),
-                        "Layanan",
-                        "Konfigurasi Layanan & Produk",
-                        children: [
-                          _buildSubMenuTile(
-                            Icons.dry_cleaning,
-                            "Kelola Layanan",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ServiceListScreen(),
-                              ),
+                    _buildExpandableMenuItem(
+                      _getIconPath("s_printer.webp"),
+                      "Printer",
+                      "Kelola Printer dan Nota",
+                      children: [
+                        _buildSubMenuTile(
+                          Icons.receipt_long_rounded,
+                          "Kelola Format Nota",
+                          () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NotaSettingsPage(),
                             ),
-                          ),
-                          _buildSubMenuTile(
-                            Icons.opacity,
-                            "Parfum",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ParfumListScreen(),
-                              ),
-                            ),
-                          ),
-                          _buildSubMenuTile(
-                            Icons.check_box_outlined,
-                            "Item Satuan",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ItemListScreen(),
-                              ),
-                            ),
-                          ),
-                          _buildSubMenuTile(
-                            Icons.confirmation_num_outlined,
-                            "Diskon",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const DiskonListScreen(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      _buildExpandableMenuItem(
-                        _getIconPath("s_keuangan.webp"),
-                        "Keuangan",
-                        "Kelola Kategori Keuangan",
-                        children: [
-                          _buildSubMenuTile(
-                            Icons.category_rounded,
-                            "Kategori Pengeluaran",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const KategoriPengeluaranListScreen(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      _buildExpandableMenuItem(
-                        _getIconPath("s_printer.webp"),
-                        "Printer",
-                        "Kelola Printer dan Nota",
-                        children: [
-                          _buildSubMenuTile(
-                            Icons.receipt_long_rounded,
-                            "Kelola Format Nota",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const NotaSettingsPage(),
-                              ),
-                            ),
-                          ),
-                          _buildSubMenuTile(
-                            Icons.security_rounded,
-                            "Akses Cetak (Permission)",
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const PermissionPage(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 25),
-                      _buildSectionTitle("Support"),
-                      _buildMenuItem(
-                        _getIconPath("ic_cs.png"),
-                        "Customer Support",
-                        "Pusat bantuan Teman Cuci",
-                        onTap: _openCustomerSupport,
-                      ),
-                      _buildMenuItem(
-                        _getIconPath("s_info.webp"),
-                        "Request Fitur",
-                        "Usulkan dan vote fitur berikutnya",
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const FeatureRequestScreen(),
                           ),
                         ),
-                      ),
-                      _buildMenuItem(
-                        _getIconPath("ic_tutor.png"),
-                        "Tutorial",
-                        "Panduan menggunakan piposmart",
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const TutorialScreen(),
-                          ),
-                        ),
-                      ),
-                      _buildMenuItem(
-                        _getIconPath("s_info.webp"),
-                        "Tentang Kami",
-                        "Informasi Mengenai Aplikasi Piposmart Pro",
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const TentangKamiPage(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            "#LaundryCuanBisnisMaju",
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 15,
-                              fontWeight: AppFont.w500,
+                        _buildSubMenuTile(
+                          Icons.security_rounded,
+                          "Akses Cetak (Permission)",
+                          () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const PermissionPage(),
                             ),
                           ),
-                          const AppVersionText(
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 15,
-                              fontWeight: AppFont.w500,
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 25),
+                    _buildSectionTitle("Support"),
+                    _buildMenuItem(
+                      _getIconPath("ic_cs.png"),
+                      "Customer Support",
+                      "Pusat bantuan Teman Cuci",
+                      onTap: _openCustomerSupport,
+                    ),
+                    _buildMenuItem(
+                      _getIconPath("s_info.webp"),
+                      "Request Fitur",
+                      "Usulkan dan vote fitur berikutnya",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const FeatureRequestScreen(),
+                        ),
                       ),
-                      const SizedBox(height: 20),
-                      _buildLogoutButton(context),
-                      const SizedBox(height: 20),
-                    ],
-                  ),
+                    ),
+                    _buildMenuItem(
+                      'assets/asset_piposmartPro/icons/icon_tutorial.webp',
+                      "Tutorial",
+                      "Panduan menggunakan piposmart",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const TutorialScreen(),
+                        ),
+                      ),
+                    ),
+                    _buildMenuItem(
+                      _getIconPath("s_info.webp"),
+                      "Tentang Kami",
+                      "Informasi Mengenai Aplikasi Piposmart Pro",
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const TentangKamiPage(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "#LaundryCuanBisnisMaju",
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 15,
+                            fontWeight: AppFont.w500,
+                          ),
+                        ),
+                        const AppVersionText(
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 15,
+                            fontWeight: AppFont.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _buildLogoutButton(context),
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
             ),
@@ -438,63 +393,83 @@ class _SettingScreenState extends State<SettingScreen> {
   }
 
   Widget _buildProfileHeader(Map<String, dynamic>? outlet, AuthProvider auth) {
+    final String userName = (auth.userName ?? 'User').trim();
+    final String role = (auth.userRole ?? 'Owner').trim();
+    final String outletName = outlet?['ot_nama'] ?? 'Piposmart Pro Laundry';
+    final String initial = userName.isNotEmpty
+        ? userName[0].toUpperCase()
+        : 'U';
+
     return InkWell(
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const EditProfileOwnerScreen()),
       ),
       borderRadius: BorderRadius.circular(24),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 104),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    outlet?['ot_nama'] ?? "Piposmart Pro Laundry",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      fontSize: 18,
-                      fontWeight: AppFont.w700,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    auth.userName ?? 'User',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      fontSize: 13,
-                      fontWeight: AppFont.w500,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    auth.userRole ?? 'Owner',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      fontSize: 13,
-                      fontWeight: AppFont.w500,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
+      child: Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: AppDecorations.card(
+              radius: 24,
+              shadow: AppShadows.card,
             ),
-            const SizedBox(width: 16),
-            Container(
-              width: 40,
-              height: 40,
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: AppPalette.primary.withValues(alpha: 0.12),
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      color: AppPalette.primary,
+                      fontSize: 20,
+                      fontWeight: AppFont.w900,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 72),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          outletName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: AppFont.w900,
+                            color: Color(0xFF2C3E50),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: AppFont.w500,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            bottom: 12,
+            right: 12,
+            child: Container(
+              width: 32,
+              height: 32,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey.shade300),
@@ -506,8 +481,27 @@ class _SettingScreenState extends State<SettingScreen> {
                 color: Colors.black,
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            top: 12,
+            right: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppPalette.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                role,
+                style: TextStyle(
+                  color: AppPalette.primary,
+                  fontSize: 11,
+                  fontWeight: AppFont.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

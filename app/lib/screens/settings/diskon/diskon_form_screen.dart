@@ -2,14 +2,12 @@
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import '../../../data/models/diskon_model.dart';
 import '../../../providers/diskon_provider.dart';
-import '../../../shared/widgets/app_scaffold.dart';
-import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/currency_formatter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -197,240 +195,117 @@ class _DiskonFormScreenState extends State<DiskonFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd/MM/yyyy');
+    final dateFormat = DateFormat('dd MMM yyyy');
+    final bool persen = _tipe == "persen";
+    final bool recurring = _jadwalTipe == kJadwalHariBerulang;
 
-    return AppScaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: AppPalette.ink,
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          _isEdit ? "EDIT DISKON" : "TAMBAH DISKON",
-          style: const TextStyle(
-            color: AppPalette.ink,
-            fontSize: 17,
-            fontWeight: AppFont.w800,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            children: [
-              CustomTextField(
-                controller: _namaController,
-                labelText: "NAMA DISKON",
-                hintText: "Contoh: JUMAT BERKAH",
-                isRequired: true,
-                fillColor: const Color(0xFFF9F9F9),
-                textCapitalization: TextCapitalization.characters,
-                inputFormatters: [UpperCaseTextFormatter()],
+    return ManagementScaffold(
+      title: _isEdit ? 'Edit Diskon' : 'Tambah Diskon',
+      subtitle: 'Tentukan nilai potongan dan jadwal berlakunya.',
+      actionLabel: 'Simpan',
+      actionIcon: Icons.check_rounded,
+      actionLoading: _isLoading,
+      onAction: _handleSave,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+          children: [
+            ManagementCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ManagementTextField(
+                    controller: _namaController,
+                    label: 'Nama diskon',
+                    hint: 'Contoh: JUMAT BERKAH',
+                    textCapitalization: TextCapitalization.characters,
+                    inputFormatters: [UpperCaseTextFormatter()],
+                  ),
+                  const SizedBox(height: 16),
+                  const ManagementFieldLabel('Jenis diskon'),
+                  ManagementSegment(
+                    options: const ['Nominal', 'Persen'],
+                    selected: persen ? 1 : 0,
+                    onChanged: (i) => setState(() {
+                      _tipe = i == 1 ? "persen" : "nominal";
+                      _nilaiController.clear();
+                    }),
+                  ),
+                  const SizedBox(height: 16),
+                  ManagementTextField(
+                    key: ValueKey(_tipe),
+                    controller: _nilaiController,
+                    label: persen ? 'Persentase (%)' : 'Nilai nominal (Rp)',
+                    hint: persen ? 'Contoh: 10' : 'Contoh: 10.000',
+                    keyboardType: TextInputType.number,
+                    inputFormatters: persen
+                        ? [
+                            DecimalNumberTextInputFormatter(
+                              maxIntegerDigits: 3,
+                              maxDecimalDigits: 2,
+                              maxValue: _maxDiscountPercent,
+                            ),
+                          ]
+                        : [LengthLimitingTextInputFormatter(9)],
+                    onChanged: (val) {
+                      if (_tipe == "nominal") {
+                        final formatted = CurrencyFormatter.formatInputToRupiah(
+                          val,
+                        );
+                        _nilaiController.value = TextEditingValue(
+                          text: formatted,
+                          selection: TextSelection.collapsed(
+                            offset: formatted.length,
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              _buildTypeSelector(),
-              const SizedBox(height: 20),
-              CustomTextField(
-                controller: _nilaiController,
-                labelText: _tipe == "persen"
-                    ? "PERSENTASE (%)"
-                    : "NILAI NOMINAL (RP)",
-                hintText: _tipe == "persen" ? "Contoh: 10" : "Contoh: 10.000",
-                keyboardType: TextInputType.number,
-                isRequired: true,
-                fillColor: const Color(0xFFF9F9F9),
-                inputFormatters: _tipe == "persen"
-                    ? [
-                        DecimalNumberTextInputFormatter(
-                          maxIntegerDigits: 3,
-                          maxDecimalDigits: 2,
-                          maxValue: _maxDiscountPercent,
-                        ),
-                      ]
-                    : [LengthLimitingTextInputFormatter(9)],
-                onChanged: (val) {
-                  if (_tipe == "nominal") {
-                    final formatted = CurrencyFormatter.formatInputToRupiah(
-                      val,
-                    );
-                    _nilaiController.value = TextEditingValue(
-                      text: formatted,
-                      selection: TextSelection.collapsed(
-                        offset: formatted.length,
-                      ),
-                    );
-                  }
-                },
+            ),
+            ManagementCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ManagementFieldLabel('Jadwal berlaku'),
+                  ManagementSegment(
+                    options: const ['Rentang Tanggal', 'Hari Tertentu'],
+                    selected: recurring ? 1 : 0,
+                    onChanged: (i) => setState(
+                      () => _jadwalTipe = i == 1
+                          ? kJadwalHariBerulang
+                          : kJadwalRentangTanggal,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  if (recurring)
+                    _buildDaySelector()
+                  else
+                    ManagementSelector(
+                      value:
+                          '${dateFormat.format(_startDate)} - ${dateFormat.format(_endDate)}',
+                      trailing: Icons.calendar_today_outlined,
+                      onTap: _selectDateRange,
+                    ),
+                ],
               ),
-              const SizedBox(height: 24),
-              _buildScheduleSection(dateFormat),
-              const SizedBox(height: 24),
-              _buildStatusToggle(),
-              const SizedBox(height: 28),
-              _buildSubmitButton(),
-            ],
-          ),
+            ),
+            ManagementCard(
+              child: ManagementSwitchRow(
+                value: _isActive,
+                onChanged: (v) => setState(() => _isActive = v),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-
-  Widget _sectionLabel(String text) => Text(
-    text,
-    style: const TextStyle(
-      fontSize: 13,
-      fontWeight: AppFont.w700,
-      color: Color(0xFF2C3E50),
-    ),
-  );
-
-  Widget _buildTypeSelector() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _sectionLabel("JENIS DISKON"),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          _radioTile("Nominal", "nominal"),
-          const SizedBox(width: 20),
-          _radioTile("Persen", "persen"),
-        ],
-      ),
-    ],
-  );
-
-  Widget _radioTile(String label, String value) => GestureDetector(
-    onTap: () {
-      setState(() {
-        _tipe = value;
-        _nilaiController.clear();
-      });
-    },
-    child: Row(
-      children: [
-        Icon(
-          _tipe == value ? Icons.radio_button_checked : Icons.radio_button_off,
-          color: _tipe == value ? AppPalette.primary : Colors.grey,
-          size: 20,
-        ),
-        const SizedBox(width: 8),
-        Text(label, style: const TextStyle(fontSize: 14)),
-      ],
-    ),
-  );
-
-  Widget _buildScheduleSection(DateFormat df) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _sectionLabel("JADWAL BERLAKU"),
-      const SizedBox(height: 10),
-      // Segmen pilihan jadwal
-      Row(
-        children: [
-          Expanded(
-            child: _segmentTile(
-              label: "Rentang Tanggal",
-              icon: Icons.date_range_rounded,
-              selected: _jadwalTipe == kJadwalRentangTanggal,
-              onTap: () => setState(() => _jadwalTipe = kJadwalRentangTanggal),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _segmentTile(
-              label: "Hari Tertentu",
-              icon: Icons.event_repeat_rounded,
-              selected: _jadwalTipe == kJadwalHariBerulang,
-              onTap: () => setState(() => _jadwalTipe = kJadwalHariBerulang),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      if (_jadwalTipe == kJadwalRentangTanggal)
-        _buildDateRangePicker(df)
-      else
-        _buildDaySelector(),
-    ],
-  );
-
-  Widget _segmentTile({
-    required String label,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 140),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: selected ? AppPalette.primarySoft : const Color(0xFFF9F9F9),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: selected ? AppPalette.primary : const Color(0xFFE3E7EE),
-          width: selected ? 1.4 : 1,
-        ),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            size: 22,
-            color: selected ? AppPalette.primary : AppPalette.muted,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: selected ? AppFont.w800 : AppFont.w600,
-              color: selected ? AppPalette.primary : AppPalette.ink,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _buildDateRangePicker(DateFormat df) => GestureDetector(
-    onTap: _selectDateRange,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9F9F9),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            "${df.format(_startDate)} - ${df.format(_endDate)}",
-            style: const TextStyle(fontSize: 14),
-          ),
-          const Icon(
-            Icons.calendar_today_outlined,
-            size: 20,
-            color: AppPalette.primary,
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _buildDaySelector() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,48 +357,6 @@ class _DiskonFormScreenState extends State<DiskonFormScreen> {
         }),
       ),
     ],
-  );
-
-  Widget _buildStatusToggle() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      const Text(
-        "STATUS AKTIF",
-        style: TextStyle(fontSize: 14, fontWeight: AppFont.w700),
-      ),
-      Switch(
-        value: _isActive,
-        onChanged: (v) => setState(() => _isActive = v),
-        activeThumbColor: AppPalette.primary,
-      ),
-    ],
-  );
-
-  Widget _buildSubmitButton() => SizedBox(
-    width: double.infinity,
-    height: 52,
-    child: ElevatedButton(
-      onPressed: _isLoading ? null : _handleSave,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppPalette.primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        elevation: 0,
-      ),
-      child: _isLoading
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: AppCircularLoader(color: Colors.white, strokeWidth: 2),
-            )
-          : const Text(
-              "SIMPAN",
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: AppFont.w900,
-                letterSpacing: 1,
-              ),
-            ),
-    ),
   );
 }
 
