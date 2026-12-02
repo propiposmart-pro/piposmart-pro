@@ -9,8 +9,10 @@ class LayananEmptyState extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.all(32),
       child: EmptyStateWidget.laporan(
+        imagePath: EmptyArt.laundry,
         title: 'Belum ada data layanan',
-        message: 'Data layanan akan muncul setelah terdapat transaksi pada periode ini.',
+        message:
+            'Data layanan akan muncul setelah terdapat transaksi pada periode ini.',
         imageWidth: 170,
       ),
     );

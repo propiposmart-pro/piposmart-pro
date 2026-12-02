@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -348,15 +349,7 @@ class ManagementEmpty extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: const BoxDecoration(
-                color: AppPalette.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 32, color: AppPalette.primary),
-            ),
+            EmptyArt(),
             const SizedBox(height: 14),
             Text(
               message,

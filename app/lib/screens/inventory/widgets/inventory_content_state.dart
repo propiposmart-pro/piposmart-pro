@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
@@ -158,15 +159,7 @@ class InventoryEmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 76,
-            height: 76,
-            decoration: const BoxDecoration(
-              color: AppPalette.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 34, color: AppPalette.primary),
-          ),
+          EmptyArt(),
           const SizedBox(height: 16),
           Text(
             title,

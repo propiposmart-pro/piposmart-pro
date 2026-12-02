@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -609,19 +610,7 @@ class _InventoryUpdateStockScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: const BoxDecoration(
-              color: AppPalette.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              searching ? Icons.search_off_rounded : Icons.inventory_2_outlined,
-              size: 30,
-              color: AppPalette.primary,
-            ),
-          ),
+          EmptyArt(),
           const SizedBox(height: 14),
           Text(
             searching ? 'Barang tidak ditemukan' : 'Belum ada barang',

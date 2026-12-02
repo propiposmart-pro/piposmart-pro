@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/attendance_provider.dart';
@@ -48,8 +49,8 @@ class _EmployeeAttendanceDetailScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final start = _weekStart;
       context.read<AttendanceProvider>().loadOwnerAttendanceRange(
-            DateTimeRange(start: start, end: start.add(const Duration(days: 6))),
-          );
+        DateTimeRange(start: start, end: start.add(const Duration(days: 6))),
+      );
     });
   }
 
@@ -75,7 +76,10 @@ class _EmployeeAttendanceDetailScreenState
     return allDays.sublist(start, end);
   }
 
-  Future<void> _exportAttendance(List<_DayEntry> days, ({int hadir, int izin, int alfa}) summary) async {
+  Future<void> _exportAttendance(
+    List<_DayEntry> days,
+    ({int hadir, int izin, int alfa}) summary,
+  ) async {
     if (_isExporting) return;
     setState(() => _isExporting = true);
     try {
@@ -85,6 +89,7 @@ class _EmployeeAttendanceDetailScreenState
         final local = parsed.toLocal();
         return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
       }
+
       final document = ReportPdfDocument(
         title: 'Laporan Kehadiran Karyawan',
         subtitle: widget.employeeName,
@@ -95,20 +100,39 @@ class _EmployeeAttendanceDetailScreenState
         primaryValue: '${summary.hadir + summary.izin + summary.alfa} hari',
         primaryCaption: 'Rekap kehadiran',
         metrics: [
-          ReportPdfMetric(title: 'Hadir', value: '${summary.hadir}', background: PdfColor.fromHex('#E9F8F1'), accent: PdfColor.fromHex('#18B979')),
-          ReportPdfMetric(title: 'Izin', value: '${summary.izin}', background: PdfColor.fromHex('#EAF4FF'), accent: PdfColor.fromHex('#2684FF')),
-          ReportPdfMetric(title: 'Alfa', value: '${summary.alfa}', background: PdfColor.fromHex('#FFF0EC'), accent: PdfColor.fromHex(AppPalette.primaryHex)),
+          ReportPdfMetric(
+            title: 'Hadir',
+            value: '${summary.hadir}',
+            background: PdfColor.fromHex('#E9F8F1'),
+            accent: PdfColor.fromHex('#18B979'),
+          ),
+          ReportPdfMetric(
+            title: 'Izin',
+            value: '${summary.izin}',
+            background: PdfColor.fromHex('#EAF4FF'),
+            accent: PdfColor.fromHex('#2684FF'),
+          ),
+          ReportPdfMetric(
+            title: 'Alfa',
+            value: '${summary.alfa}',
+            background: PdfColor.fromHex('#FFF0EC'),
+            accent: PdfColor.fromHex(AppPalette.primaryHex),
+          ),
         ],
         tables: [
           ReportPdfTable(
             title: 'Detail Kehadiran',
             headers: const ['Tanggal', 'Jam Masuk', 'Jam Pulang', 'Status'],
-            rows: days.map((day) => [
-              DateFormat('dd MMM yyyy', 'id_ID').format(day.date),
-              time(day.record['check_in_at']),
-              time(day.record['check_out_at']),
-              day.isHoliday && !day.hasRecord ? 'LIBUR' : day.statusCode,
-            ]).toList(),
+            rows: days
+                .map(
+                  (day) => [
+                    DateFormat('dd MMM yyyy', 'id_ID').format(day.date),
+                    time(day.record['check_in_at']),
+                    time(day.record['check_out_at']),
+                    day.isHoliday && !day.hasRecord ? 'LIBUR' : day.statusCode,
+                  ],
+                )
+                .toList(),
           ),
         ],
         logoBytes: await ReportExportService.loadLogoBytes(),
@@ -117,11 +141,17 @@ class _EmployeeAttendanceDetailScreenState
       await ReportExportService.exportPdf(
         context: context,
         document: document,
-        fileName: 'laporan_kehadiran_${widget.employeeName.replaceAll(' ', '_')}.pdf',
+        fileName:
+            'laporan_kehadiran_${widget.employeeName.replaceAll(' ', '_')}.pdf',
         shareTitle: 'Laporan Kehadiran ${widget.employeeName}',
       );
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal export laporan: $error')));
+      if (mounted)
+        CustomToast.show(
+          context,
+          message: 'Gagal export laporan: $error',
+          isError: true,
+        );
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }
@@ -133,7 +163,9 @@ class _EmployeeAttendanceDetailScreenState
       style: OutlinedButton.styleFrom(
         backgroundColor: selected ? AppPalette.primary : Colors.white,
         foregroundColor: selected ? Colors.white : AppPalette.ink,
-        side: BorderSide(color: selected ? AppPalette.primary : const Color(0xFFE3E8EF)),
+        side: BorderSide(
+          color: selected ? AppPalette.primary : const Color(0xFFE3E8EF),
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       child: Text(label, style: const TextStyle(fontWeight: AppFont.w800)),
@@ -143,10 +175,14 @@ class _EmployeeAttendanceDetailScreenState
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
-    final employee = context.watch<PegawaiProvider>().employees.cast<Pegawai?>().firstWhere(
-      (item) => item?.id == widget.employeeId,
-      orElse: () => null,
-    );
+    final employee = context
+        .watch<PegawaiProvider>()
+        .employees
+        .cast<Pegawai?>()
+        .firstWhere(
+          (item) => item?.id == widget.employeeId,
+          orElse: () => null,
+        );
     final weekStart = _weekStart;
     final weekEnd = weekStart.add(const Duration(days: 6));
     final monthStart = _monthStart;
@@ -166,13 +202,11 @@ class _EmployeeAttendanceDetailScreenState
     final shiftEndMinutes = assignedShift.isEmpty
         ? null
         : assignedShift.first.endTime.hour * 60 +
-            assignedShift.first.endTime.minute;
+              assignedShift.first.endTime.minute;
     final records = attendance.recordsForEmployee(widget.employeeId);
     final leaves = attendance.leavesForEmployee(widget.employeeId);
 
-    final days = List.generate(
-      _monthly ? monthEnd.day : 7,
-      (i) {
+    final days = List.generate(_monthly ? monthEnd.day : 7, (i) {
       final date = rangeStart.add(Duration(days: i));
       final iso = AttendanceProvider.isoDate(date);
       return _DayEntry(
@@ -188,8 +222,7 @@ class _EmployeeAttendanceDetailScreenState
           orElse: () => const {},
         ),
       );
-      },
-    );
+    });
     // Hanya tampilkan hari yang sudah lewat / hari ini, terbaru di atas.
     final allVisibleDays = days
         .where(
@@ -218,8 +251,13 @@ class _EmployeeAttendanceDetailScreenState
         actions: [
           IconButton(
             tooltip: 'Export laporan karyawan',
-            onPressed: _isExporting ? null : () => _exportAttendance(allVisibleDays, summary),
-            icon: const Icon(Icons.picture_as_pdf_outlined, color: AppPalette.primary),
+            onPressed: _isExporting
+                ? null
+                : () => _exportAttendance(allVisibleDays, summary),
+            icon: const Icon(
+              Icons.picture_as_pdf_outlined,
+              color: AppPalette.primary,
+            ),
           ),
         ],
       ),
@@ -270,29 +308,32 @@ class _EmployeeAttendanceDetailScreenState
                   const SizedBox(height: 10),
                   if (!_monthly)
                     _DetailWeekSelector(
-                    label: _weekOffset == 0
-                        ? 'Minggu Ini'
-                        : _weekOffset == -1
-                        ? 'Minggu Lalu'
-                        : DateFormat('MMMM yyyy', 'id_ID').format(weekStart),
-                    rangeText:
-                        '${DateFormat('d MMM', 'id_ID').format(weekStart)} - '
-                        '${DateFormat('d MMM yyyy', 'id_ID').format(weekEnd)}',
-                    onPrev: () => setState(() {
-                      _weekOffset -= 1;
-                      _dayPage = 1;
-                    }),
-                    onNext: _weekOffset >= 0
-                        ? null
-                        : () => setState(() {
+                      label: _weekOffset == 0
+                          ? 'Minggu Ini'
+                          : _weekOffset == -1
+                          ? 'Minggu Lalu'
+                          : DateFormat('MMMM yyyy', 'id_ID').format(weekStart),
+                      rangeText:
+                          '${DateFormat('d MMM', 'id_ID').format(weekStart)} - '
+                          '${DateFormat('d MMM yyyy', 'id_ID').format(weekEnd)}',
+                      onPrev: () => setState(() {
+                        _weekOffset -= 1;
+                        _dayPage = 1;
+                      }),
+                      onNext: _weekOffset >= 0
+                          ? null
+                          : () => setState(() {
                               _weekOffset += 1;
                               _dayPage = 1;
                             }),
-                    days: days,
+                      days: days,
                     )
                   else
                     _MonthSelector(
-                      label: DateFormat('MMMM yyyy', 'id_ID').format(monthStart),
+                      label: DateFormat(
+                        'MMMM yyyy',
+                        'id_ID',
+                      ).format(monthStart),
                       onPrev: () => setState(() {
                         _monthOffset -= 1;
                         _dayPage = 1;
@@ -300,9 +341,9 @@ class _EmployeeAttendanceDetailScreenState
                       onNext: _monthOffset >= 0
                           ? null
                           : () => setState(() {
-                                _monthOffset += 1;
-                                _dayPage = 1;
-                              }),
+                              _monthOffset += 1;
+                              _dayPage = 1;
+                            }),
                     ),
                   const SizedBox(height: 12),
                   if (allVisibleDays.isEmpty)
@@ -326,16 +367,21 @@ class _EmployeeAttendanceDetailScreenState
                                   TextButton.icon(
                                     onPressed: () =>
                                         setState(() => _dayPage -= 1),
-                                    icon: const Icon(Icons.chevron_left_rounded),
+                                    icon: const Icon(
+                                      Icons.chevron_left_rounded,
+                                    ),
                                     label: const Text('Sebelumnya'),
                                   )
                                 else
                                   const SizedBox.shrink(),
-                                if (_dayPage * _daysPerPage < allVisibleDays.length)
+                                if (_dayPage * _daysPerPage <
+                                    allVisibleDays.length)
                                   TextButton.icon(
                                     onPressed: () =>
                                         setState(() => _dayPage += 1),
-                                    icon: const Icon(Icons.chevron_right_rounded),
+                                    icon: const Icon(
+                                      Icons.chevron_right_rounded,
+                                    ),
                                     label: const Text('Selanjutnya'),
                                   )
                                 else
@@ -387,7 +433,11 @@ class _MonthSelector extends StatelessWidget {
   final VoidCallback onPrev;
   final VoidCallback? onNext;
 
-  const _MonthSelector({required this.label, required this.onPrev, this.onNext});
+  const _MonthSelector({
+    required this.label,
+    required this.onPrev,
+    this.onNext,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
@@ -400,9 +450,21 @@ class _MonthSelector extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        IconButton(onPressed: onPrev, icon: const Icon(Icons.chevron_left_rounded)),
-        Text(label, style: const TextStyle(color: AppPalette.ink, fontWeight: AppFont.w800)),
-        IconButton(onPressed: onNext, icon: const Icon(Icons.chevron_right_rounded)),
+        IconButton(
+          onPressed: onPrev,
+          icon: const Icon(Icons.chevron_left_rounded),
+        ),
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppPalette.ink,
+            fontWeight: AppFont.w800,
+          ),
+        ),
+        IconButton(
+          onPressed: onNext,
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
       ],
     ),
   );

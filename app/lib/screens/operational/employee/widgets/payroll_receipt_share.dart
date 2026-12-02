@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -59,7 +60,6 @@ class PayrollReceiptShare {
     required PayrollReceiptData data,
   }) async {
     final navigator = Navigator.of(context, rootNavigator: true);
-    final messenger = ScaffoldMessenger.of(context);
 
     navigator.push(
       PageRouteBuilder(
@@ -122,8 +122,10 @@ class PayrollReceiptShare {
       );
     } catch (e) {
       navigator.pop();
-      messenger.showSnackBar(
-        SnackBar(content: Text('Gagal membuat struk gaji: $e')),
+      CustomToast.show(
+        navigator.context,
+        message: 'Gagal membuat struk gaji: $e',
+        isError: true,
       );
     }
   }
@@ -331,14 +333,15 @@ class PayrollReceiptWidget extends StatelessWidget {
                     const SizedBox(height: 14),
                     _dashedDivider(),
                     const SizedBox(height: 14),
-                    if (data.attendance.isNotEmpty) const Text(
-                      'Kehadiran',
-                      style: TextStyle(
-                        color: AppPalette.ink,
-                        fontSize: 13,
-                        fontWeight: AppFont.w800,
+                    if (data.attendance.isNotEmpty)
+                      const Text(
+                        'Kehadiran',
+                        style: TextStyle(
+                          color: AppPalette.ink,
+                          fontSize: 13,
+                          fontWeight: AppFont.w800,
+                        ),
                       ),
-                    ),
                     if (data.attendance.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       ...data.attendance.map((line) => _receiptRow(line)),
@@ -355,9 +358,7 @@ class PayrollReceiptWidget extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ...data.lines.map(
-                      (line) => _receiptRow(line),
-                    ),
+                    ...data.lines.map((line) => _receiptRow(line)),
                     const SizedBox(height: 4),
                     _dashedDivider(),
                     const SizedBox(height: 14),
@@ -457,9 +458,26 @@ class PayrollReceiptWidget extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Flexible(child: Text(line.label, style: const TextStyle(color: AppPalette.ink, fontSize: 13, fontWeight: AppFont.w600))),
+          Flexible(
+            child: Text(
+              line.label,
+              style: const TextStyle(
+                color: AppPalette.ink,
+                fontSize: 13,
+                fontWeight: AppFont.w600,
+              ),
+            ),
+          ),
           const SizedBox(width: 12),
-          Text(line.value, textAlign: TextAlign.right, style: TextStyle(color: line.isDeduction ? AppPalette.primary : AppPalette.ink, fontSize: 13, fontWeight: AppFont.w800)),
+          Text(
+            line.value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: line.isDeduction ? AppPalette.primary : AppPalette.ink,
+              fontSize: 13,
+              fontWeight: AppFont.w800,
+            ),
+          ),
         ],
       ),
     );

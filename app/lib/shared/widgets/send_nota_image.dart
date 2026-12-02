@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'dart:io';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
@@ -22,9 +23,8 @@ class SendNotaImage {
     bool isBusiness = false,
     bool directToWhatsApp = false,
   }) async {
-    // Simpan navigator & messenger SEBELUM async gap
+    // Simpan navigator SEBELUM async gap
     final navigator = Navigator.of(context, rootNavigator: true);
-    final messenger = ScaffoldMessenger.of(context);
 
     // Tampilkan loading sebagai route agar dismissnya terkontrol
     navigator.push(
@@ -32,7 +32,10 @@ class SendNotaImage {
         opaque: false,
         barrierDismissible: false,
         barrierColor: Colors.black38,
-        pageBuilder: (_, _, __) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator())),
+        pageBuilder: (_, _, __) => const PopScope(
+          canPop: false,
+          child: Center(child: CircularProgressIndicator()),
+        ),
       ),
     );
 
@@ -58,7 +61,11 @@ class SendNotaImage {
       await Future.delayed(const Duration(milliseconds: 300));
 
       final phone = _cleanPhone(customer?.phone ?? '');
-      final caption = _buildCaption(snapshot: snapshot, customer: customer, nota: nota);
+      final caption = _buildCaption(
+        snapshot: snapshot,
+        customer: customer,
+        nota: nota,
+      );
 
       if (directToWhatsApp && Platform.isAndroid && phone.isNotEmpty) {
         try {
@@ -83,7 +90,11 @@ class SendNotaImage {
       );
     } catch (e) {
       navigator.pop();
-      messenger.showSnackBar(SnackBar(content: Text('Gagal kirim gambar: $e')));
+      CustomToast.show(
+        navigator.context,
+        message: 'Gagal kirim gambar: $e',
+        isError: true,
+      );
     }
   }
 

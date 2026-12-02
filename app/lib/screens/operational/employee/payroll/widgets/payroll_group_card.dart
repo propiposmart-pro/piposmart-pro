@@ -42,7 +42,9 @@ class _PayrollGroupCardState extends State<_PayrollGroupCard> {
       _expanded = false;
       return;
     }
-    if (!widget.compact && oldItems.length != newItems.length && newItems.length == 1) {
+    if (!widget.compact &&
+        oldItems.length != newItems.length &&
+        newItems.length == 1) {
       _expanded = true;
     }
   }
@@ -80,26 +82,30 @@ class _PayrollGroupCardState extends State<_PayrollGroupCard> {
       'net_amount': totalAmount,
       'work_days': items.fold<int>(
         0,
-        (total, item) => total + PayrollProvider.toNum(item['work_days']).toInt(),
+        (total, item) =>
+            total + PayrollProvider.toNum(item['work_days']).toInt(),
       ),
       'alfa_days': items.fold<int>(
         0,
-        (total, item) => total + PayrollProvider.toNum(item['alfa_days']).toInt(),
+        (total, item) =>
+            total + PayrollProvider.toNum(item['alfa_days']).toInt(),
       ),
       'overtime_minutes': items.fold<int>(
         0,
-        (total, item) => total + PayrollProvider.toNum(item['overtime_minutes']).toInt(),
+        (total, item) =>
+            total + PayrollProvider.toNum(item['overtime_minutes']).toInt(),
       ),
-      '_item_ids': (first['_item_ids'] is List &&
+      '_item_ids':
+          (first['_item_ids'] is List &&
               (first['_item_ids'] as List).isNotEmpty)
           ? List<String>.from(
               (first['_item_ids'] as List).map((e) => e.toString()),
             )
           : items
-              .map((item) => item['id']?.toString())
-              .whereType<String>()
-              .where((id) => id.isNotEmpty)
-              .toList(),
+                .map((item) => item['id']?.toString())
+                .whereType<String>()
+                .where((id) => id.isNotEmpty)
+                .toList(),
       '_combined': first['_combined'] == true || items.length > 1,
     };
     final totalLabel = PayrollProvider.formatCurrency(totalAmount);
@@ -176,7 +182,7 @@ class _PayrollGroupCardState extends State<_PayrollGroupCard> {
                 height: 22,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
+                  children: [
                     Expanded(
                       child: Align(
                         alignment: Alignment.centerLeft,
@@ -241,63 +247,63 @@ class _PayrollGroupCardState extends State<_PayrollGroupCard> {
               ],
               if (items.isNotEmpty && !widget.compact)
                 AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
-                child: _expanded
-                    ? Padding(
-                        key: const ValueKey('expanded'),
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Column(
-                          children: [
-                            ...items.asMap().entries.map(
-                              (entry) => Padding(
-                                padding: EdgeInsets.only(
-                                  bottom: entry.key == items.length - 1
-                                      ? 0
-                                      : 10,
-                                ),
-                                child: _PayrollStackItemTile(
-                                  item: entry.value,
-                                  showAmount: items.length > 1,
-                                  onTap: () => widget.onTapItem(entry.value),
-                                ),
-                              ),
-                            ),
-                            if (items.length > 1) ...[
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                  onPressed: () =>
-                                      setState(() => _expanded = false),
-                                  label: const Text('Sembunyikan'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppPalette.primary,
-                                    textStyle: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: AppFont.w800,
-                                    ),
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: _expanded
+                      ? Padding(
+                          key: const ValueKey('expanded'),
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Column(
+                            children: [
+                              ...items.asMap().entries.map(
+                                (entry) => Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: entry.key == items.length - 1
+                                        ? 0
+                                        : 10,
+                                  ),
+                                  child: _PayrollStackItemTile(
+                                    item: entry.value,
+                                    showAmount: items.length > 1,
+                                    onTap: () => widget.onTapItem(entry.value),
                                   ),
                                 ),
                               ),
+                              if (items.length > 1) ...[
+                                const SizedBox(height: 10),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _expanded = false),
+                                    label: const Text('Sembunyikan'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppPalette.primary,
+                                      textStyle: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: AppFont.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
+                        )
+                      : Padding(
+                          key: const ValueKey('collapsed'),
+                          padding: const EdgeInsets.only(top: 12),
+                          child: _CollapsedPayrollPreview(
+                            items: items,
+                            onToggle: items.length > 1
+                                ? (widget.compact
+                                      ? null
+                                      : () => setState(() => _expanded = true))
+                                : null,
+                          ),
                         ),
-                      )
-                    : Padding(
-                        key: const ValueKey('collapsed'),
-                        padding: const EdgeInsets.only(top: 12),
-                        child: _CollapsedPayrollPreview(
-                          items: items,
-                          onToggle: items.length > 1
-                              ? (widget.compact
-                                    ? null
-                                    : () => setState(() => _expanded = true))
-                              : null,
-                        ),
-                      ),
-              ),
+                ),
             ],
           ),
         ),
@@ -441,8 +447,8 @@ class _PayrollStackItemTile extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               if (showAmount)
-                    Text(
-                      amount,
+                Text(
+                  amount,
                   style: TextStyle(
                     color: isPaid ? AppPalette.success : AppPalette.primary,
                     fontSize: 13,
@@ -466,7 +472,6 @@ class _PayrollStackItemTile extends StatelessWidget {
     );
   }
 }
-
 
 class _PayrollPeriodSection extends StatelessWidget {
   final Map<String, dynamic> period;
@@ -522,9 +527,7 @@ class _PayrollPeriodSection extends StatelessWidget {
         const SizedBox(height: 10),
         for (int i = 0; i < items.length; i++)
           Padding(
-            padding: EdgeInsets.only(
-              bottom: i == items.length - 1 ? 0 : 10,
-            ),
+            padding: EdgeInsets.only(bottom: i == items.length - 1 ? 0 : 10),
             child: _PayrollGroupCard(
               // Riwayat memakai item pembayaran asli agar slip tiap
               // pembayaran tidak tercampur dengan pembayaran lain.
@@ -570,7 +573,6 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-
 class _EmptyState extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -591,7 +593,7 @@ class _EmptyState extends StatelessWidget {
       child: EmptyStateWidget(
         title: title,
         message: subtitle,
-        imagePath: 'assets/no-data/no data menu laporan.webp',
+        imagePath: EmptyArt.wallet,
         imageWidth: 250,
         actionLabel: actionLabel,
         onAction: onAction,
@@ -605,10 +607,7 @@ class _EmptyState extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(999),
           ),
-          textStyle: const TextStyle(
-            fontSize: 14,
-            fontWeight: AppFont.w800,
-          ),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: AppFont.w800),
         ),
       ),
     );

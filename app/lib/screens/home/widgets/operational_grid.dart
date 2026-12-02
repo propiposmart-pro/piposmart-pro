@@ -255,7 +255,7 @@ class _MenuTile extends StatelessWidget {
                 height: 56,
                 padding: const EdgeInsets.all(10),
                 decoration: const BoxDecoration(
-                  color: AppPalette.primarySoft,
+                  color: AppPalette.primary,
                   shape: BoxShape.circle,
                 ),
                 child: Opacity(
@@ -325,7 +325,7 @@ class _DotsIcon extends StatelessWidget {
       width: 13,
       height: 13,
       decoration: const BoxDecoration(
-        color: AppPalette.primary,
+        color: Colors.white,
         shape: BoxShape.circle,
       ),
     );

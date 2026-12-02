@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/attendance_provider.dart';
@@ -115,11 +116,7 @@ class _EmptyLeaves extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: const [
-          Icon(
-            Icons.mark_email_read_outlined,
-            color: AppPalette.muted,
-            size: 34,
-          ),
+          EmptyArt(),
           SizedBox(height: 10),
           Text(
             'Belum ada pengajuan izin',

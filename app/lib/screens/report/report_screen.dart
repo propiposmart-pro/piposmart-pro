@@ -247,12 +247,10 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
         ),
         title: const AppAssetImage(
-          'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-          width: 126,
-          height: 36,
+          'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
+          width: 150,
+          height: 42,
           fit: BoxFit.contain,
-          color: AppPalette.primaryDeep,
-          colorBlendMode: BlendMode.srcIn,
         ),
         backgroundColor: Colors.white,
         elevation: 0,
@@ -310,8 +308,8 @@ class _ReportScreenState extends State<ReportScreen> {
                     subtitle: "Laporan Penjualan, Pendapatan, dan Pengeluaran",
                     image: const AppAssetImage(
                       'assets/laporan/ic_laporan_keuangan.webp',
-                      width: 32,
-                      height: 32,
+                      width: 40,
+                      height: 40,
                     ),
                     isLocked: !auth.canReadFinanceOverview,
                     onTap: () =>
@@ -322,8 +320,8 @@ class _ReportScreenState extends State<ReportScreen> {
                     subtitle: "Semua data transaksi",
                     image: const AppAssetImage(
                       'assets/laporan/ic_laporan_transaksi.webp',
-                      width: 32,
-                      height: 32,
+                      width: 40,
+                      height: 40,
                     ),
                     isExpandable: true,
                     isLocked:
@@ -353,8 +351,8 @@ class _ReportScreenState extends State<ReportScreen> {
                     subtitle: "Detail pelanggan dan analisa pertumbuhan",
                     image: const AppAssetImage(
                       'assets/laporan/ic_laporan_pelanggan.webp',
-                      width: 32,
-                      height: 32,
+                      width: 40,
+                      height: 40,
                     ),
                     isExpandable: true,
                     isLocked: !auth.canReadReportAction('read_customer'),

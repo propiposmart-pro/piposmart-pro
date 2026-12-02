@@ -233,12 +233,14 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
         hasActiveSearchOrTab ||
         !_isDefaultSevenDayRange) {
       return const EmptyStateWidget.laporan(
+        imagePath: EmptyArt.wallet,
         title: 'Belum ada aktivitas deposit',
         message: 'Coba ubah periode, pencarian, atau filter aktivitas.',
       );
     }
 
     return EmptyStateWidget.laporan(
+      imagePath: EmptyArt.wallet,
       title: 'Tidak ada aktivitas dalam 7 hari terakhir',
       message:
           'Aktivitas terakhir ${DateFormat('d MMM yyyy', 'id_ID').format(lastActivity)}.',

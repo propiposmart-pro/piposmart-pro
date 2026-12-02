@@ -128,11 +128,10 @@ class ImagePickerHelper {
     } catch (e) {
       debugPrint('Error picking image from gallery: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memilih gambar: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
+        CustomToast.show(
+          context,
+          message: 'Gagal memilih gambar: ${e.toString()}',
+          isError: true,
         );
       }
       return null;
@@ -182,11 +181,10 @@ class ImagePickerHelper {
     } catch (e) {
       debugPrint('Error picking image from camera: $e');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal mengambil foto: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
+        CustomToast.show(
+          context,
+          message: 'Gagal mengambil foto: ${e.toString()}',
+          isError: true,
         );
       }
       return null;
@@ -240,13 +238,18 @@ class ImagePickerHelper {
                 InkWell(
                   onTap: () => navigator.pop(_sourceGallery),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEF5350).withValues(alpha: 0.1),
+                            color: const Color(
+                              0xFFEF5350,
+                            ).withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -291,13 +294,18 @@ class ImagePickerHelper {
                 InkWell(
                   onTap: () => navigator.pop(_sourceCamera),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEF5350).withValues(alpha: 0.1),
+                            color: const Color(
+                              0xFFEF5350,
+                            ).withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(

@@ -101,8 +101,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian penjualan per periode",
           image: Image.asset(
             'assets/laporan/ic_omset.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_omset'),
           onTap: () => _navigateTo((token) => LaporanOmsetScreen(token: token)),
@@ -112,8 +112,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian pengeluaran operasional per periode",
           image: Image.asset(
             'assets/laporan/ic_pengeluaran.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_pengeluaran'),
           onTap: () =>
@@ -124,8 +124,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian uang masuk per metode pembayaran",
           image: Image.asset(
             'assets/laporan/ic_pendapatan.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_pendapatan'),
           onTap: () {
@@ -142,8 +142,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Pergerakan saldo deposit pelanggan",
           image: Image.asset(
             'assets/laporan/ic_deposit.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_pendapatan'),
           onTap: () => _navigateTo((token) => const DepositReportScreen()),
@@ -153,8 +153,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian sisa tagihan pelanggan",
           image: Image.asset(
             'assets/laporan/ic_piutang.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_debt'),
           onTap: () =>
@@ -165,8 +165,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Ringkasan laba rugi per periode",
           image: Image.asset(
             'assets/laporan/ic_laba_rugi.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_profit_loss'),
           onTap: () =>
