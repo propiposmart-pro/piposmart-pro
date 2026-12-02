@@ -129,14 +129,12 @@ class _SettingScreenState extends State<SettingScreen> {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 132,
-              height: 40,
+              width: 184,
+              height: 52,
               child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
-                color: AppPalette.primaryDeep,
-                colorBlendMode: BlendMode.srcIn,
               ),
             ),
           ],
@@ -187,8 +185,6 @@ class _SettingScreenState extends State<SettingScreen> {
                       if (authProv.isOwnerOrAdmin) ...[
                         const SizedBox(height: 16),
                         _buildMembershipCard(),
-                        const SizedBox(height: 16),
-                        _buildUpgradeBannerSection(),
                       ],
                       const SizedBox(height: 25),
 
@@ -449,61 +445,45 @@ class _SettingScreenState extends State<SettingScreen> {
       ),
       borderRadius: BorderRadius.circular(24),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        constraints: const BoxConstraints(minHeight: 104),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F3F5),
-                borderRadius: BorderRadius.circular(16),
-                image: outlet?['ot_gambar'] != null
-                    ? DecorationImage(
-                        image: CachedNetworkImageProvider(
-                          ApiClient.resolveImageVariantUrl(
-                            outlet!['ot_gambar'],
-                            width: 320,
-                          ),
-                        ),
-                        fit: BoxFit.cover,
-                      )
-                    : const DecorationImage(
-                        image: AssetImage(
-                          'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
-                        ),
-                        fit: BoxFit.contain,
-                      ),
-              ),
-            ),
-            const SizedBox(width: 16),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     outlet?['ot_nama'] ?? "Piposmart Pro Laundry",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                      fontSize: 16,
+                      fontSize: 18,
                       fontWeight: AppFont.w700,
                       color: Colors.black,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 5),
                   Text(
                     auth.userName ?? 'User',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: AppFont.w500,
                       color: Colors.grey.shade600,
                     ),
                   ),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 3),
                   Text(
                     auth.userRole ?? 'Owner',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: AppFont.w500,
                       color: Colors.grey.shade600,
                     ),
@@ -511,8 +491,11 @@ class _SettingScreenState extends State<SettingScreen> {
                 ],
               ),
             ),
+            const SizedBox(width: 16),
             Container(
-              padding: const EdgeInsets.all(6),
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey.shade300),
                 shape: BoxShape.circle,
@@ -526,69 +509,6 @@ class _SettingScreenState extends State<SettingScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildUpgradeBannerSection() {
-    return Column(
-      children: [
-        InkWell(
-          onTap: () => Navigator.pushNamed(context, '/membership'),
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: AppDecorations.card(
-              radius: 24,
-              shadow: AppShadows.card,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F3F5),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.extension_rounded,
-                    color: Color(0xFF2C3E50),
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text(
-                        "Tingkatkan Bisnis Anda",
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black,
-                          fontWeight: AppFont.w600,
-                        ),
-                      ),
-                      Text(
-                        "Aktifkan Fitur tambahan untuk lebih maksimal",
-                        style: TextStyle(
-                          color: Colors.grey,
-                          fontSize: 11,
-                          fontWeight: AppFont.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 12,
-                  color: Colors.grey,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 

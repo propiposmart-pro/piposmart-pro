@@ -1,6 +1,8 @@
 package v1
 
 import (
+	"time"
+
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
@@ -65,6 +67,7 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 
 		// --- Alur Lupa Password (Public) ---
 		forgot := auth.Group("/forgot-password")
+		forgot.Use(middleware.RateLimit("forgot", 20, 10*time.Minute))
 		{
 			forgot.POST("/lookup-account", authCtrl.ForgotPasswordLookupAccount)
 			forgot.POST("/send-otp", authCtrl.ForgotPasswordSendOTP)     // Hit 1: Cek nomor & Kirim OTP
@@ -73,7 +76,7 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 		}
 
 		// --- Login Dasar (Public) ---
-		auth.POST("/login", authCtrl.Login)
+		auth.POST("/login", middleware.RateLimit("login", 10, time.Minute), authCtrl.Login)
 		// Impersonation (build internal, digate env IMPERSONATION_SECRET di server).
 		auth.POST("/impersonate", authCtrl.Impersonate)
 		auth.POST("/google", authCtrl.GoogleLogin)

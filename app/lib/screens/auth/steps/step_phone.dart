@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
@@ -7,7 +8,6 @@ import '../../../providers/register_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
-import 'step_email_verification.dart' show registrationRed;
 
 class StepPhone extends StatefulWidget {
   final VoidCallback onNext;
@@ -124,7 +124,7 @@ class _StepPhoneState extends State<StepPhone> {
             labelText: 'Nomor WhatsApp Aktif',
             hintText: 'Contoh: 081234567890',
             isRequired: true,
-            accentColor: registrationRed,
+            accentColor: AppPalette.primary,
             keyboardType: TextInputType.phone, // Memunculkan keyboard angka
             fillColor: const Color(0xFFF9F9F9),
             // Menambahkan validasi input formatters
@@ -144,12 +144,12 @@ class _StepPhoneState extends State<StepPhone> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: registrationRed.withValues(alpha: 0.05),
+              color: AppPalette.primary.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Row(
               children: [
-                Icon(Icons.info_outline, size: 18, color: registrationRed),
+                Icon(Icons.info_outline, size: 18, color: AppPalette.primary),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -195,8 +195,8 @@ class _StepPhoneState extends State<StepPhone> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _handleStepPhone,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: registrationRed,
-                      disabledBackgroundColor: registrationRed,
+                      backgroundColor: AppPalette.primary,
+                      disabledBackgroundColor: AppPalette.primary,
                       foregroundColor: Colors.white,
                       overlayColor: Colors.white,
                       shape: RoundedRectangleBorder(

@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -17,7 +18,7 @@ class RegistrationSuccessScreen extends StatelessWidget {
       AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
         child: AppScaffold(
-          backgroundColor: const Color(0xFF90142E),
+          backgroundColor: AppPalette.primaryDeep,
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -169,7 +170,7 @@ class RegistrationSuccessScreen extends StatelessWidget {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 52),
                 backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF90142E),
+                foregroundColor: AppPalette.primaryDeep,
               ),
               icon: const Icon(Icons.arrow_forward_rounded, size: 18),
               iconAlignment: IconAlignment.end,
@@ -197,7 +198,7 @@ class _SuccessCheckPainter extends CustomPainter {
     canvas.drawPath(
       stroke.extractPath(0, stroke.length * progress),
       Paint()
-        ..color = authRed
+        ..color = AppPalette.primary
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round

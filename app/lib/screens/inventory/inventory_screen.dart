@@ -909,7 +909,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           title: 'Total Barang',
           value: '${provider.totalItems}',
           background: PdfColor.fromHex('#FFF1EC'),
-          accent: PdfColor.fromHex('#FF5F2E'),
+          accent: PdfColor.fromHex(AppPalette.primaryHex),
         ),
         ReportPdfMetric(
           title: 'Stok Menipis',

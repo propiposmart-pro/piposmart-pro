@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 
 class AuthHeroBackground extends CustomPainter {
@@ -10,7 +11,7 @@ class AuthHeroBackground extends CustomPainter {
     final bounds = Offset.zero & size;
     canvas.drawRect(
       Rect.fromLTWH(0, size.height, size.width, 28),
-      Paint()..color = const Color(0xFF90142E),
+      Paint()..color = AppPalette.primaryDeep,
     );
     canvas.drawRect(
       bounds,
@@ -18,7 +19,7 @@ class AuthHeroBackground extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF90142E), Color(0xFF5F102D), Color(0xFFBA2146)],
+          colors: [AppPalette.primaryDeep, AppPalette.heroShadow, AppPalette.primaryWarm],
         ).createShader(bounds),
     );
     if (splash) {
@@ -28,7 +29,7 @@ class AuthHeroBackground extends CustomPainter {
           ..shader = const RadialGradient(
             center: Alignment(0, -0.05),
             radius: 0.85,
-            colors: [Color(0xFFAC2040), Color(0xFF90142E), Color(0xFF73112C)],
+            colors: [AppPalette.splashHighlight, AppPalette.primaryDeep, AppPalette.splashShadow],
             stops: [0, 0.56, 1],
           ).createShader(bounds),
       );

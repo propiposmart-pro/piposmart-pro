@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/update/app_update_service.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/app_image_cache.dart';
@@ -10,6 +11,7 @@ import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/content_provider.dart';
 import 'package:piposmart_pro/screens/auth/onboarding_screen.dart';
 import 'package:piposmart_pro/shared/widgets/app_update_prompt_card.dart';
+import 'package:piposmart_pro/shared/widgets/app_brand_logo.dart';
 import 'package:piposmart_pro/shared/widgets/update_required_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -331,12 +333,12 @@ class _SplashScreenState extends State<SplashScreen>
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        systemNavigationBarColor: const Color(0xFF90142E),
+        systemNavigationBarColor: AppPalette.primaryDeep,
         systemNavigationBarIconBrightness: Brightness.light,
         systemNavigationBarDividerColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF90142E),
+        backgroundColor: AppPalette.primaryDeep,
         body: CustomPaint(
           painter: const AuthHeroBackground(splash: true),
           child: Center(
@@ -346,10 +348,7 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _logoOpacity,
                 child: ScaleTransition(
                   scale: _logoScale,
-                  child: Image.asset(
-                    'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-                    width: 300,
-                  ),
+                  child: const AppBrandLogo(width: 300),
                 ),
               ),
             ),

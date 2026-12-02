@@ -7,8 +7,6 @@ import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 const _pp = 'assets/asset_piposmartPro';
-
-/// Penanda ikon "Lainnya": digambar sebagai 4 titik, bukan aset.
 const _dotsIcon = '_dots';
 
 /// Satu menu beranda. [route] dipakai bila [onTap] kosong.
@@ -18,6 +16,7 @@ class _HomeMenu {
   final String? route;
   final VoidCallback? onTap;
   final bool hasAccess;
+  final double iconScale;
 
   const _HomeMenu({
     required this.label,
@@ -25,6 +24,7 @@ class _HomeMenu {
     this.route,
     this.onTap,
     this.hasAccess = true,
+    this.iconScale = 1,
   });
 }
 
@@ -43,24 +43,30 @@ class OperationalGrid extends StatelessWidget {
 
   List<_HomeMenu> _extraMenus(AuthProvider auth) => [
     _HomeMenu(
-      label: 'Absensi & Payroll',
-      icon: 'assets/icons/home/absensi_payroll_home.png',
-      route: '/pegawai-list',
-      // Pegawai butuh hub ini untuk Absensi Saya.
-      hasAccess:
-          auth.actorType == 'pegawai' || auth.canAccess('pegawai', 'read'),
-    ),
-    _HomeMenu(
-      label: 'Inventory',
-      icon: 'assets/icons/home/inventory_home.png',
-      route: '/item-list',
-      hasAccess: auth.canAccess('item', 'read'),
+      label: 'Pusat Bantuan',
+      icon: '$_pp/icons/icon_support_24_7.webp',
+      route: '/settings',
+      iconScale: 1.08,
     ),
     _HomeMenu(
       label: 'Membership',
       icon: '$_pp/status/badge_reward.webp',
       route: '/membership',
       hasAccess: auth.isOwnerOrAdmin,
+      iconScale: 0.95,
+    ),
+    const _HomeMenu(
+      label: 'Tutorial',
+      icon: '$_pp/icons/icon_tutorial.webp',
+      route: '/tutorial',
+      iconScale: 1.12,
+    ),
+    _HomeMenu(
+      label: 'Laporan Karyawan',
+      icon: '$_pp/icons/icon_employee_report.webp',
+      route: '/pegawai-log-kerja',
+      hasAccess: auth.isOwnerOrAdmin || auth.canAccess('pegawai', 'read'),
+      iconScale: 1.08,
     ),
   ];
 
@@ -74,42 +80,49 @@ class OperationalGrid extends StatelessWidget {
         label: 'Pesanan',
         icon: '$_pp/icons/icon_delivery_cart.webp',
         onTap: onNewOrder,
+        iconScale: 1.12,
       ),
       _HomeMenu(
         label: 'Layanan',
         icon: '$_pp/icons/icon_laundry_basket.webp',
         route: '/kelola-layanan',
         hasAccess: _canReadServices(auth),
+        iconScale: 1.2,
       ),
       _HomeMenu(
         label: 'Pelanggan',
         icon: '$_pp/illustrations/illustration_employee.webp',
         route: '/customer-list',
         hasAccess: auth.canAccess('pelanggan', 'read'),
+        iconScale: 1.05,
       ),
       _HomeMenu(
         label: 'Karyawan',
         icon: '$_pp/illustrations/illustration_laundry_worker.webp',
         route: '/pegawai-data',
         hasAccess: canManageOutlet || auth.canAccess('pegawai', 'read'),
+        iconScale: 1.05,
       ),
       _HomeMenu(
         label: 'Outlet',
         icon: '$_pp/illustrations/illustration_storefront.webp',
         route: '/manage-outlet',
         hasAccess: canManageOutlet || auth.allOutletAccess,
+        iconScale: 1.04,
       ),
       _HomeMenu(
         label: 'Pengeluaran',
         icon: '$_pp/icons/icon_coin_withdrawal.webp',
         route: '/expense-list',
         hasAccess: auth.canAccess('pengeluaran', 'read'),
+        iconScale: 1.08,
       ),
       _HomeMenu(
         label: 'Laporan',
         icon: '$_pp/icons/icon_report_search.webp',
         route: '/laporan',
         hasAccess: auth.canReadAnyReport,
+        iconScale: 1.06,
       ),
       _HomeMenu(
         label: 'Lainnya',
@@ -247,17 +260,20 @@ class _MenuTile extends StatelessWidget {
                 ),
                 child: Opacity(
                   opacity: locked ? 0.5 : 1,
-                  child: menu.icon == _dotsIcon
-                      ? const _DotsIcon()
-                      : AppAssetImage(
-                          menu.icon,
-                          fit: BoxFit.contain,
-                          cacheWidth: 160,
-                          errorWidget: const Icon(
-                            Icons.apps_rounded,
-                            color: AppPalette.primary,
+                  child: Transform.scale(
+                    scale: menu.iconScale,
+                    child: menu.icon == _dotsIcon
+                        ? const _DotsIcon()
+                        : AppAssetImage(
+                            menu.icon,
+                            fit: BoxFit.contain,
+                            cacheWidth: 160,
+                            errorWidget: const Icon(
+                              Icons.apps_rounded,
+                              color: AppPalette.primary,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
               if (locked)
@@ -313,6 +329,7 @@ class _DotsIcon extends StatelessWidget {
         shape: BoxShape.circle,
       ),
     );
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [

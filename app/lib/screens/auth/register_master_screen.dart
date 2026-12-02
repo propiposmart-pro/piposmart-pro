@@ -1,6 +1,8 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'widgets/auth_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/app_brand_logo.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -58,7 +60,7 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
   @override
   Widget build(BuildContext context) {
     final screen = AppScaffold(
-      backgroundColor: const Color(0xFF90142E),
+      backgroundColor: AppPalette.primaryDeep,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         bottom: false,
@@ -71,11 +73,7 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
               child: Column(
                 children: [
                   const SizedBox(height: 16),
-                  Image.asset(
-                    'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-                    width: 160,
-                    semanticLabel: 'Piposmart Pro',
-                  ),
+                  const AppBrandLogo(width: 160),
                   const SizedBox(height: 12),
                   _buildStepperHeader(),
                   const SizedBox(height: 20),
@@ -170,12 +168,12 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
             children: [
               CircleAvatar(
                 radius: 8,
-                backgroundColor: isActive ? registrationRed : Colors.white,
+                backgroundColor: isActive ? AppPalette.primary : Colors.white,
                 child: Text(
                   step.toString(),
                   style: TextStyle(
                     fontSize: 11,
-                    color: isActive ? Colors.white : registrationRed,
+                    color: isActive ? Colors.white : AppPalette.primary,
                     fontWeight: AppFont.w700,
                   ),
                 ),

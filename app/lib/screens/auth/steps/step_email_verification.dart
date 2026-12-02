@@ -1,7 +1,7 @@
-import '../widgets/auth_theme.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../providers/register_provider.dart';
 
-const registrationRed = authRed;
 
 class StepEmailVerification extends StatefulWidget {
   const StepEmailVerification({
@@ -118,10 +117,10 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
               const Center(
                 child: CircleAvatar(
                   radius: 24,
-                  backgroundColor: Color(0xFFFFEEF1),
+                  backgroundColor: AppPalette.primarySoft,
                   child: Icon(
                     Icons.mark_email_read_outlined,
-                    color: registrationRed,
+                    color: AppPalette.primary,
                   ),
                 ),
               ),
@@ -165,13 +164,13 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     message,
-                    style: const TextStyle(color: registrationRed),
+                    style: const TextStyle(color: AppPalette.primary),
                   ),
                 ),
               const SizedBox(height: 16),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: registrationRed,
+                  backgroundColor: AppPalette.primary,
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -188,7 +187,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
               ),
               if (sentTo != null) ...[
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: registrationRed),
+                  style: TextButton.styleFrom(foregroundColor: AppPalette.primary),
                   onPressed: _busy || _remaining > 0
                       ? null
                       : () => _submit(verify: false),
@@ -199,7 +198,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                   ),
                 ),
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: registrationRed),
+                  style: TextButton.styleFrom(foregroundColor: AppPalette.primary),
                   onPressed: _busy
                       ? null
                       : () => setState(() {
@@ -211,7 +210,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                 ),
               ] else
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: registrationRed),
+                  style: TextButton.styleFrom(foregroundColor: AppPalette.primary),
                   onPressed: _busy ? null : widget.onBack,
                   child: const Text('Kembali'),
                 ),
@@ -242,12 +241,12 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: focused
-                            ? const Color(0xFFFFEEF1)
+                            ? AppPalette.primarySoft
                             : const Color(0xFFF5F7FA),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: focused
-                              ? registrationRed
+                              ? AppPalette.primary
                               : const Color(0xFFDBE2EA),
                           width: focused ? 2 : 1,
                         ),
