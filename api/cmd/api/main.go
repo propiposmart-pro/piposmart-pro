@@ -61,6 +61,11 @@ func main() {
 
 	// 3. Setup Gin Engine
 	r := gin.Default()
+	// Di belakang Cloudflare, IP klien asli ada di CF-Connecting-IP. Header ini
+	// hanya boleh dipercaya karena API tidak menerima trafik publik langsung
+	// (hanya lewat Cloudflare -> Traefik). Pastikan port API tidak terbuka publik.
+	r.TrustedPlatform = gin.PlatformCloudflare
+	r.Use(middleware.SecurityHeaders())
 	// Hanya percaya X-Forwarded-For dari proxy di jaringan privat (Traefik),
 	// supaya ClientIP() tidak bisa dipalsukan klien untuk menghindari rate limit.
 	if err := r.SetTrustedProxies([]string{"127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"}); err != nil {
