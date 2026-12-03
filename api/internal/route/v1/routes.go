@@ -134,6 +134,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		RegisterItemRoutes(v1, db)
 		RegisterInventoryRoutes(v1, db)
 		RegisterParfumRoutes(v1, db)
+		RegisterRakRoutes(v1, db)
 		RegisterMetodePembayaranRoutes(v1, db)
 		RegisterDiskonRoutes(v1, db)
 		RegisterRoleRoutes(v1, db)

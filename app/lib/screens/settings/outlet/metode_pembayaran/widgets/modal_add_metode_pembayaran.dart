@@ -8,7 +8,6 @@ import 'package:flutter/services.dart'; // Dibutuhkan untuk inputFormatters
 import 'package:provider/provider.dart';
 import '../../../../../data/models/metode_pembayaran_model.dart';
 import '../../../../../providers/metode_pembayaran_provider.dart';
-import '../../../../../shared/widgets/custom_textfield.dart';
 import '../../../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -223,144 +222,49 @@ class _ModalAddPaymentState extends State<ModalAddPayment> {
     }
   }
 
+  static const Color _ink = Color(0xFF2C3E50);
+  static const Color _muted = Color(0xFF8B98A8);
+  static const Color _border = Color(0xFFE6EAF0);
+  static const Color _field = Color(0xFFF7F8FA);
+
   @override
   Widget build(BuildContext context) {
+    final bool isEdit = widget.existing != null;
+
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      // Dialog sudah menambahkan viewInsets (keyboard) secara otomatis,
+      // jadi jangan ditambahkan lagi di sini.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
       child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: const BoxConstraints(maxWidth: 460),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(),
+            _buildHeader(isEdit),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
                 child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildStatusToggle(),
-                      const SizedBox(height: 20),
-
-                      _buildDropdownLabel("Pilih Kategori Metode Pembayaran"),
-                      _buildSimpleDropdown(
-                        value: _selectedCategory,
-                        items: _categories,
-                        onChanged: (val) {
-                          setState(() {
-                            _selectedCategory = val!;
-                            // Reset selected bank/ewallet saat ganti kategori
-                            _selectedBank = null;
-                            _selectedEwallet = null;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 20),
-
-                      if (_selectedCategory == "Transfer") ...[
-                        _buildDropdownLabel("Pilih Bank"),
-                        _buildSimpleDropdown(
-                          value: _selectedBank,
-                          items: _bankOptions,
-                          hint: "PILIH BANK",
-                          onChanged: (val) =>
-                              setState(() => _selectedBank = val),
-                        ),
-                        const SizedBox(height: 16),
-                        CustomTextField(
-                          controller: _accNumController,
-                          labelText: "Nomor Rekening",
-                          hintText: "MASUKKAN NOMOR REKENING",
-                          keyboardType: TextInputType.number,
-                          isRequired: true,
-                          fillColor: const Color(0xFFF9F9F9),
-                        ),
-                        const SizedBox(height: 16),
-                        CustomTextField(
-                          controller: _accHolderController,
-                          labelText: "Nama Pemilik Rekening",
-                          hintText: "MASUKKAN NAMA LENGKAP",
-                          isRequired: true,
-                          fillColor: const Color(0xFFF9F9F9),
-                          textCapitalization: TextCapitalization.characters,
-                          inputFormatters: [UpperCaseTextFormatter()],
-                        ),
-                      ],
-
-                      if (_selectedCategory == "E-Wallet") ...[
-                        _buildDropdownLabel("Pilih E-Wallet"),
-                        _buildSimpleDropdown(
-                          value: _selectedEwallet,
-                          items: _ewalletOptions,
-                          hint: "PILIH E-WALLET",
-                          onChanged: (val) =>
-                              setState(() => _selectedEwallet = val),
-                        ),
-                        const SizedBox(height: 16),
-                        CustomTextField(
-                          controller: _phoneController,
-                          labelText: "Nomor Handphone",
-                          hintText: "CONTOH: 08123456789",
-                          keyboardType: TextInputType.phone,
-                          isRequired: true,
-                          fillColor: const Color(0xFFF9F9F9),
-                        ),
-                        const SizedBox(height: 16),
-                        CustomTextField(
-                          controller: _accHolderController,
-                          labelText: "Nama Pemilik Akun",
-                          hintText: "MASUKKAN NAMA LENGKAP",
-                          isRequired: true,
-                          fillColor: const Color(0xFFF9F9F9),
-                          textCapitalization: TextCapitalization.characters,
-                          inputFormatters: [UpperCaseTextFormatter()],
-                        ),
-                      ],
-
-                      if (_selectedCategory == "QRIS") ...[
-                        _buildDropdownLabel("Pilih Jenis QRIS"),
-                        _buildSimpleDropdown(
-                          value: _selectedQrisType,
-                          items: const [
-                            "QRIS Outlet Statis",
-                            if (FeatureFlags.nobuQrisEnabled) "QRIS Nobu",
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() => _selectedQrisType = val);
-                            }
-                          },
-                        ),
-                        Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 20),
-                            child: Text(
-                              _selectedQrisType == "QRIS Nobu"
-                                  ? "QRIS Nobu menghasilkan QR dinamis saat transaksi"
-                                  : "QRIS outlet statis hanya untuk pencatatan pembayaran",
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey[600],
-                                fontStyle: FontStyle.italic,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      ],
-
-                      const SizedBox(height: 32),
+                      _buildStatusCard(),
+                      const SizedBox(height: 24),
+                      _sectionLabel("Kategori"),
+                      const SizedBox(height: 10),
+                      _buildCategorySegment(),
+                      const SizedBox(height: 24),
+                      ..._buildCategoryFields(),
+                      const SizedBox(height: 24),
+                      _buildNotesCard(),
+                      const SizedBox(height: 24),
                       _buildSubmitButton(),
-                      const SizedBox(height: 20),
-                      _buildNotesSection(),
                     ],
                   ),
                 ),
@@ -372,103 +276,337 @@ class _ModalAddPaymentState extends State<ModalAddPayment> {
     );
   }
 
-  Widget _buildHeader() => Padding(
-    padding: const EdgeInsets.all(20),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          widget.existing != null
-              ? "EDIT METODE PEMBAYARAN"
-              : "TAMBAH METODE PEMBAYARAN",
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: AppFont.w900,
-            color: Color(0xFF2C3E50),
-          ),
-        ),
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.close_rounded, size: 22),
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.grey[100],
-            padding: EdgeInsets.zero,
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _buildStatusToggle() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      const Text(
-        "AKTIF",
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: AppFont.w700,
-          color: Color(0xFF2C3E50),
-        ),
-      ),
-      Switch(
-        value: _isActive,
-        onChanged: (v) => setState(() => _isActive = v),
-        activeThumbColor: AppPalette.primary,
-        activeTrackColor: AppPalette.primary.withValues(alpha: 0.3),
-      ),
-    ],
-  );
-
-  Widget _buildDropdownLabel(String text) => Padding(
-    padding: const EdgeInsets.only(left: 4, bottom: 8),
-    child: Text(
-      text.toUpperCase(),
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: AppFont.w600,
-        color: Color(0xFF2C3E50),
-      ),
-    ),
-  );
-
-  Widget _buildSimpleDropdown({
-    String? value,
-    required List<String> items,
-    String? hint,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      height: 52,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9F9F9),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: value,
-          hint: hint != null
-              ? Text(
-                  hint,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
-                )
-              : null,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-          items: items
-              .map(
-                (e) => DropdownMenuItem(
-                  value: e,
-                  child: Text(
-                    e.toUpperCase(),
-                    style: const TextStyle(fontSize: 13),
+  Widget _buildHeader(bool isEdit) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isEdit ? "Edit Metode" : "Tambah Metode",
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: AppFont.w900,
+                    color: _ink,
                   ),
                 ),
-              )
-              .toList(),
-          onChanged: onChanged,
+                const SizedBox(height: 2),
+                const Text(
+                  "Metode yang aktif akan tampil di kasir.",
+                  style: TextStyle(fontSize: 12, color: _muted),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close_rounded, color: _ink, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusCard() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: _field,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Status aktif",
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: AppFont.w700,
+                    color: _ink,
+                  ),
+                ),
+                Text(
+                  _isActive ? "Tampil di kasir" : "Disembunyikan dari kasir",
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _isActive,
+            onChanged: (v) => setState(() => _isActive = v),
+            activeThumbColor: Colors.white,
+            activeTrackColor: AppPalette.primary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) => Text(
+    text,
+    style: const TextStyle(fontSize: 13, fontWeight: AppFont.w700, color: _ink),
+  );
+
+  Widget _buildCategorySegment() {
+    final int selectedIndex = _categories
+        .indexOf(_selectedCategory)
+        .clamp(0, _categories.length - 1);
+    final int count = _categories.length;
+    // Posisi indikator (-1 .. 1) dari index yang dipilih.
+    final double alignX = count == 1
+        ? 0
+        : -1 + (2 * selectedIndex / (count - 1));
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: _field,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment(alignX, 0),
+            child: FractionallySizedBox(
+              widthFactor: 1 / count,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: _categories.map((c) {
+              final bool selected = _selectedCategory == c;
+              return Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() {
+                    _selectedCategory = c;
+                    _selectedBank = null;
+                    _selectedEwallet = null;
+                  }),
+                  child: Center(
+                    child: Text(
+                      c,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: AppFont.w700,
+                        color: selected ? AppPalette.primary : _muted,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildCategoryFields() {
+    if (_selectedCategory == "Transfer") {
+      return [
+        _sectionLabel("Bank"),
+        const SizedBox(height: 8),
+        _buildChoiceChips(
+          items: _bankOptions,
+          selected: _selectedBank,
+          onSelected: (v) => setState(() => _selectedBank = v),
         ),
+        const SizedBox(height: 16),
+        _sectionLabel("Nomor rekening"),
+        const SizedBox(height: 8),
+        _buildInput(
+          controller: _accNumController,
+          hint: "Masukkan nomor rekening",
+          keyboardType: TextInputType.number,
+        ),
+        const SizedBox(height: 16),
+        _sectionLabel("Nama pemilik rekening"),
+        const SizedBox(height: 8),
+        _buildInput(
+          controller: _accHolderController,
+          hint: "Masukkan nama lengkap",
+          caps: true,
+        ),
+      ];
+    }
+    if (_selectedCategory == "E-Wallet") {
+      return [
+        _sectionLabel("E-Wallet"),
+        const SizedBox(height: 8),
+        _buildChoiceChips(
+          items: _ewalletOptions,
+          selected: _selectedEwallet,
+          onSelected: (v) => setState(() => _selectedEwallet = v),
+        ),
+        const SizedBox(height: 16),
+        _sectionLabel("Nomor handphone"),
+        const SizedBox(height: 8),
+        _buildInput(
+          controller: _phoneController,
+          hint: "Contoh: 08123456789",
+          keyboardType: TextInputType.phone,
+        ),
+        const SizedBox(height: 16),
+        _sectionLabel("Nama pemilik akun"),
+        const SizedBox(height: 8),
+        _buildInput(
+          controller: _accHolderController,
+          hint: "Masukkan nama lengkap",
+          caps: true,
+        ),
+      ];
+    }
+    // QRIS
+    final qrisOptions = [
+      "QRIS Outlet Statis",
+      if (FeatureFlags.nobuQrisEnabled) "QRIS Nobu",
+    ];
+    return [
+      _sectionLabel("Jenis QRIS"),
+      const SizedBox(height: 8),
+      _buildChoiceChips(
+        items: qrisOptions,
+        selected: _selectedQrisType,
+        onSelected: (v) => setState(() => _selectedQrisType = v),
+      ),
+    ];
+  }
+
+  Widget _buildChoiceChips({
+    required List<String> items,
+    required String? selected,
+    required ValueChanged<String> onSelected,
+  }) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: items.map((item) {
+        final bool isSelected = selected == item;
+        return GestureDetector(
+          onTap: () => onSelected(item),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: isSelected ? AppPalette.primarySoft : _field,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected ? AppPalette.primary : _border,
+                width: isSelected ? 1.5 : 1,
+              ),
+            ),
+            child: Text(
+              item,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: AppFont.w700,
+                color: isSelected ? AppPalette.primary : _ink,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildInput({
+    required TextEditingController controller,
+    required String hint,
+    TextInputType? keyboardType,
+    bool caps = false,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      textCapitalization: caps
+          ? TextCapitalization.characters
+          : TextCapitalization.none,
+      inputFormatters: caps ? [UpperCaseTextFormatter()] : null,
+      style: const TextStyle(fontSize: 14, color: _ink),
+      validator: (value) =>
+          (value == null || value.trim().isEmpty) ? "Wajib diisi" : null,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: _muted, fontSize: 13),
+        filled: true,
+        fillColor: _field,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 15,
+        ),
+        isDense: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppPalette.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppPalette.danger),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotesCard() {
+    final String note = _selectedCategory == "QRIS"
+        ? "Sistem membuat metode QRIS otomatis. Tidak ada data tambahan yang perlu diisi."
+        : "Nama tampilan dibuat otomatis dari ${_selectedCategory == "Transfer" ? "bank" : "E-Wallet"} yang dipilih. Semua field wajib diisi.";
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.primarySoft,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            color: AppPalette.primary,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              note,
+              style: const TextStyle(fontSize: 12, color: _ink, height: 1.4),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -480,7 +618,8 @@ class _ModalAddPaymentState extends State<ModalAddPayment> {
       onPressed: _isLoading ? null : _handleSave,
       style: ElevatedButton.styleFrom(
         backgroundColor: AppPalette.primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         elevation: 0,
       ),
       child: _isLoading
@@ -490,54 +629,11 @@ class _ModalAddPaymentState extends State<ModalAddPayment> {
               child: AppCircularLoader(color: Colors.white, strokeWidth: 2),
             )
           : const Text(
-              "SIMPAN",
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: AppFont.w900,
-                letterSpacing: 1,
-              ),
+              "Simpan",
+              style: TextStyle(fontWeight: AppFont.w800, fontSize: 15),
             ),
     ),
   );
-
-  Widget _buildNotesSection() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1FDF1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "CATATAN :",
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: AppFont.w700,
-              color: Colors.green,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _selectedCategory == "QRIS"
-                ? "• Sistem akan otomatis membuat metode pembayaran QRIS.\n"
-                      "• Tidak ada data tambahan yang perlu diisi."
-                : _selectedCategory == "Transfer"
-                ? "• Sistem akan otomatis membuat nama tampilan berdasarkan Bank yang dipilih.\n"
-                      "• Semua field wajib diisi."
-                : "• Sistem akan otomatis membuat nama tampilan berdasarkan E-Wallet yang dipilih.\n"
-                      "• Semua field wajib diisi.",
-            style: const TextStyle(
-              fontSize: 10,
-              color: Colors.black87,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // Helper untuk uppercase formatter

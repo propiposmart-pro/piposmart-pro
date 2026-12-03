@@ -196,7 +196,8 @@ Widget _locationCard(
                         circleId: const CircleId('radius'),
                         center: outletPoint,
                         // Samakan lingkaran peta dengan toleransi geofence backend.
-                        radius: ((outlet?.locationRadiusMeters ?? 5) + 10).toDouble(),
+                        radius: ((outlet?.locationRadiusMeters ?? 5) + 10)
+                            .toDouble(),
                         fillColor: const Color(0x3327AE60),
                         strokeColor: const Color(0xFF27AE60),
                         strokeWidth: 2,
@@ -320,11 +321,7 @@ Widget _outletLocationNotConfiguredCard() => Container(
       const SizedBox(height: 12),
       const Text(
         'Owner belum menentukan koordinat outlet. Silakan hubungi owner agar lokasi outlet disimpan terlebih dahulu.',
-        style: TextStyle(
-          color: Color(0xFF718096),
-          fontSize: 12,
-          height: 1.45,
-        ),
+        style: TextStyle(color: Color(0xFF718096), fontSize: 12, height: 1.45),
       ),
     ],
   ),

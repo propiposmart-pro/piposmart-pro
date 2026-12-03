@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // lib/screens/operational/pengeluaran/pengeluaran_detail_screen.dart
 
@@ -144,11 +145,7 @@ class _PengeluaranDetailScreenState extends State<PengeluaranDetailScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.receipt_long_outlined,
-            size: 60,
-            color: Colors.grey.shade300,
-          ),
+          EmptyArt(asset: EmptyArt.wallet),
           const SizedBox(height: 16),
           Text(
             "Data tidak ditemukan",

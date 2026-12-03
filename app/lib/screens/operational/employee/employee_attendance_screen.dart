@@ -1,5 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -150,7 +151,8 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen>
 
     final outletLatitude = outlet?.latitude;
     final outletLongitude = outlet?.longitude;
-    final outletLocationConfigured = outletLatitude != null &&
+    final outletLocationConfigured =
+        outletLatitude != null &&
         outletLongitude != null &&
         outletLatitude != 0 &&
         outletLongitude != 0;
@@ -173,7 +175,8 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen>
       effectiveRadius.toDouble(),
     );
     final todayHoliday = attendance.holidayLabelFor(DateTime.now());
-    final leaveSetupReady = attendance.configuration.isConfigured &&
+    final leaveSetupReady =
+        attendance.configuration.isConfigured &&
         outletLatitude != null &&
         outletLongitude != null;
 
@@ -230,7 +233,9 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen>
                         minimumSize: const Size.fromHeight(48),
                         foregroundColor: const Color(0xFFB56A00),
                         side: const BorderSide(color: Color(0xFFB56A00)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ],
@@ -245,14 +250,23 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen>
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.more_time_rounded, color: Color(0xFFB66A00)),
+                          const Icon(
+                            Icons.more_time_rounded,
+                            color: Color(0xFFB66A00),
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              activeOvertime.first['status']?.toString().toUpperCase() == 'APPROVED'
+                              activeOvertime.first['status']
+                                          ?.toString()
+                                          .toUpperCase() ==
+                                      'APPROVED'
                                   ? 'Lembur disetujui: ${activeOvertime.first['approved_minutes'] ?? activeOvertime.first['requested_minutes'] ?? 0} menit.'
                                   : 'Lembur sedang berjalan • menunggu persetujuan owner.',
-                              style: const TextStyle(color: Color(0xFFB66A00), fontSize: 12),
+                              style: const TextStyle(
+                                color: Color(0xFFB66A00),
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],
@@ -384,6 +398,7 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
       endMinute.dispose();
     });
   }
+
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -394,55 +409,118 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
           children: [
             Container(
               padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(color: const Color(0xFFFFF1E8), borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.more_time_rounded, color: AppPalette.primary, size: 21),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF1E8),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.more_time_rounded,
+                color: AppPalette.primary,
+                size: 21,
+              ),
             ),
             const SizedBox(width: 10),
-            const Text('Ajukan Lembur', style: TextStyle(fontWeight: FontWeight.w800)),
+            const Text(
+              'Ajukan Lembur',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
           ],
         ),
         content: SizedBox(
           width: 360,
           child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Tentukan satu rentang waktu lembur dan alasannya.', style: TextStyle(fontSize: 12, color: Color(0xFF718096))),
-            const SizedBox(height: 18),
-            const Text('WAKTU LEMBUR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF718096))),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE8EDF3))),
-              child: Column(children: [
-                _overtimeRangeRow(title: 'Dari jam', hourController: startHour, minuteController: startMinute, hourHint: '15', readOnly: true),
-                const SizedBox(height: 14),
-                _overtimeRangeRow(title: 'Sampai jam', hourController: endHour, minuteController: endMinute, hourHint: '18'),
-              ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tentukan satu rentang waktu lembur dan alasannya.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF718096)),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'WAKTU LEMBUR',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF718096),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFE8EDF3)),
+                  ),
+                  child: Column(
+                    children: [
+                      _overtimeRangeRow(
+                        title: 'Dari jam',
+                        hourController: startHour,
+                        minuteController: startMinute,
+                        hourHint: '15',
+                        readOnly: true,
+                      ),
+                      const SizedBox(height: 14),
+                      _overtimeRangeRow(
+                        title: 'Sampai jam',
+                        hourController: endHour,
+                        minuteController: endMinute,
+                        hourHint: '18',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: reason,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Alasan lembur',
+                    hintText: 'Contoh: menyelesaikan pesanan pelanggan',
+                    alignLabelWithHint: true,
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFE8EDF3)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppPalette.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+                if (formError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    formError!,
+                    style: const TextStyle(
+                      color: Color(0xFFE45757),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: reason,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: 'Alasan lembur',
-                hintText: 'Contoh: menyelesaikan pesanan pelanggan',
-                alignLabelWithHint: true,
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE8EDF3))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppPalette.primary, width: 1.5)),
-              ),
-            ),
-            if (formError != null) ...[
-              const SizedBox(height: 8),
-              Text(formError!, style: const TextStyle(color: Color(0xFFE45757), fontSize: 12, fontWeight: FontWeight.w600)),
-            ],
-            ]),
           ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('BATAL')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('BATAL'),
+          ),
           FilledButton(
             onPressed: () {
               if (reason.text.trim().isEmpty) {
@@ -450,7 +528,9 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
                 return;
               }
               if (_parseInlineTime(endHour.text, endMinute.text) == null) {
-                setState(() => formError = 'Jam selesai wajib diisi dengan benar.');
+                setState(
+                  () => formError = 'Jam selesai wajib diisi dengan benar.',
+                );
                 return;
               }
               Navigator.pop(dialogContext, true);
@@ -463,30 +543,62 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
   );
   final start = _parseInlineTime(startHour.text, startMinute.text);
   final end = _parseInlineTime(endHour.text, endMinute.text);
-  if (result != true || !context.mounted) { disposeReasonAfterDialog(); return; }
+  if (result != true || !context.mounted) {
+    disposeReasonAfterDialog();
+    return;
+  }
   if (reason.text.trim().isEmpty) {
     disposeReasonAfterDialog();
-    CustomToast.show(context, message: 'Alasan lembur wajib diisi', isError: true);
+    CustomToast.show(
+      context,
+      message: 'Alasan lembur wajib diisi',
+      isError: true,
+    );
     return;
   }
   if (start == null || end == null) {
     disposeReasonAfterDialog();
-    CustomToast.show(context, message: 'Jam mulai dan selesai wajib diisi', isError: true);
+    CustomToast.show(
+      context,
+      message: 'Jam mulai dan selesai wajib diisi',
+      isError: true,
+    );
     return;
   }
   if (start.hour * 60 + start.minute >= end.hour * 60 + end.minute) {
     disposeReasonAfterDialog();
-    if (context.mounted) CustomToast.show(context, message: 'Jam selesai harus setelah jam mulai', isError: true);
+    if (context.mounted)
+      CustomToast.show(
+        context,
+        message: 'Jam selesai harus setelah jam mulai',
+        isError: true,
+      );
     return;
   }
   final now = DateTime.now();
-  DateTime at(TimeOfDay t) => DateTime(now.year, now.month, now.day, t.hour, t.minute);
-  final response = await context.read<AttendanceProvider>().requestOvertime(workDate: now, startAt: at(start), endAt: at(end), reason: reason.text.trim());
+  DateTime at(TimeOfDay t) =>
+      DateTime(now.year, now.month, now.day, t.hour, t.minute);
+  final response = await context.read<AttendanceProvider>().requestOvertime(
+    workDate: now,
+    startAt: at(start),
+    endAt: at(end),
+    reason: reason.text.trim(),
+  );
   disposeReasonAfterDialog();
-  if (context.mounted) CustomToast.show(context, message: response['message']?.toString() ?? 'Pengajuan diproses', isError: response['success'] != true);
+  if (context.mounted)
+    CustomToast.show(
+      context,
+      message: response['message']?.toString() ?? 'Pengajuan diproses',
+      isError: response['success'] != true,
+    );
 }
 
-Widget _overtimeNumberField(TextEditingController controller, String label, String hint, {bool readOnly = false}) {
+Widget _overtimeNumberField(
+  TextEditingController controller,
+  String label,
+  String hint, {
+  bool readOnly = false,
+}) {
   return TextField(
     controller: controller,
     readOnly: readOnly,
@@ -500,7 +612,10 @@ Widget _overtimeNumberField(TextEditingController controller, String label, Stri
       filled: true,
       fillColor: const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
     ),
   );
 }
@@ -515,13 +630,40 @@ Widget _overtimeRangeRow({
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF536579))),
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF536579),
+        ),
+      ),
       const SizedBox(height: 6),
       Row(
         children: [
-          Expanded(child: _overtimeNumberField(hourController, 'Jam', hourHint, readOnly: readOnly)),
-          const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text(':', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-          Expanded(child: _overtimeNumberField(minuteController, 'Menit', '00', readOnly: readOnly)),
+          Expanded(
+            child: _overtimeNumberField(
+              hourController,
+              'Jam',
+              hourHint,
+              readOnly: readOnly,
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              ':',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Expanded(
+            child: _overtimeNumberField(
+              minuteController,
+              'Menit',
+              '00',
+              readOnly: readOnly,
+            ),
+          ),
         ],
       ),
     ],
@@ -531,6 +673,12 @@ Widget _overtimeRangeRow({
 TimeOfDay? _parseInlineTime(String hourText, String minuteText) {
   final hour = int.tryParse(hourText);
   final minute = int.tryParse(minuteText);
-  if (hour == null || minute == null || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  if (hour == null ||
+      minute == null ||
+      hour < 0 ||
+      hour > 23 ||
+      minute < 0 ||
+      minute > 59)
+    return null;
   return TimeOfDay(hour: hour, minute: minute);
 }

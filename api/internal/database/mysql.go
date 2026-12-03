@@ -8,22 +8,47 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
+// withSessionTimeZone menambahkan time_zone WIB (+07:00) ke DSN supaya berlaku
+// di SEMUA koneksi pool. DSN sengaja tidak di-parse lalu ditulis ulang: itu
+// mengubah loc=Local menjadi loc=WIB (nama zona buatan di main) yang tidak
+// dikenal driver.
+func withSessionTimeZone(dsn string) string {
+	// Cari "?" setelah "/" terakhir, karena password bisa memuat "?".
+	query := dsn[strings.LastIndex(dsn, "/")+1:]
+	if strings.Contains(query, "time_zone=") {
+		return dsn
+	}
+	sep := "?"
+	if strings.Contains(query, "?") {
+		sep = "&"
+	}
+	return dsn + sep + "time_zone=%27%2B07%3A00%27"
+}
+
 func InitDB(dsn string) (*gorm.DB, error) {
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+	db, err := gorm.Open(mysql.Open(withSessionTimeZone(dsn)), &gorm.Config{
 		DisableForeignKeyConstraintWhenMigrating: true,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	// Force Session Timezone ke WIB (+07:00) agar NOW() dan filter tanggal sinkron
-	sqlDB, _ := db.DB()
-	sqlDB.Exec("SET time_zone = '+07:00'")
+	// Batasi pool agar lonjakan request tidak menghabiskan koneksi MySQL
+	// (default server 151).
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	sqlDB.SetMaxOpenConns(50)
+	sqlDB.SetMaxIdleConns(10)
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 
 	fmt.Println("🚀 Running Auto Migration...")
 	// Paksa setiap tabel baru dibuat dengan collation utf8mb4_unicode_ci,
@@ -64,6 +89,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.CustomerDepositAdjustment{},
 		&model.CustomerDepositLedger{},
 		&model.Parfum{},
+		&model.Rak{},
 		&model.Diskon{},
 		&model.MetodePembayaran{},
 		&model.Item{},

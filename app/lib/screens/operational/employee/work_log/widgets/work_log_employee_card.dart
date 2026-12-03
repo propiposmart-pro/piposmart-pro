@@ -77,7 +77,11 @@ class WorkLogEmployeeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.chevron_right_rounded, color: AppPalette.muted, size: 20),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppPalette.muted,
+                size: 20,
+              ),
             ],
           ),
         ),

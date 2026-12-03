@@ -14,6 +14,8 @@ class ApiEndpoints {
   static String get notaLogo => '/nota-setting/logo';
 
   static String notaPublic(String encodedId) => '/nota/public/$encodedId';
+  static String notaToken(String trxId) =>
+      '/transactions/nota-token?id=${Uri.encodeQueryComponent(trxId)}';
 
   // Finance Dashboard
   static String get financeDashboardSummary => '/finance/dashboard/summary';
@@ -22,10 +24,13 @@ class ApiEndpoints {
   // Omset
   static String get reportOmset => '/finance/report-omset';
   static String get reportOmsetDetail => '/finance/report-omset/detail';
+  static String get reportOmsetSummary => '/finance/report-omset/summary';
+  static String get reportOmsetMetode => '/finance/report-omset/metode';
 
   // Pengeluaran
   static String get reportExpense => '/finance/report-expense';
   static String get reportExpenseDetail => '/finance/report-expense/detail';
+  static String get reportExpenseCategory => '/finance/report-expense/category';
 
   // Pendapatan
   static String get reportIncome => '/finance/report-income';

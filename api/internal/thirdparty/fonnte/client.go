@@ -1,6 +1,7 @@
 package fonnte
 
 import (
+	"time"
 	"piposmart/internal/config"
 	"bytes"
 	"encoding/json"
@@ -170,7 +171,7 @@ func sendWithCredential(target string, message string, cred credential) (*SendRe
 	req.Header.Set("Authorization", cred.Token)
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return &SendResult{
@@ -263,7 +264,7 @@ func validateWithCredential(target string, cred credential) (*ValidateResult, er
 	req.Header.Set("Authorization", cred.Token)
 	req.Header.Set("Content-Type", contentType)
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return &ValidateResult{
@@ -359,7 +360,7 @@ func sendGroupWithCredential(target string, message string, cred credential) (*S
 	req.Header.Set("Authorization", cred.Token)
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: 15 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return &SendResult{Target: target, Success: false, Reason: err.Error()}, err

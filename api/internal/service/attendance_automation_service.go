@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/google/uuid"
 	"log"
+	"piposmart/internal/utils"
 	"sync"
 	"time"
 
@@ -35,6 +36,8 @@ func (s *AttendanceAutomationService) Start() {
 }
 
 func (s *AttendanceAutomationService) sweep() {
+	defer utils.Recover("attendance_automation")
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

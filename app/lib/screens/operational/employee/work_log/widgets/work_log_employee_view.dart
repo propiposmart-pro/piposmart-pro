@@ -80,42 +80,42 @@ class WorkLogEmployeeView extends StatelessWidget {
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: Material(
-                      color: AppPalette.primarySoft,
-                      borderRadius: BorderRadius.circular(10),
-                      child: InkWell(
-                        onTap: () => workLog.pickRange(context),
+                        color: AppPalette.primarySoft,
                         borderRadius: BorderRadius.circular(10),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.calendar_month_rounded,
-                                color: AppPalette.primary,
-                                size: 14,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                fit: FlexFit.loose,
-                                child: Text(
-                                  rangeLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppPalette.primary,
-                                    fontSize: 11,
-                                    fontWeight: AppFont.w700,
+                        child: InkWell(
+                          onTap: () => workLog.pickRange(context),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.calendar_month_rounded,
+                                  color: AppPalette.primary,
+                                  size: 14,
+                                ),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  fit: FlexFit.loose,
+                                  child: Text(
+                                    rangeLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppPalette.primary,
+                                      fontSize: 11,
+                                      fontWeight: AppFont.w700,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                       ),
                     ),
                   ),
@@ -123,7 +123,10 @@ class WorkLogEmployeeView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFD),
                   borderRadius: BorderRadius.circular(12),
@@ -345,7 +348,9 @@ class _EmployeeQuantitySummary extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.only(top: 6),
       child: Row(
-        children: normalizedQuantities.entries.toList().asMap().entries.map((indexed) {
+        children: normalizedQuantities.entries.toList().asMap().entries.map((
+          indexed,
+        ) {
           final entry = indexed.value;
           final index = indexed.key;
           final value = entry.value % 1 == 0

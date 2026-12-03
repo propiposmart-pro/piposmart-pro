@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"piposmart/internal/config"
 	"piposmart/internal/database"
@@ -61,6 +65,8 @@ func main() {
 	inventoryReminderSvc := service.NewInventoryReminderService(db)
 	inventoryReminderSvc.Start()
 
+	middleware.SharedCounter = database.IncrWindow
+
 	// 3. Setup Gin Engine
 	// Mode debug membocorkan detail request/route. Produksi wajib release.
 	switch strings.ToLower(os.Getenv("ENV")) {
@@ -81,7 +87,21 @@ func main() {
 	}
 
 	// 4. Health Check
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Fatalf("Could not access database pool: %v", err)
+	}
 	r.GET("/health", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		if err := sqlDB.PingContext(ctx); err != nil {
+			log.Printf("health: database tidak merespons: %v", err)
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"status":  "down",
+				"message": "Database tidak merespons",
+			})
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{
 			"status":  "up",
 			"message": "Piposmart Pro API is running",
@@ -110,7 +130,31 @@ func main() {
 
 	// 6. Start Server
 	log.Printf("🚀 Server running on port %s", cfg.AppPort)
-	if err := r.Run(":" + cfg.AppPort); err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+	// WriteTimeout sengaja tidak diisi: AI analyst memakai streaming (SSE)
+	// dan ekspor laporan bisa berjalan lama.
+	srv := &http.Server{
+		Addr:              ":" + cfg.AppPort,
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Failed to start server: %v", err)
+		}
+	}()
+
+	// Saat deploy, selesaikan dulu request yang sedang berjalan. Batasnya di
+	// bawah tenggang `docker stop` (10 detik).
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	<-stop
+
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Printf("shutdown tidak bersih: %v", err)
 	}
 }

@@ -210,3 +210,8 @@ class Customer {
   @override
   int get hashCode => id.hashCode;
 }
+
+/// Avatar pelanggan sesuai jenis kelamin: 'P' = perempuan, selain itu pria.
+String customerAvatarAsset(String gender) => gender == 'P'
+    ? 'assets/asset_piposmartPro/avatars/customer_woman.webp'
+    : 'assets/asset_piposmartPro/avatars/customer_man.webp';

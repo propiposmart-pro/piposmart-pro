@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"log"
+	"piposmart/internal/utils"
 	"strings"
 	"time"
 
@@ -102,6 +103,8 @@ func (s *NotifAutomationService) SeedLifecycleRules() error {
 	})
 }
 func (s *NotifAutomationService) runSweep() {
+	defer utils.Recover("notif_automation")
+
 	s.runBirthdaySweep()
 	s.reconcileConversions()
 	var rules []model.LifecycleAutomationRule
@@ -383,6 +386,7 @@ func (s *NotifAutomationService) queueLifecycleEmail(runID uint, outlet model.Ou
 	go func() {
 		s.emailSem <- struct{}{}
 		defer func() { <-s.emailSem }()
+		defer utils.Recover("lifecycle_email")
 
 		ctaURL := strings.TrimSpace(config.GetEnv("LIFECYCLE_EMAIL_CTA_URL", "https://piposmart.example"))
 		result, sendErr := s.emailSvc.SendLifecycleEmail(owner.Email, owner.Nama, outlet.Nama, title, message, ctaLabel, ctaURL)

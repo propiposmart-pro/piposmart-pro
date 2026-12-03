@@ -2,6 +2,7 @@ package service
 
 import (
 	"log"
+	"piposmart/internal/utils"
 	"sync"
 	"time"
 
@@ -39,6 +40,8 @@ func (s *PayrollAutomationService) Start() {
 }
 
 func (s *PayrollAutomationService) runSweep(force bool) {
+	defer utils.Recover("payroll_automation")
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

@@ -79,10 +79,7 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
     });
     provider.setPayWithDP(value);
     if (!value) {
-      provider.setPendingOrder(
-        dpAmount: 0.0,
-        isPaid: false,
-      );
+      provider.setPendingOrder(dpAmount: 0.0, isPaid: false);
       provider.clearPaymentMethod();
     }
   }

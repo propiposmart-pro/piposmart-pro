@@ -38,9 +38,17 @@ class AttendanceManagementShimmer extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                AppSkeletonBox(width: 90, height: 11, radius: 4),
+                                AppSkeletonBox(
+                                  width: 90,
+                                  height: 11,
+                                  radius: 4,
+                                ),
                                 SizedBox(height: 5),
-                                AppSkeletonBox(width: 120, height: 14, radius: 4),
+                                AppSkeletonBox(
+                                  width: 120,
+                                  height: 14,
+                                  radius: 4,
+                                ),
                               ],
                             ),
                           ],

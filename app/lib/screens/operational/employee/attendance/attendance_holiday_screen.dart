@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/attendance_provider.dart';
@@ -215,83 +216,83 @@ class _AttendanceHolidayScreenState extends State<AttendanceHolidayScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
                 children: [
-                _hero(weeklyCount, dates.length),
-                const SizedBox(height: 14),
-                SettingsSection(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SectionTitle(
-                        icon: Icons.calendar_view_week_rounded,
-                        title: 'Libur Mingguan',
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Pilih hari yang rutin libur setiap minggu. Karyawan tetap boleh '
-                        'absen di hari libur dan dihitung sebagai lembur.',
-                        style: TextStyle(
-                          color: AppPalette.muted,
-                          fontSize: 11,
-                          height: 1.35,
+                  _hero(weeklyCount, dates.length),
+                  const SizedBox(height: 14),
+                  SettingsSection(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SectionTitle(
+                          icon: Icons.calendar_view_week_rounded,
+                          title: 'Libur Mingguan',
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: List.generate(7, (i) {
-                          final active = weeklyByDay.containsKey(i);
-                          return _DayChip(
-                            label: AttendanceProvider.weekdayShort[i],
-                            active: active,
-                            onTap: _busy
-                                ? null
-                                : () => _toggleWeekly(i, weeklyByDay[i]),
-                          );
-                        }),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Pilih hari yang rutin libur setiap minggu. Karyawan tetap boleh '
+                          'absen di hari libur dan dihitung sebagai lembur.',
+                          style: TextStyle(
+                            color: AppPalette.muted,
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: List.generate(7, (i) {
+                            final active = weeklyByDay.containsKey(i);
+                            return _DayChip(
+                              label: AttendanceProvider.weekdayShort[i],
+                              active: active,
+                              onTap: _busy
+                                  ? null
+                                  : () => _toggleWeekly(i, weeklyByDay[i]),
+                            );
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SettingsSection(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: SectionTitle(
-                              icon: Icons.event_rounded,
-                              title: 'Tanggal Merah / Libur Khusus',
+                  const SizedBox(height: 10),
+                  SettingsSection(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: SectionTitle(
+                                icon: Icons.event_rounded,
+                                title: 'Tanggal Merah / Libur Khusus',
+                              ),
+                            ),
+                            _AddButton(onTap: _busy ? null : _addDate),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Tambahkan tanggal libur nasional atau cuti bersama sesuai kalender.',
+                          style: TextStyle(
+                            color: AppPalette.muted,
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (dates.isEmpty)
+                          _emptyDates()
+                        else
+                          ...dates.map(
+                            (h) => _dateTile(
+                              h,
+                              busy: _busy,
+                              onDelete: () => _deleteDate(h),
                             ),
                           ),
-                          _AddButton(onTap: _busy ? null : _addDate),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Tambahkan tanggal libur nasional atau cuti bersama sesuai kalender.',
-                        style: TextStyle(
-                          color: AppPalette.muted,
-                        fontSize: 11,
-                          height: 1.35,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (dates.isEmpty)
-                        _emptyDates()
-                      else
-                        ...dates.map(
-                          (h) => _dateTile(
-                            h,
-                            busy: _busy,
-                            onDelete: () => _deleteDate(h),
-                          ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 ],
               ),
             ),

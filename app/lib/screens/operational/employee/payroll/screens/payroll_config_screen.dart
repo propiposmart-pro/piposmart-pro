@@ -312,7 +312,8 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
   void initState() {
     super.initState();
     // Pertahankan tipe dan jadwal konfigurasi lama saat form dibuka kembali.
-    _salaryType = widget.salaryType == 'Bulanan' || widget.salaryType == 'Mingguan'
+    _salaryType =
+        widget.salaryType == 'Bulanan' || widget.salaryType == 'Mingguan'
         ? widget.salaryType
         : 'Harian';
     _scheduleType = widget.scheduleType;
@@ -380,13 +381,21 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
                           _scheduleType = type == 'Mingguan'
                               ? 'weekly_day'
                               : type == 'Harian'
-                                  ? 'every_n_days'
-                                  : 'fixed_date';
+                              ? 'every_n_days'
+                              : 'fixed_date';
                         }),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: selected ? AppPalette.primary : AppPalette.ink,
-                          side: BorderSide(color: selected ? AppPalette.primary : const Color(0xFFE3E7EE)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          foregroundColor: selected
+                              ? AppPalette.primary
+                              : AppPalette.ink,
+                          side: BorderSide(
+                            color: selected
+                                ? AppPalette.primary
+                                : const Color(0xFFE3E7EE),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -398,11 +407,13 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
                 }).toList(),
               ),
               const SizedBox(height: 14),
-              _FieldLabel(_salaryType == 'Bulanan'
-                  ? 'Gaji per Bulan'
-                  : _salaryType == 'Mingguan'
-                      ? 'Upah per Minggu'
-                      : 'Tarif Gaji per Hari'),
+              _FieldLabel(
+                _salaryType == 'Bulanan'
+                    ? 'Gaji per Bulan'
+                    : _salaryType == 'Mingguan'
+                    ? 'Upah per Minggu'
+                    : 'Tarif Gaji per Hari',
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: widget.amountController,
@@ -499,10 +510,22 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
               borderRadius: BorderRadius.circular(16),
               dropdownColor: Colors.white,
               menuWidth: 180,
-              items: const ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
-                  .map((day) => DropdownMenuItem(value: day, child: Text(day)))
-                  .toList(),
-              onChanged: (value) => setState(() => _payDayName = value ?? 'Senin'),
+              items:
+                  const [
+                        'Senin',
+                        'Selasa',
+                        'Rabu',
+                        'Kamis',
+                        'Jumat',
+                        'Sabtu',
+                        'Minggu',
+                      ]
+                      .map(
+                        (day) => DropdownMenuItem(value: day, child: Text(day)),
+                      )
+                      .toList(),
+              onChanged: (value) =>
+                  setState(() => _payDayName = value ?? 'Senin'),
             ),
           ),
         ],
@@ -527,9 +550,15 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              children: [3, 7, 14].map((days) => _scheduleChoice(
-                '$days Hari Sekali', 'every_n_days', days: days,
-              )).toList(),
+              children: [3, 7, 14]
+                  .map(
+                    (days) => _scheduleChoice(
+                      '$days Hari Sekali',
+                      'every_n_days',
+                      days: days,
+                    ),
+                  )
+                  .toList(),
             ),
           ],
         ],
@@ -551,9 +580,15 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
   }
 
   Widget _scheduleChoice(String label, String schedule, {int? days}) {
-    final selected = _scheduleType == schedule &&
+    final selected =
+        _scheduleType == schedule &&
         (schedule != 'every_n_days' ||
-            (days == null && ![3, 7, 14].contains(int.tryParse(widget.payEveryDaysController.text))) ||
+            (days == null &&
+                ![
+                  3,
+                  7,
+                  14,
+                ].contains(int.tryParse(widget.payEveryDaysController.text))) ||
             days == int.tryParse(widget.payEveryDaysController.text));
     return OutlinedButton(
       onPressed: () => setState(() {
@@ -562,7 +597,9 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
       }),
       style: OutlinedButton.styleFrom(
         foregroundColor: selected ? AppPalette.primary : AppPalette.ink,
-        side: BorderSide(color: selected ? AppPalette.primary : const Color(0xFFE3E7EE)),
+        side: BorderSide(
+          color: selected ? AppPalette.primary : const Color(0xFFE3E7EE),
+        ),
       ),
       child: Text(label),
     );
@@ -593,7 +630,6 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
       Navigator.pop(context);
     }
   }
-
 }
 
 class _PayrollConfigDetailSheet extends StatefulWidget {
@@ -816,19 +852,7 @@ class _EmptyConfigListState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
-          Container(
-            width: 110,
-            height: 110,
-            decoration: BoxDecoration(
-              color: AppPalette.primaryPale,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: const Icon(
-              Icons.verified_rounded,
-              color: AppPalette.primary,
-              size: 48,
-            ),
-          ),
+          EmptyArt(),
           const SizedBox(height: 16),
           const Text(
             'Semua pegawai sudah diatur',

@@ -57,6 +57,7 @@ dependencies:
   audioplayers: ^6.5.0
   flutter_image_compress: ^2.5.1
   purchases_flutter: ^12.0.0
+  firebase_crashlytics: ^5.4.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -91,6 +92,7 @@ flutter:
     - assets/asset_piposmartPro/
     - assets/asset_piposmartPro/icons/
     - assets/asset_piposmartPro/illustrations/
+    - assets/asset_piposmartPro/avatars/
     - assets/asset_piposmartPro/mascots/
     - assets/asset_piposmartPro/status/
     - assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp
@@ -99,7 +101,6 @@ flutter:
     - assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png
     - assets/asset_piposmartPro/mascots/onboarding_robot.png
     - assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png
-    - assets/asset_piposmartPro/mascots/Red helmet Tech Explorer mascot-4.png
     - assets/asset_piposmartPro/mascots/Professional hero vinyl mascot-2.png
     - assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png
     - assets/images/

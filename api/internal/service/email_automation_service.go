@@ -1,6 +1,7 @@
 package service
 
 import (
+	"piposmart/internal/utils"
 	"piposmart/internal/model"
 	"errors"
 	"fmt"
@@ -48,6 +49,8 @@ func (s *EmailAutomationService) Start() {
 }
 
 func (s *EmailAutomationService) runDailyOwnerReportSweep() {
+	defer utils.Recover("email_automation")
+
 	var rows []ownerOutletEmailRow
 	if err := s.db.Table("ac_outlet o").
 		Select("o.ot_id as outlet_id, o.ot_nama as outlet_name, o.ot_timezone as timezone, u.usr_id as user_id, u.usr_nama as user_name, u.usr_email as email").

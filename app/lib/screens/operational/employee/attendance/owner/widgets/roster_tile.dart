@@ -172,30 +172,89 @@ class _PendingOvertimeCard extends StatelessWidget {
     final minutes = request['requested_minutes'] ?? 0;
     return Container(
       padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(color: const Color(0xFFFFF7E8), borderRadius: BorderRadius.circular(12)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.more_time_rounded, color: Color(0xFFB66A00), size: 18),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Pengajuan lembur $minutes menit', style: const TextStyle(color: Color(0xFFB66A00), fontSize: 12, fontWeight: AppFont.w700))),
-        ]),
-        if ((request['reason']?.toString() ?? '').trim().isNotEmpty) ...[
-          const SizedBox(height: 7),
-          Text('Alasan: ${request['reason']}', style: const TextStyle(color: Color(0xFF8A5A00), fontSize: 11, height: 1.3)),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E8),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.more_time_rounded,
+                color: Color(0xFFB66A00),
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Pengajuan lembur $minutes menit',
+                  style: const TextStyle(
+                    color: Color(0xFFB66A00),
+                    fontSize: 12,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if ((request['reason']?.toString() ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 7),
+            Text(
+              'Alasan: ${request['reason']}',
+              style: const TextStyle(
+                color: Color(0xFF8A5A00),
+                fontSize: 11,
+                height: 1.3,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () async {
+                  final result = await context
+                      .read<AttendanceProvider>()
+                      .decideOvertime(
+                        id: request['id'].toString(),
+                        status: 'REJECTED',
+                      );
+                  if (context.mounted) {
+                    CustomToast.show(
+                      context,
+                      message: result['message']?.toString() ?? 'Diproses',
+                      isError: result['success'] != true,
+                    );
+                  }
+                },
+                child: const Text('Tolak'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: () async {
+                  final result = await context
+                      .read<AttendanceProvider>()
+                      .decideOvertime(
+                        id: request['id'].toString(),
+                        status: 'APPROVED',
+                      );
+                  if (context.mounted) {
+                    CustomToast.show(
+                      context,
+                      message: result['message']?.toString() ?? 'Diproses',
+                      isError: result['success'] != true,
+                    );
+                  }
+                },
+                child: const Text('Setujui'),
+              ),
+            ],
+          ),
         ],
-        const SizedBox(height: 10),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          TextButton(onPressed: () async {
-          final result = await context.read<AttendanceProvider>().decideOvertime(id: request['id'].toString(), status: 'REJECTED');
-          if (context.mounted) { CustomToast.show(context, message: result['message']?.toString() ?? 'Diproses', isError: result['success'] != true); }
-          }, child: const Text('Tolak')),
-          const SizedBox(width: 8),
-          FilledButton(onPressed: () async {
-          final result = await context.read<AttendanceProvider>().decideOvertime(id: request['id'].toString(), status: 'APPROVED');
-          if (context.mounted) { CustomToast.show(context, message: result['message']?.toString() ?? 'Diproses', isError: result['success'] != true); }
-          }, child: const Text('Setujui')),
-        ]),
-      ]),
+      ),
     );
   }
 }
@@ -221,7 +280,11 @@ class _OvertimeInfo extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.more_time_rounded, size: 17, color: Color(0xFFE58A00)),
+          const Icon(
+            Icons.more_time_rounded,
+            size: 17,
+            color: Color(0xFFE58A00),
+          ),
           const SizedBox(width: 8),
           Text(
             'Lembur $duration',

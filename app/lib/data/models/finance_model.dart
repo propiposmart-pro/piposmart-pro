@@ -140,6 +140,18 @@ class OmsetReport {
   }
 }
 
+class OmsetPayment {
+  final String metode;
+  final double jumlah;
+  final DateTime? tanggal;
+
+  const OmsetPayment({
+    required this.metode,
+    required this.jumlah,
+    this.tanggal,
+  });
+}
+
 class OmsetDetail {
   final String id;
   final String nomorNota;
@@ -163,6 +175,8 @@ class OmsetDetail {
   final String catatan;
   final String outletId;
   final String? metodePembayaran;
+  final List<OmsetPayment> payments;
+  final int jumlahLayanan;
 
   OmsetDetail({
     required this.id,
@@ -187,6 +201,8 @@ class OmsetDetail {
     required this.catatan,
     required this.outletId,
     this.metodePembayaran,
+    this.payments = const [],
+    this.jumlahLayanan = 0,
   });
 
   static String _formatTanggal(String? raw) {
@@ -383,6 +399,17 @@ class OmsetDetail {
     final rawPaymentDate = deepSearchPaymentDate(json);
 
     return OmsetDetail(
+      payments: (json['payments'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (p) => OmsetPayment(
+              metode: p['metode']?.toString() ?? '-',
+              jumlah: toDouble(p['jumlah']),
+              tanggal: parseReportDate(p['tanggal']?.toString() ?? ''),
+            ),
+          )
+          .toList(),
+      jumlahLayanan: (json['jumlah_layanan'] as num?)?.toInt() ?? 0,
       id: (json['id'] ?? '').toString(),
       nomorNota: (json['tr_invoice'] ?? json['id'] ?? '-').toString(),
       namaPelanggan: namaPelanggan,
@@ -502,12 +529,15 @@ class ExpenseByCategory {
     required this.totalPengeluaran,
   });
 
-  factory ExpenseByCategory.fromJson(Map<String, dynamic> json) =>
-      ExpenseByCategory(
-        kategoriId: json['kategori_id']?.toString() ?? '',
-        kategoriNama: json['kategori_nama'] ?? '',
-        totalPengeluaran: (json['total_pengeluaran'] ?? 0).toDouble(),
-      );
+  factory ExpenseByCategory.fromJson(
+    Map<String, dynamic> json,
+  ) => ExpenseByCategory(
+    kategoriId: (json['id_kategori'] ?? json['kategori_id'])?.toString() ?? '',
+    kategoriNama: (json['nama_kategori'] ?? json['kategori_nama'] ?? '')
+        .toString(),
+    totalPengeluaran: (json['total_nominal'] ?? json['total_pengeluaran'] ?? 0)
+        .toDouble(),
+  );
 }
 
 class ExpenseDetail {
@@ -517,6 +547,7 @@ class ExpenseDetail {
   final String kategoriNama;
   final String tanggal;
   final String? keterangan;
+  final List<String> bukti;
   final String userUpdateNama;
   final String userUpdateType;
 
@@ -527,6 +558,7 @@ class ExpenseDetail {
     required this.kategoriNama,
     required this.tanggal,
     this.keterangan,
+    this.bukti = const [],
     required this.userUpdateNama,
     required this.userUpdateType,
   });
@@ -538,9 +570,15 @@ class ExpenseDetail {
     kategoriNama: json['kategori_nama'] ?? '',
     tanggal: json['tanggal'] ?? '',
     keterangan: json['keterangan'],
+    bukti: json['bukti'] is List
+        ? List<String>.from((json['bukti'] as List).whereType<String>())
+        : const [],
     userUpdateNama: (json['user_update_nama'] ?? 'System').toString().trim(),
     userUpdateType: (json['user_update_type'] ?? '').toString().trim(),
   );
+
+  /// Waktu transaksi dalam zona waktu lokal. Null bila format tidak valid.
+  DateTime? get waktu => DateTime.tryParse(tanggal)?.toLocal();
 
   String get penginputLabel {
     if (userUpdateNama.isEmpty || userUpdateNama.toLowerCase() == 'system') {
@@ -725,28 +763,6 @@ class PaymentMethod {
     nama: json['nama'] ?? '',
     total: (json['total'] ?? 0).toDouble(),
   );
-}
-
-class PengeluaranHarian {
-  final int jumlahPengeluaran;
-  final String tanggal;
-  final String tanggalRaw;
-  final double totalJumlah;
-
-  const PengeluaranHarian({
-    required this.jumlahPengeluaran,
-    required this.tanggal,
-    required this.tanggalRaw,
-    required this.totalJumlah,
-  });
-
-  factory PengeluaranHarian.fromExpenseAnalisa(ExpenseAnalisa e) =>
-      PengeluaranHarian(
-        jumlahPengeluaran: e.jumlahTransaksi,
-        tanggal: e.tanggal,
-        tanggalRaw: e.tanggalRaw,
-        totalJumlah: e.totalPengeluaran,
-      );
 }
 
 class PiutangReport {

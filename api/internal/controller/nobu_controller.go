@@ -38,7 +38,8 @@ func (c *NobuController) QRStatus(ctx *gin.Context) {
 		utils.ErrorResponse(ctx, http.StatusBadRequest, "order_id wajib diisi")
 		return
 	}
-	result, err := c.svc.GetQRStatus(orderID)
+	outletID, _ := ctx.Get("outlet_id")
+	result, err := c.svc.GetQRStatus(orderID, outletID.(string))
 	if err != nil {
 		utils.ErrorResponse(ctx, http.StatusNotFound, err.Error())
 		return

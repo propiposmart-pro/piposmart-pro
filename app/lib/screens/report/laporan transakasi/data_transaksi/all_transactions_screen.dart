@@ -933,17 +933,8 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
           ],
           if (provider.isLoadingMore)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Center(
-                child: SizedBox(
-                  height: 24,
-                  width: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Color(0xFFE53935),
-                  ),
-                ),
-              ),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 20),
+              child: ReportLoadMoreTileSkeleton(),
             ),
         ],
       ),

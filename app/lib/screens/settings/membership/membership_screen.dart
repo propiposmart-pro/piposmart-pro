@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -110,13 +111,10 @@ class _MembershipScreenState extends State<MembershipScreen> {
       productId: product.productId,
     );
     if (!mounted || outcome == PurchaseOutcome.cancelled) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: outcome == PurchaseOutcome.success
-            ? AppPalette.success
-            : AppPalette.danger,
-      ),
+    CustomToast.show(
+      context,
+      message: message,
+      isError: outcome != PurchaseOutcome.success,
     );
   }
 
@@ -127,14 +125,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
       outletId,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          n > 0
-              ? '$n pembelian berhasil dipulihkan'
-              : 'Tidak ada pembelian yang perlu dipulihkan',
-        ),
-      ),
+    CustomToast.show(
+      context,
+      message: n > 0
+          ? '$n pembelian berhasil dipulihkan'
+          : 'Tidak ada pembelian yang perlu dipulihkan',
     );
   }
 

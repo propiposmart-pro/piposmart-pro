@@ -25,10 +25,7 @@ class WorkLogStatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withValues(alpha: 0.14),
-          width: 1.2,
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.14), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: color.withValues(alpha: 0.08),
@@ -51,7 +48,11 @@ class WorkLogStatCard extends StatelessWidget {
                     color: color.withValues(alpha: 0.07),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(icon, color: color.withValues(alpha: 0.75), size: 15),
+                  child: Icon(
+                    icon,
+                    color: color.withValues(alpha: 0.75),
+                    size: 15,
+                  ),
                 ),
                 const SizedBox(width: 7),
               ],

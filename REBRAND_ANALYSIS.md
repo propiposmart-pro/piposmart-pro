@@ -1,90 +1,64 @@
-# Piposmart Pro — Analisa Rebrand Total dari AyoCuci
+# Piposmart Pro — Rebrand dari AyoCuci
 
-Dibuat: 2026-11-30. Sumber disalin (file yang di-track git saja, tanpa history & tanpa `.env`) dari:
+Dibuat 2026-11-30, diperbarui 2026-12-02.
 
-| Folder baru | Sumber | Branch @ commit |
+Piposmart Pro adalah **hard fork** AyoCuci. Repo berdiri sendiri (`propiposmart-pro/piposmart-pro`), tanpa remote atau history AyoCuci. Bugfix AyoCuci tidak masuk otomatis dan harus di-port manual.
+
+## Asal kode
+
+| Folder | Sumber | Branch @ commit |
 |---|---|---|
-| `api/` | `Workspace/ayocuci/AyoCuci_API` (Go, Gin, GORM, MySQL, Redis) | development @ e82a2f2 |
-| `app/` | `Workspace/ayocuci/AyoCuci_Apps` (Flutter, Provider) | development @ c7b78a1 |
-| `admin-web/` | `Workspace/ayocuci/ayocuci-admin-web` (Next.js 16, shadcn, SWR) | development @ 6511872 |
+| `api/` | `ayocuci/AyoCuci_API` (Go, Gin, GORM, MySQL, Redis) | development @ e82a2f2 |
+| `app/` | `ayocuci/AyoCuci_Apps` (Flutter, Provider) | development @ c7b78a1 |
+| `admin-web/` | `ayocuci/ayocuci-admin-web` (Next.js 16, shadcn, SWR) | development @ 6511872 |
 
-Yang sudah dibereskan saat setup:
-- Binary ikut ter-commit di repo lama dibuang: `api/{api_server,main,app,tmp_build}` (~45 MB masing-masing), `app/23.aab` (68 MB).
-- Semua GitHub Actions dimatikan (`*.yml.disabled`), karena workflow-nya deploy ke server AyoCuci.
-- Belum ada `git init`.
+Yang disalin hanya file yang di-track git, tanpa history dan tanpa `.env`.
 
 ---
 
-## Kedalaman rebrand: 4 lapis
+## Status per lapis
 
-Total jejak: kata "ayocuci" muncul di **~657 file / ~2.850 baris**, istilah domain laundry di **~3.550 baris**.
+### Lapis 1 — Identitas teknis: ✅ selesai
+Kata "ayocuci" sudah tidak ada di `api/`, `app/` maupun `admin-web/`.
 
-| App | File berisi brand | Baris brand | Baris istilah laundry |
-|---|---|---|---|
-| api | 213 | 714 | 965 |
-| app | 420 | 2.099 | 2.538 |
-| admin-web | 24 | 38 | 53 |
+| Item | Sekarang |
+|---|---|
+| Go module | `piposmart` |
+| Pubspec name | `piposmart_pro` |
+| Android applicationId / bundle id | `id.piposmart.pro.app` |
+| Product ID store | `id.piposmart.pro.{basic,business,pro}_{1m,12m}` |
+| Env var | `PIPOSMART_*` / `APP_NAME` |
 
-### Lapis 1 — Identitas teknis (wajib, mekanis, risiko rendah)
-Bisa dikerjakan pakai find/replace + build check.
+### Lapis 2 — Infrastruktur & akun pihak ketiga: 🟡 hampir selesai
+- ✅ Firebase: project baru `piposmart-pro-ea032`.
+- ✅ Domain: `api(-dev).piposmart.com`, `admin(-dev).piposmart.com`.
+- ✅ CI/CD: workflow baru aktif (deploy api/admin dev & prod, bootstrap prod, build Android).
+- ✅ Dump data lama (`ayocuci_backup.sql`, `ayocuci.db`) sudah dihapus.
+- ✅ Pembayaran membership: RevenueCat, non-renewing (lihat `README.md`).
+- ⚠️ **Google Maps API key** di `AndroidManifest.xml` dan `AppDelegate.swift` masih milik project Google Cloud AyoCuci. Wajib diganti dengan key dari `piposmart-pro-ea032`, dibatasi ke `id.piposmart.pro.app`, **sebelum rilis**.
+- ⏳ Kredensial lain (Nobu QRIS, Fonnte, Midtrans, Google Sign-In, storage, signing) harus baru. Daftarnya ada di `ENV_MAPPING.md`.
+- ⏳ Server prod khusus Piposmart belum disiapkan.
 
-| Item | Sekarang | Usulan |
-|---|---|---|
-| Go module | `module ayocuci` (192 file import `"ayocuci/...`) | `piposmart` |
-| Pubspec name | `ayocucinew` (366 file `package:ayocucinew/`) | `piposmart_pro` |
-| Android namespace | `id.ayocuci.app` | `id.piposmart.pro` |
-| Android applicationId | `id.co.ayocuci.apps` (+ `.dev`) | `id.piposmart.pro.app` (+ `.dev`) |
-| iOS bundle id | `id.ayocuci.app` | sama dengan Android / ditentukan |
-| App name | `Ayo Cuci` / `AyoCuci Dev` | `Piposmart Pro` / `Piposmart Pro Dev` |
-| IAP product id | `com.ayocuci.coin.*` (21), `com.ayocuci.outlet.*` (8) | `id.piposmart.pro.*` — harus didaftar ulang di App Store/Play |
-| FCM channel | `ayocuci_brand_alerts_v2` | `piposmart_alerts_v1` |
-| DB | `ayocuci_db`, `ayocuci_dev_db`, user `ayocuci_ai_ro` | `piposmart_db`, dst. |
-| Env var | `AYOCUCI_API_HOST` | `PIPOSMART_API_HOST` |
-| Package npm | `ayocuci_admin_web` | `piposmart_admin_web` |
+### Lapis 3 — Branding visual & copy: 🟡 sebagian
+- ✅ Logo dan ikon launcher Piposmart sudah dipakai.
+- ⏳ Cek sisa copy lama di nota/struk, template WhatsApp, halaman Tentang Kami dan dokumen legal.
 
-### Lapis 2 — Infrastruktur & akun pihak ketiga (wajib, butuh akun baru — bukan kerja kode)
-⚠️ Ini yang paling berbahaya kalau terlewat: app baru bisa nembak data/akun AyoCuci produksi.
-
-- **Firebase**: `google-services.json`, `GoogleService-Info.plist` (iOS & macOS), `firebase_options.dart` masih milik project Firebase AyoCuci → buat project Firebase baru, `flutterfire configure`.
-- **Domain/API**: `api.ayocuci.id`, `api-dev.ayocuci.id`, `ayocuci.co.id`, `ayocuci.id` hardcode di app & admin → pindah ke config per-flavor (`dart_defines`) dan domain Piposmart.
-- **Storage**: bucket OSS `ayocuci-data.oss-ap-southeast-3...` → bucket baru.
-- **Payment**: Midtrans (34 file), Nobu QRIS SNAP (41 file, butuh kredensial merchant + key RSA baru), IAP (132 file, produk baru di store).
-- **WhatsApp OTP**: Fonnte (11 file) → device/token baru.
-- **Google Sign-In**: client ID baru (Android SHA-1, iOS, web).
-- **Server & CI**: server prod AyoCuci `187.127.109.86`, secrets GitHub → server & secrets baru, lalu nyalakan lagi workflow.
-- **Signing**: keystore Android & sertifikat iOS baru (tidak ikut tersalin — memang jangan).
-- **Data**: `api/ayocuci_backup.sql`, `api/ayocuci.db` ikut ter-copy → kemungkinan berisi data pelanggan nyata; sebaiknya dihapus dan diganti seed bersih.
-
-### Lapis 3 — Branding visual & copy (wajib, butuh aset desain)
-- Logo/ikon: `app/assets/icons/logo/*`, `ic_logo*.webp`, `Logo Ayocuci fix parah.webp`, launcher icon Android/iOS, splash, favicon & logo admin-web.
-- Tema: warna, font (sekarang Inter) di theme Flutter & Tailwind admin-web.
-- Teks: "AyoCuci" di string UI, nota/struk, template WhatsApp/email, notifikasi push, halaman Tentang Kami (`screens/settings/tentangKami`), dokumen legal (`legal_document`).
-
-### Lapis 4 — Domain/flow produk (tergantung bisnis Piposmart Pro — paling besar)
-Arsitektur (multi-tenant, owner/outlet/pegawai, RBAC, koin & langganan, absensi, payroll, laporan, inventory, voucher, admin panel) **generik dan bisa dipakai utuh**.
-
-Yang spesifik laundry dan perlu diputuskan (pertahankan / ganti nama / buang):
-- **Model API**: `layanan`, `parfum`, `jenis_produk`, `item`, `addon_transaksi`, `dp_transaksi`, `status` (status cucian), `nota`, `transaksi` / `detail_transaksi`.
-- **Paket langganan**: Hemat / Reguler / Sultan + ekonomi koin.
-- **Screen Flutter terdampak terbanyak**: `shared/widgets`, `operational/transaction/order`, `operational/transaction/widgets`, `inventory`, `settings/koin`, `providers`, `ringkasan`, `status`.
-- **Admin-web**: wording "laundry/owner laundry", ekonomi koin, paket.
-- **Migrasi khusus AyoCuci** (edobi, Binatu, lead-ops) — kemungkinan dibuang.
-
-Catatan: nama tabel/kolom DB (`tr_catatan`, dll.) sebaiknya **tidak** diubah kalau tidak perlu; cukup ganti di layer UI/label, supaya patch dari AyoCuci tetap gampang di-port.
+### Lapis 4 — Domain/flow produk: 🟡 sebagian
+- ✅ Model bisnis sudah diganti: membership per outlet **Basic / Business / Pro**, menggantikan paket Hemat/Reguler/Sultan dan sistem koin. Batas paket ditegakkan di API.
+- ⏳ Sisa kode koin masih ada di beberapa file `api/` dan `app/lib`. Perlu dicek apakah masih dipakai atau bisa dibuang.
+- Istilah laundry (`layanan`, `parfum`, `nota`, status cucian) **dipertahankan**, karena Piposmart juga SaaS laundry.
+- Nama tabel/kolom DB (`tr_catatan`, dll.) **sengaja tidak diubah**, supaya patch dari AyoCuci tetap mudah di-port.
 
 ---
 
-## Strategi yang disarankan
+## Keputusan yang sudah diambil
+- Bisnis: SaaS manajemen laundry multi-outlet.
+- Sinkronisasi: hard fork, bukan shared core.
+- Domain: `piposmart.com`. Bundle id: `id.piposmart.pro.app`.
+- Monetisasi: membership per outlet lewat IAP non-renewing + RevenueCat.
 
-1. **Putuskan model sinkronisasi** dengan AyoCuci:
-   - *Hard fork* (sekarang): bebas ubah apa saja, tapi bugfix AyoCuci harus di-port manual.
-   - *Shared core*: kalau mau terus ikut update AyoCuci, idealnya brand & domain dijadikan config/flavor (white-label) — lebih mahal di awal.
-2. Kerjakan berurutan: Lapis 2 (isolasi infra) → Lapis 1 (rename mekanis + `go build` / `flutter analyze` / `next build`) → Lapis 3 → Lapis 4.
-3. `git init` + repo baru setelah Lapis 1, supaya diff rename terpisah dari perubahan fitur.
-
-## Yang perlu diputuskan pemilik produk
-- Piposmart Pro itu untuk bisnis apa, dan apa flow transaksi utamanya?
-- Nama package/bundle id & domain final.
-- Pertahankan sistem koin & paket langganan, atau ganti?
-- Payment mana yang dipakai (Midtrans, Nobu QRIS, IAP)?
-- Hard fork atau shared core dengan AyoCuci?
+## Sisa pekerjaan
+1. Ganti Google Maps API key (blocker rilis).
+2. Isi kredensial pihak ketiga yang baru sesuai `ENV_MAPPING.md`.
+3. Siapkan server prod Piposmart.
+4. Bersihkan sisa kode koin dan copy lama di UI/nota/legal.

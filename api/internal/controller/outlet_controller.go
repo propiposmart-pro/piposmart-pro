@@ -227,7 +227,7 @@ func (ctrl *OutletController) UpdateProfile(c *gin.Context) {
 			SubFolder: "outlets",
 			Prefix:    outletID.(string),
 			MaxWidth:  500,
-			Quality:   80,
+			Quality:   70,
 		})
 		if saveErr != nil {
 			utils.ErrorResponse(c, http.StatusBadRequest, saveErr.Error())

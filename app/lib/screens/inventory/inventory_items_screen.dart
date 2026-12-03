@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
@@ -477,21 +478,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFEEE8),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isFilteredEmpty
-                    ? Icons.search_off_rounded
-                    : Icons.inventory_2_outlined,
-                size: 32,
-                color: AppPalette.primary,
-              ),
-            ),
+            EmptyArt(),
             const SizedBox(height: 18),
             Text(
               isFilteredEmpty

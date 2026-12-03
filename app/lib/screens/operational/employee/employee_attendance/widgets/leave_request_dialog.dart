@@ -22,7 +22,7 @@ Future<void> _showLeaveDialog(BuildContext context) async {
               borderRadius: BorderRadius.circular(26),
             ),
             child: Column(
-            mainAxisSize: MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(

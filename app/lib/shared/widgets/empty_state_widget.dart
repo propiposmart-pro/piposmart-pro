@@ -15,7 +15,7 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     this.title = "Tidak Ada Data",
     this.message = "Saat ini belum ada data yang dapat ditampilkan",
-    this.imagePath = 'assets/no-data/no_data_status.webp',
+    this.imagePath = EmptyArt.box,
     this.imageWidth = 250,
     this.actionLabel,
     this.onAction,
@@ -26,7 +26,7 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     this.title = "Tidak Ada Pesanan",
     this.message = "Belum ada pesanan",
-    this.imagePath = 'assets/no-data/no_data_status.webp',
+    this.imagePath = EmptyArt.laundry,
     this.imageWidth = 250,
     this.actionLabel,
     this.onAction,
@@ -37,7 +37,7 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     this.title = "Tidak Ada Laporan",
     this.message = "Belum ada data laporan",
-    this.imagePath = 'assets/no-data/no data menu laporan.webp',
+    this.imagePath = EmptyArt.box,
     this.imageWidth = 250,
     this.actionLabel,
     this.onAction,
@@ -48,7 +48,7 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     this.title = "Tidak Ada Pelanggan",
     this.message = "Belum ada data pelanggan",
-    this.imagePath = 'assets/no-data/no data menu pelanggan.webp',
+    this.imagePath = EmptyArt.box,
     this.imageWidth = 250,
     this.actionLabel,
     this.onAction,
@@ -59,7 +59,7 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     this.title = "Tidak Ada Pengeluaran",
     this.message = "Belum ada data pengeluaran",
-    this.imagePath = 'assets/no-data/no data menu pengeluaran.webp',
+    this.imagePath = EmptyArt.wallet,
     this.imageWidth = 250,
     this.actionLabel,
     this.onAction,
@@ -70,7 +70,7 @@ class EmptyStateWidget extends StatelessWidget {
     super.key,
     this.title = "Tidak Ada Data",
     this.message = "Belum ada data ringkasan",
-    this.imagePath = 'assets/no-data/no data ringkasan.webp',
+    this.imagePath = EmptyArt.laundry,
     this.imageWidth = 250,
     this.actionLabel,
     this.onAction,
@@ -135,4 +135,20 @@ class EmptyStateWidget extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Maskot untuk tampilan data kosong.
+class EmptyArt extends StatelessWidget {
+  static const box = 'assets/no-data/empty_box.webp';
+  static const wallet = 'assets/no-data/empty_wallet.webp';
+  static const laundry = 'assets/no-data/empty_laundry.webp';
+
+  final String asset;
+  final double size;
+
+  const EmptyArt({super.key, this.asset = box, this.size = 150});
+
+  @override
+  Widget build(BuildContext context) =>
+      AppAssetImage(asset, width: size, height: size, fit: BoxFit.contain);
 }

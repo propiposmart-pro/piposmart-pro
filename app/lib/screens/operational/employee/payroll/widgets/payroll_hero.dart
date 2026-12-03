@@ -147,7 +147,7 @@ class _SmallStat extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-          style: TextStyle(
+            style: TextStyle(
               color: AppPalette.muted,
               fontSize: 11,
               fontWeight: AppFont.w600,

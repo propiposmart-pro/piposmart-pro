@@ -103,11 +103,15 @@ Widget _historySliver(
             ? _leaveCard(entry.data)
             : _historyCard(
                 entry.data,
-                overtimeRequests.where((o) =>
-                    o['work_date']?.toString().startsWith(
-                      entry.data['work_date']?.toString() ?? '',
-                    ) ?? false,
-                ).toList(),
+                overtimeRequests
+                    .where(
+                      (o) =>
+                          o['work_date']?.toString().startsWith(
+                            entry.data['work_date']?.toString() ?? '',
+                          ) ??
+                          false,
+                    )
+                    .toList(),
               ),
       );
     },
@@ -120,15 +124,7 @@ Widget _emptyHistory() => Container(
   decoration: _historyCardDecoration(),
   child: const Column(
     children: [
-      CircleAvatar(
-        radius: 26,
-        backgroundColor: AppPalette.primarySoft,
-        child: Icon(
-          Icons.event_note_rounded,
-          color: AppPalette.primary,
-          size: 25,
-        ),
-      ),
+      EmptyArt(size: 120),
       SizedBox(height: 14),
       Text(
         'Belum ada riwayat',
@@ -224,25 +220,27 @@ Widget _historyCard(
             const Color(0xFFC88716),
           ),
         ],
-        ...overtimeRequests.where((o) {
-          final status = o['status']?.toString().toUpperCase();
-          return status == 'APPROVED' || status == 'PENDING';
-        }).map((o) {
-          final status = o['status']?.toString().toUpperCase();
-          final minutes = status == 'APPROVED'
-              ? o['approved_minutes'] ?? o['requested_minutes'] ?? 0
-              : o['requested_minutes'] ?? 0;
-          return Padding(
-            padding: const EdgeInsets.only(top: 11),
-            child: _historyMessage(
-              Icons.more_time_rounded,
-              status == 'APPROVED'
-                  ? 'Lembur disetujui: $minutes menit.'
-                  : 'Pengajuan lembur: $minutes menit (menunggu persetujuan).',
-              const Color(0xFFB66A00),
-            ),
-          );
-        }),
+        ...overtimeRequests
+            .where((o) {
+              final status = o['status']?.toString().toUpperCase();
+              return status == 'APPROVED' || status == 'PENDING';
+            })
+            .map((o) {
+              final status = o['status']?.toString().toUpperCase();
+              final minutes = status == 'APPROVED'
+                  ? o['approved_minutes'] ?? o['requested_minutes'] ?? 0
+                  : o['requested_minutes'] ?? 0;
+              return Padding(
+                padding: const EdgeInsets.only(top: 11),
+                child: _historyMessage(
+                  Icons.more_time_rounded,
+                  status == 'APPROVED'
+                      ? 'Lembur disetujui: $minutes menit.'
+                      : 'Pengajuan lembur: $minutes menit (menunggu persetujuan).',
+                  const Color(0xFFB66A00),
+                ),
+              );
+            }),
         if (record['out_of_area'] == true &&
             record['check_out_distance'] == null) ...[
           const SizedBox(height: 11),
@@ -393,22 +391,24 @@ Widget _timePoint(String label, String value, Color color) {
 Widget _attendanceMeta(Map<String, dynamic> record) {
   final shift = record['shift_name']?.toString() ?? '';
   if (shift.isEmpty) return const SizedBox.shrink();
-  return Row(children: [
-    const Icon(Icons.wb_sunny_outlined, size: 15, color: _historyMuted),
-    const SizedBox(width: 6),
-    Expanded(
-      child: Text(
-        shift.toLowerCase().startsWith('shift ') ? shift : 'Shift $shift',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Color(0xFF5D6B79),
-          fontSize: 11,
-          fontWeight: AppFont.w600,
+  return Row(
+    children: [
+      const Icon(Icons.wb_sunny_outlined, size: 15, color: _historyMuted),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+          shift.toLowerCase().startsWith('shift ') ? shift : 'Shift $shift',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Color(0xFF5D6B79),
+            fontSize: 11,
+            fontWeight: AppFont.w600,
+          ),
         ),
       ),
-    ),
-  ]);
+    ],
+  );
 }
 
 Widget _historyDistance(Map<String, dynamic> record) {

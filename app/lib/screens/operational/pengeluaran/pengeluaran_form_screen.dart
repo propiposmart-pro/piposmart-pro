@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // lib/screens/operational/pengeluaran/pengeluaran_form_screen.dart
 
@@ -343,11 +344,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
       ),
       child: const Column(
         children: [
-          Icon(
-            Icons.category_outlined,
-            color: AppPalette.primaryAccent,
-            size: 32,
-          ),
+          EmptyArt(size: 110),
           SizedBox(height: 10),
           Text(
             'Belum ada kategori',

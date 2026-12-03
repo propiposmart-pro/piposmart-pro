@@ -32,8 +32,8 @@ class _MenuReportTileState extends State<MenuReportTile> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: AppDecorations.card(radius: 16, shadow: AppShadows.card),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -44,20 +44,20 @@ class _MenuReportTileState extends State<MenuReportTile> {
                   ? () => setState(() => _isExpanded = !_isExpanded)
                   : widget.onTap,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
                     Container(
-                      width: 52,
-                      height: 52,
-                      padding: const EdgeInsets.all(10),
+                      width: 48,
+                      height: 48,
+                      padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF6F6F6),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: widget.image,
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,8 +68,8 @@ class _MenuReportTileState extends State<MenuReportTile> {
                                 child: Text(
                                   widget.title,
                                   style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: AppFont.w600,
+                                    fontSize: 14,
+                                    fontWeight: AppFont.w700,
                                     color: Color(0xFF1F1F1F),
                                     letterSpacing: -0.2,
                                   ),
@@ -114,7 +114,7 @@ class _MenuReportTileState extends State<MenuReportTile> {
                                 ? 'Minta owner membuka izin untuk melihat laporan ini.'
                                 : widget.subtitle,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               color: Colors.black.withValues(alpha: 0.42),
                               fontWeight: AppFont.w500,
                               height: 1.35,

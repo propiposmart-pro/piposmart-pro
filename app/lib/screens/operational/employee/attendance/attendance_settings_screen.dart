@@ -70,9 +70,11 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
   AttendanceConfiguration get _value {
     final shifts = widget.isAddingShift && _selectedShiftName != null
         ? [
-            ..._shifts.where((shift) =>
-                _originalShiftNames.contains(shift.name) &&
-                shift.name != _selectedShiftName),
+            ..._shifts.where(
+              (shift) =>
+                  _originalShiftNames.contains(shift.name) &&
+                  shift.name != _selectedShiftName,
+            ),
             AttendanceShift(
               name: _selectedShiftName!,
               autoApproveLeave: _auto,
@@ -96,6 +98,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       shifts: shifts,
     );
   }
+
   void _cancel() {
     Navigator.pop(context);
   }
@@ -311,8 +314,11 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.person_outline_rounded,
-                      size: 16, color: AppPalette.primary),
+                  const Icon(
+                    Icons.person_outline_rounded,
+                    size: 16,
+                    color: AppPalette.primary,
+                  ),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
@@ -406,7 +412,10 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                 prefixIcon: Icon(Icons.timer_outlined),
               ),
               items: const [
-                DropdownMenuItem<int?>(value: null, child: Text('Tanpa toleransi')),
+                DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('Tanpa toleransi'),
+                ),
                 DropdownMenuItem<int?>(value: 5, child: Text('5 menit')),
                 DropdownMenuItem<int?>(value: 10, child: Text('10 menit')),
                 DropdownMenuItem<int?>(value: 15, child: Text('15 menit')),
@@ -415,7 +424,8 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                 DropdownMenuItem<int?>(value: 45, child: Text('45 menit')),
                 DropdownMenuItem<int?>(value: 60, child: Text('60 menit')),
               ],
-              onChanged: (value) => setState(() => _lateToleranceMinutes = value),
+              onChanged: (value) =>
+                  setState(() => _lateToleranceMinutes = value),
             ),
           ),
           const SizedBox(height: 14),
@@ -490,20 +500,40 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Pilih Karyawan', style: TextStyle(color: AppPalette.ink, fontSize: 14, fontWeight: AppFont.w700)),
+                          Text(
+                            'Pilih Karyawan',
+                            style: TextStyle(
+                              color: AppPalette.ink,
+                              fontSize: 14,
+                              fontWeight: AppFont.w700,
+                            ),
+                          ),
                           SizedBox(height: 5),
-                          Text('Tentukan karyawan yang mengikuti shift ini.', style: TextStyle(color: AppPalette.muted, fontSize: 11)),
+                          Text(
+                            'Tentukan karyawan yang mengikuti shift ini.',
+                            style: TextStyle(
+                              color: AppPalette.muted,
+                              fontSize: 11,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: _selectedShiftName == null || _saving ? null : _pickEmployees,
+                      onPressed: _selectedShiftName == null || _saving
+                          ? null
+                          : _pickEmployees,
                       icon: const Icon(Icons.groups_rounded, size: 17),
                       label: const Text('Pilih'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppPalette.primary,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                     ),
                   ],

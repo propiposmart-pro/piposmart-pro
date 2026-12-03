@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -38,11 +39,10 @@ class _KonfigurasiProfilOutletPageState
   void _navigateToEditProfile() {
     final auth = context.read<AuthProvider>();
     if (!auth.isOwnerOrAdmin) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Hanya owner/admin yang dapat mengubah profil outlet.'),
-          backgroundColor: Colors.red,
-        ),
+      CustomToast.show(
+        context,
+        message: 'Hanya owner/admin yang dapat mengubah profil outlet.',
+        isError: true,
       );
       return;
     }
@@ -86,11 +86,10 @@ class _KonfigurasiProfilOutletPageState
 
   void _showErrorSnackBar() {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Data profil belum siap. Silakan tarik layar.'),
-          backgroundColor: Colors.red,
-        ),
+      CustomToast.show(
+        context,
+        message: 'Data profil belum siap. Silakan tarik layar.',
+        isError: true,
       );
     }
   }

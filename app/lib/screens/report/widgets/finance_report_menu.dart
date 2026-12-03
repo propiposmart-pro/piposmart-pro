@@ -1,5 +1,3 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
-import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -12,16 +10,17 @@ import 'package:piposmart_pro/screens/report/deposit/deposit_report_screen.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
-import 'widgets/menu_report_tile.dart';
+import 'menu_report_tile.dart';
 
-class FinanceReportScreen extends StatefulWidget {
-  const FinanceReportScreen({super.key});
+/// Daftar menu laporan keuangan di halaman Laporan.
+class FinanceReportMenu extends StatefulWidget {
+  const FinanceReportMenu({super.key});
 
   @override
-  State<FinanceReportScreen> createState() => _FinanceReportScreenState();
+  State<FinanceReportMenu> createState() => _FinanceReportMenuState();
 }
 
-class _FinanceReportScreenState extends State<FinanceReportScreen> {
+class _FinanceReportMenuState extends State<FinanceReportMenu> {
   Future<void> _navigateTo(Widget Function(String token) builder) async {
     final token =
         await const FlutterSecureStorage().read(key: 'access_token') ?? '';
@@ -49,49 +48,6 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AppScaffold(
-      backgroundColor: const Color(0xFFF9F9F9),
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          "Laporan Keuangan",
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Pilih Laporan',
-              style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Buka laporan keuangan sesuai kebutuhan.',
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 16),
-            _buildMenuFinance(context),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuFinance(BuildContext context) {
     final auth = context.watch<AuthProvider>();
 
     return Column(
@@ -101,8 +57,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian penjualan per periode",
           image: Image.asset(
             'assets/laporan/ic_omset.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_omset'),
           onTap: () => _navigateTo((token) => LaporanOmsetScreen(token: token)),
@@ -112,8 +68,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian pengeluaran operasional per periode",
           image: Image.asset(
             'assets/laporan/ic_pengeluaran.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_pengeluaran'),
           onTap: () =>
@@ -124,8 +80,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian uang masuk per metode pembayaran",
           image: Image.asset(
             'assets/laporan/ic_pendapatan.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_pendapatan'),
           onTap: () {
@@ -142,8 +98,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Pergerakan saldo deposit pelanggan",
           image: Image.asset(
             'assets/laporan/ic_deposit.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_pendapatan'),
           onTap: () => _navigateTo((token) => const DepositReportScreen()),
@@ -153,8 +109,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Rincian sisa tagihan pelanggan",
           image: Image.asset(
             'assets/laporan/ic_piutang.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_debt'),
           onTap: () =>
@@ -165,8 +121,8 @@ class _FinanceReportScreenState extends State<FinanceReportScreen> {
           subtitle: "Ringkasan laba rugi per periode",
           image: Image.asset(
             'assets/laporan/ic_laba_rugi.webp',
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_profit_loss'),
           onTap: () =>

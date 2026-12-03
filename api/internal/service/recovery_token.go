@@ -3,6 +3,9 @@ package service
 import (
 	crand "crypto/rand"
 	"encoding/hex"
+	"encoding/json"
+	"log"
+	"piposmart/internal/database"
 	"sync"
 	"time"
 )
@@ -32,6 +35,20 @@ func IssueRecoveryToken(email, phone string) (string, error) {
 	}
 	token := hex.EncodeToString(b[:])
 
+	if database.RedisClient != nil {
+		ctx, cancel := database.StateContext()
+		defer cancel()
+		data, err := json.Marshal(recoveryEntry{Email: email, Phone: phone})
+		if err != nil {
+			return "", err
+		}
+		err = database.RedisClient.Set(ctx, "recovery:"+token, data, recoveryTokenTTL).Err()
+		if err == nil {
+			return token, nil
+		}
+		log.Printf("redis simpan token pemulihan gagal: %v", err)
+	}
+
 	recoveryMu.Lock()
 	defer recoveryMu.Unlock()
 	pruneRecoveryLocked()
@@ -45,6 +62,16 @@ func IssueRecoveryToken(email, phone string) (string, error) {
 
 // ResolveRecoveryToken mengembalikan email dan HP untuk token yang masih berlaku.
 func ResolveRecoveryToken(token string) (string, string, bool) {
+	if database.RedisClient != nil {
+		ctx, cancel := database.StateContext()
+		defer cancel()
+		data, err := database.RedisClient.Get(ctx, "recovery:"+token).Bytes()
+		var entry recoveryEntry
+		if err == nil && json.Unmarshal(data, &entry) == nil {
+			return entry.Email, entry.Phone, true
+		}
+	}
+
 	recoveryMu.Lock()
 	defer recoveryMu.Unlock()
 	entry, ok := recoveryStorage[token]
@@ -57,6 +84,14 @@ func ResolveRecoveryToken(token string) (string, string, bool) {
 
 // ConsumeRecoveryToken menghapus token setelah password berhasil diganti.
 func ConsumeRecoveryToken(token string) {
+	if database.RedisClient != nil {
+		ctx, cancel := database.StateContext()
+		defer cancel()
+		if err := database.RedisClient.Del(ctx, "recovery:"+token).Err(); err != nil {
+			log.Printf("redis hapus token pemulihan gagal: %v", err)
+		}
+	}
+
 	recoveryMu.Lock()
 	defer recoveryMu.Unlock()
 	delete(recoveryStorage, token)

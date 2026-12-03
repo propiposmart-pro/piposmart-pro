@@ -1,6 +1,7 @@
 package notifier
 
 import (
+	"piposmart/internal/utils"
 	"piposmart/internal/config"
 	"piposmart/internal/thirdparty/fonnte"
 	"fmt"
@@ -36,6 +37,7 @@ func SendWhatsAppGroupAsync(message string) {
 		return
 	}
 	go func() {
+		defer utils.Recover("whatsapp_notifier")
 		if err := SendWhatsAppGroup(message); err != nil {
 			fmt.Printf("Gagal kirim notifikasi WhatsApp Fonnte: %v\n", err)
 		}

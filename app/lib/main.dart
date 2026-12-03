@@ -1,8 +1,11 @@
 // lib/main.dart
 
 import 'dart:async';
+import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -56,11 +59,28 @@ Future<void> _bootstrapServices() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     debugPrint('✅ Firebase Initialized with Options');
+    await _setupCrashReporting();
   } catch (e) {
     debugPrint('❌ Firebase Error: $e');
   }
 
   await initializeDateFormatting('id_ID', null);
+}
+
+/// Kirim crash ke Firebase Crashlytics. Hanya Android dan hanya build rilis /
+/// profile, supaya error saat development tidak ikut terkirim.
+Future<void> _setupCrashReporting() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+
+  final crashlytics = FirebaseCrashlytics.instance;
+  await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+  if (kDebugMode) return;
+
+  FlutterError.onError = crashlytics.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    crashlytics.recordError(error, stack, fatal: true);
+    return true;
+  };
 }
 
 class MyApp extends StatefulWidget {

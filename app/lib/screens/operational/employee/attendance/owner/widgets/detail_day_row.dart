@@ -22,7 +22,9 @@ class _DayEntry {
   bool get isHoliday => holidayLabel != null && holidayLabel!.isNotEmpty;
   bool get isBeforeTodayShiftEnd {
     final now = DateTime.now();
-    if (date.year != now.year || date.month != now.month || date.day != now.day) {
+    if (date.year != now.year ||
+        date.month != now.month ||
+        date.day != now.day) {
       return false;
     }
     if (shiftEndMinutes == null) return true;
@@ -75,9 +77,7 @@ class _DetailDayRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
-            entry.isFuture
-                ? '—'
-                : (entry.isHoliday ? 'LIBUR' : 'BELUM ABSEN'),
+            entry.isFuture ? '—' : (entry.isHoliday ? 'LIBUR' : 'BELUM ABSEN'),
             style: const TextStyle(
               color: AppPalette.muted,
               fontSize: 10,

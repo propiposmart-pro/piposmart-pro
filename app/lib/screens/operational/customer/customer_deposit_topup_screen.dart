@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -987,15 +988,19 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
       } else if (mounted) {
         setSheetState(() => _submitting = false);
         final message = context.read<CustomerDepositProvider>().errorMessage;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message ?? 'Top up gagal diproses.')),
+        CustomToast.show(
+          context,
+          message: message ?? 'Top up gagal diproses.',
+          isError: true,
         );
       }
     } catch (_) {
       if (mounted) {
         setSheetState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Top up gagal diproses. Coba lagi.')),
+        CustomToast.show(
+          context,
+          message: 'Top up gagal diproses. Coba lagi.',
+          isError: true,
         );
       }
     }

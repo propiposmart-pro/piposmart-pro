@@ -113,8 +113,8 @@ func bindContentForm(c *gin.Context, imageRequired bool) (model.ContentBanner, b
 		path, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
 			SubFolder: "content",
 			Prefix:    "content",
-			MaxWidth:  1280,
-			Quality:   78,
+			MaxWidth:  1080,
+			Quality:   70,
 		})
 		if err != nil {
 			utils.ErrorResponse(c, http.StatusBadRequest, err.Error())

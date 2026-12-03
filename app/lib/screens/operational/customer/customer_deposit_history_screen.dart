@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -42,6 +43,7 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
     'Pengembalian',
   ];
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _query = '';
   DateTime _start = DateTime.now().subtract(const Duration(days: 6));
   DateTime _end = DateTime.now();
@@ -62,6 +64,7 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -112,7 +115,15 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
                   controller: _searchController,
                   onChanged: (value) {
                     setState(() => _query = value);
-                    _loadRemainingHistory();
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 500),
+                      () {
+                        if (mounted && value.trim().isNotEmpty) {
+                          _loadRemainingHistory();
+                        }
+                      },
+                    );
                   },
                   decoration: InputDecoration(
                     hintText: 'Cari aktivitas atau petugas',
@@ -222,12 +233,14 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
         hasActiveSearchOrTab ||
         !_isDefaultSevenDayRange) {
       return const EmptyStateWidget.laporan(
+        imagePath: EmptyArt.wallet,
         title: 'Belum ada aktivitas deposit',
         message: 'Coba ubah periode, pencarian, atau filter aktivitas.',
       );
     }
 
     return EmptyStateWidget.laporan(
+      imagePath: EmptyArt.wallet,
       title: 'Tidak ada aktivitas dalam 7 hari terakhir',
       message:
           'Aktivitas terakhir ${DateFormat('d MMM yyyy', 'id_ID').format(lastActivity)}.',

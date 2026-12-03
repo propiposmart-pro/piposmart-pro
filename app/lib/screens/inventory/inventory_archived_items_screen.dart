@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -40,7 +41,10 @@ class _InventoryArchivedItemsScreenState
     super.dispose();
   }
 
+  int _loadSeq = 0;
+
   Future<void> _load([String query = '']) async {
+    final seq = ++_loadSeq;
     if (mounted) {
       setState(() {
         _loading = true;
@@ -51,21 +55,21 @@ class _InventoryArchivedItemsScreenState
       final items = await context.read<InventoryProvider>().fetchArchivedItems(
         query: query,
       );
-      if (mounted) setState(() => _items = items);
+      if (mounted && seq == _loadSeq) setState(() => _items = items);
     } catch (error) {
-      if (mounted) {
+      if (mounted && seq == _loadSeq) {
         setState(
           () => _error = error.toString().replaceFirst('Exception: ', ''),
         );
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && seq == _loadSeq) setState(() => _loading = false);
     }
   }
 
   void _onSearch(String value) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () => _load(value));
+    _debounce = Timer(const Duration(milliseconds: 500), () => _load(value));
   }
 
   @override
@@ -92,6 +96,7 @@ class _InventoryArchivedItemsScreenState
                     ? null
                     : IconButton(
                         onPressed: () {
+                          _debounce?.cancel();
                           _searchController.clear();
                           _load();
                         },
@@ -456,15 +461,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: const BoxDecoration(
-              color: AppPalette.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: AppPalette.primary, size: 30),
-          ),
+          EmptyArt(),
           const SizedBox(height: 16),
           Text(
             title,

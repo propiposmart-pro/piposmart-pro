@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // ignore_for_file: use_build_context_synchronously
 
@@ -12,6 +13,17 @@ import '../../../data/models/role_model.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
+// Modul yang bisa diatur di form role, dengan label yang tampil di kartu.
+// Urutan di sini juga menentukan urutan chip modul.
+const List<MapEntry<String, String>> _roleModules = [
+  MapEntry('transaksi', 'Kasir POS'),
+  MapEntry('pelanggan', 'Pelanggan'),
+  MapEntry('pengeluaran', 'Pengeluaran'),
+  MapEntry('layanan_&_konfigurasi', 'Layanan'),
+  MapEntry('pegawai', 'Pegawai'),
+  MapEntry('laporan', 'Laporan'),
+];
+
 class RoleListScreen extends StatefulWidget {
   const RoleListScreen({super.key});
 
@@ -20,6 +32,10 @@ class RoleListScreen extends StatefulWidget {
 }
 
 class _RoleListScreenState extends State<RoleListScreen> {
+  static const Color _ink = Color(0xFF2C3E50);
+  static const Color _muted = Color(0xFF8B98A8);
+  static const Color _track = Color(0xFFEEF1F5);
+
   @override
   void initState() {
     super.initState();
@@ -42,105 +58,224 @@ class _RoleListScreenState extends State<RoleListScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RoleProvider>();
+    final bool showAddButton = provider.errorMessage == null;
 
     return AppScaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
+      backgroundColor: AppPalette.primaryDeep,
+      body: Column(
+        children: [
+          _buildHero(provider),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: Column(
+                children: [
+                  Expanded(child: _buildListArea(provider)),
+                  if (showAddButton) _buildAddButton(),
+                ],
+              ),
+            ),
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          "Kembali",
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHero(RoleProvider provider) {
+    final int roleCount = provider.roles.length;
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppPalette.primaryDeep, AppPalette.primary],
         ),
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          double horizontalPadding = constraints.maxWidth > 600
-              ? constraints.maxWidth * 0.15
-              : 20;
-
-          return Stack(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RefreshIndicator(
-                onRefresh: () => provider.fetchRoles(),
-                color: AppPalette.primary,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
+              Row(
+                children: [
+                  _circleIconButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    onTap: () => Navigator.pop(context),
                   ),
-                  // Padding bottom 140 agar item terakhir tidak tertutup tombol floating
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    10,
-                    horizontalPadding,
-                    140,
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Text(
+                      "Hak Akses & Role",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: AppFont.w900,
+                      ),
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Hak Akses / Role",
-                        style: TextStyle(
-                          fontWeight: AppFont.w900,
-                          fontSize: 22,
-                          color: Color(0xFF2C3E50),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        "Kelola peran dan izin akses untuk setiap karyawan Anda",
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey,
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      if (provider.isLoading && provider.roles.isEmpty)
-                        const ManagementListSkeleton(
-                          showSearch: false,
-                          itemCount: 4,
-                        )
-                      else if (provider.errorMessage != null)
-                        _buildErrorState(provider.errorMessage!)
-                      else if (provider.roles.isEmpty)
-                        _buildEmptyState()
-                      else
-                        ListView.builder(
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemCount: provider.roles.length,
-                          itemBuilder: (context, index) =>
-                              _buildRoleCard(provider.roles[index]),
-                        ),
-                    ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.only(left: 52),
+                child: Text(
+                  "Kendalikan modul apa saja yang dapat dibuka setiap posisi di outlet Anda.",
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 13,
+                    height: 1.4,
                   ),
                 ),
               ),
+              const SizedBox(height: 26),
+              Row(
+                children: [
+                  Expanded(
+                    child: _statCard(
+                      icon: Icons.admin_panel_settings_outlined,
+                      value: "$roleCount Role",
+                      label: "Terdaftar aktif",
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _statCard(
+                      icon: Icons.grid_view_rounded,
+                      value: "${_roleModules.length} Modul",
+                      label: "Sistem outlet",
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-              // TOMBOL AKSI MODERN (Floating Style)
-              if (provider.errorMessage == null)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _buildFloatingAddButton(),
+  Widget _circleIconButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.14),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(icon, color: Colors.white, size: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _statCard({
+    required IconData icon,
+    required String value,
+    required String label,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: Colors.white, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildListArea(RoleProvider provider) {
+    return RefreshIndicator(
+      onRefresh: () => provider.fetchRoles(),
+      color: AppPalette.primary,
+      child: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  "Daftar Peran",
+                  style: TextStyle(
+                    color: _ink,
+                    fontSize: 16,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ),
+              if (provider.roles.isNotEmpty)
+                const Text(
+                  "Ketuk peran untuk atur izin",
+                  style: TextStyle(color: _muted, fontSize: 11),
                 ),
             ],
-          );
-        },
+          ),
+          const SizedBox(height: 14),
+          if (provider.isLoading && provider.roles.isEmpty)
+            const ManagementListSkeleton(showSearch: false, itemCount: 4)
+          else if (provider.errorMessage != null)
+            _buildErrorState(provider.errorMessage!)
+          else if (provider.roles.isEmpty)
+            _buildEmptyState()
+          else
+            ...provider.roles.map(
+              (role) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildRoleCard(role),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -149,7 +284,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
     return Center(
       child: Column(
         children: [
-          const SizedBox(height: 60),
+          const SizedBox(height: 40),
           const Icon(Icons.lock_person_rounded, size: 70, color: Colors.amber),
           const SizedBox(height: 16),
           const Text(
@@ -160,13 +295,13 @@ class _RoleListScreenState extends State<RoleListScreen> {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey, fontSize: 14),
+            style: const TextStyle(color: _muted, fontSize: 14),
           ),
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppPalette.primary.withValues(alpha: 0.1),
+              backgroundColor: AppPalette.primarySoft,
               elevation: 0,
               foregroundColor: AppPalette.primary,
               shape: RoundedRectangleBorder(
@@ -181,39 +316,33 @@ class _RoleListScreenState extends State<RoleListScreen> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.only(top: 80),
-        child: Column(
-          children: [
-            Icon(
-              Icons.admin_panel_settings_outlined,
-              size: 60,
-              color: Color(0xFFE0E0E0),
+    return Padding(
+      padding: const EdgeInsets.only(top: 60),
+      child: Column(
+        children: [
+          EmptyArt(),
+          const SizedBox(height: 16),
+          const Text(
+            "Belum ada role",
+            style: TextStyle(
+              color: _ink,
+              fontSize: 15,
+              fontWeight: AppFont.w700,
             ),
-            SizedBox(height: 16),
-            Text(
-              "Belum ada data role",
-              style: TextStyle(color: Colors.grey, fontWeight: AppFont.w600),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            "Buat role pertama untuk mengatur akses karyawan.",
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _muted, fontSize: 13),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildRoleCard(Role role) {
-    // Hitung module berdasarkan pengelompokan UI agar konsisten dengan RoleFormScreen
-    final uiModules = {
-      'transaksi',
-      'pelanggan',
-      'pengeluaran',
-      'layanan_&_konfigurasi',
-      'pegawai',
-      'laporan',
-    };
-
-    final mapping = {
+  Set<String> _activeModuleKeys(Role role) {
+    const mapping = {
       'layanan': 'layanan_&_konfigurasi',
       'item': 'layanan_&_konfigurasi',
       'parfum': 'layanan_&_konfigurasi',
@@ -221,165 +350,219 @@ class _RoleListScreenState extends State<RoleListScreen> {
       'pembayaran': 'layanan_&_konfigurasi',
       'metode_pembayaran': 'layanan_&_konfigurasi', // fallback
     };
-
-    Set<String> activeUiModules = {};
+    final validKeys = _roleModules.map((m) => m.key).toSet();
+    final Set<String> active = {};
     role.permissions.forEach((key, actions) {
       if (actions.isNotEmpty) {
-        String uiKey = mapping[key] ?? key;
-        if (uiModules.contains(uiKey)) {
-          activeUiModules.add(uiKey);
-        }
+        final String uiKey = mapping[key] ?? key;
+        if (validKeys.contains(uiKey)) active.add(uiKey);
       }
     });
+    return active;
+  }
 
-    int moduleCount = activeUiModules.length;
+  Widget _buildRoleCard(Role role) {
+    final Set<String> active = _activeModuleKeys(role);
+    final List<String> activeLabels = _roleModules
+        .where((m) => active.contains(m.key))
+        .map((m) => m.value)
+        .toList();
+    final int moduleCount = activeLabels.length;
+    final int totalModules = _roleModules.length;
+    final bool isFull = moduleCount == totalModules;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 6),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFF2F2F2)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppPalette.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.shield_outlined,
-                color: AppPalette.primary,
-                size: 24,
-              ),
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RoleFormScreen(existingRole: role),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isFull
+                  ? AppPalette.primaryBorder
+                  : const Color(0xFFEDEFF2),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    role.nama.toUpperCase(),
-                    style: const TextStyle(
-                      fontWeight: AppFont.w700,
-                      fontSize: 15,
-                      color: Color(0xFF2C3E50),
-                      letterSpacing: 0.5,
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isFull
+                          ? AppPalette.primary
+                          : AppPalette.primarySoft,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.shield_outlined,
+                      color: isFull ? Colors.white : AppPalette.primary,
+                      size: 22,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "Akses ke $moduleCount Modul Sistem",
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                      fontWeight: AppFont.w500,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                role.nama,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: _ink,
+                                  fontSize: 15,
+                                  fontWeight: AppFont.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.primarySoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                "$moduleCount/$totalModules Modul",
+                                style: const TextStyle(
+                                  color: AppPalette.primary,
+                                  fontSize: 10,
+                                  fontWeight: AppFont.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isFull
+                              ? "Akses penuh ke seluruh modul outlet"
+                              : "Akses ke $moduleCount dari $totalModules modul outlet",
+                          style: const TextStyle(
+                            color: _muted,
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  IconButton(
+                    tooltip: "Hapus role",
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Icons.delete_outline_rounded,
+                      color: Colors.grey.shade500,
+                      size: 20,
+                    ),
+                    onPressed: () => _confirmDelete(role.id, role.nama),
                   ),
                 ],
               ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildIconActionButton(
-                  icon: Icons.edit_rounded,
-                  color: Colors.green,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            RoleFormScreen(existingRole: role),
+              const SizedBox(height: 14),
+              Row(
+                children: List.generate(totalModules, (i) {
+                  final bool filled = i < moduleCount;
+                  return Expanded(
+                    child: Container(
+                      margin: EdgeInsets.only(
+                        right: i == totalModules - 1 ? 0 : 4,
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(width: 8),
-                _buildIconActionButton(
-                  icon: Icons.delete_rounded,
-                  color: AppPalette.primary,
-                  onTap: () => _confirmDelete(role.id, role.nama),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildIconActionButton({
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(100),
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: color, size: 22),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFloatingAddButton() {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 30),
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.7,
-          height: 54,
-          child: ElevatedButton(
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const RoleFormScreen()),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(25),
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: filled ? AppPalette.primary : _track,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  );
+                }),
               ),
-              elevation: 10,
-              shadowColor: AppPalette.primary.withValues(alpha: 0.4),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add_moderator_outlined, size: 20),
-                const SizedBox(width: 10),
-                Text(
-                  "BUAT ROLE BARU",
-                  style: TextStyle(
-                    fontWeight: AppFont.w900,
-                    fontSize: 14,
-                    letterSpacing: 1,
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text(
+                    isFull ? "Semua modul aktif" : "Ketuk untuk mengatur",
+                    style: const TextStyle(color: _muted, fontSize: 12),
                   ),
+                  const Spacer(),
+                  const Text(
+                    "Atur",
+                    style: TextStyle(
+                      color: AppPalette.primary,
+                      fontSize: 12,
+                      fontWeight: AppFont.w800,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppPalette.primary,
+                    size: 18,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAddButton() {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFF8FAFC),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: SizedBox(
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const RoleFormScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add_rounded, size: 22),
+              label: const Text(
+                "Buat Role Baru",
+                style: TextStyle(fontWeight: AppFont.w800, fontSize: 15),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ],
+              ),
             ),
           ),
         ),

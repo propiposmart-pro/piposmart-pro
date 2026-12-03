@@ -32,7 +32,9 @@ class _UpcomingPayrollCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Expanded(child: _UpcomingPayrollEmployee(name: name, role: role)),
+              Expanded(
+                child: _UpcomingPayrollEmployee(name: name, role: role),
+              ),
               const SizedBox(width: 10),
               _UpcomingPayrollSummary(dueLabel: dueLabel, amount: amount),
             ],

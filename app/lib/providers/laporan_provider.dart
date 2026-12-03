@@ -266,6 +266,8 @@ class LaporanProvider extends ChangeNotifier {
   ReportDetailHeader? _omsetDetailHeader;
   String? _lastOmsetDetailDate;
   String? _lastOmsetDetailStatus;
+  Map<String, String> _lastOmsetDetailExtra = {};
+  String _lastOmsetDetailSearch = '';
   int _currentOmsetDetailPage = 1;
 
   List<OmsetDetail> _allTransactions = [];
@@ -279,6 +281,8 @@ class LaporanProvider extends ChangeNotifier {
   List<ExpenseByCategory> _expenseByCategory = [];
   List<ExpenseDetail> _expenseDetail = [];
   ReportDetailHeader? _expenseDetailHeader;
+  String? _lastExpenseDetailStart, _lastExpenseDetailEnd;
+  int _expenseDetailPage = 1;
 
   double _totalIncome = 0;
   int _incomeTotalDays = 0;
@@ -758,12 +762,25 @@ class LaporanProvider extends ChangeNotifier {
     String token, {
     required String date,
     String? statusPembayaran,
+    String search = '',
+    String? statusPesanan,
+    String? metode,
+    String? pelangganId,
     int page = 1,
   }) async {
     _lastToken = token;
+    final extra = <String, String>{
+      if (statusPesanan != null && statusPesanan.isNotEmpty)
+        'status_pesanan': statusPesanan,
+      if (metode != null && metode.isNotEmpty) 'metode': metode,
+      if (pelangganId != null && pelangganId.isNotEmpty)
+        'pelanggan_id': pelangganId,
+    };
     if (page == 1) {
+      _lastOmsetDetailSearch = search;
       _lastOmsetDetailDate = date;
       _lastOmsetDetailStatus = statusPembayaran;
+      _lastOmsetDetailExtra = extra;
       _setLoading(true);
       _omsetDetail = [];
       _omsetDetailHeader = null;
@@ -780,12 +797,16 @@ class LaporanProvider extends ChangeNotifier {
       final url = _buildUrl(ApiEndpoints.reportOmsetDetail, {
         'date': dateOnly,
         'status_pembayaran': _mapStatusPembayaran(statusPembayaran),
+        if (search.isNotEmpty) 'search': search,
+        ...extra,
         'page': page.toString(),
         'limit': '20',
       });
 
       final response = await ApiClient.getWithCache(url, token: token);
       final dynamic data = _parseResponse(response);
+      // Jawaban pencarian lama yang datang terlambat diabaikan.
+      if (search != _lastOmsetDetailSearch) return;
       List list = [];
       if (data is List) {
         list = data;
@@ -828,6 +849,10 @@ class LaporanProvider extends ChangeNotifier {
       token,
       date: date,
       statusPembayaran: _lastOmsetDetailStatus,
+      search: _lastOmsetDetailSearch,
+      statusPesanan: _lastOmsetDetailExtra['status_pesanan'],
+      metode: _lastOmsetDetailExtra['metode'],
+      pelangganId: _lastOmsetDetailExtra['pelanggan_id'],
       page: _currentOmsetDetailPage + 1,
     );
   }
@@ -895,6 +920,30 @@ class LaporanProvider extends ChangeNotifier {
     );
   }
 
+  /// Distribusi pengeluaran per kategori untuk periode terpilih.
+  Future<void> fetchExpenseByCategory(
+    String token, {
+    required String startDate,
+    required String endDate,
+  }) async {
+    final url = _buildUrl(ApiEndpoints.reportExpenseCategory, {
+      'start_date': startDate,
+      'end_date': endDate,
+    });
+    final response = await ApiClient.getWithCache(url, token: token);
+    final data = _parseResponse(response);
+    final List list = data is List ? data : const [];
+    _expenseByCategory =
+        list
+            .map(
+              (e) => ExpenseByCategory.fromJson(Map<String, dynamic>.from(e)),
+            )
+            .where((e) => e.totalPengeluaran > 0)
+            .toList()
+          ..sort((a, b) => b.totalPengeluaran.compareTo(a.totalPengeluaran));
+    notifyListeners();
+  }
+
   Future<void> fetchExpenseDetail(
     String token, {
     String? startDate,
@@ -907,6 +956,8 @@ class LaporanProvider extends ChangeNotifier {
       _expenseDetail = [];
       _expenseDetailHeader = null;
       _hasMoreExpense = true;
+      _lastExpenseDetailStart = startDate;
+      _lastExpenseDetailEnd = endDate;
     } else {
       if (!_hasMoreExpense) return;
       _setLoadingMore(true);
@@ -945,12 +996,26 @@ class LaporanProvider extends ChangeNotifier {
       } else {
         _expenseDetail.addAll(mapped);
       }
+      _expenseDetailPage = page;
     } catch (e) {
       _setError(e.toString());
     } finally {
       _setLoading(false);
       _setLoadingMore(false);
     }
+  }
+
+  /// Memuat halaman berikutnya dari daftar pengeluaran terbaru.
+  Future<void> loadMoreExpenseDetail(String token) async {
+    if (_isLoading || _isLoadingMore || !_hasMoreExpense) return;
+    final start = _lastExpenseDetailStart, end = _lastExpenseDetailEnd;
+    if (start == null || end == null) return;
+    await fetchExpenseDetail(
+      token,
+      startDate: start,
+      endDate: end,
+      page: _expenseDetailPage + 1,
+    );
   }
 
   Future<List<ExpenseDetail>> fetchAllExpenseDetails(
@@ -1135,6 +1200,8 @@ class LaporanProvider extends ChangeNotifier {
 
     notifyListeners();
   }
+
+  bool get isFetching => _isFetching;
 
   Future<void> fetchPiutangReport(
     String token, {

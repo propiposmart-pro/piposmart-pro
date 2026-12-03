@@ -276,7 +276,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 	return map[string]interface{}{"header": summary, "list": list, "metode_pembayaran": metodePembayaran, "page": page, "limit": limit, "total": totalDays, "total_pages": int((totalDays + int64(limit) - 1) / int64(limit)), "has_more": int64(page*limit) < totalDays}, nil
 }
 
-func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBayar string, page int, limit int) (map[string]interface{}, error) {
+func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBayar string, search string, statusPesanan string, metode string, pelangganID string, page int, limit int) (map[string]interface{}, error) {
 	query := `
         SELECT 
             t.tr_id as id,
@@ -309,14 +309,47 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBaya
             ) as metode_pembayaran
         FROM ac_transaksi t
         LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-        WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(t.tr_created) = ?`
+        WHERE t.tr_outlet = ? AND DATE(t.tr_created) = ?`
 
-	if statusBayar != "" {
-		if statusBayar == "DP" {
-			query += " AND t.tr_status_pembayaran = 'Belum Lunas' AND COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) > 0"
+	args := []interface{}{outletID, date}
+	// Batal tidak ikut laporan kecuali user memang memfilter status Batal.
+	if statusPesanan != "Batal" {
+		query += " AND t.tr_status_order != 'Batal'"
+	}
+	sumDP := "COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0)"
+	switch statusBayar {
+	case "":
+	case "DP":
+		query += " AND t.tr_status_pembayaran = 'Belum Lunas' AND " + sumDP + " > 0"
+	case "Belum Lunas":
+		query += " AND t.tr_status_pembayaran = 'Belum Lunas' AND " + sumDP + " = 0"
+	case "Belum Lunas dan DP":
+		query += " AND t.tr_status_pembayaran = 'Belum Lunas'"
+	default:
+		query += " AND t.tr_status_pembayaran = ?"
+		args = append(args, statusBayar)
+	}
+	if statusPesanan != "" {
+		query += " AND t.tr_status_order = ?"
+		args = append(args, statusPesanan)
+	}
+	if metode != "" {
+		// Deposit mencakup dua kode internal (rupiah dan kg).
+		if metode == "Deposit" {
+			query += " AND EXISTS (SELECT 1 FROM ac_dp_transaksi dpm WHERE dpm.dptr_transaksi = t.tr_id AND dpm.dptr_metode_pembayaran IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG'))"
 		} else {
-			query += " AND t.tr_status_pembayaran = '" + statusBayar + "'"
+			query += " AND EXISTS (SELECT 1 FROM ac_dp_transaksi dpm LEFT JOIN ac_metode_pembayaran mpm ON dpm.dptr_metode_pembayaran = mpm.mp_id WHERE dpm.dptr_transaksi = t.tr_id AND LOWER(COALESCE(mpm.mp_nama_metode, dpm.dptr_metode_pembayaran)) = LOWER(?))"
+			args = append(args, metode)
 		}
+	}
+	if pelangganID != "" {
+		query += " AND t.tr_pelanggan = ?"
+		args = append(args, pelangganID)
+	}
+	if search = strings.TrimSpace(search); search != "" {
+		like := "%" + search + "%"
+		query += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
+		args = append(args, like, like)
 	}
 
 	// Aggregate header (total rows + summed nominal) over the FULL filtered set,
@@ -327,13 +360,16 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBaya
 		TotalNominal   float64 `json:"total_nominal"`
 	}
 	aggQuery := "SELECT COUNT(*) as total_transaksi, COALESCE(SUM(total_akhir), 0) as total_nominal FROM (" + query + ") as agg_table"
-	s.db.Raw(aggQuery, outletID, date).Scan(&agg)
+	s.db.Raw(aggQuery, args...).Scan(&agg)
 
 	query += " ORDER BY t.tr_created DESC LIMIT ? OFFSET ?"
 
 	var results []map[string]interface{}
 	offset := (page - 1) * limit
-	err := s.db.Raw(query, outletID, date, limit, offset).Scan(&results).Error
+	err := s.db.Raw(query, append(args, limit, offset)...).Scan(&results).Error
+	if err == nil {
+		err = s.attachOmsetPayments(results)
+	}
 
 	return map[string]interface{}{
 		"data":   results,
@@ -342,6 +378,62 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBaya
 		"page":   page,
 		"limit":  limit,
 	}, err
+}
+
+// attachOmsetPayments menambahkan riwayat bayar dan jumlah layanan pada tiap
+// nota dalam satu halaman (dua query, bukan per nota).
+func (s *FinanceService) attachOmsetPayments(rows []map[string]interface{}) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(rows))
+	for _, r := range rows {
+		ids = append(ids, fmt.Sprint(r["id"]))
+	}
+	var payments []struct {
+		TrID    string    `gorm:"column:tr_id"`
+		Metode  string    `gorm:"column:metode"`
+		Jumlah  float64   `gorm:"column:jumlah"`
+		Tanggal time.Time `gorm:"column:tanggal"`
+	}
+	if err := s.db.Raw(`
+		SELECT dp.dptr_transaksi AS tr_id,
+			CASE dp.dptr_metode_pembayaran
+				WHEN 'DEPOSIT_RUPIAH' THEN 'Deposit Rupiah'
+				WHEN 'DEPOSIT_KG' THEN 'Deposit Kg'
+				ELSE COALESCE(mp.mp_nama_metode, dp.dptr_metode_pembayaran)
+			END AS metode,
+			dp.dptr_jumlah_dp AS jumlah, dp.dptr_tanggal_dp AS tanggal
+		FROM ac_dp_transaksi dp
+		LEFT JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
+		WHERE dp.dptr_transaksi IN ?
+		ORDER BY dp.dptr_tanggal_dp`, ids).Scan(&payments).Error; err != nil {
+		return err
+	}
+	var counts []struct {
+		TrID  string `gorm:"column:tr_id"`
+		Total int    `gorm:"column:total"`
+	}
+	if err := s.db.Raw(`SELECT dtr_transaksi AS tr_id, COUNT(*) AS total
+		FROM ac_detail_transaksi WHERE dtr_transaksi IN ? GROUP BY dtr_transaksi`, ids).Scan(&counts).Error; err != nil {
+		return err
+	}
+	for _, r := range rows {
+		id := fmt.Sprint(r["id"])
+		list := []map[string]interface{}{}
+		for _, p := range payments {
+			if p.TrID == id {
+				list = append(list, map[string]interface{}{"metode": p.Metode, "jumlah": p.Jumlah, "tanggal": p.Tanggal})
+			}
+		}
+		r["payments"] = list
+		for _, c := range counts {
+			if c.TrID == id {
+				r["jumlah_layanan"] = c.Total
+			}
+		}
+	}
+	return nil
 }
 
 // =============================================================================
