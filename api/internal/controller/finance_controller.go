@@ -379,3 +379,14 @@ func (ctrl *FinanceController) GetRingkasan(c *gin.Context) {
 	}
 	utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil ringkasan", res)
 }
+
+// GetOmsetMetodeUsed: daftar metode pembayaran yang pernah dipakai outlet.
+func (ctrl *FinanceController) GetOmsetMetodeUsed(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	list, err := ctrl.svc.GetOmsetMetodeUsed(outletID)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", list)
+}

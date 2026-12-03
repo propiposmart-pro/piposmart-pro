@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:piposmart_pro/core/constants/api_endpoints.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/core/utils/auth_storage.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 import 'package:flutter/material.dart';
@@ -649,13 +654,16 @@ class OmsetFilterSheet extends StatefulWidget {
 
 class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
   static const Color kPrimary = AppPalette.primary;
+  static const Color kBg = Color(0xFFF5F6FA);
+  static const Color kBorder = Color(0xFFE8EBF2);
+  static const Color kMuted = Color(0xFF6B7280);
 
   static const _statusBayarOptions = <(String, String)>[
     ('', 'Semua'),
     ('Lunas', 'Lunas'),
     ('Belum Lunas', 'Belum Lunas'),
-    ('DP', 'DP (Down Payment)'),
-    ('Belum Lunas dan DP', 'Belum Lunas dan DP'),
+    ('DP', 'DP'),
+    ('Belum Lunas dan DP', 'Belum Lunas & DP'),
   ];
 
   static const _statusPesananOptions = <String>[
@@ -666,16 +674,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     'Batal',
   ];
 
-  static const _metodeOptions = <String>[
-    'Cash',
-    'Deposit',
-    'Transfer Bank',
-    'Gopay',
-    'Ovo',
-    'Dana',
-    'Link Aja',
-    'Qris',
-  ];
+  List<String> _metodeUsed = const [];
 
   late DateTime _selectedDate;
   late String _statusBayar;
@@ -698,6 +697,25 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     _metode = widget.metode;
     _pelangganId = widget.pelangganId;
     _pelangganNama = widget.pelangganNama;
+    _loadMetodeUsed();
+  }
+
+  Future<void> _loadMetodeUsed() async {
+    try {
+      final response = await ApiClient.get(
+        ApiEndpoints.reportOmsetMetode,
+        token: AuthStorage.token,
+      );
+      final body = jsonDecode(response.body);
+      final data = body is Map<String, dynamic> ? body['data'] : null;
+      if (data is List && mounted) {
+        setState(() {
+          _metodeUsed = data.map((e) => e.toString()).toList();
+        });
+      }
+    } catch (_) {
+      // Tanpa daftar, chip metode tidak ditampilkan (Semua tetap ada).
+    }
   }
 
   void _reset() {
@@ -774,40 +792,53 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     );
   }
 
-  Widget _sectionTitle(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 12, top: 20),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: AppFont.w800,
-        color: Colors.black87,
+  Widget _card({required String title, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: kBorder),
       ),
-    ),
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w800,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
 
-  Widget _chip({
+  Widget _pill({
     required String label,
     required bool selected,
     required bool enabled,
     required VoidCallback onTap,
   }) {
     final Color fg = !enabled
-        ? const Color(0xFFB0B7C3)
+        ? const Color(0xFFB8BEC9)
         : selected
         ? Colors.white
         : const Color(0xFF374151);
     return GestureDetector(
       onTap: enabled ? onTap : null,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? kPrimary : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? kPrimary : const Color(0xFFE5E7EB),
-          ),
+          color: selected ? kPrimary : kBg,
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
@@ -817,56 +848,26 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     );
   }
 
-  Widget _radioRow({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? kPrimary : const Color(0xFFE5E7EB),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              size: 20,
-              color: selected ? kPrimary : const Color(0xFFB0B7C3),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: AppFont.w600,
-                  color: Colors.black87,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _wrapPills(List<Widget> pills) =>
+      Wrap(spacing: 8, runSpacing: 8, children: pills);
+
+  // Hanya metode yang pernah dipakai outlet, plus metode yang sedang dipilih.
+  List<String> get _metodeChoices {
+    final list = [..._metodeUsed];
+    if (_metode != null && !list.contains(_metode)) list.add(_metode!);
+    return list;
   }
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
+      backgroundColor: kBg,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, color: Colors.black87),
@@ -891,202 +892,226 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _sectionTitle('Tanggal'),
-            GestureDetector(
-              onTap: _selectDate,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.calendar_today_rounded,
-                      size: 18,
-                      color: kPrimary,
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      DateFormat('dd MMMM yyyy', 'id_ID').format(_selectedDate),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w600,
-                        color: Colors.black87,
+            _card(
+              title: 'Tanggal',
+              child: InkWell(
+                onTap: _selectDate,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kBg,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 17,
+                        color: kPrimary,
                       ),
-                    ),
-                    const Spacer(),
-                    const Icon(
-                      Icons.keyboard_arrow_right_rounded,
-                      color: Colors.black38,
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          DateFormat(
+                            'dd MMMM yyyy',
+                            'id_ID',
+                          ).format(_selectedDate),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: AppFont.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: kMuted,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-
-            _sectionTitle('Pilih Status Bayar'),
-            for (final (value, label) in _statusBayarOptions)
-              _radioRow(
-                label: label,
-                selected: _statusBayar == value,
-                onTap: () => _setStatusBayar(value),
-              ),
-
-            _sectionTitle('Pilih Status Pesanan'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _chip(
+            _card(
+              title: 'Status Bayar',
+              child: _wrapPills([
+                for (final (value, label) in _statusBayarOptions)
+                  _pill(
+                    label: label,
+                    selected: _statusBayar == value,
+                    enabled: true,
+                    onTap: () => _setStatusBayar(value),
+                  ),
+              ]),
+            ),
+            _card(
+              title: 'Status Pesanan',
+              child: _wrapPills([
+                _pill(
                   label: 'Semua',
                   selected: _statusPesanan == null,
                   enabled: true,
                   onTap: () => setState(() => _statusPesanan = null),
                 ),
                 for (final status in _statusPesananOptions)
-                  _chip(
+                  _pill(
                     label: status,
                     selected: _statusPesanan == status,
                     enabled: !(status == 'Selesai' && _selesaiDisabled),
                     onTap: () => setState(() => _statusPesanan = status),
                   ),
-              ],
+              ]),
             ),
-
-            _sectionTitle('Pilih Metode Pembayaran'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _chip(
+            _card(
+              title: 'Metode Pembayaran',
+              child: _wrapPills([
+                _pill(
                   label: 'Semua',
                   selected: _metode == null,
                   enabled: true,
                   onTap: () => setState(() => _metode = null),
                 ),
-                for (final metode in _metodeOptions)
-                  _chip(
+                for (final metode in _metodeChoices)
+                  _pill(
                     label: metode,
                     selected: _metode == metode,
                     enabled: true,
                     onTap: () => setState(() => _metode = metode),
                   ),
-              ],
+              ]),
             ),
-
-            _sectionTitle('Pilih Pelanggan'),
-            GestureDetector(
-              onTap: _pickCustomer,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _pelangganNama ?? 'Semua Pelanggan',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: AppFont.w600,
-                          color: _pelangganNama == null
-                              ? const Color(0xFF9CA3AF)
-                              : Colors.black87,
+            _card(
+              title: 'Pelanggan',
+              child: Column(
+                children: [
+                  InkWell(
+                    onTap: _pickCustomer,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      decoration: BoxDecoration(
+                        color: kBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.person_outline_rounded,
+                            size: 18,
+                            color: kPrimary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _pelangganNama ?? 'Semua Pelanggan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: AppFont.w600,
+                                color: _pelangganNama == null
+                                    ? const Color(0xFF9CA3AF)
+                                    : Colors.black87,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.keyboard_arrow_right_rounded,
+                            color: kMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_pelangganId != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => setState(() {
+                          _pelangganId = null;
+                          _pelangganNama = null;
+                        }),
+                        child: const Text(
+                          'Hapus pilihan pelanggan',
+                          style: TextStyle(
+                            color: kPrimary,
+                            fontSize: 12,
+                            fontWeight: AppFont.w700,
+                          ),
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.keyboard_arrow_right_rounded,
-                      color: Colors.black38,
-                    ),
-                  ],
-                ),
+                ],
               ),
             ),
-            if (_pelangganId != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => setState(() {
-                    _pelangganId = null;
-                    _pelangganNama = null;
-                  }),
-                  child: const Text(
-                    'Reset pelanggan',
-                    style: TextStyle(
-                      color: kPrimary,
-                      fontSize: 12,
-                      fontWeight: AppFont.w700,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    side: const BorderSide(color: Color(0xFFE5E7EB)),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  side: const BorderSide(color: kBorder),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Text(
-                    'Kembali',
-                    style: TextStyle(
-                      color: Colors.black87,
-                      fontWeight: AppFont.w800,
-                    ),
+                ),
+                child: const Text(
+                  'Kembali',
+                  style: TextStyle(
+                    color: Colors.black87,
+                    fontWeight: AppFont.w800,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _apply,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kPrimary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 52),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'Filter',
-                    style: TextStyle(fontWeight: AppFont.w800),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: _apply,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kPrimary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 52),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
+                child: const Text(
+                  'Terapkan Filter',
+                  style: TextStyle(fontWeight: AppFont.w800),
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1125,7 +1150,9 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
         .toList();
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.7,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.7,
+      ),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1157,27 +1184,124 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Expanded(
+          Flexible(
             child: provider.isLoading && list.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : list.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(
+                      child: Text(
+                        'Pelanggan tidak ditemukan',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF6B7280),
+                        ),
+                      ),
+                    ),
+                  )
                 : ListView.builder(
+                    shrinkWrap: true,
                     itemCount: list.length,
                     itemBuilder: (context, index) {
                       final c = list[index];
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          c.name,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w600,
-                          ),
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFFF0F2F5)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                        subtitle: Text(
-                          '#${c.id}',
-                          style: const TextStyle(fontSize: 12),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFFE5DD),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(4),
+                                child: Image.asset(
+                                  customerAvatarAsset(c.gender),
+                                  fit: BoxFit.contain,
+                                  filterQuality: FilterQuality.high,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: AppFont.w700,
+                                      color: AppPalette.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c.phone.trim().isEmpty
+                                        ? 'No. WA belum diisi'
+                                        : c.formattedPhone,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppPalette.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              height: 32,
+                              child: OutlinedButton(
+                                onPressed: () => Navigator.pop(context, c),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppPalette.ink,
+                                  side: const BorderSide(
+                                    color: Color(0xFFE5E7EB),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
+                                  minimumSize: const Size(0, 32),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Pilih',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: AppFont.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        onTap: () => Navigator.pop(context, c),
                       );
                     },
                   ),

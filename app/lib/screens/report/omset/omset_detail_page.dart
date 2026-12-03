@@ -420,30 +420,50 @@ class _StatusChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 56,
-      child: ListView(
+      height: 52,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        children: [
-          for (final (value, label) in _options)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(label),
-                selected: selected == value,
-                onSelected: (_) => onSelected(value),
-                showCheckmark: false,
-                selectedColor: AppPalette.primary,
-                backgroundColor: Colors.white,
-                side: BorderSide.none,
-                labelStyle: TextStyle(
-                  fontSize: 12,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        itemCount: _options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final (value, label) = _options[index];
+          final isSelected = selected == value;
+          return GestureDetector(
+            onTap: () => onSelected(value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: isSelected ? AppPalette.primary : Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isSelected
+                      ? AppPalette.primary
+                      : const Color(0xFFE5E7EB),
+                ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppPalette.primary.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
                   fontWeight: AppFont.w700,
-                  color: selected == value ? Colors.white : AppPalette.ink,
+                  color: isSelected ? Colors.white : AppPalette.ink,
                 ),
               ),
             ),
-        ],
+          );
+        },
       ),
     );
   }

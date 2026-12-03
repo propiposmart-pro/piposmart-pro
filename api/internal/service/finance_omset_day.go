@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"sort"
 	"time"
 )
 
@@ -120,4 +121,39 @@ func (s *FinanceService) GetOmsetDaySummary(outletID, date string) (OmsetDaySumm
 		GROUP BY kategori, d.dtr_nama_layanan, d.dtr_satuan
 		ORDER BY kategori, nama`, outletID, date).Scan(&res.Layanan).Error
 	return res, err
+}
+
+// GetOmsetMetodeUsed mengembalikan metode pembayaran yang pernah dipakai
+// outlet ini (untuk pilihan filter). Kode deposit digabung menjadi "Deposit".
+func (s *FinanceService) GetOmsetMetodeUsed(outletID string) ([]string, error) {
+	var rows []struct {
+		Nama string `gorm:"column:nama"`
+		Kode string `gorm:"column:kode"`
+	}
+	err := s.db.Raw(`
+		SELECT DISTINCT COALESCE(mp.mp_nama_metode, dp.dptr_metode_pembayaran) AS nama,
+			dp.dptr_metode_pembayaran AS kode
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
+		LEFT JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
+		WHERE t.tr_outlet = ?`, outletID).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	seen := map[string]bool{}
+	var out []string
+	for _, r := range rows {
+		name := r.Nama
+		if r.Kode == "DEPOSIT_RUPIAH" || r.Kode == "DEPOSIT_KG" {
+			name = "Deposit"
+		}
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	sort.Strings(out)
+	return out, nil
 }
