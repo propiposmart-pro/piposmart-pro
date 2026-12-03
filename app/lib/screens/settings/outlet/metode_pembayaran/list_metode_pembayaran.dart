@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -562,7 +563,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       padding: EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          Icon(Icons.payments_outlined, size: 44, color: AppPalette.primary),
+          EmptyArt(asset: EmptyArt.wallet),
           SizedBox(height: 12),
           Text(
             "Tidak ada metode pembayaran",

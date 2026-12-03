@@ -700,6 +700,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     return const Padding(
       padding: EdgeInsets.only(top: 40),
       child: EmptyStateWidget.laporan(
+        imagePath: EmptyArt.wallet,
         title: 'Tidak ada data piutang',
         message: 'Coba ubah tanggal atau filter',
         imageWidth: 170,

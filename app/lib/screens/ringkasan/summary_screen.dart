@@ -68,14 +68,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 132,
-              height: 40,
+              width: 184,
+              height: 52,
               child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
-                color: AppPalette.primaryDeep,
-                colorBlendMode: BlendMode.srcIn,
               ),
             ),
           ],
@@ -91,18 +89,18 @@ class _SummaryScreenState extends State<SummaryScreen> {
             onRefresh: () => provider.fetchSummaryData(),
             child: ResponsiveCenter(
               child: ListView(
-              padding: const EdgeInsets.fromLTRB(17, 20, 17, 104),
-              children: [
-                for (final card in cards)
-                  _buildSummaryCard(
-                    data: card,
-                    count: provider.counts[card.title] ?? 0,
-                    onTap: () => _navigateToDetail(context, card.title),
-                  ),
-                const SizedBox(height: 10),
-                _buildInfoNote(),
-              ],
-            ),
+                padding: const EdgeInsets.fromLTRB(17, 20, 17, 104),
+                children: [
+                  for (final card in cards)
+                    _buildSummaryCard(
+                      data: card,
+                      count: provider.counts[card.title] ?? 0,
+                      onTap: () => _navigateToDetail(context, card.title),
+                    ),
+                  const SizedBox(height: 10),
+                  _buildInfoNote(),
+                ],
+              ),
             ),
           );
         },

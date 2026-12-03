@@ -95,7 +95,11 @@ class _DepositReportScreenState extends State<DepositReportScreen>
   }
 
   Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_DEPOSIT');
+    await Navigator.pushNamed(
+      context,
+      '/membership',
+      arguments: 'REPORT_DEPOSIT',
+    );
     if (!mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }
@@ -213,7 +217,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
                                   title: 'Belum ada aktivitas hari ini',
                                   message:
                                       'Top up, pemakaian, atau pengembalian deposit hari ini akan muncul di sini.',
-                                  imagePath: 'assets/maskot/4 1.webp',
+                                  imagePath: EmptyArt.wallet,
                                   imageWidth: 150,
                                 )
                               else
@@ -1032,11 +1036,10 @@ class _DepositCustomerPickerState extends State<DepositCustomerPicker> {
                 final isSelected = customer.id == widget.selectedCustomer?.id;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFE5DD),
-                    child: Icon(
-                      Icons.person_rounded,
-                      color: AppPalette.primary,
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xFFFFE5DD),
+                    backgroundImage: AssetImage(
+                      customerAvatarAsset(customer.gender),
                     ),
                   ),
                   title: Text(

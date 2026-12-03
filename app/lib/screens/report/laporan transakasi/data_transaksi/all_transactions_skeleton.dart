@@ -1,57 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 
-class AllTransactionsSkeleton extends StatefulWidget {
+class AllTransactionsSkeleton extends StatelessWidget {
   const AllTransactionsSkeleton({super.key});
-
-  @override
-  State<AllTransactionsSkeleton> createState() => _AllTransactionsSkeletonState();
-}
-
-class _AllTransactionsSkeletonState extends State<AllTransactionsSkeleton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _anim;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat();
-    _anim = Tween<double>(begin: -1.5, end: 1.5).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
 
   Widget _box({
     double width = double.infinity,
     double height = 13,
     double radius = 6,
   }) {
-    return AnimatedBuilder(
-      animation: _anim,
-      builder: (_, __) => Container(
+    return AppShimmer(
+      child: AppSkeletonBox(
         width: width,
         height: height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          gradient: LinearGradient(
-            begin: Alignment(_anim.value - 1, 0),
-            end: Alignment(_anim.value + 1, 0),
-            colors: const [
-              Color(0xFFE8E8E8),
-              Color(0xFFF5F5F5),
-              Color(0xFFE8E8E8),
-            ],
-          ),
-        ),
+        radius: radius,
       ),
     );
   }
@@ -208,7 +170,6 @@ class _AllTransactionsSkeletonState extends State<AllTransactionsSkeleton>
     );
   }
 
-  @override
   Widget build(BuildContext context) {
     return Column(
       children: [

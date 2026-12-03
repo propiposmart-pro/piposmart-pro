@@ -289,9 +289,13 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                         color: Color(0xFFFFE5DD),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: AppPalette.primary,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Image.asset(
+                          customerAvatarAsset(customer.gender),
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),

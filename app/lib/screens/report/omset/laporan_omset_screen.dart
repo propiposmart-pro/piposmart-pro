@@ -5,7 +5,7 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
+import 'package:piposmart_pro/screens/report/omset/omset_day_screen.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_skeleton.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_tile.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/total_omset_card.dart';
@@ -103,7 +103,7 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => OmsetDetailPage(
+        builder: (context) => OmsetDayScreen(
           dateLabel: dateLabel,
           date: formattedDate,
           token: widget.token,

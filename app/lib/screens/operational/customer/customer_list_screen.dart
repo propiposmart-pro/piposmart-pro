@@ -119,6 +119,18 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Dua avatar didekode sekali di awal; tiap baris lalu memakai cache ini.
+      for (final asset in const [
+        'assets/asset_piposmartPro/avatars/customer_man.webp',
+        'assets/asset_piposmartPro/avatars/customer_woman.webp',
+      ]) {
+        precacheImage(
+          AssetImage(asset),
+          context,
+          size: const Size(96, 96),
+        );
+      }
       if (context.read<AuthProvider>().canAccess('pelanggan', 'read')) {
         context.read<CustomerProvider>().fetchCustomers();
       }
@@ -1109,10 +1121,14 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                             color: Color(0xFFFFE5DD),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.person_rounded,
-                            color: AppPalette.primary,
-                            size: 24,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Image.asset(
+                              customerAvatarAsset(customer.gender),
+                              fit: BoxFit.contain,
+                              cacheWidth: 96,
+                              filterQuality: FilterQuality.medium,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),

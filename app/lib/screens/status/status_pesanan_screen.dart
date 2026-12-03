@@ -306,14 +306,12 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
             Container(
-              width: 132,
-              height: 40,
+              width: 184,
+              height: 52,
               child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
+                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
-                color: AppPalette.primaryDeep,
-                colorBlendMode: BlendMode.srcIn,
               ),
             ),
           ],

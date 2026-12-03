@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -101,8 +103,10 @@ class _FeatureRequestScreenState extends State<FeatureRequestScreen> {
         item['has_voted'] = oldVoted;
         item['vote_count'] = oldCount;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vote belum tersimpan. Coba lagi ya.')),
+      CustomToast.show(
+        context,
+        message: 'Vote belum tersimpan. Coba lagi ya.',
+        isError: true,
       );
     }
   }
@@ -580,10 +584,10 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
       });
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.toString().replaceFirst('Exception: ', '')),
-          ),
+        CustomToast.show(
+          context,
+          message: error.toString().replaceFirst('Exception: ', ''),
+          isError: true,
         );
       }
     } finally {
@@ -611,10 +615,10 @@ class _FeatureDetailSheetState extends State<_FeatureDetailSheet> {
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     if (response.statusCode != 200 || body['status'] != true) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(body['message'] ?? 'Lampiran belum bisa dihapus'),
-          ),
+        CustomToast.show(
+          context,
+          message: body['message'] ?? 'Lampiran belum bisa dihapus',
+          isError: true,
         );
       }
       return;
@@ -1387,7 +1391,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: Colors.grey.shade300),
+          EmptyArt(),
           const SizedBox(height: 12),
           Text(
             title,

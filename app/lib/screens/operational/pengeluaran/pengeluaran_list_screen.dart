@@ -123,37 +123,37 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE0E0E0),
-                  borderRadius: BorderRadius.circular(999),
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE0E0E0),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Jenis Pengeluaran Gaji',
-              style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
-            ),
-            const SizedBox(height: 14),
-            _infoRow(
-              icon: Icons.payments_rounded,
-              color: AppPalette.primary,
-              title: 'Payroll (otomatis)',
-              desc:
-                  'Dibuat otomatis dari fitur Penggajian saat gaji pegawai dibayarkan. Tidak bisa diedit/hapus manual di sini.',
-            ),
-            const SizedBox(height: 12),
-            _infoRow(
-              icon: Icons.sell_rounded,
-              color: const Color(0xFF546E7A),
-              title: 'Gaji Pegawai (manual)',
-              desc:
-                  'Pengeluaran yang kamu catat sendiri lewat kategori "Gaji Pegawai". Bisa diedit/hapus seperti pengeluaran biasa.',
-            ),
+              const SizedBox(height: 16),
+              const Text(
+                'Jenis Pengeluaran Gaji',
+                style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+              ),
+              const SizedBox(height: 14),
+              _infoRow(
+                icon: Icons.payments_rounded,
+                color: AppPalette.primary,
+                title: 'Payroll (otomatis)',
+                desc:
+                    'Dibuat otomatis dari fitur Penggajian saat gaji pegawai dibayarkan. Tidak bisa diedit/hapus manual di sini.',
+              ),
+              const SizedBox(height: 12),
+              _infoRow(
+                icon: Icons.sell_rounded,
+                color: const Color(0xFF546E7A),
+                title: 'Gaji Pegawai (manual)',
+                desc:
+                    'Pengeluaran yang kamu catat sendiri lewat kategori "Gaji Pegawai". Bisa diedit/hapus seperti pengeluaran biasa.',
+              ),
             ],
           ),
         ),

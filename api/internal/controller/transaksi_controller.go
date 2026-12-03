@@ -356,3 +356,15 @@ func (ctrl *TransaksiController) Update(c *gin.Context) {
 
 	utils.JSONResponse(c, http.StatusOK, "Nota berhasil diperbarui", res)
 }
+
+// NotaToken mengembalikan token nota publik yang ditandatangani untuk
+// transaksi milik outlet pengguna.
+func (ctrl *TransaksiController) NotaToken(c *gin.Context) {
+	id := c.Query("id")
+	outletID, _ := c.Get("outlet_id")
+	if _, err := ctrl.svc.GetByID(id, outletID.(string)); err != nil {
+		utils.ErrorResponse(c, 404, "Transaksi tidak ditemukan")
+		return
+	}
+	utils.JSONResponse(c, 200, "Success", gin.H{"token": NotaTokenFor(id)})
+}

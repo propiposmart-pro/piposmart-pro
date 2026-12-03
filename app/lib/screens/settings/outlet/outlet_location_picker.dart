@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:geolocator/geolocator.dart';
@@ -84,14 +85,20 @@ class _OutletLocationPickerState extends State<OutletLocationPicker> {
     Future<bool> Function()? onAction,
   }) {
     if (!mounted) return;
+    // Toast tidak punya tombol, jadi SnackBar hanya dipakai bila ada aksi.
+    if (actionLabel == null || onAction == null) {
+      CustomToast.show(context, message: message, isError: true);
+      return;
+    }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          action: actionLabel == null || onAction == null
-              ? null
-              : SnackBarAction(label: actionLabel, onPressed: () => onAction()),
+          action: SnackBarAction(
+            label: actionLabel,
+            onPressed: () => onAction(),
+          ),
         ),
       );
   }

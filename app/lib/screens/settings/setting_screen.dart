@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
@@ -41,9 +42,6 @@ class _SettingScreenState extends State<SettingScreen> {
     });
   }
 
-  String _getIconPath(String fileName) =>
-      'assets/icons/setting_screen/$fileName';
-
   Future<void> _openCustomerSupport() async {
     final provider = context.read<SettingProvider>();
     if (provider.appSettings == null) {
@@ -55,10 +53,10 @@ class _SettingScreenState extends State<SettingScreen> {
         ?.toString()
         .trim();
     if (rawNumber == null || rawNumber.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nomor Customer Support belum diatur oleh admin.'),
-        ),
+      CustomToast.show(
+        context,
+        message: 'Nomor Customer Support belum diatur oleh admin.',
+        isError: true,
       );
       return;
     }
@@ -72,8 +70,10 @@ class _SettingScreenState extends State<SettingScreen> {
     });
     if (!await launchUrl(url, mode: LaunchMode.externalApplication) &&
         mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('WhatsApp tidak dapat dibuka.')),
+      CustomToast.show(
+        context,
+        message: 'WhatsApp tidak dapat dibuka.',
+        isError: true,
       );
     }
   }
@@ -151,7 +151,8 @@ class _SettingScreenState extends State<SettingScreen> {
                       children: [
                         Expanded(
                           child: _buildModernInfoCard(
-                            icon: Icons.verified_user_rounded,
+                            iconPath:
+                                'assets/asset_piposmartPro/icons/ic3d_verified.webp',
                             iconColor: Colors.blue,
                             label: "Status Akun",
                             value: _membershipStatusLabel(),
@@ -163,7 +164,8 @@ class _SettingScreenState extends State<SettingScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildModernInfoCard(
-                            icon: Icons.groups_2_rounded,
+                            iconPath:
+                                'assets/asset_piposmartPro/icons/ic3d_team.webp',
                             iconColor: Colors.orange,
                             label: "Tim Pegawai",
                             value: "${settingProv.totalPegawaiRiil} Orang",
@@ -186,7 +188,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     // Outlet & Role = OWNER-ONLY (pengaturan sensitif).
                     if (authProv.isOwnerOrAdmin) ...[
                       _buildMenuItem(
-                        _getIconPath("s_outlet.webp"),
+                        'assets/asset_piposmartPro/icons/ic3d_outlet.webp',
                         "Outlet",
                         "Konfigurasi Profil Outlet",
                         onTap: () => Navigator.push(
@@ -197,7 +199,7 @@ class _SettingScreenState extends State<SettingScreen> {
                         ),
                       ),
                       _buildMenuItem(
-                        _getIconPath("s_role.webp"),
+                        'assets/asset_piposmartPro/icons/ic3d_role.webp',
                         "Role",
                         "Kelola Role dan Permission Role",
                         onTap: () => Navigator.push(
@@ -210,7 +212,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     ],
 
                     _buildMenuItem(
-                      _getIconPath("s_layanan.webp"),
+                      'assets/asset_piposmartPro/icons/ic3d_service.webp',
                       "Layanan",
                       "Konfigurasi Layanan & Produk",
                       onTap: () => Navigator.push(
@@ -222,7 +224,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     ),
 
                     _buildExpandableMenuItem(
-                      _getIconPath("s_keuangan.webp"),
+                      'assets/asset_piposmartPro/icons/ic3d_finance.webp',
                       "Keuangan",
                       "Kelola Kategori Keuangan",
                       children: [
@@ -241,7 +243,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     ),
 
                     _buildExpandableMenuItem(
-                      _getIconPath("s_printer.webp"),
+                      'assets/asset_piposmartPro/icons/ic3d_printer.webp',
                       "Printer",
                       "Kelola Printer dan Nota",
                       children: [
@@ -270,13 +272,13 @@ class _SettingScreenState extends State<SettingScreen> {
                     const SizedBox(height: 25),
                     _buildSectionTitle("Support"),
                     _buildMenuItem(
-                      _getIconPath("ic_cs.png"),
+                      'assets/asset_piposmartPro/icons/ic3d_support.webp',
                       "Customer Support",
                       "Pusat bantuan Teman Cuci",
                       onTap: _openCustomerSupport,
                     ),
                     _buildMenuItem(
-                      _getIconPath("s_info.webp"),
+                      'assets/asset_piposmartPro/icons/ic3d_request.webp',
                       "Request Fitur",
                       "Usulkan dan vote fitur berikutnya",
                       onTap: () => Navigator.push(
@@ -287,7 +289,7 @@ class _SettingScreenState extends State<SettingScreen> {
                       ),
                     ),
                     _buildMenuItem(
-                      'assets/asset_piposmartPro/icons/icon_tutorial.webp',
+                      'assets/asset_piposmartPro/icons/ic3d_tutorial.webp',
                       "Tutorial",
                       "Panduan menggunakan piposmart",
                       onTap: () => Navigator.push(
@@ -298,7 +300,7 @@ class _SettingScreenState extends State<SettingScreen> {
                       ),
                     ),
                     _buildMenuItem(
-                      _getIconPath("s_info.webp"),
+                      'assets/asset_piposmartPro/icons/ic3d_about.webp',
                       "Tentang Kami",
                       "Informasi Mengenai Aplikasi Piposmart Pro",
                       onTap: () => Navigator.push(
@@ -342,7 +344,7 @@ class _SettingScreenState extends State<SettingScreen> {
   // --- WIDGET COMPONENTS ---
 
   Widget _buildModernInfoCard({
-    required IconData icon,
+    required String iconPath,
     required Color iconColor,
     required String label,
     required String value,
@@ -358,12 +360,12 @@ class _SettingScreenState extends State<SettingScreen> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: iconColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 20, color: iconColor),
+              child: AppAssetImage(iconPath, width: 30, height: 30),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -552,17 +554,10 @@ class _SettingScreenState extends State<SettingScreen> {
           ),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: Colors.white,
-                  size: 32,
-                ),
+              const AppAssetImage(
+                'assets/asset_piposmartPro/icons/ic3d_membership.webp',
+                width: 54,
+                height: 54,
               ),
               const SizedBox(width: 15),
               Expanded(
@@ -712,17 +707,17 @@ class _SettingScreenState extends State<SettingScreen> {
 
   Widget _buildLeadingIcon(String iconPath) {
     return Container(
-      width: 40,
-      height: 40,
-      padding: const EdgeInsets.all(8),
+      width: 48,
+      height: 48,
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: const Color(0xFFF1F3F5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: AppAssetImage(
         iconPath,
-        width: 24,
-        height: 24,
+        width: 38,
+        height: 38,
         fit: BoxFit.contain,
       ),
     );

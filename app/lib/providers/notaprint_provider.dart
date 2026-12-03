@@ -1,6 +1,10 @@
 import 'package:android_intent_plus/android_intent.dart';
+import 'dart:convert';
+
 import 'package:android_intent_plus/flag.dart';
+import 'package:piposmart_pro/core/constants/api_endpoints.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/core/utils/auth_storage.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -62,6 +66,33 @@ class NotaPrintProvider extends ChangeNotifier {
     if (ukuran == 80) return 80;
     if (ukuran == 88) return 88;
     return 58;
+  }
+
+  /// Mengambil token nota yang ditandatangani server dan menaruhnya di
+  /// snapshot, agar link nota yang tercetak bisa dibuka penuh. Kalau gagal,
+  /// link lama dipakai (hanya ringkasan).
+  Future<Map> _withNotaToken(Map snapshot) async {
+    if ((snapshot['nota_token']?.toString() ?? '').isNotEmpty) return snapshot;
+    final trxId =
+        snapshot['tr_id']?.toString() ??
+        snapshot['tr_code']?.toString() ??
+        snapshot['transaction_code']?.toString();
+    if (trxId == null || trxId.isEmpty || trxId == '-') return snapshot;
+    try {
+      final response = await ApiClient.get(
+        ApiEndpoints.notaToken(trxId),
+        token: AuthStorage.token,
+      );
+      final body = jsonDecode(response.body);
+      final data = body is Map<String, dynamic> ? body['data'] : null;
+      final token = data is Map<String, dynamic> ? data['token'] : null;
+      if (token is String && token.isNotEmpty) {
+        return {...snapshot, 'nota_token': token};
+      }
+    } catch (_) {
+      // Abaikan: pakai link lama.
+    }
+    return snapshot;
   }
 
   String _buildWaText(Map snapshot, Customer? customer, NotaSettings? nota) {
@@ -216,6 +247,7 @@ class NotaPrintProvider extends ChangeNotifier {
     NotaSettings? nota,
   }) async {
     _lastError = null;
+    snapshot = await _withNotaToken(snapshot);
 
     final phone = customer?.phone ?? '';
 
@@ -265,6 +297,7 @@ class NotaPrintProvider extends ChangeNotifier {
   }) async {
     _setLoading(true);
     _lastError = null;
+    snapshot = await _withNotaToken(snapshot);
 
     if (_outletMismatch(context, snapshot)) {
       _lastError =
@@ -316,6 +349,7 @@ class NotaPrintProvider extends ChangeNotifier {
   }) async {
     _setLoading(true);
     _lastError = null;
+    snapshot = await _withNotaToken(snapshot);
 
     if (_outletMismatch(context, snapshot)) {
       _lastError =

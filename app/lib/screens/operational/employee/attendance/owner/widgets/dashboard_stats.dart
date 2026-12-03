@@ -25,44 +25,44 @@ class _DashboardStatsState extends State<_DashboardStats> {
   @override
   Widget build(BuildContext context) {
     final primaryCards = [
-        _StatCard(
-          label: 'Hadir',
-          value: widget.hadir,
-          color: AppPalette.success,
-          icon: Icons.check_rounded,
-        ),
-        _StatCard(
-          label: 'Alfa',
-          value: widget.alfa,
-          color: AppPalette.danger,
-          icon: Icons.remove_rounded,
-        ),
+      _StatCard(
+        label: 'Hadir',
+        value: widget.hadir,
+        color: AppPalette.success,
+        icon: Icons.check_rounded,
+      ),
+      _StatCard(
+        label: 'Alfa',
+        value: widget.alfa,
+        color: AppPalette.danger,
+        icon: Icons.remove_rounded,
+      ),
     ];
     final secondaryCards = [
-        _StatCard(
-          label: 'Karyawan',
-          value: widget.total,
-          color: const Color(0xFF526273),
-          icon: Icons.groups_2_outlined,
-        ),
-        _StatCard(
-          label: 'Terlambat',
-          value: widget.terlambat,
-          color: AppPalette.warning,
-          icon: Icons.schedule_rounded,
-        ),
-        _StatCard(
-          label: 'Belum Absen',
-          value: widget.belumAbsen,
-          color: const Color(0xFF718096),
-          icon: Icons.hourglass_empty_rounded,
-        ),
-        _StatCard(
-          label: 'Izin',
-          value: widget.izin,
-          color: AppPalette.info,
-          icon: Icons.mail_outline_rounded,
-        ),
+      _StatCard(
+        label: 'Karyawan',
+        value: widget.total,
+        color: const Color(0xFF526273),
+        icon: Icons.groups_2_outlined,
+      ),
+      _StatCard(
+        label: 'Terlambat',
+        value: widget.terlambat,
+        color: AppPalette.warning,
+        icon: Icons.schedule_rounded,
+      ),
+      _StatCard(
+        label: 'Belum Absen',
+        value: widget.belumAbsen,
+        color: const Color(0xFF718096),
+        icon: Icons.hourglass_empty_rounded,
+      ),
+      _StatCard(
+        label: 'Izin',
+        value: widget.izin,
+        color: AppPalette.info,
+        icon: Icons.mail_outline_rounded,
+      ),
     ];
     return Column(
       children: [
@@ -81,10 +81,8 @@ class _DashboardStatsState extends State<_DashboardStats> {
             physics: const BouncingScrollPhysics(),
             itemCount: secondaryCards.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, index) => SizedBox(
-              width: 148,
-              child: secondaryCards[index],
-            ),
+            itemBuilder: (_, index) =>
+                SizedBox(width: 148, child: secondaryCards[index]),
           ),
         ),
       ],

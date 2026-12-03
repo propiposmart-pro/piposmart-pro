@@ -447,11 +447,13 @@ class PaymentBottomButton extends StatelessWidget {
           customerName: customer?.name ?? '-',
           orderDetail: snapshot['order_detail'] ?? '-',
           perfume: snapshot['parfum_nama'] ?? '-',
-          entryDate: DateFormat('dd/MM/yyyy | HH:mm')
-              .format(snapshot['created_at'] as DateTime? ?? DateTime.now()),
+          entryDate: DateFormat(
+            'dd/MM/yyyy | HH:mm',
+          ).format(snapshot['created_at'] as DateTime? ?? DateTime.now()),
           estimatedDate: snapshot['estimated_date'] != null
-              ? DateFormat('dd/MM/yyyy | HH:mm')
-                    .format(snapshot['estimated_date'] as DateTime)
+              ? DateFormat(
+                  'dd/MM/yyyy | HH:mm',
+                ).format(snapshot['estimated_date'] as DateTime)
               : '-',
           paymentStatus: snapshot['payment_status'] ?? '-',
           paymentMethod: snapshot['payment_display'] ?? 'Bayar Nanti',

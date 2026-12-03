@@ -193,10 +193,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           color: Color(0xFFFFE5DD),
           shape: BoxShape.circle,
         ),
-        child: const Icon(
-          Icons.person_rounded,
-          color: AppPalette.primary,
-          size: 29,
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Image.asset(
+            customerAvatarAsset(customer.gender),
+            fit: BoxFit.contain,
+          ),
         ),
       ),
       const SizedBox(width: 14),

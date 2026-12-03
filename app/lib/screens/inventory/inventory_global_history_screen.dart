@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:typed_data';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -665,21 +666,7 @@ class _InventoryGlobalHistoryScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 68,
-              height: 68,
-              decoration: const BoxDecoration(
-                color: AppPalette.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                filtered
-                    ? Icons.filter_alt_off_outlined
-                    : Icons.history_rounded,
-                color: AppPalette.primary,
-                size: 30,
-              ),
-            ),
+            EmptyArt(),
             const SizedBox(height: 14),
             Text(
               filtered

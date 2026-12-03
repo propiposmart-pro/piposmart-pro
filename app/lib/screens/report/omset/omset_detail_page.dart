@@ -1,14 +1,16 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'dart:async';
+
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/screens/report/laporan%20transakasi/data_transaksi/widgets/transaction_card.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
+import 'package:piposmart_pro/screens/report/omset/widgets/sales_history_card.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
 class OmsetDetailPage extends StatefulWidget {
   final String dateLabel;
@@ -29,14 +31,19 @@ class OmsetDetailPage extends StatefulWidget {
 }
 
 class _OmsetDetailPageState extends State<OmsetDetailPage> {
-  static const Color kBg = Color(0xFFFBFBFB);
-
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   String? _currentStatus;
-  String _currentSort = 'Terbaru';
+  final String _currentSort = 'Terbaru';
   String? _currentDate;
+  String? _statusPesanan;
+  String? _metode;
+  String? _pelangganId;
+  String? _pelangganNama;
   bool _hasActiveFilter = false;
+
+  Timer? _debounce;
+  String _query = '';
 
   String get currentDate => _currentDate ?? widget.date;
 
@@ -45,7 +52,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     super.initState();
     _currentDate = widget.date;
     _currentStatus = widget.statusPembayaran;
-    _searchController.addListener(() => setState(() {}));
+    _searchController.addListener(_onSearch);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchData());
   }
@@ -53,6 +60,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
+    _debounce?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -70,55 +78,78 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     }
   }
 
+  // Server baru dihubungi setelah pengguna berhenti mengetik.
+  void _onSearch() {
+    final text = _searchController.text.trim();
+    if (text == _query) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _query = text;
+      _fetchData();
+    });
+  }
+
+  void _setStatus(String? status) {
+    if (status == _currentStatus) return;
+    setState(() {
+      _currentStatus = status;
+      _hasActiveFilter = _isFilterActive();
+    });
+    _fetchData();
+  }
+
   void _fetchData() {
     final report = Provider.of<LaporanProvider>(context, listen: false);
     report.fetchOmsetDetail(
       widget.token,
       date: currentDate,
       statusPembayaran: _currentStatus,
+      search: _query,
+      statusPesanan: _statusPesanan,
+      metode: _metode,
+      pelangganId: _pelangganId,
     );
   }
 
   Future<void> _openFilter() async {
-    final result = await Navigator.push<Map<String, String?>>(
+    final result = await Navigator.push<OmsetFilterResult>(
       context,
       MaterialPageRoute(
         builder: (_) => OmsetFilterSheet(
-          currentStatus: _currentStatus,
           currentDate: currentDate,
-          currentSort: _currentSort,
+          statusBayar: _currentStatus ?? '',
+          statusPesanan: _statusPesanan,
+          metode: _metode,
+          pelangganId: _pelangganId,
+          pelangganNama: _pelangganNama,
         ),
       ),
     );
 
     if (result != null) {
       setState(() {
-        _currentStatus = result['status'];
-        _currentSort = result['sortBy'] ?? 'Terbaru';
-        final newDate = result['date'];
-        if (newDate != null) _currentDate = newDate;
-        _hasActiveFilter =
-            (_currentStatus != null && _currentStatus!.isNotEmpty) ||
-            currentDate != widget.date ||
-            _currentSort != 'Terbaru';
+        _currentStatus = result.statusBayar.isEmpty ? null : result.statusBayar;
+        _statusPesanan = result.statusPesanan;
+        _metode = result.metode;
+        _pelangganId = result.pelangganId;
+        _pelangganNama = result.pelangganNama;
+        _currentDate = result.date;
+        _hasActiveFilter = _isFilterActive();
       });
       _fetchData();
     }
   }
 
+  bool _isFilterActive() =>
+      _currentStatus != null ||
+      _statusPesanan != null ||
+      _metode != null ||
+      _pelangganId != null ||
+      currentDate != widget.date;
+
   List<OmsetDetail> _getProcessedList(List<OmsetDetail> rawList) {
     List<OmsetDetail> list = List.from(rawList);
-    final query = _searchController.text.toLowerCase();
-    if (query.isNotEmpty) {
-      list = list
-          .where(
-            (item) =>
-                item.namaPelanggan.toLowerCase().contains(query) ||
-                item.nomorNota.toLowerCase().contains(query),
-          )
-          .toList();
-    }
-
     switch (_currentSort) {
       case 'Terlama':
         list.sort((a, b) => a.tanggalMasuk.compareTo(b.tanggalMasuk));
@@ -147,14 +178,11 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       final parsed = parseReportDate(currentDate);
       displayDate = parsed == null
           ? currentDate
-          : DateFormat('dd MMMM yyyy', 'id_ID').format(parsed);
+          : DateFormat('dd MMM yyyy', 'id_ID').format(parsed);
     } catch (_) {
       displayDate = currentDate;
     }
 
-    // Pakai agregat server (seluruh data terfilter untuk hari ini) agar total
-    // tidak bertambah saat scroll memuat halaman berikutnya. Saat ada pencarian
-    // teks (murni sisi-klien), jatuh kembali ke hitung lokal.
     final detailHeader = provider.omsetDetailHeader;
     final bool useServerTotals =
         detailHeader != null && _searchController.text.trim().isEmpty;
@@ -165,128 +193,299 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
         ? detailHeader.totalTransaksi
         : transactions.length;
 
-    return AppScaffold(
-      backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.black87,
-            size: 20,
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          _Hero(
+            dateLabel: displayDate,
+            total: total,
+            searchController: _searchController,
+            onBack: () => Navigator.pop(context),
+            onFilter: _openFilter,
+            hasActiveFilter: _hasActiveFilter,
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Detail Penjualan',
-          style: TextStyle(
-            color: Colors.black87,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-            letterSpacing: -0.5,
-          ),
-        ),
-      ),
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _StickyHeaderDelegate(
-              minHeight: 250,
-              maxHeight: 250,
-              child: (shrinkOffset) => Container(
-                color: kBg,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Column(
-                  children: [
-                    OmsetTotalCard(
-                      total: total,
-                      totalTransaksi: totalTransaksi,
-                      dateLabel: displayDate,
-                    ),
-                    const SizedBox(height: 16),
-                    OmsetSearchFilterRow(
-                      searchController: _searchController,
-                      onSearchChanged: (val) {}, // State updated via listener
-                      onFilterTap: _openFilter,
-                      hasActiveFilter: _hasActiveFilter,
-                    ),
-                  ],
+          _StatusChips(selected: _currentStatus, onSelected: _setStatus),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '$totalTransaksi nota',
+                style: const TextStyle(
+                  color: AppPalette.muted,
+                  fontSize: 12,
+                  fontWeight: AppFont.w600,
                 ),
               ),
             ),
           ),
-          if (provider.isLoading)
-            const ReportTransactionSliverSkeleton()
-          else if (provider.errorMessage != null)
-            SliverFillRemaining(
-              child: ReportErrorView(
-                message: provider.errorMessage!,
-                onRetry: _fetchData,
-              ),
-            )
-          else if (transactions.isEmpty)
-            const SliverFillRemaining(
-              child: Center(
-                child: Text(
-                  'Belum ada transaksi',
-                  style: TextStyle(color: Colors.black45, fontSize: 14),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(0, 16, 0, 40),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 0),
-                    child: TransactionCard(
-                      item: transactions[index],
-                      onDetail: _fetchData,
-                    ),
+          Expanded(
+            child: provider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : provider.errorMessage != null
+                ? ReportErrorView(
+                    message: provider.errorMessage!,
+                    onRetry: _fetchData,
+                  )
+                : transactions.isEmpty
+                ? const _EmptyHistory()
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(0, 12, 0, 32),
+                    itemCount:
+                        transactions.length + (provider.isLoadingMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index >= transactions.length) {
+                        return const ReportLoadMoreTileSkeleton();
+                      }
+                      return SalesHistoryCard(
+                        item: transactions[index],
+                        onDetail: _fetchData,
+                      );
+                    },
                   ),
-                  childCount: transactions.length,
-                ),
-              ),
-            ),
-          if (provider.isLoadingMore)
-            const SliverToBoxAdapter(child: ReportLoadMoreTileSkeleton()),
+          ),
         ],
       ),
     );
   }
 }
 
-class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final Widget Function(double shrinkOffset) child;
-  final double minHeight;
-  final double maxHeight;
+class _Hero extends StatelessWidget {
+  final String dateLabel;
+  final double total;
+  final TextEditingController searchController;
+  final VoidCallback onBack;
+  final VoidCallback onFilter;
+  final bool hasActiveFilter;
 
-  _StickyHeaderDelegate({
-    required this.child,
-    required this.minHeight,
-    required this.maxHeight,
+  const _Hero({
+    required this.dateLabel,
+    required this.total,
+    required this.searchController,
+    required this.onBack,
+    required this.onFilter,
+    required this.hasActiveFilter,
   });
 
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => SizedBox.expand(child: child(shrinkOffset));
+  static final _money = NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
 
   @override
-  double get maxExtent => maxHeight;
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: AppPalette.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: onBack,
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'Riwayat Transaksi',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onFilter,
+                    icon: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const Icon(Icons.tune_rounded, color: Colors.white),
+                        if (hasActiveFilter)
+                          Positioned(
+                            right: -1,
+                            top: -1,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                dateLabel,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _money.format(total),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search_rounded,
+                      color: AppPalette.muted,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        textInputAction: TextInputAction.search,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppPalette.ink,
+                        ),
+                        decoration: const InputDecoration(
+                          isCollapsed: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          hintText: 'Cari nama pelanggan / nomor nota',
+                          hintStyle: TextStyle(
+                            color: AppPalette.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChips extends StatelessWidget {
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  const _StatusChips({required this.selected, required this.onSelected});
+
+  static const _options = <(String?, String)>[
+    (null, 'Semua'),
+    ('Lunas', 'Lunas'),
+    ('Belum Lunas', 'Belum Lunas'),
+    ('DP', 'DP'),
+  ];
+
   @override
-  double get minExtent => minHeight;
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        itemCount: _options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final (value, label) = _options[index];
+          final isSelected = selected == value;
+          return GestureDetector(
+            onTap: () => onSelected(value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: isSelected ? AppPalette.primary : Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isSelected
+                      ? AppPalette.primary
+                      : const Color(0xFFE5E7EB),
+                ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppPalette.primary.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w700,
+                  color: isSelected ? Colors.white : AppPalette.ink,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
   @override
-  bool shouldRebuild(_StickyHeaderDelegate old) =>
-      maxHeight != old.maxHeight ||
-      minHeight != old.minHeight ||
-      child != old.child;
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.receipt_long_outlined, size: 44, color: AppPalette.muted),
+          SizedBox(height: 10),
+          Text(
+            'Belum ada transaksi',
+            style: TextStyle(color: AppPalette.muted, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
 }

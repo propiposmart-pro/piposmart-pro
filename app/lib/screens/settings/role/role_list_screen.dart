@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // ignore_for_file: use_build_context_synchronously
 
@@ -319,20 +320,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
       padding: const EdgeInsets.only(top: 60),
       child: Column(
         children: [
-          Container(
-            width: 72,
-            height: 72,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: AppPalette.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.admin_panel_settings_outlined,
-              size: 34,
-              color: AppPalette.primary,
-            ),
-          ),
+          EmptyArt(),
           const SizedBox(height: 16),
           const Text(
             "Belum ada role",

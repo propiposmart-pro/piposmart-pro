@@ -40,7 +40,9 @@ class _PayrollDetailScreenState extends State<_PayrollDetailScreen> {
             : widget.item;
         final apiSalaryType = apiDetail['salary_type']?.toString().trim();
         final sourceSalaryType = sourceDetail['salary_type']?.toString().trim();
-        if ((apiSalaryType == null || apiSalaryType.isEmpty || apiSalaryType == '-') &&
+        if ((apiSalaryType == null ||
+                apiSalaryType.isEmpty ||
+                apiSalaryType == '-') &&
             sourceSalaryType != null &&
             sourceSalaryType.isNotEmpty &&
             sourceSalaryType != '-') {
@@ -162,116 +164,117 @@ class _PayrollDetailScreenState extends State<_PayrollDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
-          _PayrollDetailInfoCard(
-            data: PayrollDetailViewData(
-              employeeName: name,
-              salaryType: salaryType,
-              status: status,
-              period: PayrollProvider.formatPeriodLong(_detail),
-              dueDate: PayrollProvider.formatDate(_detail['due_date']),
-              paidAt: PayrollProvider.formatDateTime(_detail['paid_at']),
-              paymentMethod: paymentMethod,
-              net: net,
-              base: base,
-              bonus: effectiveBonus,
-              deduction: effectiveDeduction,
-              baseLabel: 'Gaji Pokok',
-              workDays: PayrollProvider.toNum(_detail['work_days']),
-              alfaDays: PayrollProvider.toNum(_detail['alfa_days']),
-              overtimeMinutes: PayrollProvider.toNum(
-                _detail['overtime_minutes'],
+            _PayrollDetailInfoCard(
+              data: PayrollDetailViewData(
+                employeeName: name,
+                salaryType: salaryType,
+                status: status,
+                period: PayrollProvider.formatPeriodLong(_detail),
+                dueDate: PayrollProvider.formatDate(_detail['due_date']),
+                paidAt: PayrollProvider.formatDateTime(_detail['paid_at']),
+                paymentMethod: paymentMethod,
+                net: net,
+                base: base,
+                bonus: effectiveBonus,
+                deduction: effectiveDeduction,
+                baseLabel: 'Gaji Pokok',
+                workDays: PayrollProvider.toNum(_detail['work_days']),
+                alfaDays: PayrollProvider.toNum(_detail['alfa_days']),
+                overtimeMinutes: PayrollProvider.toNum(
+                  _detail['overtime_minutes'],
+                ),
+                // Payroll yang sudah dibayar memakai deduction_amount final.
+                // Jangan hitung ulang Alfa sebagai pending karena akan membuat
+                // potongan tampil dua kali pada riwayat pembayaran.
+                // Jika backend sudah menyimpan deduction_amount dari Alfa,
+                // jangan tambahkan lagi sebagai potongan pending di UI.
+                // Potongan manual (misalnya kasbon) tidak berarti potongan alfa
+                // sudah diterapkan. Alfa tetap tampil sebagai pending sampai
+                // pengguna menekan tombol Potong Gaji.
+                pendingDeduction: isPaid || alfaAlreadyApplied
+                    ? 0
+                    : PayrollProvider.toNum(_detail['alfa_days']) *
+                          (PayrollProvider.toNum(_detail['work_days']) > 0
+                              ? base /
+                                    PayrollProvider.toNum(_detail['work_days'])
+                              : 0),
+                componentDetails: components,
+                baseNote: PayrollProvider.baseBreakdownText(_detail),
               ),
-              // Payroll yang sudah dibayar memakai deduction_amount final.
-              // Jangan hitung ulang Alfa sebagai pending karena akan membuat
-              // potongan tampil dua kali pada riwayat pembayaran.
-              // Jika backend sudah menyimpan deduction_amount dari Alfa,
-              // jangan tambahkan lagi sebagai potongan pending di UI.
-              // Potongan manual (misalnya kasbon) tidak berarti potongan alfa
-              // sudah diterapkan. Alfa tetap tampil sebagai pending sampai
-              // pengguna menekan tombol Potong Gaji.
-              pendingDeduction: isPaid || alfaAlreadyApplied
-                  ? 0
-                  : PayrollProvider.toNum(_detail['alfa_days']) *
-                        (PayrollProvider.toNum(_detail['work_days']) > 0
-                            ? base / PayrollProvider.toNum(_detail['work_days'])
-                            : 0),
-              componentDetails: components,
-              baseNote: PayrollProvider.baseBreakdownText(_detail),
+              editable: !isPaid,
+              onAddBonus: null,
+              onAddDeduction: alfaAlreadyApplied
+                  ? () => _openQuickComponent(context, 'deduction')
+                  : () => _applyPendingDeduction(context),
+              deductionActionLabel: alfaAlreadyApplied
+                  ? 'Tambah Potongan'
+                  : 'Potong Gaji',
+              onTapMethod: null,
+              onPaymentMethodChanged: null,
             ),
-            editable: !isPaid,
-            onAddBonus: null,
-            onAddDeduction: alfaAlreadyApplied
-                ? () => _openQuickComponent(context, 'deduction')
-                : () => _applyPendingDeduction(context),
-            deductionActionLabel: alfaAlreadyApplied
-                ? 'Tambah Potongan'
-                : 'Potong Gaji',
-            onTapMethod: null,
-            onPaymentMethodChanged: null,
-          ),
-          const SizedBox(height: 16),
-          if (isPaid)
-            _DetailActionButton(
-              label: 'Lihat Bukti',
-              variant: _DetailActionVariant.primary,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => _PayrollSuccessScreen(
-                    item: _detail,
-                    paymentData: {
-                      'reference_no':
-                          _detail['reference_no'] ??
-                          _detail['payment_reference_no'] ??
-                          'PAY/${DateFormat('yyyyMMdd').format(DateTime.now())}/${_detail['id']?.toString() ?? ''}',
-                      'payment_method': _detail['payment_method'],
-                      'paid_at': _detail['paid_at'],
-                      'total_amount': _detail['net_amount'],
-                    },
+            const SizedBox(height: 16),
+            if (isPaid)
+              _DetailActionButton(
+                label: 'Lihat Bukti',
+                variant: _DetailActionVariant.primary,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => _PayrollSuccessScreen(
+                      item: _detail,
+                      paymentData: {
+                        'reference_no':
+                            _detail['reference_no'] ??
+                            _detail['payment_reference_no'] ??
+                            'PAY/${DateFormat('yyyyMMdd').format(DateTime.now())}/${_detail['id']?.toString() ?? ''}',
+                        'payment_method': _detail['payment_method'],
+                        'paid_at': _detail['paid_at'],
+                        'total_amount': _detail['net_amount'],
+                      },
+                    ),
                   ),
                 ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: _DetailActionButton(
+                      label: 'Ubah Rincian',
+                      variant: _DetailActionVariant.secondary,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                _PayrollEntryEditorScreen(item: _detail),
+                          ),
+                        ).then((saved) async {
+                          if (!mounted) return;
+                          if (saved is Map) {
+                            setState(() {
+                              _detail['components'] = saved['components'];
+                              _detail['bonus_amount'] = saved['bonus'];
+                              _detail['deduction_amount'] = saved['deduction'];
+                              _detail['net_amount'] = saved['net_amount'];
+                            });
+                          }
+                          await _load();
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _DetailActionButton(
+                      label: 'Lanjut Bayar',
+                      variant: _DetailActionVariant.primary,
+                      onTap: () => _openConfirmPaySheet(context),
+                    ),
+                  ),
+                ],
               ),
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: _DetailActionButton(
-                    label: 'Ubah Rincian',
-                    variant: _DetailActionVariant.secondary,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              _PayrollEntryEditorScreen(item: _detail),
-                        ),
-                      ).then((saved) async {
-                        if (!mounted) return;
-                        if (saved is Map) {
-                          setState(() {
-                            _detail['components'] = saved['components'];
-                            _detail['bonus_amount'] = saved['bonus'];
-                            _detail['deduction_amount'] = saved['deduction'];
-                            _detail['net_amount'] = saved['net_amount'];
-                          });
-                        }
-                        await _load();
-                      });
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _DetailActionButton(
-                    label: 'Lanjut Bayar',
-                    variant: _DetailActionVariant.primary,
-                    onTap: () => _openConfirmPaySheet(context),
-                  ),
-                ),
-              ],
-            ),
-        ],
+          ],
         ),
       ),
     );
@@ -384,7 +387,8 @@ class _PayrollDetailScreenState extends State<_PayrollDetailScreen> {
         ) ??
         false;
 
-    final itemIds = (widget.item['_item_ids'] as List?)
+    final itemIds =
+        (widget.item['_item_ids'] as List?)
             ?.map((id) => id.toString())
             .where((id) => id.isNotEmpty)
             .toList() ??
@@ -410,7 +414,9 @@ class _PayrollDetailScreenState extends State<_PayrollDetailScreen> {
         if (context.mounted) {
           receiptData = buildPayrollReceiptData(
             item: _detail,
-            outletName: context.read<AppProvider>().outlet?.nama ?? 'Piposmart Pro Laundry',
+            outletName:
+                context.read<AppProvider>().outlet?.nama ??
+                'Piposmart Pro Laundry',
             method: PayrollProvider.paymentMethodLabel(chosenMethod),
             dueDate: PayrollProvider.formatDate(_detail['due_date']),
             paidAt: PayrollProvider.formatDateTime(DateTime.now()),

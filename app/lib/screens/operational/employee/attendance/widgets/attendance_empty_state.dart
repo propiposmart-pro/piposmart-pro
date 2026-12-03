@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
@@ -12,11 +13,7 @@ class AttendanceEmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset(
-            'assets/maskot/outlet_pro_mascot.png',
-            width: 166,
-            height: 166,
-          ),
+          EmptyArt(size: 166),
           const SizedBox(height: 18),
           const Text(
             'Selamat Datang di Absensi!',

@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/queue_item_model.dart';
@@ -248,14 +249,10 @@ class _SummaryDetailScreenState extends State<SummaryDetailScreen> {
                                     onPressed: () {
                                       if (tempStart == null ||
                                           tempEnd == null) {
-                                        ScaffoldMessenger.of(
+                                        CustomToast.show(
                                           context,
-                                        ).showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                              'Pilih rentang tanggal',
-                                            ),
-                                          ),
+                                          message: 'Pilih rentang tanggal',
+                                          isError: true,
                                         );
                                         return;
                                       }

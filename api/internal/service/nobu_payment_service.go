@@ -268,12 +268,12 @@ func (s *NobuPaymentService) generateQRLocked(tx *gorm.DB, orderID, clientIP str
 	return &GenerateNobuQRResult{Payment: payment, NMID: s.client.StoreID, MerchantName: s.merchantName(payment.OutletID), AcquirerCode: s.acquirerCode(), QRContent: res.QRContent, QRURL: res.QRURL, QRImage: res.QRImage}, nil
 }
 
-func (s *NobuPaymentService) GetQRStatus(orderID string) (*NobuQRStatusResult, error) {
+func (s *NobuPaymentService) GetQRStatus(orderID string, outletID string) (*NobuQRStatusResult, error) {
 	if !nobuQRISEnabled() {
 		return nil, errors.New("QRIS Nobu belum tersedia")
 	}
 	var payment model.NobuPaymentTransaction
-	if err := s.db.Where("npt_order_id = ?", orderID).Order("npt_created DESC").First(&payment).Error; err != nil {
+	if err := s.db.Where("npt_order_id = ? AND npt_outlet_id = ?", orderID, outletID).Order("npt_created DESC").First(&payment).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, errors.New("QRIS belum dibuat untuk transaksi ini")
 		}

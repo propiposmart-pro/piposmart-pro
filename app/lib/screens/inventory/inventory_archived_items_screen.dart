@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -460,15 +461,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: const BoxDecoration(
-              color: AppPalette.primarySoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: AppPalette.primary, size: 30),
-          ),
+          EmptyArt(),
           const SizedBox(height: 16),
           Text(
             title,

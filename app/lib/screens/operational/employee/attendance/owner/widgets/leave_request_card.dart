@@ -189,9 +189,7 @@ class _DateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formatted = date == null
-        ? DateTime.now()
-        : date!;
+    final formatted = date == null ? DateTime.now() : date!;
 
     return Container(
       width: 44,
@@ -252,19 +250,12 @@ class _ReasonMessage extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFF0F5FF),
-                Color(0xFFF9FAFC),
-              ],
+              colors: [Color(0xFFF0F5FF), Color(0xFFF9FAFC)],
             ),
             borderRadius: BorderRadius.circular(9),
             border: Border.all(color: const Color(0xFFE8EDF3)),
           ),
-          child: Icon(
-            icon,
-            size: 15,
-            color: const Color(0xFF718096),
-          ),
+          child: Icon(icon, size: 15, color: const Color(0xFF718096)),
         ),
         const SizedBox(width: 9),
         Expanded(
@@ -321,7 +312,11 @@ class _ModernStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color, icon) = switch (status) {
-      'APPROVED' => ('Disetujui', const Color(0xFF0E9F6E), Icons.check_circle_rounded),
+      'APPROVED' => (
+        'Disetujui',
+        const Color(0xFF0E9F6E),
+        Icons.check_circle_rounded,
+      ),
       'REJECTED' => ('Ditolak', const Color(0xFFE04F5F), Icons.cancel_rounded),
       _ => ('Menunggu', const Color(0xFFB7791F), Icons.schedule_rounded),
     };

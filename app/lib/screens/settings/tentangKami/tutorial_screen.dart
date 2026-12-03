@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:convert';
@@ -940,19 +942,7 @@ class _TutorialScreenState extends State<TutorialScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: _primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.search_off_rounded,
-                color: _primary,
-                size: 34,
-              ),
-            ),
+            EmptyArt(),
             const SizedBox(height: 16),
             Text(
               title,
@@ -1164,8 +1154,10 @@ class _TutorialScreenState extends State<TutorialScreen>
     }
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak dapat membuka video')),
+      CustomToast.show(
+        context,
+        message: 'Tidak dapat membuka video',
+        isError: true,
       );
     }
   }
@@ -1185,8 +1177,10 @@ class _TutorialScreenState extends State<TutorialScreen>
     }
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak dapat membuka video')),
+      CustomToast.show(
+        context,
+        message: 'Tidak dapat membuka video',
+        isError: true,
       );
     }
   }
@@ -1199,9 +1193,11 @@ class _TutorialScreenState extends State<TutorialScreen>
     }
 
     if (mounted) {
-      ScaffoldMessenger.of(
+      CustomToast.show(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Tidak dapat membuka PDF')));
+        message: 'Tidak dapat membuka PDF',
+        isError: true,
+      );
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -47,10 +48,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
   final ScrollController _scrollController = ScrollController();
   String _searchQuery = '';
   String _selectedStatusFilter = 'ALL';
-  DateTime _selectedMonth = DateTime(
-    DateTime.now().year,
-    DateTime.now().month,
-  );
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
   DateTimeRange? _attendanceRange;
   bool _isExporting = false;
 
@@ -84,8 +82,8 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
   Future<void> _load() {
     if (_attendanceRange != null) {
       return context.read<AttendanceProvider>().loadOwnerAttendanceRange(
-            _attendanceRange!,
-          );
+        _attendanceRange!,
+      );
     }
     final now = DateTime.now();
     final provider = context.read<AttendanceProvider>();
@@ -98,8 +96,11 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
   void _showSetupGuideIfNeeded() {
     final outlet = context.read<AppProvider>().outlet;
     final attendance = context.read<AttendanceProvider>();
-    final hasLocation = outlet?.latitude != null && outlet?.longitude != null &&
-        outlet!.latitude != 0 && outlet.longitude != 0;
+    final hasLocation =
+        outlet?.latitude != null &&
+        outlet?.longitude != null &&
+        outlet!.latitude != 0 &&
+        outlet.longitude != 0;
     final hasSchedule = attendance.configuration.isConfigured;
     if (hasLocation && hasSchedule) return;
 
@@ -117,7 +118,10 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                 color: AppPalette.primary.withValues(alpha: .10),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.fact_check_outlined, color: AppPalette.primary),
+              child: const Icon(
+                Icons.fact_check_outlined,
+                color: AppPalette.primary,
+              ),
             ),
             const SizedBox(width: 12),
             const Expanded(child: Text('Siapkan Absensi Outlet')),
@@ -127,7 +131,9 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Lengkapi pengaturan berikut sebelum karyawan mulai absen.'),
+            const Text(
+              'Lengkapi pengaturan berikut sebelum karyawan mulai absen.',
+            ),
             const SizedBox(height: 14),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -147,9 +153,16 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                   ? null
                   : () {
                       Navigator.pop(dialogContext);
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileOutletScreen())).then((_) async {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const EditProfileOutletScreen(),
+                        ),
+                      ).then((_) async {
                         if (!mounted) return;
-                        await context.read<AppProvider>().fetchOutletProfile(force: true);
+                        await context.read<AppProvider>().fetchOutletProfile(
+                          force: true,
+                        );
                         _showSetupGuideIfNeeded();
                       });
                     },
@@ -201,10 +214,24 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Icon(done ? Icons.check_circle : icon, color: done ? AppPalette.success : AppPalette.primary),
+              Icon(
+                done ? Icons.check_circle : icon,
+                color: done ? AppPalette.success : AppPalette.primary,
+              ),
               const SizedBox(width: 12),
-              Expanded(child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: AppFont.w700))),
-              Icon(done ? Icons.check : Icons.chevron_right, color: done ? AppPalette.success : AppPalette.muted),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+              ),
+              Icon(
+                done ? Icons.check : Icons.chevron_right,
+                color: done ? AppPalette.success : AppPalette.muted,
+              ),
             ],
           ),
         ),
@@ -233,13 +260,18 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
     await _load();
   }
 
-
-
-  List<Map<String, dynamic>> _getFilteredRoster(List<Map<String, dynamic>> fullRoster) {
+  List<Map<String, dynamic>> _getFilteredRoster(
+    List<Map<String, dynamic>> fullRoster,
+  ) {
     var list = fullRoster;
 
     if (_selectedStatusFilter == 'BELUM_ABSEN') {
-      list = list.where((r) => (r['status'] as String? ?? '').toUpperCase() == 'BELUM_ABSEN').toList();
+      list = list
+          .where(
+            (r) =>
+                (r['status'] as String? ?? '').toUpperCase() == 'BELUM_ABSEN',
+          )
+          .toList();
     } else if (_selectedStatusFilter == 'HADIR') {
       list = list.where((r) {
         final st = (r['status'] as String? ?? '').toUpperCase();
@@ -258,23 +290,23 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
       list = list
-          .where((row) => (row['name'] as String)
-              .toLowerCase()
-              .contains(q))
+          .where((row) => (row['name'] as String).toLowerCase().contains(q))
           .toList();
     }
     return list;
   }
 
-  Future<void> _openSettings() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => const AttendanceManagementScreen()),
-  ).then((_) async {
-    if (!mounted) return;
-    await context.read<AttendanceProvider>().loadConfigurationData(
-      context.read<PegawaiProvider>(),
-    );
-    _showSetupGuideIfNeeded();
-  });
+  Future<void> _openSettings() => Navigator.of(context)
+      .push<void>(
+        MaterialPageRoute(builder: (_) => const AttendanceManagementScreen()),
+      )
+      .then((_) async {
+        if (!mounted) return;
+        await context.read<AttendanceProvider>().loadConfigurationData(
+          context.read<PegawaiProvider>(),
+        );
+        _showSetupGuideIfNeeded();
+      });
 
   Future<void> _showQuickMenu() async {
     final action = await showModalBottomSheet<String>(
@@ -293,8 +325,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
-                padding:
-                    const EdgeInsets.only(left: 12, right: 12, bottom: 12),
+                padding: const EdgeInsets.only(left: 12, right: 12, bottom: 12),
                 child: Material(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
@@ -304,14 +335,18 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                     children: [
                       const SizedBox(height: 8),
                       ListTile(
-                        leading: const Icon(Icons.mail_outline,
-                            color: AppPalette.primary),
+                        leading: const Icon(
+                          Icons.mail_outline,
+                          color: AppPalette.primary,
+                        ),
                         title: const Text('Pengajuan Izin'),
                         onTap: () => Navigator.pop(sheetContext, 'leave'),
                       ),
                       ListTile(
-                        leading: const Icon(Icons.tune_rounded,
-                            color: AppPalette.primary),
+                        leading: const Icon(
+                          Icons.tune_rounded,
+                          color: AppPalette.primary,
+                        ),
                         title: const Text('Setting Jadwal Absen'),
                         onTap: () => Navigator.pop(sheetContext, 'settings'),
                       ),
@@ -332,8 +367,6 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
       _openSettings();
     }
   }
-
-
 
   Future<void> _showExportSheet() async {
     await showModalBottomSheet<void>(
@@ -367,7 +400,10 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
       if (_attendanceRange == null) {
         rows = attendance.ownerTodayRoster(employees);
       } else {
-        final names = {for (final employee in employees.employees) employee.id: employee.nama};
+        final names = {
+          for (final employee in employees.employees)
+            employee.id: employee.nama,
+        };
         final start = DateTime(
           _attendanceRange!.start.year,
           _attendanceRange!.start.month,
@@ -378,28 +414,38 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
           _attendanceRange!.end.month,
           _attendanceRange!.end.day,
         );
-        rows = attendance.records.where((record) {
-          final date = DateTime.tryParse(record['work_date']?.toString() ?? '');
-          if (date == null) return false;
-          final day = DateTime(date.year, date.month, date.day);
-          return !day.isBefore(start) && !day.isAfter(end);
-        }).map((record) {
-          final date = DateTime.tryParse(record['work_date']?.toString() ?? '');
-          final status = (record['status']?.toString() ?? 'HADIR').toUpperCase();
-          final isHoliday = date != null && attendance.holidayLabelFor(date) != null;
-          return <String, dynamic>{
-            'name': names[record['employee_id']?.toString()] ?? '-',
-            'shift_name': record['shift_name']?.toString() ?? '-',
-            'status': status == 'ALFA' && isHoliday ? 'LIBUR' : status,
-            'record': record,
-          };
-        }).toList();
+        rows = attendance.records
+            .where((record) {
+              final date = DateTime.tryParse(
+                record['work_date']?.toString() ?? '',
+              );
+              if (date == null) return false;
+              final day = DateTime(date.year, date.month, date.day);
+              return !day.isBefore(start) && !day.isAfter(end);
+            })
+            .map((record) {
+              final date = DateTime.tryParse(
+                record['work_date']?.toString() ?? '',
+              );
+              final status = (record['status']?.toString() ?? 'HADIR')
+                  .toUpperCase();
+              final isHoliday =
+                  date != null && attendance.holidayLabelFor(date) != null;
+              return <String, dynamic>{
+                'name': names[record['employee_id']?.toString()] ?? '-',
+                'shift_name': record['shift_name']?.toString() ?? '-',
+                'status': status == 'ALFA' && isHoliday ? 'LIBUR' : status,
+                'record': record,
+              };
+            })
+            .toList();
         final approvedLeaves = attendance.leaveRequests.where((leave) {
           final date = DateTime.tryParse(leave['work_date']?.toString() ?? '');
           if (date == null) return false;
           final day = DateTime(date.year, date.month, date.day);
           final status = (leave['status']?.toString() ?? '').toUpperCase();
-          return !day.isBefore(start) && !day.isAfter(end) &&
+          return !day.isBefore(start) &&
+              !day.isAfter(end) &&
               ['APPROVED', 'DISETUJUI', 'APROVE'].contains(status);
         });
         for (final leave in approvedLeaves) {
@@ -436,8 +482,11 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
         final local = parsed.toLocal();
         return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
       }
+
       String overtimeDuration(dynamic value) {
-        final minutes = value is num ? value.toInt() : int.tryParse(value?.toString() ?? '');
+        final minutes = value is num
+            ? value.toInt()
+            : int.tryParse(value?.toString() ?? '');
         if (minutes == null || minutes <= 0) return '-';
         final hours = minutes ~/ 60;
         final remainder = minutes % 60;
@@ -445,6 +494,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
         if (remainder == 0) return '$hours jam';
         return '$hours jam $remainder menit';
       }
+
       final logo = format == 'pdf'
           ? await ReportExportService.loadLogoBytes()
           : null;
@@ -462,7 +512,8 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
         metrics: [
           ReportPdfMetric(
             title: 'Hadir',
-            value: '${rows.where((r) => r['status'] == 'HADIR' || r['status'] == 'TERLAMBAT').length}',
+            value:
+                '${rows.where((r) => r['status'] == 'HADIR' || r['status'] == 'TERLAMBAT').length}',
             background: PdfColor.fromHex('#E9F8F1'),
             accent: PdfColor.fromHex('#18B979'),
           ),
@@ -474,7 +525,8 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
           ),
           ReportPdfMetric(
             title: 'Izin / Alfa',
-            value: '${rows.where((r) => r['status'] == 'IZIN' || r['status'] == 'ALFA').length}',
+            value:
+                '${rows.where((r) => r['status'] == 'IZIN' || r['status'] == 'ALFA').length}',
             background: PdfColor.fromHex('#FFF0EC'),
             accent: PdfColor.fromHex(AppPalette.primaryHex),
           ),
@@ -491,27 +543,25 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
               'Lembur',
               'Status',
             ],
-            rows: rows
-                .map((r) {
-                  final record = r['record'] is Map
-                      ? (r['record'] as Map).cast<String, dynamic>()
-                      : const <String, dynamic>{};
-                  return [
-                    record['work_date'] != null
-                        ? ReportExportBuilder.formatTableDate(record['work_date'])
-                        : DateFormat('dd MMM yyyy', 'id_ID').format(DateTime.now()),
-                    r['name']?.toString() ?? '-',
-                    r['shift_name']?.toString() ?? '-',
-                    attendanceTime(record['check_in_at']),
-                    attendanceTime(record['check_out_at']),
-                    overtimeDuration(
-                      (r['overtime'] as Map?)?['approved_minutes'] ??
-                          (r['overtime'] as Map?)?['requested_minutes'],
-                    ),
-                    attendanceStatusStyle(r['status']?.toString() ?? '-').label,
-                  ];
-                })
-                .toList(),
+            rows: rows.map((r) {
+              final record = r['record'] is Map
+                  ? (r['record'] as Map).cast<String, dynamic>()
+                  : const <String, dynamic>{};
+              return [
+                record['work_date'] != null
+                    ? ReportExportBuilder.formatTableDate(record['work_date'])
+                    : DateFormat('dd MMM yyyy', 'id_ID').format(DateTime.now()),
+                r['name']?.toString() ?? '-',
+                r['shift_name']?.toString() ?? '-',
+                attendanceTime(record['check_in_at']),
+                attendanceTime(record['check_out_at']),
+                overtimeDuration(
+                  (r['overtime'] as Map?)?['approved_minutes'] ??
+                      (r['overtime'] as Map?)?['requested_minutes'],
+                ),
+                attendanceStatusStyle(r['status']?.toString() ?? '-').label,
+              ];
+            }).toList(),
           ),
         ],
         logoBytes: logo,
@@ -553,21 +603,24 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
     context,
   ).push<void>(MaterialPageRoute(builder: (_) => const LeaveApprovalScreen()));
 
-  void _openEmployeeDetail(String id, String name) =>
-      Navigator.of(context).push<void>(
+  void _openEmployeeDetail(String id, String name) => Navigator.of(context)
+      .push<void>(
         MaterialPageRoute(
           builder: (_) => EmployeeAttendanceDetailScreen(
             employeeId: id,
             employeeName: name,
           ),
         ),
-      ).then((_) {
+      )
+      .then((_) {
         if (mounted) _load();
       });
 
   @override
   Widget build(BuildContext context) {
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive('ATTENDANCE');
+    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
+      'ATTENDANCE',
+    );
     final canAccessAddonFeature = hasAddonAccess(
       context: context,
       hasAddon: hasAddon,
@@ -606,18 +659,24 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             _selectedMonth,
             range: _attendanceRange,
           );
-  
+
     final roster = rawRoster;
     final periodStart = _attendanceRange?.start;
     final periodEnd = _attendanceRange?.end;
     bool inPeriod(dynamic value) {
       final date = DateTime.tryParse(value?.toString() ?? '');
-      if (date == null || periodStart == null || periodEnd == null) return false;
+      if (date == null || periodStart == null || periodEnd == null)
+        return false;
       final day = DateTime(date.year, date.month, date.day);
-      final start = DateTime(periodStart.year, periodStart.month, periodStart.day);
+      final start = DateTime(
+        periodStart.year,
+        periodStart.month,
+        periodStart.day,
+      );
       final end = DateTime(periodEnd.year, periodEnd.month, periodEnd.day);
       return !day.isBefore(start) && !day.isAfter(end);
     }
+
     final displayRoster = <Map<String, dynamic>>[];
     if (_attendanceRange != null) {
       final employeeById = {
@@ -654,39 +713,51 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
       (record) => inPeriod(record['work_date']),
     );
     final periodLeaves = attendance.leaveRequests.where(
-      (leave) => inPeriod(leave['work_date']) &&
-          ['APPROVED', 'DISETUJUI', 'APROVE']
-              .contains((leave['status']?.toString() ?? '').toUpperCase()),
+      (leave) =>
+          inPeriod(leave['work_date']) &&
+          [
+            'APPROVED',
+            'DISETUJUI',
+            'APROVE',
+          ].contains((leave['status']?.toString() ?? '').toUpperCase()),
     );
     int countStatus(String status) => roster.where((row) {
       final rowStatus = row['status']?.toString().toUpperCase();
       if (status == 'HADIR') {
         return rowStatus == 'HADIR' || rowStatus == 'TERLAMBAT';
       }
-      if (status == 'ALFA') return rowStatus == 'ALFA' || row['has_alfa'] == true;
-      if (status == 'IZIN') return rowStatus == 'IZIN' || row['has_leave'] == true;
+      if (status == 'ALFA')
+        return rowStatus == 'ALFA' || row['has_alfa'] == true;
+      if (status == 'IZIN')
+        return rowStatus == 'IZIN' || row['has_leave'] == true;
       return rowStatus == status;
     }).length;
     final summaryHadir = _attendanceRange == null
         ? countStatus('HADIR')
         : periodRecords.where((record) {
-            final status = (record['status']?.toString() ?? 'HADIR').toUpperCase();
+            final status = (record['status']?.toString() ?? 'HADIR')
+                .toUpperCase();
             return status != 'ALFA' && record['check_in_at'] != null;
           }).length;
     final summaryTerlambat = _attendanceRange == null
         ? countStatus('TERLAMBAT')
         : periodRecords
-            .where((record) => (record['status']?.toString() ?? '').toUpperCase() == 'TERLAMBAT')
-            .length;
+              .where(
+                (record) =>
+                    (record['status']?.toString() ?? '').toUpperCase() ==
+                    'TERLAMBAT',
+              )
+              .length;
     final summaryAlfa = _attendanceRange == null
         ? countStatus('ALFA')
-        : periodRecords
-            .where((record) {
-              final date = DateTime.tryParse(record['work_date']?.toString() ?? '');
-              return (record['status']?.toString() ?? '').toUpperCase() == 'ALFA' &&
-                  (date == null || attendance.holidayLabelFor(date) == null);
-            })
-            .length;
+        : periodRecords.where((record) {
+            final date = DateTime.tryParse(
+              record['work_date']?.toString() ?? '',
+            );
+            return (record['status']?.toString() ?? '').toUpperCase() ==
+                    'ALFA' &&
+                (date == null || attendance.holidayLabelFor(date) == null);
+          }).length;
     final summaryIzin = _attendanceRange == null
         ? countStatus('IZIN') + attendance.pendingLeaveCount
         : periodLeaves.length;
@@ -697,11 +768,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
             : row['has_alfa'] == true
             ? 'ALFA'
             : row['status'];
-        return {
-          ...row,
-          'status': filteredStatus,
-          'record': null,
-        };
+        return {...row, 'status': filteredStatus, 'record': null};
       }
       return row;
     }).toList();
@@ -762,9 +829,9 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                                 total: totalActive,
                                 hadir: summaryHadir,
                                 terlambat: summaryTerlambat,
-                      belumAbsen: countStatus('BELUM_ABSEN'),
-                      // Tampilkan juga izin yang masih menunggu persetujuan
-                      // agar angka statistik sama dengan kartu notifikasi.
+                                belumAbsen: countStatus('BELUM_ABSEN'),
+                                // Tampilkan juga izin yang masih menunggu persetujuan
+                                // agar angka statistik sama dengan kartu notifikasi.
                                 izin: summaryIzin,
                                 alfa: summaryAlfa,
                               ),
@@ -809,25 +876,37 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                                   _FilterChipItem(
                                     label: 'Semua',
                                     isSelected: _selectedStatusFilter == 'ALL',
-                                    onTap: () => setState(() => _selectedStatusFilter = 'ALL'),
+                                    onTap: () => setState(
+                                      () => _selectedStatusFilter = 'ALL',
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   _FilterChipItem(
                                     label: 'Belum Absen',
-                                    isSelected: _selectedStatusFilter == 'BELUM_ABSEN',
-                                    onTap: () => setState(() => _selectedStatusFilter = 'BELUM_ABSEN'),
+                                    isSelected:
+                                        _selectedStatusFilter == 'BELUM_ABSEN',
+                                    onTap: () => setState(
+                                      () =>
+                                          _selectedStatusFilter = 'BELUM_ABSEN',
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   _FilterChipItem(
                                     label: 'Hadir',
-                                    isSelected: _selectedStatusFilter == 'HADIR',
-                                    onTap: () => setState(() => _selectedStatusFilter = 'HADIR'),
+                                    isSelected:
+                                        _selectedStatusFilter == 'HADIR',
+                                    onTap: () => setState(
+                                      () => _selectedStatusFilter = 'HADIR',
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                   _FilterChipItem(
                                     label: 'Izin / Alfa',
-                                    isSelected: _selectedStatusFilter == 'IZIN_ALFA',
-                                    onTap: () => setState(() => _selectedStatusFilter = 'IZIN_ALFA'),
+                                    isSelected:
+                                        _selectedStatusFilter == 'IZIN_ALFA',
+                                    onTap: () => setState(
+                                      () => _selectedStatusFilter = 'IZIN_ALFA',
+                                    ),
                                   ),
                                 ],
                               ),
@@ -838,7 +917,8 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: TextField(
-                                  onChanged: (value) => setState(() => _searchQuery = value),
+                                  onChanged: (value) =>
+                                      setState(() => _searchQuery = value),
                                   style: const TextStyle(
                                     fontSize: 13,
                                     color: AppPalette.ink,
@@ -858,7 +938,9 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                                     ),
                                     suffixIcon: _searchQuery.isNotEmpty
                                         ? GestureDetector(
-                                            onTap: () => setState(() => _searchQuery = ''),
+                                            onTap: () => setState(
+                                              () => _searchQuery = '',
+                                            ),
                                             child: const Icon(
                                               Icons.close_rounded,
                                               color: Color(0xFF94A3B8),
@@ -900,10 +982,11 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                     ),
                     if (filteredRoster.isEmpty)
                       const SliverPadding(
-                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        sliver: SliverToBoxAdapter(
-                          child: _EmptyRoster(),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
+                        sliver: SliverToBoxAdapter(child: _EmptyRoster()),
                       )
                     else
                       SliverPadding(
@@ -929,9 +1012,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
                           },
                         ),
                       ),
-                    const SliverPadding(
-                      padding: EdgeInsets.only(bottom: 24),
-                    ),
+                    const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
                   ],
                 ),
               ),
@@ -1031,7 +1112,9 @@ class _LeaveApprovalTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    count > 0 ? '$count permohonan perlu persetujuan' : 'Tidak ada permohonan baru',
+                    count > 0
+                        ? '$count permohonan perlu persetujuan'
+                        : 'Tidak ada permohonan baru',
                     style: const TextStyle(
                       color: AppPalette.muted,
                       fontSize: 11,
@@ -1043,7 +1126,10 @@ class _LeaveApprovalTile extends StatelessWidget {
             ),
             if (count > 0)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppPalette.primary,
                   borderRadius: BorderRadius.circular(20),
@@ -1059,7 +1145,11 @@ class _LeaveApprovalTile extends StatelessWidget {
                 ),
               ),
             const SizedBox(width: 6),
-            const Icon(Icons.chevron_right_rounded, color: AppPalette.muted, size: 20),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: AppPalette.muted,
+              size: 20,
+            ),
           ],
         ),
       ),
@@ -1081,19 +1171,7 @@ class _EmptyRoster extends StatelessWidget {
     ),
     child: Column(
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.search_off_rounded,
-            color: AppPalette.muted,
-            size: 26,
-          ),
-        ),
+        EmptyArt(size: 120),
         const SizedBox(height: 12),
         const Text(
           'Tidak Ada Data Karyawan',

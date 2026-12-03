@@ -21,7 +21,11 @@ class DepositAnalyticsScreen extends StatelessWidget {
   const DepositAnalyticsScreen({super.key, this.customer});
 
   Future<void> _openAddonActivation(BuildContext context) async {
-    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_DEPOSIT');
+    await Navigator.pushNamed(
+      context,
+      '/membership',
+      arguments: 'REPORT_DEPOSIT',
+    );
     if (!context.mounted) return;
     await context.read<SubscriptionProvider>().loadStatus();
   }

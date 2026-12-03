@@ -39,7 +39,8 @@ class AttendanceConfiguration {
         minute: (data['end_minute'] as num?)?.toInt() ?? 0,
       ),
       autoApproveLeave: autoApprove,
-      lateToleranceMinutes: (data['late_tolerance_minutes'] as num?)?.toInt() ?? 0,
+      lateToleranceMinutes:
+          (data['late_tolerance_minutes'] as num?)?.toInt() ?? 0,
       shifts: rawShifts
           .map(
             (item) => AttendanceShift.fromJson(

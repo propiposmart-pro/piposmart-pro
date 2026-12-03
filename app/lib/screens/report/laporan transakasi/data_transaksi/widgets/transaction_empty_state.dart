@@ -7,6 +7,7 @@ class TransactionEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const EmptyStateWidget.laporan(
+      imagePath: EmptyArt.laundry,
       title: 'Belum ada transaksi',
       message: 'Transaksi pada tab ini akan muncul di sini.',
       imageWidth: 170,
