@@ -266,6 +266,7 @@ class LaporanProvider extends ChangeNotifier {
   ReportDetailHeader? _omsetDetailHeader;
   String? _lastOmsetDetailDate;
   String? _lastOmsetDetailStatus;
+  String _lastOmsetDetailSearch = '';
   int _currentOmsetDetailPage = 1;
 
   List<OmsetDetail> _allTransactions = [];
@@ -758,10 +759,12 @@ class LaporanProvider extends ChangeNotifier {
     String token, {
     required String date,
     String? statusPembayaran,
+    String search = '',
     int page = 1,
   }) async {
     _lastToken = token;
     if (page == 1) {
+      _lastOmsetDetailSearch = search;
       _lastOmsetDetailDate = date;
       _lastOmsetDetailStatus = statusPembayaran;
       _setLoading(true);
@@ -780,12 +783,15 @@ class LaporanProvider extends ChangeNotifier {
       final url = _buildUrl(ApiEndpoints.reportOmsetDetail, {
         'date': dateOnly,
         'status_pembayaran': _mapStatusPembayaran(statusPembayaran),
+        if (search.isNotEmpty) 'search': search,
         'page': page.toString(),
         'limit': '20',
       });
 
       final response = await ApiClient.getWithCache(url, token: token);
       final dynamic data = _parseResponse(response);
+      // Jawaban pencarian lama yang datang terlambat diabaikan.
+      if (search != _lastOmsetDetailSearch) return;
       List list = [];
       if (data is List) {
         list = data;
@@ -828,6 +834,7 @@ class LaporanProvider extends ChangeNotifier {
       token,
       date: date,
       statusPembayaran: _lastOmsetDetailStatus,
+      search: _lastOmsetDetailSearch,
       page: _currentOmsetDetailPage + 1,
     );
   }

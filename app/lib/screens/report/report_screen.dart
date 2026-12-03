@@ -8,6 +8,7 @@ import '../../providers/report_provider.dart';
 import 'widgets/report_header_card.dart';
 import 'widgets/summary_grid_section.dart';
 import 'widgets/finance_chart_card.dart';
+import 'widgets/finance_report_menu.dart';
 import 'widgets/menu_report_tile.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
@@ -303,18 +304,10 @@ class _ReportScreenState extends State<ReportScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  MenuReportTile(
-                    title: "Laporan Keuangan",
-                    subtitle: "Laporan Penjualan, Pendapatan, dan Pengeluaran",
-                    image: const AppAssetImage(
-                      'assets/laporan/ic_laporan_keuangan.webp',
-                      width: 40,
-                      height: 40,
-                    ),
-                    isLocked: !auth.canReadFinanceOverview,
-                    onTap: () =>
-                        Navigator.pushNamed(context, '/finance-report'),
-                  ),
+                  const _GroupLabel('Keuangan'),
+                  const FinanceReportMenu(),
+                  const SizedBox(height: 6),
+                  const _GroupLabel('Transaksi & Pelanggan'),
                   MenuReportTile(
                     title: "Laporan Transaksi",
                     subtitle: "Semua data transaksi",
@@ -382,4 +375,22 @@ class _ReportScreenState extends State<ReportScreen> {
       ),
     );
   }
+}
+
+class _GroupLabel extends StatelessWidget {
+  final String text;
+  const _GroupLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 2, bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: AppFont.w700,
+        color: AppPalette.muted,
+      ),
+    ),
+  );
 }

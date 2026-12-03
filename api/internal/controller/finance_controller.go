@@ -97,6 +97,16 @@ func (ctrl *FinanceController) GetOmsetReport(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", report)
 }
 
+func (ctrl *FinanceController) GetOmsetDaySummary(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	report, err := ctrl.svc.GetOmsetDaySummary(outletID, c.Query("date"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}
+
 func (ctrl *FinanceController) GetOmsetDetail(c *gin.Context) {
 	outletID := c.MustGet("outlet_id").(string)
 	date, statusBayar := c.Query("date"), c.Query("status_pembayaran")
@@ -116,7 +126,7 @@ func (ctrl *FinanceController) GetOmsetDetail(c *gin.Context) {
 		limit = 20
 	}
 
-	report, err := ctrl.svc.GetOmsetDetail(outletID, date, statusBayar, page, limit)
+	report, err := ctrl.svc.GetOmsetDetail(outletID, date, statusBayar, c.Query("search"), page, limit)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

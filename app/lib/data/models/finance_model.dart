@@ -140,6 +140,18 @@ class OmsetReport {
   }
 }
 
+class OmsetPayment {
+  final String metode;
+  final double jumlah;
+  final DateTime? tanggal;
+
+  const OmsetPayment({
+    required this.metode,
+    required this.jumlah,
+    this.tanggal,
+  });
+}
+
 class OmsetDetail {
   final String id;
   final String nomorNota;
@@ -163,6 +175,8 @@ class OmsetDetail {
   final String catatan;
   final String outletId;
   final String? metodePembayaran;
+  final List<OmsetPayment> payments;
+  final int jumlahLayanan;
 
   OmsetDetail({
     required this.id,
@@ -187,6 +201,8 @@ class OmsetDetail {
     required this.catatan,
     required this.outletId,
     this.metodePembayaran,
+    this.payments = const [],
+    this.jumlahLayanan = 0,
   });
 
   static String _formatTanggal(String? raw) {
@@ -383,6 +399,17 @@ class OmsetDetail {
     final rawPaymentDate = deepSearchPaymentDate(json);
 
     return OmsetDetail(
+      payments: (json['payments'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (p) => OmsetPayment(
+              metode: p['metode']?.toString() ?? '-',
+              jumlah: toDouble(p['jumlah']),
+              tanggal: parseReportDate(p['tanggal']?.toString() ?? ''),
+            ),
+          )
+          .toList(),
+      jumlahLayanan: (json['jumlah_layanan'] as num?)?.toInt() ?? 0,
       id: (json['id'] ?? '').toString(),
       nomorNota: (json['tr_invoice'] ?? json['id'] ?? '-').toString(),
       namaPelanggan: namaPelanggan,

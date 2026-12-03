@@ -68,6 +68,15 @@ class OperationalGrid extends StatelessWidget {
       hasAccess: auth.isOwnerOrAdmin || auth.canAccess('pegawai', 'read'),
       iconScale: 1.08,
     ),
+    _HomeMenu(
+      label: 'Absensi & Payroll',
+      icon: '$_pp/icons/ic3d_team.webp',
+      route: '/pegawai-list',
+      hasAccess:
+          auth.actorType == 'pegawai' ||
+          auth.isOwnerOrAdmin ||
+          auth.canAccess('pegawai', 'read'),
+    ),
   ];
 
   @override
@@ -255,7 +264,11 @@ class _MenuTile extends StatelessWidget {
                 height: 56,
                 padding: const EdgeInsets.all(10),
                 decoration: const BoxDecoration(
-                  color: AppPalette.primary,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFD6D6), Color(0xFFFAC4C8)],
+                  ),
                   shape: BoxShape.circle,
                 ),
                 child: Opacity(
@@ -306,7 +319,7 @@ class _MenuTile extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               height: 1.15,
-              fontWeight: AppFont.w500,
+              fontWeight: AppFont.w600,
               color: AppPalette.ink,
             ),
           ),
@@ -325,7 +338,7 @@ class _DotsIcon extends StatelessWidget {
       width: 13,
       height: 13,
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppPalette.primary,
         shape: BoxShape.circle,
       ),
     );

@@ -1,13 +1,15 @@
+import 'dart:async';
+
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/screens/report/laporan%20transakasi/data_transaksi/widgets/transaction_card.dart';
+import 'package:piposmart_pro/screens/report/omset/widgets/sales_history_card.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 class OmsetDetailPage extends StatefulWidget {
@@ -38,6 +40,10 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
   String? _currentDate;
   bool _hasActiveFilter = false;
 
+  bool _searching = false;
+  Timer? _debounce;
+  String _query = '';
+
   String get currentDate => _currentDate ?? widget.date;
 
   @override
@@ -45,7 +51,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     super.initState();
     _currentDate = widget.date;
     _currentStatus = widget.statusPembayaran;
-    _searchController.addListener(() => setState(() {}));
+    _searchController.addListener(_onSearch);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchData());
   }
@@ -53,6 +59,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
+    _debounce?.cancel();
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -70,12 +77,30 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     }
   }
 
+  // Server baru dihubungi setelah pengguna berhenti mengetik.
+  void _onSearch() {
+    final text = _searchController.text.trim();
+    if (text == _query) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _query = text;
+      _fetchData();
+    });
+  }
+
+  void _toggleSearch() {
+    setState(() => _searching = !_searching);
+    if (!_searching) _searchController.clear();
+  }
+
   void _fetchData() {
     final report = Provider.of<LaporanProvider>(context, listen: false);
     report.fetchOmsetDetail(
       widget.token,
       date: currentDate,
       statusPembayaran: _currentStatus,
+      search: _query,
     );
   }
 
@@ -108,17 +133,6 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
 
   List<OmsetDetail> _getProcessedList(List<OmsetDetail> rawList) {
     List<OmsetDetail> list = List.from(rawList);
-    final query = _searchController.text.toLowerCase();
-    if (query.isNotEmpty) {
-      list = list
-          .where(
-            (item) =>
-                item.namaPelanggan.toLowerCase().contains(query) ||
-                item.nomorNota.toLowerCase().contains(query),
-          )
-          .toList();
-    }
-
     switch (_currentSort) {
       case 'Terlama':
         list.sort((a, b) => a.tanggalMasuk.compareTo(b.tanggalMasuk));
@@ -142,29 +156,6 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     final provider = Provider.of<LaporanProvider>(context);
     final transactions = _getProcessedList(provider.omsetDetail);
 
-    String displayDate = '';
-    try {
-      final parsed = parseReportDate(currentDate);
-      displayDate = parsed == null
-          ? currentDate
-          : DateFormat('dd MMMM yyyy', 'id_ID').format(parsed);
-    } catch (_) {
-      displayDate = currentDate;
-    }
-
-    // Pakai agregat server (seluruh data terfilter untuk hari ini) agar total
-    // tidak bertambah saat scroll memuat halaman berikutnya. Saat ada pencarian
-    // teks (murni sisi-klien), jatuh kembali ke hitung lokal.
-    final detailHeader = provider.omsetDetailHeader;
-    final bool useServerTotals =
-        detailHeader != null && _searchController.text.trim().isEmpty;
-    final total = useServerTotals
-        ? detailHeader.totalNominal
-        : transactions.fold<double>(0, (sum, item) => sum + item.totalHarga);
-    final totalTransaksi = useServerTotals
-        ? detailHeader.totalTransaksi
-        : transactions.length;
-
     return AppScaffold(
       backgroundColor: kBg,
       appBar: AppBar(
@@ -179,47 +170,47 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Detail Penjualan',
-          style: TextStyle(
-            color: Colors.black87,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-            letterSpacing: -0.5,
+        titleSpacing: 0,
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(fontSize: 14),
+                decoration: const InputDecoration(
+                  hintText: 'Cari nama pelanggan / ID transaksi',
+                  border: InputBorder.none,
+                ),
+              )
+            : const Text(
+                'Riwayat Transaksi',
+                style: TextStyle(
+                  color: Colors.black87,
+                  fontSize: 16,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+        actions: [
+          IconButton(
+            onPressed: _toggleSearch,
+            icon: Icon(
+              _searching ? Icons.close_rounded : Icons.search_rounded,
+              color: Colors.black87,
+            ),
           ),
-        ),
+          IconButton(
+            onPressed: _openFilter,
+            icon: Icon(
+              Icons.tune_rounded,
+              color: _hasActiveFilter ? AppPalette.primary : Colors.black87,
+            ),
+          ),
+        ],
       ),
       body: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _StickyHeaderDelegate(
-              minHeight: 250,
-              maxHeight: 250,
-              child: (shrinkOffset) => Container(
-                color: kBg,
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Column(
-                  children: [
-                    OmsetTotalCard(
-                      total: total,
-                      totalTransaksi: totalTransaksi,
-                      dateLabel: displayDate,
-                    ),
-                    const SizedBox(height: 16),
-                    OmsetSearchFilterRow(
-                      searchController: _searchController,
-                      onSearchChanged: (val) {}, // State updated via listener
-                      onFilterTap: _openFilter,
-                      hasActiveFilter: _hasActiveFilter,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
           if (provider.isLoading)
             const ReportTransactionSliverSkeleton()
           else if (provider.errorMessage != null)
@@ -245,7 +236,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => Padding(
                     padding: const EdgeInsets.only(bottom: 0),
-                    child: TransactionCard(
+                    child: SalesHistoryCard(
                       item: transactions[index],
                       onDetail: _fetchData,
                     ),
@@ -260,33 +251,4 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       ),
     );
   }
-}
-
-class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final Widget Function(double shrinkOffset) child;
-  final double minHeight;
-  final double maxHeight;
-
-  _StickyHeaderDelegate({
-    required this.child,
-    required this.minHeight,
-    required this.maxHeight,
-  });
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => SizedBox.expand(child: child(shrinkOffset));
-
-  @override
-  double get maxExtent => maxHeight;
-  @override
-  double get minExtent => minHeight;
-  @override
-  bool shouldRebuild(_StickyHeaderDelegate old) =>
-      maxHeight != old.maxHeight ||
-      minHeight != old.minHeight ||
-      child != old.child;
 }
