@@ -30,6 +30,7 @@ class ApiEndpoints {
   // Pengeluaran
   static String get reportExpense => '/finance/report-expense';
   static String get reportExpenseDetail => '/finance/report-expense/detail';
+  static String get reportExpenseCategory => '/finance/report-expense/category';
 
   // Pendapatan
   static String get reportIncome => '/finance/report-income';
