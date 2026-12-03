@@ -28,9 +28,7 @@ class _UpcomingPayrollDetailScreenState
       setState(() => _loading = false);
       return;
     }
-    final res = await context.read<PayrollProvider>().fetchItemDetail(
-      itemId,
-    );
+    final res = await context.read<PayrollProvider>().fetchItemDetail(itemId);
     if (!mounted) return;
     setState(() {
       if (res['success'] == true) {
@@ -105,7 +103,9 @@ class _UpcomingPayrollDetailScreenState
               baseLabel: '',
               workDays: PayrollProvider.toNum(_detail['work_days']),
               alfaDays: PayrollProvider.toNum(_detail['alfa_days']),
-              overtimeMinutes: PayrollProvider.toNum(_detail['overtime_minutes']),
+              overtimeMinutes: PayrollProvider.toNum(
+                _detail['overtime_minutes'],
+              ),
             ),
             editable: false,
             onAddBonus: null,

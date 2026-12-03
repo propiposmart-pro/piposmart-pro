@@ -126,7 +126,17 @@ func (ctrl *FinanceController) GetOmsetDetail(c *gin.Context) {
 		limit = 20
 	}
 
-	report, err := ctrl.svc.GetOmsetDetail(outletID, date, statusBayar, c.Query("search"), page, limit)
+	report, err := ctrl.svc.GetOmsetDetail(
+		outletID,
+		date,
+		statusBayar,
+		c.Query("search"),
+		c.Query("status_pesanan"),
+		c.Query("metode"),
+		c.Query("pelanggan_id"),
+		page,
+		limit,
+	)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

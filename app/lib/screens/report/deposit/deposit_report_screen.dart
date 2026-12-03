@@ -1036,11 +1036,10 @@ class _DepositCustomerPickerState extends State<DepositCustomerPicker> {
                 final isSelected = customer.id == widget.selectedCustomer?.id;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFE5DD),
-                    child: Icon(
-                      Icons.person_rounded,
-                      color: AppPalette.primary,
+                  leading: CircleAvatar(
+                    backgroundColor: const Color(0xFFFFE5DD),
+                    backgroundImage: AssetImage(
+                      customerAvatarAsset(customer.gender),
                     ),
                   ),
                   title: Text(

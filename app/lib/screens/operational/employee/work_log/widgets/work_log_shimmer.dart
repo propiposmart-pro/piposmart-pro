@@ -45,8 +45,10 @@ class WorkLogEmployeePickerShimmer extends StatelessWidget {
             (index) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
@@ -154,17 +156,11 @@ class WorkLogEmployeeViewShimmer extends StatelessWidget {
                 SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(
-                      child: AppSkeletonBox(height: 75, radius: 14),
-                    ),
+                    Expanded(child: AppSkeletonBox(height: 75, radius: 14)),
                     SizedBox(width: 8),
-                    Expanded(
-                      child: AppSkeletonBox(height: 75, radius: 14),
-                    ),
+                    Expanded(child: AppSkeletonBox(height: 75, radius: 14)),
                     SizedBox(width: 8),
-                    Expanded(
-                      child: AppSkeletonBox(height: 75, radius: 14),
-                    ),
+                    Expanded(child: AppSkeletonBox(height: 75, radius: 14)),
                   ],
                 ),
               ],

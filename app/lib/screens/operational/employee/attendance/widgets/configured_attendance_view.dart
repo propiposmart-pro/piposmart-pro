@@ -80,8 +80,7 @@ class ConfiguredAttendanceView extends StatelessWidget {
                       onDelete: () => onDelete(shift.name),
                       onToggleAutoApprove: onToggleAutoApprove == null
                           ? null
-                          : (value) =>
-                                onToggleAutoApprove!(shift.name, value),
+                          : (value) => onToggleAutoApprove!(shift.name, value),
                     ),
                   ),
                 ),

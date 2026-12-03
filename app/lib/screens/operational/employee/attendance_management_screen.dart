@@ -159,14 +159,14 @@ class _AttendanceManagementScreenState
   }
 
   Future<void> _toggleAutoApprove(String shiftName, bool value) async {
-    final result = await context.read<AttendanceProvider>().toggleShiftAutoApprove(
-      shiftName: shiftName,
-      autoApproveLeave: value,
-    );
+    final result = await context
+        .read<AttendanceProvider>()
+        .toggleShiftAutoApprove(shiftName: shiftName, autoApproveLeave: value);
     if (!mounted) return;
     CustomToast.show(
       context,
-      message: result['message']?.toString() ??
+      message:
+          result['message']?.toString() ??
           'Persetujuan izin otomatis diperbarui',
       isError: result['success'] != true,
     );

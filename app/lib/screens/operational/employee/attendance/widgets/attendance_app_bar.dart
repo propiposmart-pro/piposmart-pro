@@ -19,26 +19,26 @@ class AttendanceAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final balancedActions = actions ?? const [SizedBox(width: 56)];
     return AppBar(
-    backgroundColor: Colors.white,
-    scrolledUnderElevation: 0,
-    elevation: 0,
-    leading: IconButton(
-      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-      onPressed: onBack ?? () => Navigator.pop(context),
-    ),
-    titleSpacing: 0,
-    title: Center(
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: Color(0xFF1F2937),
-          fontSize: 17,
-          fontWeight: AppFont.w800,
+      backgroundColor: Colors.white,
+      scrolledUnderElevation: 0,
+      elevation: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+        onPressed: onBack ?? () => Navigator.pop(context),
+      ),
+      titleSpacing: 0,
+      title: Center(
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFF1F2937),
+            fontSize: 17,
+            fontWeight: AppFont.w800,
+          ),
         ),
       ),
-    ),
-    centerTitle: centerTitle,
-    actions: balancedActions,
+      centerTitle: centerTitle,
+      actions: balancedActions,
     );
   }
 }

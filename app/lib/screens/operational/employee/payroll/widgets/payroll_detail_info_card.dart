@@ -83,7 +83,8 @@ class _PayrollDetailInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPaid = status != null && PayrollProvider.isPaidPayrollStatus(status!);
+    final isPaid =
+        status != null && PayrollProvider.isPaidPayrollStatus(status!);
     // Total potongan mencakup potongan manual dan potongan alfa pending.
     final totalDeduction = deduction + (pendingDeduction ?? 0);
     final bonusComponents =
@@ -168,10 +169,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
             const Divider(height: 1),
             const SizedBox(height: 14),
           ],
-          _detailRow(
-            'Tipe Gaji',
-            PayrollProvider.salaryTypeLabel(salaryType),
-          ),
+          _detailRow('Tipe Gaji', PayrollProvider.salaryTypeLabel(salaryType)),
           const SizedBox(height: 10),
           _detailRow('Periode', period),
           const SizedBox(height: 10),
@@ -319,7 +317,11 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                   ),
                   if ((workDays ?? 0) > 0 && (alfaDays ?? 0) > 0)
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, top: 6, bottom: 4),
+                      padding: const EdgeInsets.only(
+                        left: 4,
+                        top: 6,
+                        bottom: 4,
+                      ),
                       child: Text(
                         'Potongan alfa = gaji pokok ÷ hari kerja × hari alfa',
                         style: const TextStyle(
@@ -403,154 +405,212 @@ class _PayrollDetailInfoCard extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                  if (isPaid)
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Metode Pembayaran',
-                            style: TextStyle(color: AppPalette.muted, fontSize: 12),
+                        if (isPaid)
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Metode Pembayaran',
+                                  style: TextStyle(
+                                    color: AppPalette.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                paymentMethod,
+                                style: const TextStyle(
+                                  color: AppPalette.ink,
+                                  fontSize: 13,
+                                  fontWeight: AppFont.w800,
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Metode Pembayaran',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppPalette.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 145,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFE3E7EE),
+                                  ),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    isExpanded: true,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    value: _paymentCategoryValue(),
+                                    hint: const Text(
+                                      'Pilih metode',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    items: const [
+                                      DropdownMenuItem(
+                                        value: 'transfer',
+                                        child: Text('Transfer'),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'ewallet',
+                                        child: Text('E-Wallet'),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'cash',
+                                        child: Text('Tunai'),
+                                      ),
+                                    ],
+                                    onChanged: onPaymentMethodChanged == null
+                                        ? null
+                                        : (value) {
+                                            if (value != null) {
+                                              onPaymentMethodChanged!(value);
+                                            }
+                                          },
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          paymentMethod,
-                          style: const TextStyle(
-                            color: AppPalette.ink,
-                            fontSize: 13,
-                            fontWeight: AppFont.w800,
+                        if (!isPaid &&
+                            _paymentCategoryValue() == 'transfer') ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Pilih Bank',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppPalette.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                width: 145,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFFE3E7EE),
+                                  ),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    isExpanded: true,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    dropdownColor: Colors.white,
+                                    elevation: 4,
+                                    value: _paymentMethodValue(),
+                                    hint: const Text(
+                                      'Pilih bank',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    items: const [
+                                      DropdownMenuItem(
+                                        value: 'transfer_bca',
+                                        child: Text(
+                                          'BCA',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'transfer_mandiri',
+                                        child: Text(
+                                          'Mandiri',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'transfer_bri',
+                                        child: Text(
+                                          'BRI',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'transfer_bni',
+                                        child: Text(
+                                          'BNI',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'transfer_bsi',
+                                        child: Text(
+                                          'BSI',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'transfer_cimb',
+                                        child: Text(
+                                          'CIMB',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'cash',
+                                        child: Text(
+                                          'Tunai',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: 'ewallet',
+                                        child: Text(
+                                          'E-Wallet',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: onPaymentMethodChanged,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
+                        ],
                       ],
-                    )
-                  else
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Metode Pembayaran',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppPalette.muted, fontSize: 12),
-                        ),
-                      ),
-                      Container(
-                        width: 145,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE3E7EE)),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            borderRadius: BorderRadius.circular(14),
-                            value: _paymentCategoryValue(),
-                            hint: const Text(
-                              'Pilih metode',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            items: const [
-                              DropdownMenuItem(value: 'transfer', child: Text('Transfer')),
-                              DropdownMenuItem(value: 'ewallet', child: Text('E-Wallet')),
-                              DropdownMenuItem(value: 'cash', child: Text('Tunai')),
-                            ],
-                            onChanged: onPaymentMethodChanged == null
-                                ? null
-                                : (value) {
-                                    if (value != null) {
-                                      onPaymentMethodChanged!(
-                                        value,
-                                      );
-                                    }
-                                  },
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (!isPaid && _paymentCategoryValue() == 'transfer') ...[
-                    const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Pilih Bank',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppPalette.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        width: 145,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE3E7EE)),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            borderRadius: BorderRadius.circular(16),
-                            dropdownColor: Colors.white,
-                            elevation: 4,
-                            value: _paymentMethodValue(),
-                            hint: const Text(
-                              'Pilih bank',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'transfer_bca',
-                                child: Text('BCA', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'transfer_mandiri',
-                                child: Text('Mandiri', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'transfer_bri',
-                                child: Text('BRI', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'transfer_bni',
-                                child: Text('BNI', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'transfer_bsi',
-                                child: Text('BSI', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'transfer_cimb',
-                                child: Text('CIMB', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'cash',
-                                child: Text('Tunai', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                              DropdownMenuItem(
-                                value: 'ewallet',
-                                child: Text('E-Wallet', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
-                            ],
-                            onChanged: onPaymentMethodChanged,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  ],
-                ],
                     ),
                   ),
                 ],
@@ -593,35 +653,35 @@ class _PayrollDetailInfoCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppPalette.muted,
-              fontSize: 13,
-              fontWeight: AppFont.w600,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 124,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
+          Expanded(
             child: Text(
-              value,
-              maxLines: 1,
-              style: TextStyle(
-                color: valueColor,
-                fontSize: 13.5,
-                fontWeight: AppFont.w800,
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppPalette.muted,
+                fontSize: 13,
+                fontWeight: AppFont.w600,
               ),
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 124,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  color: valueColor,
+                  fontSize: 13.5,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

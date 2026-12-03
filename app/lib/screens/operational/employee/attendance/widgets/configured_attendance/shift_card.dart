@@ -421,7 +421,7 @@ class _ShiftMenu extends StatelessWidget {
     required this.onAssignEmployees,
     required this.onDelete,
   });
-  
+
   @override
   Widget build(BuildContext context) => PopupMenuButton<String>(
     key: targetKey,

@@ -276,7 +276,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 	return map[string]interface{}{"header": summary, "list": list, "metode_pembayaran": metodePembayaran, "page": page, "limit": limit, "total": totalDays, "total_pages": int((totalDays + int64(limit) - 1) / int64(limit)), "has_more": int64(page*limit) < totalDays}, nil
 }
 
-func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBayar string, search string, page int, limit int) (map[string]interface{}, error) {
+func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBayar string, search string, statusPesanan string, metode string, pelangganID string, page int, limit int) (map[string]interface{}, error) {
 	query := `
         SELECT 
             t.tr_id as id,
@@ -309,16 +309,42 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBaya
             ) as metode_pembayaran
         FROM ac_transaksi t
         LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-        WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(t.tr_created) = ?`
+        WHERE t.tr_outlet = ? AND DATE(t.tr_created) = ?`
 
 	args := []interface{}{outletID, date}
-	if statusBayar != "" {
-		if statusBayar == "DP" {
-			query += " AND t.tr_status_pembayaran = 'Belum Lunas' AND COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) > 0"
+	// Batal tidak ikut laporan kecuali user memang memfilter status Batal.
+	if statusPesanan != "Batal" {
+		query += " AND t.tr_status_order != 'Batal'"
+	}
+	sumDP := "COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0)"
+	switch statusBayar {
+	case "":
+	case "DP":
+		query += " AND t.tr_status_pembayaran = 'Belum Lunas' AND " + sumDP + " > 0"
+	case "Belum Lunas":
+		query += " AND t.tr_status_pembayaran = 'Belum Lunas' AND " + sumDP + " = 0"
+	case "Belum Lunas dan DP":
+		query += " AND t.tr_status_pembayaran = 'Belum Lunas'"
+	default:
+		query += " AND t.tr_status_pembayaran = ?"
+		args = append(args, statusBayar)
+	}
+	if statusPesanan != "" {
+		query += " AND t.tr_status_order = ?"
+		args = append(args, statusPesanan)
+	}
+	if metode != "" {
+		// Deposit mencakup dua kode internal (rupiah dan kg).
+		if metode == "Deposit" {
+			query += " AND EXISTS (SELECT 1 FROM ac_dp_transaksi dpm WHERE dpm.dptr_transaksi = t.tr_id AND dpm.dptr_metode_pembayaran IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG'))"
 		} else {
-			query += " AND t.tr_status_pembayaran = ?"
-			args = append(args, statusBayar)
+			query += " AND EXISTS (SELECT 1 FROM ac_dp_transaksi dpm LEFT JOIN ac_metode_pembayaran mpm ON dpm.dptr_metode_pembayaran = mpm.mp_id WHERE dpm.dptr_transaksi = t.tr_id AND LOWER(COALESCE(mpm.mp_nama_metode, dpm.dptr_metode_pembayaran)) = LOWER(?))"
+			args = append(args, metode)
 		}
+	}
+	if pelangganID != "" {
+		query += " AND t.tr_pelanggan = ?"
+		args = append(args, pelangganID)
 	}
 	if search = strings.TrimSpace(search); search != "" {
 		like := "%" + search + "%"

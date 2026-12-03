@@ -303,51 +303,30 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         _backToHome();
       },
       child: AppScaffold(
-        backgroundColor: const Color(0xFFF2F2F2),
+        backgroundColor: const Color(0xFFF7F8FA),
         appBar: AppBar(
-          backgroundColor: const Color(0xFFF2F2F2),
+          backgroundColor: const Color(0xFFF7F8FA),
           elevation: 0,
-          automaticallyImplyLeading: false,
+          leading: IconButton(
+            onPressed: _backToHome,
+            icon: const Icon(Icons.close_rounded, color: Color(0xFF1F2937)),
+          ),
           title: const Text(
             'Pesanan Berhasil',
-            style: TextStyle(fontSize: 16, color: Colors.black87),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF111827)),
           ),
           centerTitle: true,
         ),
         body: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 132),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 132),
           child: Column(
             children: [
               _buildSuccessBanner(),
-              const SizedBox(height: 16),
-              _buildDetailRow(
-                'Nama Customer',
-                '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}',
-              ),
-              const SizedBox(height: 10),
-              _buildDetailOrderRow('Detail Order', widget.orderDetail),
-              const SizedBox(height: 10),
-              _buildDetailRow('Parfume', widget.perfume),
-              const SizedBox(height: 10),
-              _buildDetailRow('Tgl Masuk', widget.entryDate),
-              const SizedBox(height: 10),
-              _buildDetailRow('Est Selesai', widget.estimatedDate),
-              const SizedBox(height: 10),
-              _buildDetailRow(
-                'Status Pembayaran',
-                widget.paymentStatus,
-                valueColor: widget.paymentStatus.contains('Belum Lunas')
-                    ? const Color(0xFFE53935)
-                    : const Color(0xFF4CAF50),
-              ),
-              if (!_isBelumLunasWithoutDP) ...[
-                const SizedBox(height: 10),
-                _buildDetailRow('Metode Pembayaran', widget.paymentMethod),
-              ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              _buildInfoCard(),
+              const SizedBox(height: 14),
               _buildPriceSummaryCard(),
-              const SizedBox(height: 12),
             ],
           ),
         ),
@@ -376,89 +355,159 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
   Widget _buildSuccessBanner() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 20),
+      padding: const EdgeInsets.fromLTRB(24, 30, 24, 32),
       decoration: BoxDecoration(
-        color: AppPalette.primaryBorder,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.primary, width: 1),
+        gradient: const LinearGradient(
+          colors: AppPalette.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.primary.withValues(alpha: 0.25),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          Image.asset('assets/icons/icon_succes.webp', width: 60, height: 60),
-          const SizedBox(height: 10),
+          Container(
+            width: 68,
+            height: 68,
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: const Icon(Icons.check_rounded, size: 40, color: AppPalette.primary),
+          ),
+          const SizedBox(height: 16),
           const Text(
             'Berhasil Membuat Pesanan',
-            style: TextStyle(fontSize: 15, color: Colors.black87),
             textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Pesanan tersimpan dan siap diproses',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Colors.white70),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPriceSummaryCard() {
+  Widget _buildInfoCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
       decoration: BoxDecoration(
-        color: AppPalette.primaryBorder,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppPalette.primary, width: 1),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE9EDF2)),
+        boxShadow: const [BoxShadow(color: Color(0x0D172033), blurRadius: 18, offset: Offset(0, 8))],
       ),
       child: Column(
         children: [
-          _buildPriceRow('Total Pesanan', widget.totalOrder),
-          if (widget.jemputBiaya > 0) ...[
-            const SizedBox(height: 10),
-            _buildPriceRow('Biaya Jemput', widget.jemputBiaya),
-          ],
-          if (widget.antarBiaya > 0) ...[
-            const SizedBox(height: 10),
-            _buildPriceRow('Biaya Antar', widget.antarBiaya),
-          ],
-          if (widget.discount > 0) ...[
-            const SizedBox(height: 10),
-            _buildPriceRow(_discountLabel, widget.discount, isDiscount: true),
-          ],
-          if (widget.roundingAmount != 0) ...[
-            const SizedBox(height: 10),
-            _buildPriceRow(
-              'Pembulatan',
-              widget.roundingAmount,
-              isRounding: true,
-            ),
-          ],
-          const SizedBox(height: 12),
-          Container(
-            height: 1,
-            color: AppPalette.primary.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Total',
-                style: TextStyle(fontSize: 14, color: Colors.black87),
-              ),
-              Text(
-                CurrencyFormatter.formatToRupiah(widget.total),
-                style: const TextStyle(fontSize: 14, color: AppPalette.primary),
+          _sectionLabel('DETAIL PESANAN'),
+          _buildDetailRow('Nama Customer', '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}'),
+          _buildDetailOrderRow('Detail Order', widget.orderDetail),
+          _buildDetailRow('Parfume', widget.perfume),
+          _buildDetailRow('Tgl Masuk', widget.entryDate),
+          _buildDetailRow('Est Selesai', widget.estimatedDate),
+          _buildDetailRow('Status Pembayaran', widget.paymentStatus, valueColor: widget.paymentStatus.contains('Belum Lunas') ? const Color(0xFFE53935) : const Color(0xFF16A568)),
+          if (!_isBelumLunasWithoutDP) _buildDetailRow('Metode Pembayaran', widget.paymentMethod),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) => Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Color(0xFF9AA4B2))),
+        ),
+      );
+
+  Widget _buildPriceSummaryCard() {
+    return PhysicalShape(
+      clipper: const _ReceiptEdgeClipper(),
+      color: Colors.white,
+      shadowColor: const Color(0x33172033),
+      elevation: 6,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 26, 20, 30),
+        child: Column(
+          children: [
+            _sectionLabel('RINGKASAN PEMBAYARAN'),
+            _buildPriceRow('Total Pesanan', widget.totalOrder),
+            if (widget.jemputBiaya > 0) ...[
+              const SizedBox(height: 10),
+              _buildPriceRow('Biaya Jemput', widget.jemputBiaya),
+            ],
+            if (widget.antarBiaya > 0) ...[
+              const SizedBox(height: 10),
+              _buildPriceRow('Biaya Antar', widget.antarBiaya),
+            ],
+            if (widget.discount > 0) ...[
+              const SizedBox(height: 10),
+              _buildPriceRow(_discountLabel, widget.discount, isDiscount: true),
+            ],
+            if (widget.roundingAmount != 0) ...[
+              const SizedBox(height: 10),
+              _buildPriceRow(
+                'Pembulatan',
+                widget.roundingAmount,
+                isRounding: true,
               ),
             ],
-          ),
-          if (_isDPBelumLunas) ...[
-            const SizedBox(height: 12),
-            Container(
-              height: 1,
-              color: AppPalette.primary.withValues(alpha: 0.3),
+            const SizedBox(height: 14),
+            const _DashedDivider(),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Total',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppPalette.ink,
+                  ),
+                ),
+                Text(
+                  CurrencyFormatter.formatToRupiah(widget.total),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppPalette.primary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            _buildPriceRow('Nominal DP:', widget.nominalDP),
-            const SizedBox(height: 10),
-            _buildPriceRow('Sisa Bayar:', widget.sisaBayar, isSisa: true),
+            if (_isDPBelumLunas) ...[
+              const SizedBox(height: 14),
+              const _DashedDivider(),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF1F3),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    _buildPriceRow('Nominal DP', widget.nominalDP),
+                    const SizedBox(height: 8),
+                    _buildPriceRow('Sisa Bayar', widget.sisaBayar, isSisa: true),
+                  ],
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -567,8 +616,10 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         : formattedAmount;
 
     final amountColor = isRounding
-        ? const Color(0xFF5C6B7A)
-        : AppPalette.primary;
+        ? const Color(0xFFCBD5E1)
+        : isSisa
+            ? AppPalette.primary
+            : AppPalette.ink;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -577,7 +628,11 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
           flex: 6,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Colors.black87),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSisa ? FontWeight.w700 : FontWeight.w500,
+              color: const Color(0xFF667085),
+            ),
             softWrap: true,
           ),
         ),
@@ -587,11 +642,79 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
           child: Text(
             displayAmount,
             textAlign: TextAlign.right,
-            style: TextStyle(fontSize: 13, color: amountColor),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSisa ? FontWeight.w800 : FontWeight.w600,
+              color: amountColor,
+            ),
             softWrap: true,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Tepi atas & bawah bergerigi seperti struk.
+class _ReceiptEdgeClipper extends CustomClipper<Path> {
+  const _ReceiptEdgeClipper();
+
+  static const double _tooth = 14;
+  static const double _depth = 8;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()..moveTo(0, _depth);
+    double x = 0;
+    while (x < size.width) {
+      final next = (x + _tooth).clamp(0, size.width).toDouble();
+      path.lineTo(x + _tooth / 2, 0);
+      path.lineTo(next, _depth);
+      x = next;
+    }
+    path.lineTo(size.width, size.height - _depth);
+    x = size.width;
+    while (x > 0) {
+      final prev = (x - _tooth).clamp(0, size.width).toDouble();
+      path.lineTo(x - _tooth / 2, size.height);
+      path.lineTo(prev, size.height - _depth);
+      x = prev;
+    }
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+class _DashedDivider extends StatelessWidget {
+  const _DashedDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 1,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = (constraints.maxWidth / 8).floor();
+          return Row(
+            children: List.generate(
+              count,
+              (_) => const Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 4,
+                    height: 1,
+                    child: ColoredBox(color: Color(0xFFD5DBE3)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -3,11 +3,14 @@ class AppImages {
   AppImages._();
 
   // ========== STATUS ICONS ==========
-  static const String icAntrian = 'assets/icons/detail_orderan/Antrian.webp';
-  static const String icProses = 'assets/icons/detail_orderan/Proses.webp';
+  static const String icAntrian =
+      'assets/asset_piposmartPro/status/status_antrian.webp';
+  static const String icProses =
+      'assets/asset_piposmartPro/status/status_proses.webp';
   static const String icSiapAmbil =
-      'assets/icons/detail_orderan/Siap Ambil.webp';
-  static const String icSelesai = 'assets/icons/detail_orderan/Selesai.webp';
+      'assets/asset_piposmartPro/status/status_siap_ambil.webp';
+  static const String icSelesai =
+      'assets/asset_piposmartPro/status/status_selesai.webp';
   static const String icBatal = 'assets/icons/detail_orderan/Batal.webp';
 
   // ========== DATE & TIME ICONS ==========

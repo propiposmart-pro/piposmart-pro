@@ -1,16 +1,16 @@
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/screens/report/omset/widgets/sales_history_card.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
+import 'package:piposmart_pro/screens/report/omset/widgets/sales_history_card.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
 class OmsetDetailPage extends StatefulWidget {
   final String dateLabel;
@@ -31,16 +31,17 @@ class OmsetDetailPage extends StatefulWidget {
 }
 
 class _OmsetDetailPageState extends State<OmsetDetailPage> {
-  static const Color kBg = Color(0xFFFBFBFB);
-
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   String? _currentStatus;
-  String _currentSort = 'Terbaru';
+  final String _currentSort = 'Terbaru';
   String? _currentDate;
+  String? _statusPesanan;
+  String? _metode;
+  String? _pelangganId;
+  String? _pelangganNama;
   bool _hasActiveFilter = false;
 
-  bool _searching = false;
   Timer? _debounce;
   String _query = '';
 
@@ -89,9 +90,13 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     });
   }
 
-  void _toggleSearch() {
-    setState(() => _searching = !_searching);
-    if (!_searching) _searchController.clear();
+  void _setStatus(String? status) {
+    if (status == _currentStatus) return;
+    setState(() {
+      _currentStatus = status;
+      _hasActiveFilter = _isFilterActive();
+    });
+    _fetchData();
   }
 
   void _fetchData() {
@@ -101,35 +106,47 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       date: currentDate,
       statusPembayaran: _currentStatus,
       search: _query,
+      statusPesanan: _statusPesanan,
+      metode: _metode,
+      pelangganId: _pelangganId,
     );
   }
 
   Future<void> _openFilter() async {
-    final result = await Navigator.push<Map<String, String?>>(
+    final result = await Navigator.push<OmsetFilterResult>(
       context,
       MaterialPageRoute(
         builder: (_) => OmsetFilterSheet(
-          currentStatus: _currentStatus,
           currentDate: currentDate,
-          currentSort: _currentSort,
+          statusBayar: _currentStatus ?? '',
+          statusPesanan: _statusPesanan,
+          metode: _metode,
+          pelangganId: _pelangganId,
+          pelangganNama: _pelangganNama,
         ),
       ),
     );
 
     if (result != null) {
       setState(() {
-        _currentStatus = result['status'];
-        _currentSort = result['sortBy'] ?? 'Terbaru';
-        final newDate = result['date'];
-        if (newDate != null) _currentDate = newDate;
-        _hasActiveFilter =
-            (_currentStatus != null && _currentStatus!.isNotEmpty) ||
-            currentDate != widget.date ||
-            _currentSort != 'Terbaru';
+        _currentStatus = result.statusBayar.isEmpty ? null : result.statusBayar;
+        _statusPesanan = result.statusPesanan;
+        _metode = result.metode;
+        _pelangganId = result.pelangganId;
+        _pelangganNama = result.pelangganNama;
+        _currentDate = result.date;
+        _hasActiveFilter = _isFilterActive();
       });
       _fetchData();
     }
   }
+
+  bool _isFilterActive() =>
+      _currentStatus != null ||
+      _statusPesanan != null ||
+      _metode != null ||
+      _pelangganId != null ||
+      currentDate != widget.date;
 
   List<OmsetDetail> _getProcessedList(List<OmsetDetail> rawList) {
     List<OmsetDetail> list = List.from(rawList);
@@ -156,97 +173,297 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     final provider = Provider.of<LaporanProvider>(context);
     final transactions = _getProcessedList(provider.omsetDetail);
 
-    return AppScaffold(
-      backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.black87,
-            size: 20,
+    String displayDate = '';
+    try {
+      final parsed = parseReportDate(currentDate);
+      displayDate = parsed == null
+          ? currentDate
+          : DateFormat('dd MMM yyyy', 'id_ID').format(parsed);
+    } catch (_) {
+      displayDate = currentDate;
+    }
+
+    final detailHeader = provider.omsetDetailHeader;
+    final bool useServerTotals =
+        detailHeader != null && _searchController.text.trim().isEmpty;
+    final total = useServerTotals
+        ? detailHeader.totalNominal
+        : transactions.fold<double>(0, (sum, item) => sum + item.totalHarga);
+    final totalTransaksi = useServerTotals
+        ? detailHeader.totalTransaksi
+        : transactions.length;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F6F9),
+      body: Column(
+        children: [
+          _Hero(
+            dateLabel: displayDate,
+            total: total,
+            searchController: _searchController,
+            onBack: () => Navigator.pop(context),
+            onFilter: _openFilter,
+            hasActiveFilter: _hasActiveFilter,
           ),
-          onPressed: () => Navigator.pop(context),
-        ),
-        titleSpacing: 0,
-        title: _searching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                style: const TextStyle(fontSize: 14),
-                decoration: const InputDecoration(
-                  hintText: 'Cari nama pelanggan / ID transaksi',
-                  border: InputBorder.none,
-                ),
-              )
-            : const Text(
-                'Riwayat Transaksi',
-                style: TextStyle(
-                  color: Colors.black87,
-                  fontSize: 16,
-                  fontWeight: AppFont.w800,
+          _StatusChips(selected: _currentStatus, onSelected: _setStatus),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '$totalTransaksi nota',
+                style: const TextStyle(
+                  color: AppPalette.muted,
+                  fontSize: 12,
+                  fontWeight: AppFont.w600,
                 ),
               ),
-        actions: [
-          IconButton(
-            onPressed: _toggleSearch,
-            icon: Icon(
-              _searching ? Icons.close_rounded : Icons.search_rounded,
-              color: Colors.black87,
             ),
           ),
-          IconButton(
-            onPressed: _openFilter,
-            icon: Icon(
-              Icons.tune_rounded,
-              color: _hasActiveFilter ? AppPalette.primary : Colors.black87,
-            ),
+          Expanded(
+            child: provider.isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : provider.errorMessage != null
+                ? ReportErrorView(
+                    message: provider.errorMessage!,
+                    onRetry: _fetchData,
+                  )
+                : transactions.isEmpty
+                ? const _EmptyHistory()
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(0, 12, 0, 32),
+                    itemCount:
+                        transactions.length + (provider.isLoadingMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index >= transactions.length) {
+                        return const ReportLoadMoreTileSkeleton();
+                      }
+                      return SalesHistoryCard(
+                        item: transactions[index],
+                        onDetail: _fetchData,
+                      );
+                    },
+                  ),
           ),
         ],
       ),
-      body: CustomScrollView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          if (provider.isLoading)
-            const ReportTransactionSliverSkeleton()
-          else if (provider.errorMessage != null)
-            SliverFillRemaining(
-              child: ReportErrorView(
-                message: provider.errorMessage!,
-                onRetry: _fetchData,
-              ),
-            )
-          else if (transactions.isEmpty)
-            const SliverFillRemaining(
-              child: Center(
-                child: Text(
-                  'Belum ada transaksi',
-                  style: TextStyle(color: Colors.black45, fontSize: 14),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(0, 16, 0, 40),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 0),
-                    child: SalesHistoryCard(
-                      item: transactions[index],
-                      onDetail: _fetchData,
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  final String dateLabel;
+  final double total;
+  final TextEditingController searchController;
+  final VoidCallback onBack;
+  final VoidCallback onFilter;
+  final bool hasActiveFilter;
+
+  const _Hero({
+    required this.dateLabel,
+    required this.total,
+    required this.searchController,
+    required this.onBack,
+    required this.onFilter,
+    required this.hasActiveFilter,
+  });
+
+  static final _money = NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: AppPalette.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 20),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: onBack,
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
                     ),
                   ),
-                  childCount: transactions.length,
+                  const Expanded(
+                    child: Text(
+                      'Riwayat Transaksi',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onFilter,
+                    icon: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const Icon(Icons.tune_rounded, color: Colors.white),
+                        if (hasActiveFilter)
+                          Positioned(
+                            right: -1,
+                            top: -1,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                dateLabel,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _money.format(total),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.search_rounded,
+                      color: AppPalette.muted,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        textInputAction: TextInputAction.search,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppPalette.ink,
+                        ),
+                        decoration: const InputDecoration(
+                          isCollapsed: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                          hintText: 'Cari nama pelanggan / nomor nota',
+                          hintStyle: TextStyle(
+                            color: AppPalette.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChips extends StatelessWidget {
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  const _StatusChips({required this.selected, required this.onSelected});
+
+  static const _options = <(String?, String)>[
+    (null, 'Semua'),
+    ('Lunas', 'Lunas'),
+    ('Belum Lunas', 'Belum Lunas'),
+    ('DP', 'DP'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        children: [
+          for (final (value, label) in _options)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(label),
+                selected: selected == value,
+                onSelected: (_) => onSelected(value),
+                showCheckmark: false,
+                selectedColor: AppPalette.primary,
+                backgroundColor: Colors.white,
+                side: BorderSide.none,
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w700,
+                  color: selected == value ? Colors.white : AppPalette.ink,
                 ),
               ),
             ),
-          if (provider.isLoadingMore)
-            const SliverToBoxAdapter(child: ReportLoadMoreTileSkeleton()),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.receipt_long_outlined, size: 44, color: AppPalette.muted),
+          SizedBox(height: 10),
+          Text(
+            'Belum ada transaksi',
+            style: TextStyle(color: AppPalette.muted, fontSize: 13),
+          ),
         ],
       ),
     );

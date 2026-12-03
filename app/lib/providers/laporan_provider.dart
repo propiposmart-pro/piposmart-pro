@@ -266,6 +266,7 @@ class LaporanProvider extends ChangeNotifier {
   ReportDetailHeader? _omsetDetailHeader;
   String? _lastOmsetDetailDate;
   String? _lastOmsetDetailStatus;
+  Map<String, String> _lastOmsetDetailExtra = {};
   String _lastOmsetDetailSearch = '';
   int _currentOmsetDetailPage = 1;
 
@@ -760,13 +761,24 @@ class LaporanProvider extends ChangeNotifier {
     required String date,
     String? statusPembayaran,
     String search = '',
+    String? statusPesanan,
+    String? metode,
+    String? pelangganId,
     int page = 1,
   }) async {
     _lastToken = token;
+    final extra = <String, String>{
+      if (statusPesanan != null && statusPesanan.isNotEmpty)
+        'status_pesanan': statusPesanan,
+      if (metode != null && metode.isNotEmpty) 'metode': metode,
+      if (pelangganId != null && pelangganId.isNotEmpty)
+        'pelanggan_id': pelangganId,
+    };
     if (page == 1) {
       _lastOmsetDetailSearch = search;
       _lastOmsetDetailDate = date;
       _lastOmsetDetailStatus = statusPembayaran;
+      _lastOmsetDetailExtra = extra;
       _setLoading(true);
       _omsetDetail = [];
       _omsetDetailHeader = null;
@@ -784,6 +796,7 @@ class LaporanProvider extends ChangeNotifier {
         'date': dateOnly,
         'status_pembayaran': _mapStatusPembayaran(statusPembayaran),
         if (search.isNotEmpty) 'search': search,
+        ...extra,
         'page': page.toString(),
         'limit': '20',
       });
@@ -835,6 +848,9 @@ class LaporanProvider extends ChangeNotifier {
       date: date,
       statusPembayaran: _lastOmsetDetailStatus,
       search: _lastOmsetDetailSearch,
+      statusPesanan: _lastOmsetDetailExtra['status_pesanan'],
+      metode: _lastOmsetDetailExtra['metode'],
+      pelangganId: _lastOmsetDetailExtra['pelanggan_id'],
       page: _currentOmsetDetailPage + 1,
     );
   }
