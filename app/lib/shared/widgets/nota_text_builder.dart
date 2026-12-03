@@ -834,6 +834,12 @@ $wrappedFooter''';
   static String getLinkNota(Map snapshot) {
     final String webBaseUrl = "${ApiClient.plainUrl}/nota/";
 
+    // Token bertanda tangan dari server: nota lengkap.
+    final signedToken = snapshot['nota_token']?.toString() ?? '';
+    if (signedToken.isNotEmpty) return "$webBaseUrl$signedToken";
+
+    // Tanpa token: link lama (hanya ringkasan di server).
+
     final trxCode =
         snapshot['tr_id']?.toString() ??
         snapshot['tr_code']?.toString() ??
