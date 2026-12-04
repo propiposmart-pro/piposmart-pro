@@ -107,6 +107,22 @@ func (ctrl *FinanceController) GetOmsetDaySummary(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", report)
 }
 
+// GetOmsetPeriodSummary merangkum rentang tanggal (start_date..end_date).
+func (ctrl *FinanceController) GetOmsetPeriodSummary(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	start, end := c.Query("start_date"), c.Query("end_date")
+	if start == "" || end == "" {
+		utils.ErrorResponse(c, http.StatusBadRequest, "start_date dan end_date harus diisi")
+		return
+	}
+	report, err := ctrl.svc.GetOmsetRangeSummary(outletID, start, end)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}
+
 func (ctrl *FinanceController) GetOmsetDetail(c *gin.Context) {
 	outletID := c.MustGet("outlet_id").(string)
 	date, statusBayar := c.Query("date"), c.Query("status_pembayaran")
@@ -126,9 +142,11 @@ func (ctrl *FinanceController) GetOmsetDetail(c *gin.Context) {
 		limit = 20
 	}
 
+	endDate := c.DefaultQuery("end_date", date)
 	report, err := ctrl.svc.GetOmsetDetail(
 		outletID,
 		date,
+		endDate,
 		statusBayar,
 		c.Query("search"),
 		c.Query("status_pesanan"),

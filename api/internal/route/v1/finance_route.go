@@ -81,6 +81,11 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			middleware.AuthPermission("laporan", "read_omset"),
 			ctrl.GetOmsetDaySummary,
 		)
+		finance.GET(
+			"/report-omset/period-summary",
+			middleware.AuthPermission("laporan", "read_omset"),
+			ctrl.GetOmsetPeriodSummary,
+		)
 
 		// Laporan Pendapatan (Uang Masuk)
 		finance.GET(
