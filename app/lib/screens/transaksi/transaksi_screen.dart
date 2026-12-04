@@ -478,6 +478,10 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                 hintText: 'Cari berdasarkan Nama/ID Transaksi/No.Hp',
                 hintStyle: TextStyle(fontSize: 13, color: AppPalette.muted),
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
               ),
             )
           : Text(
