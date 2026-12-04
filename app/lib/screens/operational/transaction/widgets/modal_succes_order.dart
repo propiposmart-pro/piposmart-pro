@@ -324,9 +324,9 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             children: [
               _buildSuccessBanner(),
               const SizedBox(height: 14),
-              _buildInfoCard(),
-              const SizedBox(height: 14),
               _buildPriceSummaryCard(),
+              const SizedBox(height: 14),
+              _buildInfoCard(),
             ],
           ),
         ),

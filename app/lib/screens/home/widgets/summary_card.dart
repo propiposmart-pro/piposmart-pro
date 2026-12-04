@@ -69,6 +69,7 @@ class _SummaryCardState extends State<SummaryCard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               width: 36,
@@ -107,6 +108,35 @@ class _SummaryCardState extends State<SummaryCard> {
                       ),
                     ],
                   ),
+                  // Nominal langsung di bawah judul, sejajar dengan teksnya.
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Amount(
+                          value: sales,
+                          hidden: _hidden,
+                          canRead: canRead,
+                          color: AppPalette.ink,
+                          fontSize: 26,
+                        ),
+                      ),
+                      InkWell(
+                        onTap: _toggleHidden,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(
+                            _hidden
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -137,34 +167,6 @@ class _SummaryCardState extends State<SummaryCard> {
                   ),
                 ),
               ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _Amount(
-                value: sales,
-                hidden: _hidden,
-                canRead: canRead,
-                color: AppPalette.ink,
-                fontSize: 26,
-              ),
-            ),
-            InkWell(
-              onTap: _toggleHidden,
-              borderRadius: BorderRadius.circular(20),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Icon(
-                  _hidden
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 20,
-                  color: AppPalette.muted,
-                ),
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 14),

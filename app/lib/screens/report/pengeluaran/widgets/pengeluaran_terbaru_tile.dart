@@ -51,16 +51,6 @@ class PengeluaranTerbaruTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.id,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
                       item.nama.isEmpty ? '-' : item.nama,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

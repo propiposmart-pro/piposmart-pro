@@ -43,10 +43,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _showFirstTutorial = false;
   bool _didWarmSecondaryAssets = false;
   final ScrollController _scrollController = ScrollController();
+  bool _headerPinned = false;
+
+  void _onHomeScroll() {
+    final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !mounted) return;
+    // Header di posisi awal berada tepat di bawah status bar + 12. Saat
+    // posisi itu terlewati, versi kunci mengambil alih di titik yang sama
+    // sehingga perpindahannya tidak melompat.
+    final topY = box.localToGlobal(Offset.zero).dy;
+    final pinnedY = MediaQuery.of(context).padding.top + 12;
+    // Hanya terkunci setelah benar-benar di-scroll (bukan saat posisi awal).
+    final pinned = topY < pinnedY - 1;
+    if (pinned != _headerPinned) setState(() => _headerPinned = pinned);
+  }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _scrollController.removeListener(_onHomeScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -55,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scrollController.addListener(_onHomeScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = context.read<AuthProvider>();
       if (auth.actorType == 'pegawai') {
@@ -276,105 +292,148 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         return ColoredBox(
           color: AppPalette.surface,
-          child: RefreshIndicator(
-            color: AppPalette.primary,
-            backgroundColor: Colors.white,
-            onRefresh: () async {
-              await Future.wait([
-                context.read<AppProvider>().fetchAppData(force: true),
-                context.read<ContentProvider>().fetchContent(),
-              ]);
-            },
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              physics: const ClampingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              child: Stack(
-                children: [
-                  // Latar marun di belakang header & awal kartu putih.
-                  Container(
-                    height: 260 + MediaQuery.of(context).padding.top,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [AppPalette.primaryDeep, AppPalette.primary],
-                      ),
-                      borderRadius: BorderRadius.vertical(
-                        bottom: Radius.circular(28),
-                      ),
-                    ),
+          child: Stack(
+            children: [
+              RefreshIndicator(
+                color: AppPalette.primary,
+                backgroundColor: Colors.white,
+                onRefresh: () async {
+                  await Future.wait([
+                    context.read<AppProvider>().fetchAppData(force: true),
+                    context.read<ContentProvider>().fetchContent(),
+                  ]);
+                },
+                child: SingleChildScrollView(
+                  controller: _scrollController,
+                  physics: const ClampingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
                   ),
-                  SafeArea(
-                    bottom: false,
-                    child: Center(
-                      child: SizedBox(
-                        width: contentWidth,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 12),
-                            KeyedSubtree(
-                              key: _headerKey,
-                              child: const HomeHeader(),
-                            ),
-                            const SizedBox(height: 14),
-                            const HomeGreetingCard(),
-                            const SizedBox(height: 16),
-                            _HomeSection(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  KeyedSubtree(
-                                    key: _incomeKey,
-                                    child: SummaryCard(
-                                      onOpenSummary: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const RingkasanScreen(),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 18),
-                                    child: Divider(
-                                      height: 1,
-                                      color: Color(0xFFEDEFF3),
-                                    ),
-                                  ),
-                                  KeyedSubtree(
-                                    key: _operationalKey,
-                                    child: OperationalGrid(
-                                      onNewOrder: _startNewOrder,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            if (context
-                                .watch<ContentProvider>()
-                                .promos
-                                .isNotEmpty)
-                              const _HomeSection(
-                                padding: EdgeInsets.fromLTRB(0, 18, 0, 16),
-                                child: PromoSlider(),
-                              ),
-                            const SizedBox(height: 110),
-                          ],
+                  child: Stack(
+                    children: [
+                      // Latar marun di belakang header & awal kartu putih.
+                      Container(
+                        height: 260 + MediaQuery.of(context).padding.top,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              AppPalette.primaryDeep,
+                              AppPalette.primary,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.vertical(
+                            bottom: Radius.circular(28),
+                          ),
                         ),
                       ),
-                    ),
+                      SafeArea(
+                        bottom: false,
+                        child: Center(
+                          child: SizedBox(
+                            width: contentWidth,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 12),
+                                KeyedSubtree(
+                                  key: _headerKey,
+                                  child: const HomeHeader(),
+                                ),
+                                const SizedBox(height: 14),
+                                const HomeGreetingCard(),
+                                const SizedBox(height: 16),
+                                _HomeSection(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      KeyedSubtree(
+                                        key: _incomeKey,
+                                        child: SummaryCard(
+                                          onOpenSummary: () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const RingkasanScreen(),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          vertical: 18,
+                                        ),
+                                        child: Divider(
+                                          height: 1,
+                                          color: Color(0xFFEDEFF3),
+                                        ),
+                                      ),
+                                      KeyedSubtree(
+                                        key: _operationalKey,
+                                        child: OperationalGrid(
+                                          onNewOrder: _startNewOrder,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                if (context
+                                    .watch<ContentProvider>()
+                                    .promos
+                                    .isNotEmpty)
+                                  const _HomeSection(
+                                    padding: EdgeInsets.fromLTRB(0, 18, 0, 16),
+                                    child: PromoSlider(),
+                                  ),
+                                const SizedBox(height: 110),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+              if (_headerPinned)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: _PinnedHomeHeader(contentWidth: contentWidth),
+                ),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+/// Header merah yang tetap di atas saat halaman beranda di-scroll.
+class _PinnedHomeHeader extends StatelessWidget {
+  final double contentWidth;
+  const _PinnedHomeHeader({required this.contentWidth});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.only(
+        top: MediaQuery.of(context).padding.top + 12,
+        bottom: 12,
+      ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppPalette.primaryDeep, AppPalette.primary],
+        ),
+      ),
+      child: Center(
+        child: SizedBox(width: contentWidth, child: const HomeHeader()),
+      ),
     );
   }
 }

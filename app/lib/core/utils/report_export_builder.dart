@@ -685,12 +685,22 @@ class ReportExportBuilder {
     return pw.Column(children: rows);
   }
 
+  /// Kartu total: gaya sama dengan kartu total di layar (gradasi merah,
+  /// label putih, nilai tebal). Warna `background`/`accent` dari pemanggil
+  /// tidak dipakai lagi agar seragam di semua laporan.
   static pw.Widget _metricCard(ReportPdfMetric metric) {
     return pw.Container(
-      padding: const pw.EdgeInsets.all(14),
+      padding: const pw.EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: pw.BoxDecoration(
-        color: metric.background,
-        borderRadius: pw.BorderRadius.circular(16),
+        gradient: pw.LinearGradient(
+          begin: pw.Alignment.topLeft,
+          end: pw.Alignment.bottomRight,
+          colors: [
+            PdfColor.fromHex(AppPalette.primaryHex),
+            PdfColor.fromHex('#BA2146'),
+          ],
+        ),
+        borderRadius: pw.BorderRadius.circular(18),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -699,16 +709,16 @@ class ReportExportBuilder {
             metric.title,
             style: pw.TextStyle(
               fontSize: 9.5,
-              color: PdfColor.fromHex('#757575'),
+              color: PdfColor.fromInt(0xE6FFFFFF),
             ),
           ),
-          pw.SizedBox(height: 8),
+          pw.SizedBox(height: 6),
           pw.Text(
             metric.value,
             style: pw.TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: pw.FontWeight.bold,
-              color: metric.accent,
+              color: PdfColors.white,
             ),
           ),
         ],
@@ -1170,14 +1180,6 @@ class ReportExportBuilder {
     );
   }
 
-  static ExcelColor _excelColorFromPdf(PdfColor color) {
-    int toChannel(double value) => (value.clamp(0, 1) * 255).round();
-    final red = toChannel(color.red).toRadixString(16).padLeft(2, '0');
-    final green = toChannel(color.green).toRadixString(16).padLeft(2, '0');
-    final blue = toChannel(color.blue).toRadixString(16).padLeft(2, '0');
-    return ExcelColor.fromHexString('FF$red$green$blue');
-  }
-
   static void _writeRow(
     Sheet sheet,
     int row,
@@ -1214,8 +1216,8 @@ class ReportExportBuilder {
           endColumn,
           metric.title,
           headerStyle.copyWith(
-            fontColorHexVal: ExcelColor.fromHexString('FF7A5B53'),
-            backgroundColorHexVal: ExcelColor.fromHexString('FFFDF5F2'),
+            fontColorHexVal: ExcelColor.fromHexString('FFFFE3E6'),
+            backgroundColorHexVal: ExcelColor.fromHexString('FFC91C39'),
             horizontalAlignVal: HorizontalAlign.Left,
           ),
         );
@@ -1228,9 +1230,10 @@ class ReportExportBuilder {
           metric.value,
           bodyStyle.copyWith(
             boldVal: true,
-            fontSizeVal: 12,
-            fontColorHexVal: _excelColorFromPdf(metric.accent),
-            backgroundColorHexVal: _excelColorFromPdf(metric.background),
+            fontSizeVal: 14,
+            fontColorHexVal: ExcelColor.fromHexString('FFFFFFFF'),
+            backgroundColorHexVal: ExcelColor.fromHexString('FFC91C39'),
+            horizontalAlignVal: HorizontalAlign.Left,
           ),
         );
       } else {

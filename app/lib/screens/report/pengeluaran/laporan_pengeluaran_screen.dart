@@ -431,7 +431,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
             icon: _isExporting
                 ? const ReportExportIconSkeleton()
                 : Image.asset(
-                    'assets/icons/ic_download.webp',
+                    'assets/icons/ic_download_red.webp',
                     width: 22,
                     height: 22,
                     fit: BoxFit.contain,
@@ -496,34 +496,25 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            // 1. Ringkasan total
                             TotalPengeluaranCard(
                               totalPengeluaran: totalPengeluaran,
                               totalTransaksi: summary?.totalTransaksi ?? 0,
-                              dateLabel: activeRangeLabel ?? _filterLabel,
                             ),
+                            // 2. Periode aktif + tombol filter
+                            const SizedBox(height: 14),
+                            _buildPeriodBar(activeRangeLabel ?? _filterLabel),
+                            // 3. Distribusi per kategori
                             if (categories.isNotEmpty) ...[
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               DistribusiPengeluaranCard(
                                 items: categories,
                                 total: totalPengeluaran,
                               ),
                             ],
-                            const SizedBox(height: 20),
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Pengeluaran Terbaru',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      color: Colors.black87,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                _buildFilterButton(),
-                              ],
-                            ),
+                            // 4. Daftar transaksi
+                            const SizedBox(height: 24),
+                            _buildSectionHeader(),
                             const SizedBox(height: 10),
                           ],
                         ),
@@ -572,44 +563,117 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
     );
   }
 
-  Widget _buildFilterButton() {
-    return GestureDetector(
-      onTap: _showCalendarPopup,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: _hasActiveFilter
-                ? kPrimary
-                : Colors.black.withValues(alpha: 0.08),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+  Widget _buildPeriodBar(String periodLabel) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: AppPalette.softGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.tune_rounded,
-              size: 14,
-              color: _hasActiveFilter ? kPrimary : Colors.black54,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppPalette.primaryBorder),
+        boxShadow: [
+          BoxShadow(
+            color: kPrimary.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: kPrimary.withValues(alpha: 0.12),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              'Filter',
-              style: TextStyle(
-                fontSize: 12,
-                color: _hasActiveFilter ? kPrimary : Colors.black87,
+            child: const Icon(
+              Icons.calendar_month_rounded,
+              size: 18,
+              color: kPrimary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'PERIODE',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: kPrimary,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  periodLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppPalette.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildFilterButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader() {
+    return const Text(
+      'Riwayat Pengeluaran',
+      style: TextStyle(
+        fontSize: 15,
+        color: AppPalette.ink,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
+
+  Widget _buildFilterButton() {
+    return Material(
+      color: kPrimary,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: _showCalendarPopup,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.tune_rounded, size: 14, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                _hasActiveFilter ? 'Filter •' : 'Filter',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

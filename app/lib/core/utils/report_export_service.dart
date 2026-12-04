@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +12,9 @@ import '../../shared/widgets/custom_toast.dart';
 class ReportExportService {
   static Future<Uint8List?> loadLogoBytes() async {
     try {
-      final data = await rootBundle.load('assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png');
+      final data = await rootBundle.load(
+        'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
+      );
       return data.buffer.asUint8List();
     } catch (_) {
       return null;
@@ -25,6 +28,21 @@ class ReportExportService {
     required String shareTitle,
   }) async {
     final bytes = await ReportExportBuilder.buildPdf(document);
+    if (!context.mounted) return;
+    await exportPdfBytes(
+      context: context,
+      bytes: bytes,
+      fileName: fileName,
+      shareTitle: shareTitle,
+    );
+  }
+
+  static Future<void> exportPdfBytes({
+    required BuildContext context,
+    required Uint8List bytes,
+    required String fileName,
+    required String shareTitle,
+  }) async {
     final directory = await _resolveExportDirectory();
     final file = File('${directory.path}/$fileName');
     await file.writeAsBytes(bytes, flush: true);
@@ -38,10 +56,7 @@ class ReportExportService {
     );
 
     if (shareResult.status == ShareResultStatus.success) {
-      CustomToast.show(
-        context,
-        message: 'PDF berhasil dibuat dan dibagikan',
-      );
+      CustomToast.show(context, message: 'PDF berhasil dibuat dan dibagikan');
     }
   }
 
@@ -65,10 +80,7 @@ class ReportExportService {
     );
 
     if (shareResult.status == ShareResultStatus.success) {
-      CustomToast.show(
-        context,
-        message: 'CSV berhasil dibuat dan dibagikan',
-      );
+      CustomToast.show(context, message: 'CSV berhasil dibuat dan dibagikan');
     }
   }
 
@@ -98,10 +110,7 @@ class ReportExportService {
     );
 
     if (shareResult.status == ShareResultStatus.success) {
-      CustomToast.show(
-        context,
-        message: 'Excel berhasil dibuat dan dibagikan',
-      );
+      CustomToast.show(context, message: 'Excel berhasil dibuat dan dibagikan');
     }
   }
 

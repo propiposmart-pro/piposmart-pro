@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/kategori_color.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 
 /// Kartu "Distribusi Pengeluaran": donut chart per kategori + legenda.
@@ -23,14 +24,6 @@ class DistribusiPengeluaranCard extends StatefulWidget {
 
 class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
   static const int _previewCount = 3;
-  static const List<Color> _palette = [
-    AppPalette.primaryDeep,
-    AppPalette.primary,
-    AppPalette.primaryAccent,
-    AppPalette.primaryBorderStrong,
-    AppPalette.primaryWarm,
-    AppPalette.primarySoft,
-  ];
 
   bool _showAll = false;
 
@@ -40,7 +33,9 @@ class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
     decimalDigits: 0,
   );
 
-  Color _colorAt(int index) => _palette[index % _palette.length];
+  static Color _colorFor(ExpenseByCategory item) => kategoriColor(
+    item.kategoriId.isNotEmpty ? item.kategoriId : item.kategoriNama,
+  );
 
   /// Contoh: 7000000 -> "Rp 7jt", 1500000 -> "Rp 1,5jt".
   static String _compactRupiah(double value) {
@@ -112,7 +107,7 @@ class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
                         for (var i = 0; i < items.length; i++)
                           PieChartSectionData(
                             value: items[i].totalPengeluaran,
-                            color: _colorAt(i),
+                            color: _colorFor(items[i]),
                             radius: 26,
                             title: '',
                           ),
@@ -144,7 +139,7 @@ class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
           const SizedBox(height: 16),
           for (var i = 0; i < visible.length; i++)
             _LegendRow(
-              color: _colorAt(i),
+              color: _colorFor(visible[i]),
               name: visible[i].kategoriNama.isEmpty
                   ? 'Tanpa kategori'
                   : visible[i].kategoriNama,

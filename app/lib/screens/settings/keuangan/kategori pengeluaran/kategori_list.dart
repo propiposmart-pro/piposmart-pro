@@ -12,6 +12,7 @@ import '../../../../shared/widgets/empty_state_widget.dart';
 import '../../../../shared/widgets/custom_toast.dart';
 import 'widgets/modal_add_kategori_pengeluaran.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/kategori_color.dart';
 
 class KategoriPengeluaranListScreen extends StatefulWidget {
   const KategoriPengeluaranListScreen({super.key});
@@ -143,12 +144,12 @@ class _KategoriPengeluaranListScreenState
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppPalette.primary.withValues(alpha: 0.1),
+              color: kategoriColor(item.id).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.category_rounded,
-              color: AppPalette.primary,
+              color: kategoriColor(item.id),
               size: 22,
             ),
           ),

@@ -7,7 +7,7 @@ import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 const _pp = 'assets/asset_piposmartPro';
-const _dotsIcon = '_dots';
+const _dotsIcon = '$_pp/icons/icon_more_dots.webp';
 
 /// Satu menu beranda. [route] dipakai bila [onTap] kosong.
 class _HomeMenu {
@@ -267,7 +267,7 @@ class _MenuTile extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFD6D6), Color(0xFFFAC4C8)],
+                    colors: [Color(0xFFFFF0F1), Color(0xFFFFE3E6)],
                   ),
                   shape: BoxShape.circle,
                 ),
@@ -275,17 +275,15 @@ class _MenuTile extends StatelessWidget {
                   opacity: locked ? 0.5 : 1,
                   child: Transform.scale(
                     scale: menu.iconScale,
-                    child: menu.icon == _dotsIcon
-                        ? const _DotsIcon()
-                        : AppAssetImage(
-                            menu.icon,
-                            fit: BoxFit.contain,
-                            cacheWidth: 160,
-                            errorWidget: const Icon(
-                              Icons.apps_rounded,
-                              color: AppPalette.primary,
-                            ),
-                          ),
+                    child: AppAssetImage(
+                      menu.icon,
+                      fit: BoxFit.contain,
+                      cacheWidth: 160,
+                      errorWidget: const Icon(
+                        Icons.apps_rounded,
+                        color: AppPalette.primary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -325,37 +323,6 @@ class _MenuTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DotsIcon extends StatelessWidget {
-  const _DotsIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget dot() => Container(
-      width: 13,
-      height: 13,
-      decoration: const BoxDecoration(
-        color: AppPalette.primary,
-        shape: BoxShape.circle,
-      ),
-    );
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [dot(), const SizedBox(width: 5), dot()],
-        ),
-        const SizedBox(height: 5),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [dot(), const SizedBox(width: 5), dot()],
-        ),
-      ],
     );
   }
 }
