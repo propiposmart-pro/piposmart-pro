@@ -1377,6 +1377,7 @@ class TransactionProvider extends ChangeNotifier {
         _currentDetail = TransactionModel.fromJson(
           _remapApiFields(data['data']),
         );
+        if (silent) notifyListeners();
       } else {
         _errorMessage = data['message'] ?? 'Detail pesanan tidak ditemukan';
         notifyListeners();
