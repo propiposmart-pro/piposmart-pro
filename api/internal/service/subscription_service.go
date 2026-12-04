@@ -221,7 +221,7 @@ func (s *SubscriptionService) ClaimPurchase(in ClaimPurchaseInput) (ClaimPurchas
 		TransactionID:  in.TransactionID,
 		OwnerUserID:    in.OwnerUserID,
 		ProductID:      in.ProductID,
-		DurationMonths: product.DurationMonths,
+		DurationMonths: product.TotalMonths(),
 		PlanCode:       product.PlanCode,
 		Store:          store,
 		PurchasedAt:    tx.PurchaseDate,

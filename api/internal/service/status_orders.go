@@ -1,0 +1,207 @@
+package service
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Urutan status pesanan. Batal bisa dari status mana pun selama belum Selesai.
+var orderFlow = []string{"Antrian", "Proses", "Siap Ambil", "Selesai"}
+
+// StatusSemua: tab "Semua" = semua status kecuali Batal.
+const StatusSemua = "Semua"
+
+// AllowedNextStatuses: status yang boleh dituju dari `current`. Tidak boleh
+// melompat; Batal hanya sebelum Selesai. skipProses = outlet melewati
+// Proses & Siap Ambil (Antrian langsung Selesai).
+func AllowedNextStatuses(current string, skipProses bool) []string {
+	if current == "Selesai" || current == "Batal" {
+		return nil
+	}
+	if skipProses {
+		if current == "Antrian" {
+			return []string{"Selesai", "Batal"}
+		}
+		// Pesanan lama yang terlanjur di Proses / Siap Ambil tetap bisa diselesaikan.
+		return []string{"Selesai", "Batal"}
+	}
+	for i, s := range orderFlow {
+		if s == current && i+1 < len(orderFlow) {
+			return []string{orderFlow[i+1], "Batal"}
+		}
+	}
+	return []string{"Batal"}
+}
+
+// IsAllowedTransition memeriksa satu perpindahan status.
+func IsAllowedTransition(current, next string, skipProses bool) bool {
+	for _, s := range AllowedNextStatuses(current, skipProses) {
+		if s == next {
+			return true
+		}
+	}
+	return false
+}
+
+// OrderListFilter: parameter daftar transaksi (tab Transaksi di app).
+type OrderListFilter struct {
+	Status   string // "Semua" atau satu status
+	Query    string // nama pelanggan, ID transaksi, atau no HP
+	DateType string // created | pelunasan | pengambilan
+	Start    string // YYYY-MM-DD
+	End      string // YYYY-MM-DD
+	Sort     string // newest | oldest
+	Page     int
+	Limit    int
+}
+
+// OrderListItem: kartu transaksi.
+type OrderListItem struct {
+	ID               string     `json:"tr_id" gorm:"column:tr_id"`
+	PelangganNama    string     `json:"pelanggan_nama" gorm:"column:pelanggan_nama"`
+	PelangganHP      string     `json:"pelanggan_hp" gorm:"column:pelanggan_hp"`
+	PelangganGender  string     `json:"pelanggan_gender" gorm:"column:pelanggan_gender"`
+	JumlahLayanan    int64      `json:"jumlah_layanan" gorm:"column:jumlah_layanan"`
+	Total            float64    `json:"tr_total" gorm:"column:tr_total"`
+	Dibayar          float64    `json:"dibayar" gorm:"column:dibayar"`
+	StatusPembayaran string     `json:"tr_status_pembayaran" gorm:"column:tr_status_pembayaran"`
+	StatusOrder      string     `json:"tr_status_order" gorm:"column:tr_status_order"`
+	TglMasuk         time.Time  `json:"tr_created" gorm:"column:tr_created"`
+	TglEstimasi      *time.Time `json:"tr_estimate" gorm:"column:tr_estimate"`
+}
+
+func orderDateExpr(dateType string) string {
+	switch dateType {
+	case "pelunasan":
+		// Tanggal pembayaran terakhir pada nota yang sudah lunas.
+		return `(SELECT MAX(dp.dptr_tanggal_dp) FROM ac_dp_transaksi dp
+			WHERE dp.dptr_transaksi = t.tr_id AND t.tr_status_pembayaran = 'Lunas')`
+	case "pengambilan":
+		// Waktu status diubah menjadi Selesai.
+		return `(SELECT MAX(l.lr_created) FROM ac_log_transaksi l
+			WHERE l.lr_transaksi = t.tr_id AND l.lr_field = 'status_order'
+			  AND l.lr_new_value = 'Selesai')`
+	default:
+		return "t.tr_created"
+	}
+}
+
+// orderWhere menyusun klausa WHERE bersama untuk daftar & hitungan.
+// includeStatus=false dipakai hitungan per tab (status dihitung terpisah).
+func orderWhere(outletID string, f OrderListFilter, includeStatus bool) (string, []interface{}) {
+	where := []string{"t.tr_outlet = ?"}
+	args := []interface{}{outletID}
+
+	if includeStatus {
+		if f.Status == "" || f.Status == StatusSemua {
+			where = append(where, "t.tr_status_order <> 'Batal'")
+		} else {
+			where = append(where, "t.tr_status_order = ?")
+			args = append(args, f.Status)
+		}
+	}
+
+	if q := strings.TrimSpace(f.Query); q != "" {
+		like := "%" + q + "%"
+		where = append(where, "(p.pl_nama LIKE ? OR t.tr_id LIKE ? OR p.pl_nohp LIKE ?)")
+		args = append(args, like, like, like)
+	}
+
+	if f.Start != "" && f.End != "" {
+		where = append(where, fmt.Sprintf("%s BETWEEN ? AND ?", orderDateExpr(f.DateType)))
+		args = append(args, f.Start+" 00:00:00", f.End+" 23:59:59")
+	}
+	return strings.Join(where, " AND "), args
+}
+
+// ListOrders: daftar transaksi untuk tab Transaksi (filter status, cari,
+// jenis tanggal), terbaru dulu.
+func (s *StatusService) ListOrders(outletID string, f OrderListFilter) ([]OrderListItem, error) {
+	if f.Limit <= 0 || f.Limit > 100 {
+		f.Limit = 20
+	}
+	if f.Page <= 0 {
+		f.Page = 1
+	}
+	order := "t.tr_created DESC"
+	if f.Sort == "oldest" {
+		order = "t.tr_created ASC"
+	}
+	where, args := orderWhere(outletID, f, true)
+	sql := `
+		SELECT t.tr_id, COALESCE(p.pl_nama, 'Tanpa Nama') AS pelanggan_nama,
+			COALESCE(p.pl_nohp, '') AS pelanggan_hp,
+			COALESCE(p.pl_jenis_kelamin, '') AS pelanggan_gender,
+			(SELECT COUNT(*) FROM ac_detail_transaksi d WHERE d.dtr_transaksi = t.tr_id) AS jumlah_layanan,
+			t.tr_total,
+			COALESCE((SELECT SUM(dp.dptr_jumlah_dp) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id), 0) AS dibayar,
+			t.tr_status_pembayaran, t.tr_status_order, t.tr_created,
+			COALESCE(t.tr_estimate, (SELECT MAX(d2.dtr_ready_at) FROM ac_detail_transaksi d2 WHERE d2.dtr_transaksi = t.tr_id)) AS tr_estimate
+		FROM ac_transaksi t
+		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
+		WHERE ` + where + `
+		ORDER BY ` + order + `
+		LIMIT ? OFFSET ?`
+	args = append(args, f.Limit, (f.Page-1)*f.Limit)
+
+	items := []OrderListItem{}
+	err := s.db.Raw(sql, args...).Scan(&items).Error
+	return items, err
+}
+
+// CountOrders: jumlah per tab (Semua + tiap status) dengan filter yang sama.
+func (s *StatusService) CountOrders(outletID string, f OrderListFilter) (map[string]int64, error) {
+	where, args := orderWhere(outletID, f, false)
+	rows := []struct {
+		Status string
+		Total  int64
+	}{}
+	err := s.db.Raw(`
+		SELECT t.tr_status_order AS status, COUNT(*) AS total
+		FROM ac_transaksi t
+		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
+		WHERE `+where+`
+		GROUP BY t.tr_status_order`, args...).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	counts := map[string]int64{StatusSemua: 0, "Antrian": 0, "Proses": 0, "Siap Ambil": 0, "Selesai": 0, "Batal": 0}
+	for _, r := range rows {
+		counts[r.Status] = r.Total
+		if r.Status != "Batal" {
+			counts[StatusSemua] += r.Total
+		}
+	}
+	return counts, nil
+}
+
+// outletSkipsProses membaca pengaturan outlet.
+func (s *StatusService) outletSkipsProses(outletID string) bool {
+	var skip int
+	s.db.Raw("SELECT COALESCE(ot_skip_proses, 0) FROM ac_outlet WHERE ot_id = ?", outletID).Scan(&skip)
+	return skip == 1
+}
+
+// ValidateTransitions memastikan setiap pesanan boleh pindah ke newStatus.
+// Mengembalikan pesan untuk pengguna bila ada yang tidak boleh.
+func (s *StatusService) ValidateTransitions(ids []string, outletID, newStatus string) error {
+	rows := []struct {
+		ID     string
+		Status string
+	}{}
+	if err := s.db.Raw(`SELECT tr_id AS id, tr_status_order AS status FROM ac_transaksi
+		WHERE tr_id IN ? AND tr_outlet = ?`, ids, outletID).Scan(&rows).Error; err != nil {
+		return err
+	}
+	if len(rows) != len(ids) {
+		return fmt.Errorf("sebagian pesanan tidak ditemukan")
+	}
+	skip := s.outletSkipsProses(outletID)
+	for _, r := range rows {
+		if !IsAllowedTransition(r.Status, newStatus, skip) {
+			return fmt.Errorf("pesanan %s berstatus %s tidak bisa diubah ke %s", r.ID, r.Status, newStatus)
+		}
+	}
+	return nil
+}

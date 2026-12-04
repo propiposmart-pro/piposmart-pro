@@ -120,6 +120,11 @@ func (ctrl *StatusController) UpdateStatusBulk(c *gin.Context) {
 		return
 	}
 
+	if err := ctrl.svc.ValidateTransitions(req.IDs, outletID.(string), req.Status); err != nil {
+		utils.ErrorResponse(c, 422, err.Error())
+		return
+	}
+
 	if err := ctrl.svc.UpdateStatusBulk(req.IDs, outletID.(string), req.Status, actorID, actorType, req.Alasan); err != nil {
 		utils.ErrorResponse(c, 500, err.Error())
 		return
@@ -159,4 +164,41 @@ func (ctrl *StatusController) Search(c *gin.Context) {
 		return
 	}
 	utils.JSONResponse(c, 200, "Success", res)
+}
+
+func orderFilterFromQuery(c *gin.Context) service.OrderListFilter {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	return service.OrderListFilter{
+		Status:   c.DefaultQuery("status", service.StatusSemua),
+		Query:    c.Query("q"),
+		DateType: c.DefaultQuery("date_type", "created"),
+		Start:    c.Query("start"),
+		End:      c.Query("end"),
+		Sort:     c.Query("order"),
+		Page:     page,
+		Limit:    limit,
+	}
+}
+
+// ListOrders: GET /status/orders — daftar tab Transaksi.
+func (ctrl *StatusController) ListOrders(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	items, err := ctrl.svc.ListOrders(outletID, orderFilterFromQuery(c))
+	if err != nil {
+		utils.ErrorResponse(c, 500, "Gagal mengambil transaksi")
+		return
+	}
+	utils.JSONResponse(c, 200, "Success", items)
+}
+
+// CountOrders: GET /status/orders/counts — jumlah per tab dengan filter sama.
+func (ctrl *StatusController) CountOrders(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	counts, err := ctrl.svc.CountOrders(outletID, orderFilterFromQuery(c))
+	if err != nil {
+		utils.ErrorResponse(c, 500, "Gagal menghitung transaksi")
+		return
+	}
+	utils.JSONResponse(c, 200, "Success", counts)
 }

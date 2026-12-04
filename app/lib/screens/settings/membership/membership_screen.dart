@@ -138,18 +138,21 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return p == null ? null : sub.storeProduct(p.productId);
   }
 
-  /// Persentase hemat paket tahunan dibanding 12× bulanan (pakai paket
-  /// pertama yang punya kedua harga).
-  int? _yearlySaving(SubscriptionProvider sub) {
-    for (final plan in sub.plans) {
-      final m1 = _store(sub, plan, 1);
-      final m12 = _store(sub, plan, 12);
-      if (m1 == null || m12 == null || m1.price <= 0) continue;
-      final pct = ((1 - m12.price / (m1.price * 12)) * 100).round();
-      return pct > 0 ? pct : null;
-    }
-    return null;
+  /// Semua durasi dasar yang tersedia di salah satu paket, urut naik.
+  List<int> _durations(List<SubscriptionPlan> plans) {
+    final set = <int>{
+      for (final plan in plans)
+        for (final p in plan.products) p.durationMonths,
+    };
+    return set.toList()..sort();
   }
+
+  int _bonus(SubscriptionPlan? plan, int m) =>
+      plan?.products
+          .where((p) => p.durationMonths == m)
+          .firstOrNull
+          ?.bonusMonths ??
+      0;
 
   SubscriptionPlan? _previousPlan(
     List<SubscriptionPlan> plans,
@@ -164,7 +167,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final sub = context.watch<SubscriptionProvider>();
     final outlet = context.watch<AppProvider>().outlet;
     final isOwner = context.watch<AuthProvider>().actorType == 'user';
-    final plans = sub.plans;
+    final allPlans = sub.plans;
+    // Hanya paket yang menjual durasi terpilih (mis. Basic tidak punya 1 bulan).
+    final plans = allPlans
+        .where((p) => p.products.any((pr) => pr.durationMonths == _months))
+        .toList();
     final access = sub.access;
 
     final selectedCode =
@@ -182,7 +189,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
         access?.isActive == true && access?.planCode == selected?.code;
 
     final allFeatures = featureLabels.keys
-        .where((f) => plans.any((p) => p.features.contains(f)))
+        .where((f) => allPlans.any((p) => p.features.contains(f)))
         .toList();
 
     final String ctaLabel;
@@ -220,11 +227,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: plans.isEmpty
+      bottomNavigationBar: allPlans.isEmpty
           ? null
           : _CheckoutBar(
               priceLabel: selectedStore?.priceString,
               months: _months,
+              bonusMonths: selectedProduct?.bonusMonths ?? 0,
               label: ctaLabel,
               busy: sub.isPurchasing,
               onPressed: canBuy ? () => _buy(selected, selectedProduct) : null,
@@ -245,14 +253,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 unlockPlanName: _feature == null ? null : selected?.nama,
               ),
             const SizedBox(height: 20),
-            if (sub.isLoading && plans.isEmpty)
+            if (sub.isLoading && allPlans.isEmpty)
               const _PaywallSkeleton()
-            else if (plans.isEmpty)
+            else if (allPlans.isEmpty)
               _InfoBox(text: sub.error ?? 'Paket belum tersedia.')
             else ...[
               _DurationToggle(
+                options: _durations(allPlans),
                 months: _months,
-                saving: _yearlySaving(sub),
                 onChanged: (m) => setState(() => _months = m),
               ),
               const SizedBox(height: 14),
@@ -262,6 +270,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   store: _store(sub, plan, _months),
                   priceLoading: sub.storeAvailable && sub.isLoading,
                   months: _months,
+                  bonusMonths: _bonus(plan, _months),
                   selected: plan.code == selectedCode,
                   isCurrent:
                       access?.isActive == true && access?.planCode == plan.code,
@@ -558,85 +567,48 @@ class _OutletStatusPill extends StatelessWidget {
 }
 
 class _DurationToggle extends StatelessWidget {
+  final List<int> options;
   final int months;
-  final int? saving;
   final ValueChanged<int> onChanged;
 
   const _DurationToggle({
+    required this.options,
     required this.months,
-    required this.saving,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    Widget option(int value, String label, {String? badge}) {
-      final active = months == value;
-      return Expanded(
-        child: GestureDetector(
-          onTap: () => onChanged(value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: active ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              boxShadow: active ? AppShadows.cardSoft : null,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: active ? AppPalette.ink : AppPalette.muted,
-                  ),
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final value = options[i];
+          final active = months == value;
+          return GestureDetector(
+            onTap: () => onChanged(value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? AppPalette.ink : const Color(0xFFEDEFF3),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$value bulan',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: active ? Colors.white : AppPalette.muted,
                 ),
-                if (badge != null) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppPalette.success,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      badge,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEDEFF3),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          option(1, 'Bulanan'),
-          option(
-            12,
-            'Tahunan',
-            badge: saving == null ? null : 'Hemat $saving%',
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -647,6 +619,7 @@ class _PlanTile extends StatelessWidget {
   final StoreProduct? store;
   final bool priceLoading;
   final int months;
+  final int bonusMonths;
   final bool selected;
   final bool isCurrent;
   final bool isPopular;
@@ -657,6 +630,7 @@ class _PlanTile extends StatelessWidget {
     required this.store,
     required this.priceLoading,
     required this.months,
+    this.bonusMonths = 0,
     required this.selected,
     required this.isCurrent,
     required this.isPopular,
@@ -665,14 +639,15 @@ class _PlanTile extends StatelessWidget {
 
   String? _perMonth() {
     final s = store;
-    if (s == null || months <= 1) return null;
+    final total = months + bonusMonths;
+    if (s == null || total <= 1) return null;
     final idr = s.currencyCode == 'IDR';
     final fmt = NumberFormat.simpleCurrency(
       locale: idr ? 'id_ID' : 'en_US',
       name: s.currencyCode,
       decimalDigits: idr ? 0 : 2,
     );
-    return '${fmt.format(s.price / months)}/bln';
+    return '${fmt.format(s.price / total)}/bln';
   }
 
   @override
@@ -834,6 +809,15 @@ class _PlanTile extends StatelessWidget {
                                 color: AppPalette.muted,
                               ),
                             ),
+                            if (bonusMonths > 0)
+                              Text(
+                                '+$bonusMonths bulan bonus',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppPalette.success,
+                                ),
+                              ),
                           ],
                         ),
                     ],
@@ -1235,6 +1219,7 @@ class _HistorySection extends StatelessWidget {
 class _CheckoutBar extends StatelessWidget {
   final String? priceLabel;
   final int months;
+  final int bonusMonths;
   final String label;
   final bool busy;
   final VoidCallback? onPressed;
@@ -1242,6 +1227,7 @@ class _CheckoutBar extends StatelessWidget {
   const _CheckoutBar({
     required this.priceLabel,
     required this.months,
+    this.bonusMonths = 0,
     required this.label,
     required this.busy,
     required this.onPressed,
@@ -1280,7 +1266,9 @@ class _CheckoutBar extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      months == 1 ? 'untuk 1 bulan' : 'untuk $months bulan',
+                      bonusMonths > 0
+                          ? 'untuk $months + $bonusMonths bulan'
+                          : 'untuk $months bulan',
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppPalette.muted,

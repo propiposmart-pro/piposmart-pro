@@ -15,6 +15,7 @@ import 'package:piposmart_pro/screens/home/widgets/promo_slider.dart';
 import 'package:piposmart_pro/screens/ringkasan/summary_screen.dart';
 import 'package:piposmart_pro/screens/ringkasan/ringkasan_screen.dart';
 import 'package:piposmart_pro/screens/status/status_pesanan_screen.dart';
+import 'package:piposmart_pro/screens/transaksi/transaksi_screen.dart';
 import 'package:piposmart_pro/screens/status/widgets/qr_scanner_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/order_screen.dart';
 import 'package:piposmart_pro/screens/settings/setting_screen.dart';
@@ -170,8 +171,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Widget> _getPages() {
     return [
       _buildHomeContent(),
+      const TransaksiScreen(),
       const SummaryScreen(),
-      const StatusPesananScreen(),
       const SettingScreen(),
     ];
   }
@@ -193,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(builder: (_) => const QrScannerScreen()),
     );
     if (result == null || result.isEmpty || !mounted) return;
-    setState(() => _currentIndex = 2);
+    setState(() => _currentIndex = 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       statusScanRequest.value = result;
     });

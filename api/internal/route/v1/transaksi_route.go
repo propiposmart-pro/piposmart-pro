@@ -32,6 +32,8 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		trx.GET("/qris/nobu", controller.NewNobuController(service.NewNobuPaymentService(db)).QRStatus)
 		trx.PUT("/update", ctrl.Update)
 		trx.PATCH("/status/update", ctrl.UpdateStatus)
+		trx.POST("/photo", ctrl.UploadPhoto)
+		trx.DELETE("/photo", ctrl.DeletePhoto)
 		// Catatan:  bisa ditambahkan jika Service Update tersedia
 	}
 }

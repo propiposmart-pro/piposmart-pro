@@ -27,6 +27,7 @@ export interface PlanProduct {
   product_id: string;
   plan_code: string;
   duration_months: number;
+  bonus_months?: number;
   is_active: boolean;
 }
 

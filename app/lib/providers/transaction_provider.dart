@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
@@ -16,6 +17,7 @@ import 'package:piposmart_pro/core/utils/auth_storage.dart';
 
 import '../core/constants/api_endpoints.dart';
 import '../core/utils/api_client.dart';
+import '../core/utils/upload_image_helper.dart';
 import '../data/models/customer_model.dart';
 import '../data/models/diskon_model.dart';
 import '../data/models/parfum_model.dart';
@@ -1375,6 +1377,7 @@ class TransactionProvider extends ChangeNotifier {
         _currentDetail = TransactionModel.fromJson(
           _remapApiFields(data['data']),
         );
+        if (silent) notifyListeners();
       } else {
         _errorMessage = data['message'] ?? 'Detail pesanan tidak ditemukan';
         notifyListeners();
@@ -1385,6 +1388,57 @@ class TransactionProvider extends ChangeNotifier {
       notifyListeners();
     } finally {
       if (!silent) _setLoading(false);
+    }
+  }
+
+  /// Upload / hapus foto cucian (jenis: sebelum | sesudah). Mengembalikan
+  /// pesan error, atau null bila berhasil; detail dimuat ulang diam-diam.
+  Future<String?> uploadLaundryPhoto(String id, String jenis, File file) async {
+    try {
+      final compressed = await UploadImageHelper.compressImage(
+        file,
+        maxWidth: 1280,
+        quality: 80,
+        prefix: 'foto_$jenis',
+      );
+      final request = http.MultipartRequest(
+        'POST',
+        ApiClient.buildUri('${ApiEndpoints.transactions}/photo'),
+      );
+      final token = AuthStorage.token;
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
+      request.fields['id'] = id;
+      request.fields['jenis'] = jenis;
+      request.files.add(
+        await http.MultipartFile.fromPath('foto', compressed.path),
+      );
+      final response = await http.Response.fromStream(await request.send());
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && _isSuccess(data)) {
+        await fetchTransactionById(id, silent: true);
+        return null;
+      }
+      return data['message']?.toString() ?? 'Gagal mengunggah foto';
+    } catch (e) {
+      debugPrint('uploadLaundryPhoto error: $e');
+      return 'Gagal mengunggah foto';
+    }
+  }
+
+  Future<String?> deleteLaundryPhoto(String id, String jenis) async {
+    try {
+      final response = await ApiClient.delete(
+        '${ApiEndpoints.transactions}/photo?id=${Uri.encodeQueryComponent(id)}&jenis=$jenis',
+        token: AuthStorage.token,
+      );
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && _isSuccess(data)) {
+        await fetchTransactionById(id, silent: true);
+        return null;
+      }
+      return data['message']?.toString() ?? 'Gagal menghapus foto';
+    } catch (e) {
+      return 'Gagal menghapus foto';
     }
   }
 
