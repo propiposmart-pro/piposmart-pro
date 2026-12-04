@@ -2,6 +2,7 @@ package database
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"piposmart/internal/model"
 
@@ -11,6 +12,12 @@ import (
 
 const subscriptionPlanSeedMigration = "20261130_subscription_plans_v1"
 const subscriptionPlanSeedChecksum = "sha256:subscription-plans-basic-business-pro-v1"
+
+// v2: katalog sesuai price list (Basic 9-24, Business 6-24, Pro 1-24 bulan)
+// + bonus bulan. Produk v1 yang tidak lagi dijual dinonaktifkan. Upsert supaya DB yang
+// sudah menjalankan v1 ikut mendapat produk & bonus baru.
+const planProductsV2Migration = "20261203_plan_products_v2_durations"
+const planProductsV2Checksum = "sha256:plan-products-pricelist-2026-12-bonus-v2"
 
 // Feature link mengikuti argumen middleware.RequireAddon di route/v1.
 var (
@@ -51,15 +58,31 @@ func DefaultPlans() []model.Plan {
 
 // DefaultPlanProducts: product id store (harus sama dengan yang didaftarkan
 // di App Store Connect / Play Console dan di-import ke RevenueCat).
+// ID memakai durasi dasar; bonus bulan disimpan terpisah supaya promo bisa
+// diubah tanpa membuat produk store baru.
 func DefaultPlanProducts() []model.PlanProduct {
-	return []model.PlanProduct{
-		{ProductID: "id.piposmart.pro.basic_1m", PlanCode: model.PlanBasic, DurationMonths: 1, IsActive: true},
-		{ProductID: "id.piposmart.pro.basic_12m", PlanCode: model.PlanBasic, DurationMonths: 12, IsActive: true},
-		{ProductID: "id.piposmart.pro.business_1m", PlanCode: model.PlanBusiness, DurationMonths: 1, IsActive: true},
-		{ProductID: "id.piposmart.pro.business_12m", PlanCode: model.PlanBusiness, DurationMonths: 12, IsActive: true},
-		{ProductID: "id.piposmart.pro.pro_1m", PlanCode: model.PlanPro, DurationMonths: 1, IsActive: true},
-		{ProductID: "id.piposmart.pro.pro_12m", PlanCode: model.PlanPro, DurationMonths: 12, IsActive: true},
+	type dur struct{ months, bonus int }
+	catalog := []struct {
+		plan, slug string
+		durs       []dur
+	}{
+		{model.PlanBasic, "basic", []dur{{9, 0}, {12, 1}, {18, 2}, {24, 3}}},
+		{model.PlanBusiness, "business", []dur{{6, 0}, {9, 0}, {12, 2}, {18, 2}, {24, 4}}},
+		{model.PlanPro, "pro", []dur{{1, 0}, {6, 0}, {9, 0}, {12, 2}, {18, 4}, {24, 6}}},
 	}
+	var out []model.PlanProduct
+	for _, c := range catalog {
+		for _, d := range c.durs {
+			out = append(out, model.PlanProduct{
+				ProductID:      fmt.Sprintf("id.piposmart.pro.%s_%dm", c.slug, d.months),
+				PlanCode:       c.plan,
+				DurationMonths: d.months,
+				BonusMonths:    d.bonus,
+				IsActive:       true,
+			})
+		}
+	}
+	return out
 }
 
 func seedSubscriptionPlans(tx *gorm.DB) (migrationResult, error) {
@@ -70,6 +93,25 @@ func seedSubscriptionPlans(tx *gorm.DB) (migrationResult, error) {
 	}
 	products := DefaultPlanProducts()
 	res2 := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&products)
+	if res2.Error != nil {
+		return migrationResult{}, res2.Error
+	}
+	return migrationResult{RowsAffected: res.RowsAffected + res2.RowsAffected}, nil
+}
+
+func seedPlanProductsV2(tx *gorm.DB) (migrationResult, error) {
+	products := DefaultPlanProducts()
+	res := tx.Clauses(clause.OnConflict{
+		DoUpdates: clause.AssignmentColumns([]string{"pp_plan", "pp_duration_months", "pp_bonus_months"}),
+	}).Create(&products)
+	if res.Error != nil {
+		return migrationResult{}, res.Error
+	}
+	ids := make([]string, 0, len(products))
+	for _, p := range products {
+		ids = append(ids, p.ProductID)
+	}
+	res2 := tx.Model(&model.PlanProduct{}).Where("pp_product_id NOT IN ?", ids).Update("pp_is_active", false)
 	if res2.Error != nil {
 		return migrationResult{}, res2.Error
 	}

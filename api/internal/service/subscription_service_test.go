@@ -63,7 +63,7 @@ func openSubscriptionTestDB(t *testing.T) *gorm.DB {
 	}
 	products := []model.PlanProduct{
 		{ProductID: "biz_1m", PlanCode: model.PlanBusiness, DurationMonths: 1, IsActive: true},
-		{ProductID: "pro_12m", PlanCode: model.PlanPro, DurationMonths: 12, IsActive: true},
+		{ProductID: "pro_12m", PlanCode: model.PlanPro, DurationMonths: 12, BonusMonths: 2, IsActive: true},
 	}
 	if err := db.Create(&plans).Error; err != nil {
 		t.Fatal(err)
@@ -131,5 +131,11 @@ func TestSubscriptionLifecycle(t *testing.T) {
 	bad := NewSubscriptionServiceWith(db, fakeVerifier{err: errors.New("x")}, func() time.Time { return now })
 	if _, err := bad.ClaimPurchase(ClaimPurchaseInput{OwnerUserID: 9001, OutletID: "SUBT1", ProductID: "pro_12m", TransactionID: "T9"}); err == nil {
 		t.Fatal("verifikasi gagal harus error")
+	}
+
+	// Bonus bulan ikut ditambahkan: 12 + 2 = 14 bulan.
+	bonus, err := svc.ClaimPurchase(ClaimPurchaseInput{OwnerUserID: 9001, OutletID: "SUBT1", ProductID: "pro_12m", TransactionID: "T10"})
+	if err != nil || bonus.Access.PlanCode != model.PlanPro || !bonus.PeriodEnd.Equal(now.AddDate(0, 14, 0)) {
+		t.Fatalf("bonus bulan salah: %+v %v", bonus, err)
 	}
 }
