@@ -51,7 +51,7 @@ type NotificationLog = {
   id: string;
   judul: string;
   pesan: string;
-  kategori: "INFO" | "PROMO" | "SISTEM" | string;
+  kategori: "INFO" | "PROMO" | "SISTEM" | "MEMBERSHIP" | string;
   image_url?: string;
   created_at: string;
   sender: string;
@@ -350,6 +350,7 @@ function NotificationsContent() {
                 <SelectItem value="INFO" className="text-xs font-bold">Informasi</SelectItem>
                 <SelectItem value="PROMO" className="text-xs font-bold">Promosi</SelectItem>
                 <SelectItem value="SISTEM" className="text-xs font-bold">Peringatan Sistem</SelectItem>
+                <SelectItem value="MEMBERSHIP" className="text-xs font-bold">Langganan</SelectItem>
               </SelectContent>
             </Select>
 

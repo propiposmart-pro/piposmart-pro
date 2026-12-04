@@ -23,23 +23,25 @@ class ContentDetailScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
-        foregroundColor: Colors.black,
+        centerTitle: false,
+        titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 20,
-            color: Colors.black87,
-          ),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           content.category == 'PROMO' ? 'Detail Promo' : 'Detail Informasi',
-          style: const TextStyle(fontWeight: AppFont.w800, fontSize: 16),
+          style: const TextStyle(
+            fontWeight: AppFont.w700,
+            fontSize: 17,
+            color: AppPalette.ink,
+          ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 120),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -57,43 +59,76 @@ class ContentDetailScreen extends StatelessWidget {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.calendar_today_rounded,
-                    size: 14,
-                    color: Colors.grey[400],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primarySoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      content.category == 'PROMO' ? 'Promo' : 'Informasi',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: AppFont.w600,
+                        color: AppPalette.primary,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F3F5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 13,
+                          color: AppPalette.muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          DateFormat(
+                            'EEEE, d MMMM yyyy',
+                            'id_ID',
+                          ).format(content.publishedAt),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF4A5563),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
-                    DateFormat(
-                      'EEEE, dd MMM yyyy',
-                      'id_ID',
-                    ).format(content.publishedAt),
-                    style: TextStyle(
-                      color: Colors.grey[500],
-                      fontSize: 12,
+                    content.title,
+                    style: const TextStyle(
+                      fontSize: 16,
                       fontWeight: AppFont.w700,
+                      height: 1.35,
+                      color: AppPalette.ink,
                     ),
                   ),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-              child: Text(
-                content.title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: AppFont.w900,
-                  height: 1.25,
-                ),
-              ),
-            ),
             if (content.summary.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: Text(
                   content.summary,
                   style: TextStyle(
@@ -107,21 +142,45 @@ class ContentDetailScreen extends StatelessWidget {
             // Kartu salin kode voucher — hanya untuk promo yang punya kode.
             if (content.category == 'PROMO' && content.voucherCode.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                 child: _VoucherCopyCard(code: content.voucherCode),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               child: LinkifiedContentText(
                 text: content.body,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[800],
-                  height: 1.65,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF374151),
+                  height: 1.6,
                 ),
               ),
             ),
           ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: SizedBox(
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Selesai',
+                style: TextStyle(fontSize: 15, fontWeight: AppFont.w600),
+              ),
+            ),
+          ),
         ),
       ),
     );

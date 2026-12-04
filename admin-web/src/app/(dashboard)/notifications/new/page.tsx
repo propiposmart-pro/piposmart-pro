@@ -342,6 +342,7 @@ export default function NewNotificationPage() {
                     <SelectItem value="INFO">Informasi</SelectItem>
                     <SelectItem value="PROMO">Promo</SelectItem>
                     <SelectItem value="SISTEM">Sistem</SelectItem>
+                    <SelectItem value="MEMBERSHIP">Langganan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
