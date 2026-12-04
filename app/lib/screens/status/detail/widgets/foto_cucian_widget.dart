@@ -323,52 +323,109 @@ class _SourceDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget option(String value, IconData icon, String label) => Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.pop(context, value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            children: [
-              Icon(icon, size: 40, color: Colors.black54),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: const TextStyle(fontSize: 13, color: Colors.black54),
+    Widget option(String value, IconData icon, String label, String hint) =>
+        Expanded(
+          child: Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: Color(0xFFE5E9EF)),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.pop(context, value),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 18,
+                  horizontal: 8,
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppPalette.primaryPale,
+                      ),
+                      child: Icon(icon, size: 22, color: AppPalette.primary),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w700,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hint,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppPalette.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        );
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 12, 8),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Pilih sumber foto',
-              style: TextStyle(fontSize: 14, fontWeight: AppFont.w600),
+              'Tambah Foto Cucian',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: AppFont.w700,
+                color: AppPalette.ink,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
+            const Text(
+              'Pilih dari mana foto akan diambil',
+              style: TextStyle(fontSize: 12, color: AppPalette.muted),
+            ),
+            const SizedBox(height: 18),
             Row(
               children: [
-                option('camera', Icons.photo_camera_rounded, 'Kamera'),
-                option('gallery', Icons.image_rounded, 'Galeri'),
+                option(
+                  'camera',
+                  Icons.photo_camera_rounded,
+                  'Kamera',
+                  'Ambil foto baru',
+                ),
+                const SizedBox(width: 12),
+                option(
+                  'gallery',
+                  Icons.photo_library_rounded,
+                  'Galeri',
+                  'Pilih dari galeri',
+                ),
               ],
             ),
-            Align(
-              alignment: Alignment.centerRight,
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
               child: TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text(
-                  'BATAL',
-                  style: TextStyle(color: AppPalette.primary),
+                  'Batal',
+                  style: TextStyle(
+                    color: AppPalette.muted,
+                    fontWeight: AppFont.w600,
+                  ),
                 ),
               ),
             ),
