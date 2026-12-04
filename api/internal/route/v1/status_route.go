@@ -23,6 +23,8 @@ func 	RegisterStatusRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		// Monitoring Antrian & Filter Tanggal
 		status.GET("/queue", ctrl.GetQueue)
 		status.GET("/counts", ctrl.GetQueueCounts)
+		status.GET("/orders", ctrl.ListOrders)
+		status.GET("/orders/counts", ctrl.CountOrders)
 		status.GET("/search", ctrl.Search)
 
 		// OPTIMASI: 1 Hit API mendapatkan data awal semua tab
