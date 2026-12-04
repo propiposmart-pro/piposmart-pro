@@ -2,7 +2,6 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import '../../data/models/notif_model.dart';
 import '../../core/utils/api_client.dart';
 import '../../shared/widgets/app_cached_network_image.dart';
@@ -15,188 +14,182 @@ class NotificationDetailScreen extends StatelessWidget {
 
   const NotificationDetailScreen({super.key, required this.notif});
 
-  Map<String, dynamic> _getCategoryStyle(String category) {
-    switch (category.toUpperCase()) {
+  static const _langganan = {'MEMBERSHIP', 'SUBSCRIPTION', 'LANGGANAN', 'BILLING'};
+
+  String get _categoryLabel {
+    final k = notif.kategori.toUpperCase();
+    if (_langganan.contains(k)) return 'Langganan';
+    switch (k) {
       case 'PROMO':
-        return {
-          'asset': 'assets/icons/notification/Promo.webp',
-          'color': AppPalette.primaryDeep,
-          'bg': AppPalette.primarySoft,
-        };
+        return 'Promo';
       case 'INFO':
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'color': AppPalette.primaryDeep,
-          'bg': AppPalette.primarySoft,
-        };
-      case 'SYSTEM':
-      case 'ANNOUNCEMENT':
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'color': AppPalette.primaryDeep,
-          'bg': AppPalette.primarySoft,
-        };
+        return 'Info';
+      case 'TRANSAKSI':
+        return 'Transaksi';
       default:
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'color': Colors.grey,
-          'bg': const Color(0xFFF1F3F5),
-        };
+        return 'Pengumuman';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final style = _getCategoryStyle(notif.kategori);
     final imageUrl = _resolveImageUrl(notif.imageUrl);
     final hasAction = NotificationNavigationService.hasUsefulAction(
       notif.payload,
     );
+    final buttonLabel = hasAction
+        ? (notif.ctaLabel?.trim().isNotEmpty == true
+              ? notif.ctaLabel!.trim()
+              : 'Buka Selengkapnya')
+        : 'Selesai';
 
     return AppScaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
-        foregroundColor: Colors.black,
-        centerTitle: true,
+        titleSpacing: 0,
+        centerTitle: false,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 20,
-            color: Colors.black87,
-          ),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          "Detail Notifikasi",
-          style: TextStyle(fontWeight: AppFont.w800, fontSize: 16),
+        title: Text(
+          'Detail $_categoryLabel',
+          style: const TextStyle(
+            fontWeight: AppFont.w700,
+            fontSize: 17,
+            color: AppPalette.ink,
+          ),
         ),
       ),
       body: SingleChildScrollView(
-        // Padding bottom besar supaya konten tidak tertutup floating pill
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 140),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  height: 44,
-                  width: 44,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: style['bg'],
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: AppAssetImage(
-                    style['asset'] as String,
-                    width: 20,
-                    height: 20,
-                    fit: BoxFit.contain,
-                    errorWidget: Icon(
-                      Icons.notifications_none_rounded,
-                      color: style['color'],
-                      size: 20,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        notif.judul.toUpperCase(),
-                        style: TextStyle(
-                          color: style['color'],
-                          fontWeight: AppFont.w900,
-                          fontSize: 13,
-                          letterSpacing: 1.4,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        DateFormat(
-                          'dd MMMM yyyy, HH:mm',
-                          'id_ID',
-                        ).format(notif.createdAt),
-                        style: TextStyle(
-                          color: Colors.grey[500],
-                          fontSize: 12,
-                          fontWeight: AppFont.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Divider(thickness: 1, color: Color(0xFFF1F3F5)),
-            ),
-            if (imageUrl != null) ...[
+            if (imageUrl != null)
               TappableNotificationImage(
                 imageUrl: imageUrl,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: AspectRatio(
-                    aspectRatio: 1.95,
-                    child: AppCachedNetworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 1280,
-                      maxWidthDiskCache: 1280,
-                    ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: AppCachedNetworkImage(
+                    imageUrl: imageUrl,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 1280,
+                    maxWidthDiskCache: 1280,
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-            ],
-            Text(
-              notif.pesan,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.72,
-                color: Colors.grey[800],
-                letterSpacing: 0.3,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primarySoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _categoryLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: AppFont.w600,
+                        color: AppPalette.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F3F5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 13,
+                          color: AppPalette.muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          DateFormat(
+                            'EEEE, d MMMM yyyy',
+                            'id_ID',
+                          ).format(notif.createdAt),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF4A5563),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    notif.judul,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: AppFont.w700,
+                      height: 1.35,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    notif.pesan,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.6,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
-      // --- FLOATING PILL BUTTON 75% WIDTH ---
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: SafeArea(
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.75, // Lebar 75%
-          height: 56,
-          child: FloatingActionButton.extended(
-            onPressed: () async {
-              if (hasAction) {
-                await NotificationNavigationService.open(notif.payload);
-                return;
-              }
-              if (context.mounted) Navigator.pop(context);
-            },
-            elevation: 8,
-            backgroundColor: AppPalette.primaryDeep,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(30), // Pill Shape
-            ),
-            label: Text(
-              hasAction
-                  ? (notif.ctaLabel?.trim().isNotEmpty == true
-                        ? notif.ctaLabel!.toUpperCase()
-                        : 'BUKA SELENGKAPNYA')
-                  : 'KEMBALI',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: AppFont.w900,
-                letterSpacing: 1.5,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: SizedBox(
+            height: 50,
+            child: ElevatedButton(
+              onPressed: () async {
+                if (hasAction) {
+                  await NotificationNavigationService.open(notif.payload);
+                  return;
+                }
+                if (context.mounted) Navigator.pop(context);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                buttonLabel,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: AppFont.w600,
+                ),
               ),
             ),
           ),
