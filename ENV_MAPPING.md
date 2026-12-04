@@ -145,7 +145,7 @@ Catatan: menu `subscriptions/` & `packages/` sudah ada di admin-web — perlu di
 | `REVENUECAT_ANDROID_API_KEY` | app dart_defines | public SDK key `goog_...` |
 
 Produk store (consumable / non-renewing), harus sama di App Store Connect, Play Console, dan RevenueCat:
-`id.piposmart.pro.basic_1m`, `basic_12m`, `business_1m`, `business_12m`, `pro_1m`, `pro_12m`.
+Basic `_9m,_12m,_18m,_24m`, Business `_6m,_9m,_12m,_18m,_24m`, Pro `_1m,_6m,_9m,_12m,_18m,_24m` (15 produk, prefix `id.piposmart.pro.{basic,business,pro}`). Bonus bulan (mis. 12+2) disimpan di kolom `pp_bonus_months`, lihat `api/internal/database/subscription_seed.go`.
 App wajib memanggil `Purchases.logIn("owner_<user_id>")` (nilai dikembalikan `GET /subscriptions/status` sebagai `revenuecat_user`).
 
 ## 9. Sementara (wajib diganti sebelum rilis)

@@ -23,7 +23,7 @@ Setiap outlet berlangganan salah satu paket. Outlet baru mendapat trial dengan a
 - Pembelian lewat Play Store / App Store sebagai produk **sekali beli (non-renewing)**, durasi 1 atau 12 bulan.
 - **RevenueCat** dipakai sebagai lapisan verifikasi: app membeli lewat SDK RevenueCat, lalu API memverifikasi transaksi ke RevenueCat sebelum menambah masa aktif outlet.
 - Product ID (harus sama di Play Console, App Store Connect dan RevenueCat):
-  `id.piposmart.pro.{basic,business,pro}_{1m,12m}`
+  Basic `_9m,_12m,_18m,_24m`, Business `_6m,_9m,_12m,_18m,_24m`, Pro `_1m,_6m,_9m,_12m,_18m,_24m` (15 produk, prefix `id.piposmart.pro.{basic,business,pro}`); bonus bulan 12/18/24 diatur di `pp_bonus_months`, bukan di store
 - Batas paket ditegakkan di API: fitur terkunci (`402 ADDON_REQUIRED`), batas pegawai, dan transaksi ditolak saat membership expired.
 
 ## Lingkungan
@@ -106,6 +106,6 @@ Daftar lengkap env, placeholder dan item sementara: [`ENV_MAPPING.md`](ENV_MAPPI
 - [ ] Google Maps API key milik Piposmart (sekarang sementara)
 - [ ] Akun & nomor Fonnte khusus Piposmart
 - [ ] Rotasi key Resend & RevenueCat
-- [ ] Play Console: app, 6 produk rupiah, hubungkan ke RevenueCat (`goog_...`)
+- [ ] Play Console: app, 15 produk rupiah, hubungkan ke RevenueCat (`goog_...`)
 - [ ] VPS prod, secret `PROD_*`, jalankan `bootstrap-prod`
 - [ ] Akun Apple Developer Piposmart, ganti Team ID iOS, produk App Store (`appl_...`)

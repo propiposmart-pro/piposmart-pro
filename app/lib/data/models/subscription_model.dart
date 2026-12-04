@@ -51,17 +51,23 @@ class PlanProduct {
   final String productId;
   final String planCode;
   final int durationMonths;
+  final int bonusMonths;
 
   const PlanProduct({
     required this.productId,
     required this.planCode,
     required this.durationMonths,
+    this.bonusMonths = 0,
   });
+
+  /// Masa aktif yang didapat: durasi dasar + bonus promo.
+  int get totalMonths => durationMonths + bonusMonths;
 
   factory PlanProduct.fromJson(Map<String, dynamic> json) => PlanProduct(
     productId: json['product_id']?.toString() ?? '',
     planCode: json['plan_code']?.toString() ?? '',
     durationMonths: (json['duration_months'] as num?)?.toInt() ?? 1,
+    bonusMonths: (json['bonus_months'] as num?)?.toInt() ?? 0,
   );
 }
 

@@ -1,12 +1,12 @@
 package database
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strings"
 	"time"
 
@@ -95,8 +95,6 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.Item{},
 		&model.KategoriPengeluaran{}, // Ditambahkan jika sebelumnya tertinggal
 		&model.Pengeluaran{},
-
-
 
 		// --- SISTEM NOTIFIKASI (NORMALIZED) ---
 		&model.NotifMaster{},   // Tabel ac_notif_master
@@ -236,7 +234,10 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedSchemaMigration(db, payrollIDWidthMigration, payrollIDWidthChecksum, widenPayrollIDs); err != nil {
 		return err
 	}
-	return applyTrackedMigration(db, subscriptionPlanSeedMigration, subscriptionPlanSeedChecksum, seedSubscriptionPlans)
+	if err := applyTrackedMigration(db, subscriptionPlanSeedMigration, subscriptionPlanSeedChecksum, seedSubscriptionPlans); err != nil {
+		return err
+	}
+	return applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2)
 }
 
 func applyTrackedMigration(db *gorm.DB, key, checksum string, run func(*gorm.DB) (migrationResult, error)) error {

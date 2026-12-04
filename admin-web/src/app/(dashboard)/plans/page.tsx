@@ -198,7 +198,7 @@ function PlansContent() {
                     {(p.products ?? []).map((pr) => (
                       <label key={pr.product_id} className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-mono text-slate-600">
-                          {pr.product_id} <span className="text-slate-400">({pr.duration_months} bln)</span>
+                          {pr.product_id} <span className="text-slate-400">({pr.duration_months}{pr.bonus_months ? ` + ${pr.bonus_months}` : ""} bln)</span>
                         </span>
                         <Checkbox
                           checked={pr.is_active}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"piposmart/internal/notifier"
 	"strings"
 	"time"
 
@@ -221,7 +222,7 @@ func (s *SubscriptionService) ClaimPurchase(in ClaimPurchaseInput) (ClaimPurchas
 		TransactionID:  in.TransactionID,
 		OwnerUserID:    in.OwnerUserID,
 		ProductID:      in.ProductID,
-		DurationMonths: product.DurationMonths,
+		DurationMonths: product.TotalMonths(),
 		PlanCode:       product.PlanCode,
 		Store:          store,
 		PurchasedAt:    tx.PurchaseDate,
@@ -300,6 +301,7 @@ func (s *SubscriptionService) grant(outletID string, p *model.SubscriptionPurcha
 		return err
 	}
 	database.InvalidateCache(fmt.Sprintf("outlet:profile:%s", outletID))
+	s.notifyMembership(outletID, p)
 	if utils.AppHub != nil {
 		utils.AppHub.BroadcastToOutlet(outletID, map[string]interface{}{"type": "SUBSCRIPTION_UPDATED"})
 	}
@@ -478,4 +480,28 @@ func (s *SubscriptionService) AdminSetProductActive(productID string, active boo
 		}
 	}
 	return nil
+}
+
+// notifyMembership mengirim notifikasi kategori MEMBERSHIP (tab Langganan
+// di app) ke owner. Gagal kirim tidak membatalkan pembelian.
+func (s *SubscriptionService) notifyMembership(outletID string, p *model.SubscriptionPurchase) {
+	defer func() { _ = recover() }()
+	var outlet model.Outlet
+	if err := s.db.Select("ot_id, ot_user").Where("ot_id = ?", outletID).First(&outlet).Error; err != nil {
+		return
+	}
+	planName := p.PlanCode
+	var plan model.Plan
+	if err := s.db.Select("pl_code, pl_nama").Where("pl_code = ?", p.PlanCode).First(&plan).Error; err == nil && plan.Nama != "" {
+		planName = plan.Nama
+	}
+	until := p.PeriodEnd.Format("02-01-2006")
+	title := "Membership"
+	msg := fmt.Sprintf("Pembelian membership Paket %s %d bulan sukses. Aktif sampai %s.", planName, p.DurationMonths, until)
+	if p.Store == "ADMIN" {
+		msg = fmt.Sprintf("Membership Paket %s %d bulan telah ditambahkan. Aktif sampai %s.", planName, p.DurationMonths, until)
+	}
+	_ = notifier.CreateOwnerNotification(s.db, outlet, "MEMBERSHIP", title, msg, map[string]interface{}{
+		"action": "membership",
+	})
 }

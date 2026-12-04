@@ -52,8 +52,14 @@ jobs:
           NAME="$(grep -E '^version:' pubspec.yaml | sed 's/^version:[[:space:]]*//; s/+.*//')"
           # Nomor build naik otomatis per run agar Play Console tidak menolak.
           NUMBER=$(( 100 + ${{ github.run_number }} ))
+          # AAB selalu diinstal dari Google Play, jadi pembelian harus lewat
+          # Play: pakai key RevenueCat Play Store (goog_) dari prod.json walau
+          # backend-nya dev (dev.json berisi key Test Store).
+          GOOG_KEY="$(jq -r '.REVENUECAT_ANDROID_API_KEY' dart_defines/prod.json)"
+          jq --arg k "$GOOG_KEY" '.REVENUECAT_ANDROID_API_KEY = $k' \
+            dart_defines/${{ inputs.backend }}.json > "$RUNNER_TEMP/defines.json"
           flutter build appbundle --release --flavor prod \
-            --dart-define-from-file=dart_defines/${{ inputs.backend }}.json \
+            --dart-define-from-file="$RUNNER_TEMP/defines.json" \
             --build-name="$NAME" --build-number="$NUMBER"
           echo "AAB_NAME=piposmart-pro-$NAME-$NUMBER-${{ inputs.backend }}.aab" >> "$GITHUB_ENV"
           cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "$RUNNER_TEMP/$NAME.aab"

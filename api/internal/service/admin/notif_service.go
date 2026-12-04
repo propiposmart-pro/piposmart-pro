@@ -144,7 +144,7 @@ func (s *adminNotifService) validateTemplate(template *model.NotifTemplate) erro
 	if template.Name == "" || template.Title == "" || template.Message == "" {
 		return errors.New("nama, judul, dan pesan template wajib diisi")
 	}
-	if template.Category != "INFO" && template.Category != "PROMO" && template.Category != "SISTEM" {
+	if template.Category != "INFO" && template.Category != "PROMO" && template.Category != "SISTEM" && template.Category != "MEMBERSHIP" {
 		return errors.New("kategori template tidak valid")
 	}
 	if template.Target == "" {

@@ -368,3 +368,48 @@ func (ctrl *TransaksiController) NotaToken(c *gin.Context) {
 	}
 	utils.JSONResponse(c, 200, "Success", gin.H{"token": NotaTokenFor(id)})
 }
+
+// UploadPhoto: foto cucian sebelum/sesudah dicuci (multipart: id, jenis, foto).
+func (ctrl *TransaksiController) UploadPhoto(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	id := c.PostForm("id")
+	kind := c.PostForm("jenis")
+	if kind != "sebelum" && kind != "sesudah" {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Jenis foto harus sebelum atau sesudah")
+		return
+	}
+	if id == "" || !ctrl.svc.TransactionExists(id, outletID) {
+		utils.ErrorResponse(c, http.StatusNotFound, "Transaksi tidak ditemukan")
+		return
+	}
+	file, err := c.FormFile("foto")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Foto wajib diunggah")
+		return
+	}
+	url, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
+		SubFolder: "transaksi/" + outletID,
+		Prefix:    kind,
+		MaxWidth:  1280,
+		Quality:   75,
+	})
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := ctrl.svc.SetPhoto(id, outletID, kind, url, c.MustGet("actor_id").(string), c.MustGet("actor_type").(string)); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Foto berhasil diunggah", gin.H{"jenis": kind, "url": url})
+}
+
+// DeletePhoto: hapus foto cucian (query: id, jenis).
+func (ctrl *TransaksiController) DeletePhoto(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	if err := ctrl.svc.SetPhoto(c.Query("id"), outletID, c.Query("jenis"), "", c.MustGet("actor_id").(string), c.MustGet("actor_type").(string)); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Foto berhasil dihapus", nil)
+}

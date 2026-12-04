@@ -5,8 +5,6 @@ import '../../shared/widgets/tappable_notification_image.dart';
 import '../../shared/widgets/notification_permission_banner.dart';
 import '../../core/service/fcm_service.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
-import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
-import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../providers/notification_provider.dart';
@@ -28,7 +26,6 @@ class NotificationScreen extends StatefulWidget {
 class _NotificationScreenState extends State<NotificationScreen>
     with WidgetsBindingObserver {
   int _activeTab = 0;
-  String _searchQuery = "";
   bool _isSelectionMode = false;
   Set<int> _selectedIds = {};
   final Set<int> _openingIds = {};
@@ -85,49 +82,16 @@ class _NotificationScreenState extends State<NotificationScreen>
     }
   }
 
-  Map<String, dynamic> _getCategoryStyle(String category) {
-    switch (category.toUpperCase()) {
-      case 'PROMO':
-        return {
-          'asset': 'assets/icons/notification/Promo.webp',
-          'icon': Icons.local_offer_rounded,
-          'color': AppPalette.primaryDeep,
-          'bg': AppPalette.primarySoft,
-        };
-      case 'INFO':
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'icon': Icons.notifications_none_rounded,
-          'color': AppPalette.primaryDeep,
-          'bg': AppPalette.primarySoft,
-        };
-      case 'SYSTEM':
-      case 'ANNOUNCEMENT':
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'icon': Icons.campaign_rounded,
-          'color': AppPalette.primaryDeep,
-          'bg': AppPalette.primarySoft,
-        };
-      default:
-        return {
-          'asset': 'assets/icons/notification/Notif.webp',
-          'icon': Icons.notifications_none_rounded,
-          'color': Colors.grey,
-          'bg': const Color(0xFFF1F3F5),
-        };
-    }
-  }
+  static const _langgananKategori = {
+    'MEMBERSHIP',
+    'SUBSCRIPTION',
+    'LANGGANAN',
+    'BILLING',
+  };
 
-  String _getDateGroupName(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-    final checkDate = DateTime(date.year, date.month, date.day);
-
-    if (checkDate == today) return "Hari Ini";
-    if (checkDate == yesterday) return "Kemarin";
-    return DateFormat('dd MMMM yyyy', 'id_ID').format(date);
+  bool _inActiveTab(NotifModel n) {
+    final isLangganan = _langgananKategori.contains(n.kategori.toUpperCase());
+    return _activeTab == 1 ? isLangganan : !isLangganan;
   }
 
   @override
@@ -154,33 +118,20 @@ class _NotificationScreenState extends State<NotificationScreen>
                   );
                 }
 
-                List<NotifModel> filteredList = prov.notifications.where((n) {
-                  bool matchesTab = _activeTab == 0 || n.status == 0;
-                  bool matchesSearch =
-                      n.judul.toLowerCase().contains(
-                        _searchQuery.toLowerCase(),
-                      ) ||
-                      n.pesan.toLowerCase().contains(
-                        _searchQuery.toLowerCase(),
-                      );
-                  return matchesTab && matchesSearch;
-                }).toList();
+                final filteredList = prov.notifications
+                    .where(_inActiveTab)
+                    .toList();
 
                 if (filteredList.isEmpty) {
-                  return const EmptyStateWidget(
-                    title: "Tidak ada notifikasi",
+                  return EmptyStateWidget(
+                    title: _activeTab == 0
+                        ? "Belum ada promo"
+                        : "Belum ada info langganan",
                     message: "Pesan anda akan muncul di sini.",
                   );
                 }
 
-                Map<String, List<NotifModel>> grouped = {};
-                for (var item in filteredList) {
-                  String groupName = _getDateGroupName(item.createdAt);
-                  if (grouped[groupName] == null) grouped[groupName] = [];
-                  grouped[groupName]!.add(item);
-                }
-
-                return _buildGroupedList(grouped);
+                return _buildList(filteredList);
               },
             ),
           ),
@@ -193,32 +144,36 @@ class _NotificationScreenState extends State<NotificationScreen>
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
       elevation: 0,
       foregroundColor: Colors.black,
+      titleSpacing: 0,
+      centerTitle: false,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 20,
-          color: Colors.black87,
-        ),
+        icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(
         "Notifikasi",
-        style: TextStyle(fontWeight: AppFont.w800, fontSize: 16),
+        style: TextStyle(
+          fontWeight: AppFont.w700,
+          fontSize: 17,
+          color: AppPalette.ink,
+        ),
       ),
       actions: [
-        TextButton(
-          onPressed: _toggleSelectAllVisible,
-          child: Text(
-            _isSelectionMode && _allVisibleSelected() ? "Batal" : "Pilih semua",
-            style: TextStyle(
-              color: Colors.black87,
-              fontWeight: AppFont.w700,
-              fontSize: 12,
+        if (_isSelectionMode)
+          TextButton(
+            onPressed: _toggleSelectAllVisible,
+            child: Text(
+              _allVisibleSelected() ? "Batal" : "Pilih semua",
+              style: const TextStyle(
+                color: AppPalette.ink,
+                fontWeight: AppFont.w600,
+                fontSize: 12,
+              ),
             ),
           ),
-        ),
         const SizedBox(width: 8),
       ],
     );
@@ -227,89 +182,66 @@ class _NotificationScreenState extends State<NotificationScreen>
   Widget _buildHeaderTools() {
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-      child: Column(
+      child: Row(
         children: [
-          AppSearchField(
-            onChanged: (v) => setState(() => _searchQuery = v),
-            hintText: "Cari pesan atau info...",
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              _buildTabItem(0, "Semua"),
-              const SizedBox(width: 8),
-              _buildTabItem(1, "Belum Dibaca"),
-            ],
-          ),
+          _buildTabItem(0, "PROMO"),
+          _buildTabItem(1, "LANGGANAN"),
         ],
       ),
     );
   }
 
   Widget _buildTabItem(int index, String label) {
-    bool isActive = _activeTab == index;
-    return GestureDetector(
-      onTap: () => setState(() => _activeTab = index),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? AppPalette.primarySoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isActive ? AppPalette.primaryDeep : const Color(0xFFDEE2E6),
+    final isActive = _activeTab == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() {
+          _activeTab = index;
+          _isSelectionMode = false;
+          _selectedIds.clear();
+        }),
+        child: Container(
+          height: 46,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: isActive ? AppPalette.primary : const Color(0xFFE9EDF2),
+                width: isActive ? 2.5 : 1,
+              ),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: AppFont.w700,
-            fontSize: 12,
-            color: isActive ? AppPalette.primaryDeep : Colors.grey[600],
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: AppFont.w700,
+              fontSize: 12,
+              letterSpacing: 0.6,
+              color: isActive ? AppPalette.primary : AppPalette.ink,
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildGroupedList(Map<String, List<NotifModel>> grouped) {
-    final bottomPadding = _isSelectionMode ? 92.0 : 16.0;
+  Widget _buildList(List<NotifModel> items) {
+    final bottomPadding = _isSelectionMode ? 92.0 : 24.0;
     return RefreshIndicator(
       onRefresh: () =>
           context.read<NotificationProvider>().fetchNotifications(force: true),
       child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPadding),
-        itemCount: grouped.keys.length,
-        itemBuilder: (context, index) {
-          String dateKey = grouped.keys.elementAt(index);
-          List<NotifModel> items = grouped[dateKey]!;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 12, top: 8),
-                child: Text(
-                  dateKey,
-                  style: const TextStyle(
-                    fontWeight: AppFont.w900,
-                    fontSize: 13,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-              ...items.map((n) => _buildNotifCard(n)),
-              const SizedBox(height: 12),
-            ],
-          );
-        },
+        padding: EdgeInsets.fromLTRB(14, 14, 14, bottomPadding),
+        itemCount: items.length,
+        itemBuilder: (context, index) => _buildNotifCard(items[index]),
       ),
     );
   }
 
   Widget _buildNotifCard(NotifModel notif) {
-    final style = _getCategoryStyle(notif.kategori);
     final imageUrl = _resolveImageUrl(notif.imageUrl);
     final isSelected = _selectedIds.contains(notif.id);
+    final unread = notif.status == 0;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,11 +254,15 @@ class _NotificationScreenState extends State<NotificationScreen>
         Expanded(
           child: Container(
             margin: const EdgeInsets.only(bottom: 12),
-            decoration: AppDecorations.card(radius: 16),
+            decoration: BoxDecoration(
+              color: unread ? const Color(0xFFFFD9DE) : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: AppShadows.cardSoft,
+            ),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 onLongPress: () => _enterSelection(notif.id),
                 onTap: () async {
                   if (_isSelectionMode) {
@@ -363,103 +299,78 @@ class _NotificationScreenState extends State<NotificationScreen>
                   }
                 },
                 child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            height: 44,
-                            width: 44,
-                            decoration: BoxDecoration(
-                              color: style['bg'],
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: AppAssetImage(
-                                style['asset'] as String,
-                                width: 20,
-                                height: 20,
-                                fit: BoxFit.contain,
-                                errorWidget: Icon(
-                                  style['icon'],
-                                  color: style['color'],
-                                  size: 22,
-                                ),
-                              ),
-                            ),
+                          Image.asset(
+                            'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
+                            width: 34,
+                            height: 34,
+                            cacheWidth: 102,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   notif.judul,
-                                  style: TextStyle(
-                                    fontWeight: notif.status == 0
-                                        ? AppFont.w900
-                                        : AppFont.w700,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: AppFont.w700,
                                     fontSize: 14,
-                                    color: AppPalette.primaryDeep,
+                                    height: 1.25,
+                                    color: AppPalette.ink,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 2),
                                 Text(
-                                  notif.pesan,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                    height: 1.3,
+                                  DateFormat(
+                                    'dd-MM-yyyy HH:mm',
+                                  ).format(notif.createdAt),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppPalette.muted,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                DateFormat('HH:mm').format(notif.createdAt),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: AppFont.w900,
-                                  color: Colors.black87,
-                                ),
+                          if (unread && !_isSelectionMode)
+                            Container(
+                              margin: const EdgeInsets.only(top: 4, left: 8),
+                              height: 8,
+                              width: 8,
+                              decoration: const BoxDecoration(
+                                color: AppPalette.primary,
+                                shape: BoxShape.circle,
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                DateFormat('dd MMM').format(notif.createdAt),
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: AppFont.w700,
-                                  color: Colors.grey[400],
-                                ),
-                              ),
-                              if (notif.status == 0 && !_isSelectionMode)
-                                Container(
-                                  margin: const EdgeInsets.only(top: 8),
-                                  height: 7,
-                                  width: 7,
-                                  decoration: const BoxDecoration(
-                                    color: AppPalette.primaryDeep,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                            ],
-                          ),
+                            ),
                         ],
                       ),
+                      const SizedBox(height: 8),
+                      Text(
+                        notif.pesan,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF4A5563),
+                          height: 1.4,
+                        ),
+                      ),
                       if (imageUrl != null) ...[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         TappableNotificationImage(
                           imageUrl: imageUrl,
                           enabled: !_isSelectionMode,
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(10),
                             child: AspectRatio(
                               aspectRatio: 16 / 9,
                               child: AppCachedNetworkImage(
@@ -565,11 +476,7 @@ class _NotificationScreenState extends State<NotificationScreen>
   List<NotifModel> _visibleNotifications() {
     final notifications = context.read<NotificationProvider>().notifications;
     return notifications.where((n) {
-      final matchesTab = _activeTab == 0 || n.status == 0;
-      final matchesSearch =
-          n.judul.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          n.pesan.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesTab && matchesSearch;
+      return _inActiveTab(n);
     }).toList();
   }
 
