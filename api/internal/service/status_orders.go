@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"piposmart/internal/model"
 	"strings"
 	"time"
 )
@@ -54,6 +55,11 @@ type OrderListFilter struct {
 	Sort     string // newest | oldest
 	Page     int
 	Limit    int
+	// Category: kategori ringkasan Status (terlambat | harus_selesai |
+	// selesai | baru_masuk). Bila diisi, Status diabaikan.
+	Category string
+	// batas waktu kategori dalam zona DB, diisi ListOrders/CountOrders.
+	nowDB, todayStart, todayEnd string
 }
 
 // OrderListItem: kartu transaksi.
@@ -93,7 +99,24 @@ func orderWhere(outletID string, f OrderListFilter, includeStatus bool) (string,
 	where := []string{"t.tr_outlet = ?"}
 	args := []interface{}{outletID}
 
-	if includeStatus {
+	if f.Category != "" {
+		est := "COALESCE(t.tr_estimate, (SELECT MAX(dx.dtr_ready_at) FROM ac_detail_transaksi dx WHERE dx.dtr_transaksi = t.tr_id))"
+		active := "t.tr_status_order NOT IN ('Selesai','Batal')"
+		switch f.Category {
+		case "terlambat":
+			where = append(where, active+" AND "+est+" < ?")
+			args = append(args, f.nowDB)
+		case "harus_selesai":
+			where = append(where, active+" AND "+est+" >= ? AND "+est+" <= ?")
+			args = append(args, f.nowDB, f.todayEnd)
+		case "baru_masuk":
+			where = append(where, active+" AND t.tr_created BETWEEN ? AND ? AND ("+est+" IS NULL OR "+est+" > ?)")
+			args = append(args, f.todayStart, f.todayEnd, f.todayEnd)
+		case "selesai":
+			where = append(where, "t.tr_status_order = 'Selesai' AND t.tr_lastupdate BETWEEN ? AND ?")
+			args = append(args, f.todayStart, f.todayEnd)
+		}
+	} else if includeStatus {
 		if f.Status == "" || f.Status == StatusSemua {
 			where = append(where, "t.tr_status_order <> 'Batal'")
 		} else {
@@ -128,6 +151,7 @@ func (s *StatusService) ListOrders(outletID string, f OrderListFilter) ([]OrderL
 	if f.Sort == "oldest" {
 		order = "t.tr_created ASC"
 	}
+	s.fillCategoryBounds(outletID, &f)
 	where, args := orderWhere(outletID, f, true)
 	sql := `
 		SELECT t.tr_id, COALESCE(p.pl_nama, 'Tanpa Nama') AS pelanggan_nama,
@@ -152,6 +176,7 @@ func (s *StatusService) ListOrders(outletID string, f OrderListFilter) ([]OrderL
 
 // CountOrders: jumlah per tab (Semua + tiap status) dengan filter yang sama.
 func (s *StatusService) CountOrders(outletID string, f OrderListFilter) (map[string]int64, error) {
+	s.fillCategoryBounds(outletID, &f)
 	where, args := orderWhere(outletID, f, false)
 	rows := []struct {
 		Status string
@@ -204,4 +229,25 @@ func (s *StatusService) ValidateTransitions(ids []string, outletID, newStatus st
 		}
 	}
 	return nil
+}
+
+// fillCategoryBounds menghitung "sekarang" & hari ini menurut zona outlet,
+// lalu dikonversi ke zona DB (WIB) — sama dengan ringkasan Status.
+func (s *StatusService) fillCategoryBounds(outletID string, f *OrderListFilter) {
+	if f.Category == "" {
+		return
+	}
+	loc := time.FixedZone("WIB", 7*3600)
+	var ot model.Outlet
+	if err := s.db.Select("ot_timezone").Where("ot_id = ?", outletID).First(&ot).Error; err == nil {
+		loc = ot.GetLocation()
+	}
+	dbLoc := time.FixedZone("WIB", 7*3600)
+	now := time.Now().In(loc)
+	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	end := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 0, loc)
+	layout := "2006-01-02 15:04:05"
+	f.nowDB = now.In(dbLoc).Format(layout)
+	f.todayStart = start.In(dbLoc).Format(layout)
+	f.todayEnd = end.In(dbLoc).Format(layout)
 }
