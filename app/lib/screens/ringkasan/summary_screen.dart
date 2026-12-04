@@ -4,7 +4,7 @@ import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/screens/ringkasan/summary_detail_screen.dart';
+import 'package:piposmart_pro/screens/transaksi/transaksi_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/responsive_center.dart';
 
@@ -158,12 +158,27 @@ class _SummaryScreenState extends State<SummaryScreen> {
   }
 
   void _navigateToDetail(BuildContext context, String category) {
+    const keys = {
+      'Pesanan Terlambat': 'terlambat',
+      'Harus Selesai': 'harus_selesai',
+      'Selesai': 'selesai',
+      'Baru Masuk': 'baru_masuk',
+    };
+    const titles = {
+      'Selesai': 'Selesai Hari Ini',
+      'Baru Masuk': 'Pesanan Baru Masuk',
+    };
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => SummaryDetailScreen(category: category),
+        builder: (_) => TransaksiScreen(
+          category: keys[category],
+          title: titles[category] ?? category,
+        ),
       ),
-    );
+    ).then((_) {
+      if (context.mounted) context.read<SummaryProvider>().fetchSummaryData();
+    });
   }
 
   Widget _buildSummaryCard({

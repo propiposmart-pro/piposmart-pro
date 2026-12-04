@@ -56,11 +56,21 @@ class _ContentListScreenState extends State<ContentListScreen> {
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
-        foregroundColor: Colors.black,
+        centerTitle: false,
+        titleSpacing: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
           'Promo & Informasi',
-          style: TextStyle(fontWeight: AppFont.w800, fontSize: 16),
+          style: TextStyle(
+            fontWeight: AppFont.w700,
+            fontSize: 17,
+            color: AppPalette.ink,
+          ),
         ),
       ),
       body: Consumer<ContentProvider>(
@@ -77,16 +87,13 @@ class _ContentListScreenState extends State<ContentListScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _PinnedFilterHeader(
-                    minHeight: 52,
-                    maxHeight: 52,
+                    minHeight: 46,
+                    maxHeight: 46,
                     child: Container(
-                      color: const Color(0xFFF8F9FA),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                      alignment: Alignment.centerLeft,
+                      color: Colors.white,
                       child: _FilterBar(
                         selected: _filter,
                         onChanged: (value) => setState(() => _filter = value),
@@ -94,7 +101,7 @@ class _ContentListScreenState extends State<ContentListScreen> {
                     ),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                const SliverToBoxAdapter(child: SizedBox(height: 14)),
                 if (items.isEmpty)
                   const SliverFillRemaining(
                     hasScrollBody: false,
@@ -110,7 +117,7 @@ class _ContentListScreenState extends State<ContentListScreen> {
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
                     sliver: SliverList(
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final item = items[index];
@@ -172,29 +179,17 @@ class _FilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          _FilterChip(
-            label: 'Semua',
-            active: selected == ContentListFilter.all,
-            onTap: () => onChanged(ContentListFilter.all),
-          ),
-          const SizedBox(width: 10),
-          _FilterChip(
-            label: 'Promo',
-            active: selected == ContentListFilter.promo,
-            onTap: () => onChanged(ContentListFilter.promo),
-          ),
-          const SizedBox(width: 10),
-          _FilterChip(
-            label: 'Informasi',
-            active: selected == ContentListFilter.informasi,
-            onTap: () => onChanged(ContentListFilter.informasi),
-          ),
-        ],
-      ),
+    Widget tab(ContentListFilter f, String label) => _FilterChip(
+      label: label,
+      active: selected == f,
+      onTap: () => onChanged(f),
+    );
+    return Row(
+      children: [
+        tab(ContentListFilter.all, 'SEMUA'),
+        tab(ContentListFilter.promo, 'PROMO'),
+        tab(ContentListFilter.informasi, 'INFORMASI'),
+      ],
     );
   }
 }
@@ -212,25 +207,28 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: active ? AppPalette.primary : Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: active ? AppPalette.primary : const Color(0xFFE5E7EB),
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: active ? AppPalette.primary : const Color(0xFFE9EDF2),
+                width: active ? 2.5 : 1,
+              ),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? Colors.white : const Color(0xFF6B7280),
-            fontWeight: AppFont.w800,
-            fontSize: 12,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: active ? AppPalette.primary : AppPalette.ink,
+              fontWeight: AppFont.w700,
+              fontSize: 12,
+              letterSpacing: 0.6,
+            ),
           ),
         ),
       ),
@@ -246,98 +244,104 @@ class _ContentListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => ContentDetailScreen(content: item)),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: AppShadows.cardSoft,
       ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        decoration: AppDecorations.card(radius: 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(18),
-              ),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: AppCachedNetworkImage(
-                  imageUrl: imageUrl,
-                  fit: BoxFit.cover,
-                  placeholder: const ColoredBox(color: Color(0xFFF3F4F6)),
-                  errorWidget: Container(
-                    color: const Color(0xFFF3F4F6),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.image_not_supported_outlined,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ),
-              ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ContentDetailScreen(content: item),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Image.asset(
+                      'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
+                      width: 34,
+                      height: 34,
+                      cacheWidth: 102,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppPalette.primarySoft,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      item.category == 'PROMO' ? 'Promo' : 'Informasi',
-                      style: const TextStyle(
-                        color: AppPalette.primary,
-                        fontSize: 11,
-                        fontWeight: AppFont.w800,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: AppFont.w700,
+                              height: 1.25,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            DateFormat(
+                              'dd-MM-yyyy HH:mm',
+                            ).format(item.publishedAt),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppPalette.muted,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    item.title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFont.w900,
-                      color: Color(0xFF111827),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (item.summary.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      item.summary,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6B7280),
-                        height: 1.45,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                  const SizedBox(height: 10),
+                ),
+                if (item.summary.isNotEmpty) ...[
+                  const SizedBox(height: 8),
                   Text(
-                    DateFormat('dd MMM yyyy', 'id_ID').format(item.publishedAt),
+                    item.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: AppFont.w700,
-                      color: Color(0xFF9CA3AF),
+                      fontSize: 12,
+                      color: Color(0xFF4A5563),
+                      height: 1.4,
                     ),
                   ),
                 ],
-              ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: AppCachedNetworkImage(
+                      imageUrl: imageUrl,
+                      fit: BoxFit.cover,
+                      placeholder: const ColoredBox(color: Color(0xFFF3F4F6)),
+                      errorWidget: Container(
+                        color: const Color(0xFFF3F4F6),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.image_not_supported_outlined,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -158,7 +158,11 @@ class _Filter {
 /// Tab "Transaksi": daftar pesanan per status, ganti status (satu/banyak),
 /// cari dan filter tanggal.
 class TransaksiScreen extends StatefulWidget {
-  const TransaksiScreen({super.key});
+  /// Mode kategori Status (terlambat | harus_selesai | selesai | baru_masuk):
+  /// halaman sendiri dengan AppBar [title], tanpa chip status.
+  final String? category;
+  final String? title;
+  const TransaksiScreen({super.key, this.category, this.title});
 
   @override
   State<TransaksiScreen> createState() => _TransaksiScreenState();
@@ -185,6 +189,9 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   final _scroll = ScrollController();
   StreamSubscription<AppEvent>? _events;
   final _apiDate = DateFormat('yyyy-MM-dd');
+  bool _searching = false;
+
+  bool get _isCategory => widget.category != null;
 
   bool get _skipProses => context.read<AppProvider>().outlet?.skipProses == 1;
 
@@ -203,7 +210,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     _events = appEventBus.stream.listen((e) {
       if (e is OrderStatusChanged || e is OutletSwitched) _reload();
     });
-    statusScanRequest.addListener(_onScan);
+    if (!_isCategory) statusScanRequest.addListener(_onScan);
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
   }
 
@@ -232,6 +239,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       'page': '$page',
       'limit': '20',
       'date_type': _filter.type.api,
+      if (_isCategory) 'category': widget.category!,
       if (_search.text.trim().isNotEmpty) 'q': _search.text.trim(),
       if (_filter.range != null) ...{
         'start': _apiDate.format(_filter.range!.start),
@@ -349,12 +357,21 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       .toList();
 
   Future<void> _openFilter() async {
-    final f = await showModalBottomSheet<_Filter>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _FilterSheet(initial: _filter),
-    );
+    final f = _isCategory
+        ? await showDialog<_Filter>(
+            context: context,
+            builder: (_) => Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+              child: _FilterSheet(initial: _filter, dialog: true),
+            ),
+          )
+        : await showModalBottomSheet<_Filter>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => _FilterSheet(initial: _filter),
+          );
     if (f == null || !mounted) return;
     setState(() => _filter = f);
     _reload();
@@ -429,8 +446,84 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     }
   }
 
+  PreferredSizeWidget _categoryAppBar() {
+    return AppBar(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 0,
+      centerTitle: false,
+      titleSpacing: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
+        onPressed: () {
+          if (_searching) {
+            setState(() => _searching = false);
+            if (_search.text.isNotEmpty) {
+              _search.clear();
+              _reload();
+            }
+          } else {
+            Navigator.pop(context);
+          }
+        },
+      ),
+      title: _searching
+          ? TextField(
+              controller: _search,
+              autofocus: true,
+              onChanged: _onSearch,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(fontSize: 14, color: AppPalette.ink),
+              decoration: const InputDecoration(
+                hintText: 'Cari berdasarkan Nama/ID Transaksi/No.Hp',
+                hintStyle: TextStyle(fontSize: 13, color: AppPalette.muted),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
+              ),
+            )
+          : Text(
+              widget.title ?? 'Transaksi',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: AppFont.w700,
+                color: AppPalette.ink,
+              ),
+            ),
+      actions: [
+        if (!_searching)
+          IconButton(
+            tooltip: 'Cari',
+            icon: const Icon(Icons.search_rounded, color: AppPalette.ink),
+            onPressed: () => setState(() => _searching = true),
+          ),
+        IconButton(
+          tooltip: 'Filter',
+          icon: Icon(
+            Icons.tune_rounded,
+            color: _filter.active ? AppPalette.primary : AppPalette.ink,
+          ),
+          onPressed: _openFilter,
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_isCategory) {
+      return Scaffold(
+        backgroundColor: AppPalette.surface,
+        appBar: _categoryAppBar(),
+        body: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: _buildList(),
+        ),
+      );
+    }
     final outlet = context.watch<AppProvider>().outlet?.nama ?? '';
     return Scaffold(
       backgroundColor: AppPalette.surface,
@@ -584,7 +677,12 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
           : ListView.builder(
               controller: _scroll,
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16, 8, 16, _selecting ? 24 : 120),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                _selecting || _isCategory ? 24 : 120,
+              ),
               itemCount: _orders.length + (_loadingMore ? 1 : 0),
               itemBuilder: (_, i) {
                 if (i >= _orders.length) {
@@ -1339,7 +1437,8 @@ class _StatusOption extends StatelessWidget {
 
 class _FilterSheet extends StatefulWidget {
   final _Filter initial;
-  const _FilterSheet({required this.initial});
+  final bool dialog; // true: dialog tengah tanpa pilihan jenis tanggal
+  const _FilterSheet({required this.initial, this.dialog = false});
 
   @override
   State<_FilterSheet> createState() => _FilterSheetState();
@@ -1466,28 +1565,31 @@ class _FilterSheetState extends State<_FilterSheet> {
     );
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: widget.dialog
+            ? BorderRadius.circular(20)
+            : const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+          padding: EdgeInsets.fromLTRB(20, widget.dialog ? 6 : 10, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDDE2E8),
-                    borderRadius: BorderRadius.circular(2),
+              if (!widget.dialog)
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDDE2E8),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
               Row(
                 children: [
                   const Expanded(
@@ -1506,31 +1608,33 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 ],
               ),
-              const Text(
-                'Jenis Tanggal',
-                style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<_DateType>(
-                initialValue: _type,
-                decoration: InputDecoration(
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+              if (!widget.dialog) ...[
+                const Text(
+                  'Jenis Tanggal',
+                  style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
                 ),
-                items: _DateType.values
-                    .map(
-                      (t) => DropdownMenuItem(value: t, child: Text(t.label)),
-                    )
-                    .toList(),
-                onChanged: (t) => setState(() => _type = t ?? _type),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<_DateType>(
+                  initialValue: _type,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  items: _DateType.values
+                      .map(
+                        (t) => DropdownMenuItem(value: t, child: Text(t.label)),
+                      )
+                      .toList(),
+                  onChanged: (t) => setState(() => _type = t ?? _type),
+                ),
+                const SizedBox(height: 16),
+              ],
               const Text(
                 'Pilihan Cepat',
                 style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),

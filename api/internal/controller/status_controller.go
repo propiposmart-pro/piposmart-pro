@@ -1,12 +1,12 @@
 package controller
 
 import (
+	"fmt"
+	"net/http"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"fmt"
-	"net/http"
 	"strconv"
 	"time"
 
@@ -178,6 +178,7 @@ func orderFilterFromQuery(c *gin.Context) service.OrderListFilter {
 		Sort:     c.Query("order"),
 		Page:     page,
 		Limit:    limit,
+		Category: c.Query("category"),
 	}
 }
 
