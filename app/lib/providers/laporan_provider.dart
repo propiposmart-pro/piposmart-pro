@@ -281,6 +281,8 @@ class LaporanProvider extends ChangeNotifier {
   List<ExpenseByCategory> _expenseByCategory = [];
   List<ExpenseDetail> _expenseDetail = [];
   ReportDetailHeader? _expenseDetailHeader;
+  String? _lastExpenseDetailStart, _lastExpenseDetailEnd;
+  int _expenseDetailPage = 1;
 
   double _totalIncome = 0;
   int _incomeTotalDays = 0;
@@ -918,6 +920,30 @@ class LaporanProvider extends ChangeNotifier {
     );
   }
 
+  /// Distribusi pengeluaran per kategori untuk periode terpilih.
+  Future<void> fetchExpenseByCategory(
+    String token, {
+    required String startDate,
+    required String endDate,
+  }) async {
+    final url = _buildUrl(ApiEndpoints.reportExpenseCategory, {
+      'start_date': startDate,
+      'end_date': endDate,
+    });
+    final response = await ApiClient.getWithCache(url, token: token);
+    final data = _parseResponse(response);
+    final List list = data is List ? data : const [];
+    _expenseByCategory =
+        list
+            .map(
+              (e) => ExpenseByCategory.fromJson(Map<String, dynamic>.from(e)),
+            )
+            .where((e) => e.totalPengeluaran > 0)
+            .toList()
+          ..sort((a, b) => b.totalPengeluaran.compareTo(a.totalPengeluaran));
+    notifyListeners();
+  }
+
   Future<void> fetchExpenseDetail(
     String token, {
     String? startDate,
@@ -930,6 +956,8 @@ class LaporanProvider extends ChangeNotifier {
       _expenseDetail = [];
       _expenseDetailHeader = null;
       _hasMoreExpense = true;
+      _lastExpenseDetailStart = startDate;
+      _lastExpenseDetailEnd = endDate;
     } else {
       if (!_hasMoreExpense) return;
       _setLoadingMore(true);
@@ -968,12 +996,26 @@ class LaporanProvider extends ChangeNotifier {
       } else {
         _expenseDetail.addAll(mapped);
       }
+      _expenseDetailPage = page;
     } catch (e) {
       _setError(e.toString());
     } finally {
       _setLoading(false);
       _setLoadingMore(false);
     }
+  }
+
+  /// Memuat halaman berikutnya dari daftar pengeluaran terbaru.
+  Future<void> loadMoreExpenseDetail(String token) async {
+    if (_isLoading || _isLoadingMore || !_hasMoreExpense) return;
+    final start = _lastExpenseDetailStart, end = _lastExpenseDetailEnd;
+    if (start == null || end == null) return;
+    await fetchExpenseDetail(
+      token,
+      startDate: start,
+      endDate: end,
+      page: _expenseDetailPage + 1,
+    );
   }
 
   Future<List<ExpenseDetail>> fetchAllExpenseDetails(

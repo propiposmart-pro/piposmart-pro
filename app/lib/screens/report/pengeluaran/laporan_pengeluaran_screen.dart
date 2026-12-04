@@ -6,7 +6,8 @@ import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/analisa_laporan_skeleton.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/pengeluaran_detail_page.dart';
-import 'package:piposmart_pro/screens/report/pengeluaran/widgets/detail_pengeluaran_tile.dart';
+import 'package:piposmart_pro/screens/report/pengeluaran/widgets/distribusi_pengeluaran_card.dart';
+import 'package:piposmart_pro/screens/report/pengeluaran/widgets/pengeluaran_terbaru_tile.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/widgets/total_pengeluaran_card.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/widgets/pengeluaran_filter_sheet.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
@@ -39,6 +40,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
   late PengeluaranFilter _currentFilter;
   final ScrollController _scrollController = ScrollController();
   bool _isExporting = false;
+  bool _isLoadingInitial = false;
 
   bool _isAddonLockedMessage(String? message) {
     final normalized = (message ?? '').toLowerCase();
@@ -63,7 +65,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
     _scrollController.addListener(() {
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent - 100) {
-        context.read<LaporanProvider>().loadMoreExpenseReport(widget.token);
+        context.read<LaporanProvider>().loadMoreExpenseDetail(widget.token);
       }
     });
 
@@ -120,23 +122,40 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
 
   Future<void> _fetchData() async {
     final dateRange = _currentDateRange;
+    final provider = context.read<LaporanProvider>();
+    final startDate = _formatDate(dateRange.start);
+    final endDate = _formatDate(dateRange.end);
 
-    await context.read<LaporanProvider>().fetchExpenseAnalisa(
-      widget.token,
-      startDate: _formatDate(dateRange.start),
-      endDate: _formatDate(dateRange.end),
-    );
+    setState(() => _isLoadingInitial = true);
+    try {
+      await Future.wait([
+        provider.fetchExpenseAnalisa(
+          widget.token,
+          startDate: startDate,
+          endDate: endDate,
+        ),
+        provider.fetchExpenseByCategory(
+          widget.token,
+          startDate: startDate,
+          endDate: endDate,
+        ),
+        provider.fetchExpenseDetail(
+          widget.token,
+          startDate: startDate,
+          endDate: endDate,
+        ),
+      ]);
+    } catch (_) {
+      // Pesan error sudah disimpan di provider.errorMessage dan ditampilkan.
+    } finally {
+      if (mounted) setState(() => _isLoadingInitial = false);
+    }
   }
 
-  void _navigateToDetail(ExpenseAnalisa item) {
+  void _navigateToDetail(ExpenseDetail item) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => PengeluaranDetailPage(
-          tanggal: item.tanggalRaw,
-          token: widget.token,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => PengeluaranDetailPage(item: item)),
     );
   }
 
@@ -436,7 +455,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
             )
           : Consumer<LaporanProvider>(
               builder: (context, provider, _) {
-                if (provider.isLoading && provider.expenseAnalisa.isEmpty) {
+                if (_isLoadingInitial && provider.expenseSummary == null) {
                   return const AnalisaLaporanSkeleton();
                 }
                 if (_isAddonLockedMessage(provider.errorMessage)) {
@@ -455,108 +474,64 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                     ),
                   );
                 }
+                final details = provider.expenseDetail;
                 if (provider.errorMessage != null &&
-                    provider.expenseAnalisa.isEmpty) {
+                    provider.expenseSummary == null &&
+                    details.isEmpty) {
                   return _buildError(provider.errorMessage!);
                 }
 
-                final expenseList = provider.expenseAnalisa;
                 final summary = provider.expenseSummary;
-                final harianList = expenseList
-                    .map(PengeluaranHarian.fromExpenseAnalisa)
-                    .toList();
+                final categories = provider.expenseByCategory;
+                final totalPengeluaran = summary?.totalExpense ?? 0;
+                final isEmpty = details.isEmpty && totalPengeluaran == 0;
 
                 return CustomScrollView(
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _StickyHeaderDelegate(
-                        minHeight: 235,
-                        maxHeight: 235,
-                        child: (shrinkOffset) => Container(
-                          color: kBg,
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TotalPengeluaranCard(
-                                totalPengeluaran: summary?.totalExpense ?? 0,
-                                totalTransaksi: summary?.totalTransaksi ?? 0,
-                                dateLabel: activeRangeLabel ?? _filterLabel,
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  const Text(
-                                    'Detail Pengeluaran',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  GestureDetector(
-                                    onTap: _showCalendarPopup,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: _hasActiveFilter
-                                              ? kPrimary
-                                              : Colors.black.withValues(
-                                                  alpha: 0.08,
-                                                ),
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.02,
-                                            ),
-                                            blurRadius: 8,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.tune_rounded,
-                                            size: 14,
-                                            color: _hasActiveFilter
-                                                ? kPrimary
-                                                : Colors.black54,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Filter',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: _hasActiveFilter
-                                                  ? kPrimary
-                                                  : Colors.black87,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TotalPengeluaranCard(
+                              totalPengeluaran: totalPengeluaran,
+                              totalTransaksi: summary?.totalTransaksi ?? 0,
+                              dateLabel: activeRangeLabel ?? _filterLabel,
+                            ),
+                            if (categories.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              DistribusiPengeluaranCard(
+                                items: categories,
+                                total: totalPengeluaran,
                               ),
                             ],
-                          ),
+                            const SizedBox(height: 20),
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Pengeluaran Terbaru',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: Colors.black87,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                _buildFilterButton(),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                          ],
                         ),
                       ),
                     ),
-                    if (harianList.isEmpty)
+                    if (isEmpty)
                       const SliverFillRemaining(
+                        hasScrollBody: false,
                         child: Padding(
                           padding: EdgeInsets.only(top: 40),
                           child: EmptyStateWidget.laporan(
@@ -567,87 +542,6 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                         ),
                       )
                     else ...[
-                      SliverToBoxAdapter(
-                        child: Builder(
-                          builder: (context) {
-                            final todayStr = DateFormat(
-                              'yyyy-MM-dd',
-                            ).format(DateTime.now());
-                            final bool isTodayMissing = !harianList.any(
-                              (item) => item.tanggalRaw == todayStr,
-                            );
-
-                            if (!isTodayMissing) return const SizedBox.shrink();
-
-                            return Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.black.withValues(alpha: 0.04),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.02,
-                                      ),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(
-                                        color: kPrimary.withValues(alpha: 0.1),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.info_outline_rounded,
-                                        size: 14,
-                                        color: kPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'Belum ada pengeluaran hari ini',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Data akan muncul secara otomatis setelah transaksi dicatat.',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: Colors.black.withValues(
-                                                alpha: 0.4,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
                         sliver: SliverList(
@@ -655,20 +549,15 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                             context,
                             index,
                           ) {
-                            final item = harianList[index];
+                            final item = details[index];
                             return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: DetailPengeluaranTile(
-                                jumlahPengeluaran: item.jumlahPengeluaran,
-                                tanggal: item.tanggal,
-                                tanggalRaw: item.tanggalRaw,
-                                totalJumlah: item.totalJumlah,
-                                onLihatDetail: () => _navigateToDetail(
-                                  expenseList[harianList.indexOf(item)],
-                                ),
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: PengeluaranTerbaruTile(
+                                item: item,
+                                onTap: () => _navigateToDetail(item),
                               ),
                             );
-                          }, childCount: harianList.length),
+                          }, childCount: details.length),
                         ),
                       ),
                       if (provider.isLoadingMore)
@@ -683,36 +572,50 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
     );
   }
 
+  Widget _buildFilterButton() {
+    return GestureDetector(
+      onTap: _showCalendarPopup,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: _hasActiveFilter
+                ? kPrimary
+                : Colors.black.withValues(alpha: 0.08),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.tune_rounded,
+              size: 14,
+              color: _hasActiveFilter ? kPrimary : Colors.black54,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Filter',
+              style: TextStyle(
+                fontSize: 12,
+                color: _hasActiveFilter ? kPrimary : Colors.black87,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildError(String message) {
     return ReportErrorView(message: message, onRetry: _fetchData);
   }
-}
-
-class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final Widget Function(double shrinkOffset) child;
-  final double minHeight;
-  final double maxHeight;
-
-  _StickyHeaderDelegate({
-    required this.child,
-    required this.minHeight,
-    required this.maxHeight,
-  });
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => SizedBox.expand(child: child(shrinkOffset));
-
-  @override
-  double get maxExtent => maxHeight;
-  @override
-  double get minExtent => minHeight;
-  @override
-  bool shouldRebuild(_StickyHeaderDelegate old) =>
-      maxHeight != old.maxHeight ||
-      minHeight != old.minHeight ||
-      child != old.child;
 }
