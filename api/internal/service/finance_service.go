@@ -276,7 +276,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 	return map[string]interface{}{"header": summary, "list": list, "metode_pembayaran": metodePembayaran, "page": page, "limit": limit, "total": totalDays, "total_pages": int((totalDays + int64(limit) - 1) / int64(limit)), "has_more": int64(page*limit) < totalDays}, nil
 }
 
-func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBayar string, search string, statusPesanan string, metode string, pelangganID string, page int, limit int) (map[string]interface{}, error) {
+func (s *FinanceService) GetOmsetDetail(outletID string, date string, endDate string, statusBayar string, search string, statusPesanan string, metode string, pelangganID string, page int, limit int) (map[string]interface{}, error) {
 	query := `
         SELECT 
             t.tr_id as id,
@@ -309,9 +309,9 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, statusBaya
             ) as metode_pembayaran
         FROM ac_transaksi t
         LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-        WHERE t.tr_outlet = ? AND DATE(t.tr_created) = ?`
+        WHERE t.tr_outlet = ? AND DATE(t.tr_created) BETWEEN ? AND ?`
 
-	args := []interface{}{outletID, date}
+	args := []interface{}{outletID, date, endDate}
 	// Batal tidak ikut laporan kecuali user memang memfilter status Batal.
 	if statusPesanan != "Batal" {
 		query += " AND t.tr_status_order != 'Batal'"
