@@ -18,6 +18,7 @@ import 'package:piposmart_pro/screens/status/detail/widgets/history_pesanan_widg
 import 'package:piposmart_pro/screens/status/detail/widgets/item_cuci_widget.dart';
 import 'package:piposmart_pro/screens/status/detail/widgets/metode_pembayaran_widget.dart';
 import 'package:piposmart_pro/screens/status/detail/widgets/rincian_order_widget.dart';
+import 'package:piposmart_pro/screens/status/detail/widgets/foto_cucian_widget.dart';
 import 'package:piposmart_pro/screens/status/detail/widgets/section_card_widget.dart';
 import 'package:piposmart_pro/screens/status/detail/widgets/status_pembayaran_widget.dart';
 import 'package:piposmart_pro/screens/status/detail/widgets/status_stepper_widget.dart';
@@ -270,6 +271,8 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         ],
         const SizedBox(height: 12),
         const RincianOrderWidget(),
+        const SizedBox(height: 12),
+        const FotoCucianWidget(),
         const SizedBox(height: 12),
         const StatusPembayaranWidget(),
         const SizedBox(height: 12),

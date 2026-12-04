@@ -25,6 +25,8 @@ type Transaksi struct {
 	AntarBiaya       *float64   `gorm:"column:tr_antar_biaya" json:"antar_biaya,omitempty"`
 	Estimate         *time.Time `gorm:"column:tr_estimate" json:"estimate_at"`
 	KasirNama        string     `gorm:"column:tr_kasir_nama;size:100" json:"kasir_name,omitempty"`
+	FotoSebelum      *string    `gorm:"column:tr_foto_sebelum;size:500" json:"foto_sebelum"`
+	FotoSesudah      *string    `gorm:"column:tr_foto_sesudah;size:500" json:"foto_sesudah"`
 	MetodePembayaran string     `gorm:"column:metode_pembayaran" json:"metode_pembayaran"` // Scan dari subquery
 	DPAmount         float64    `gorm:"column:dp_amount;->" json:"dp_amount"`
 	SisaBayar        float64    `gorm:"column:sisa_bayar;->" json:"sisa_bayar"`

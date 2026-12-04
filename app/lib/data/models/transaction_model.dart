@@ -504,6 +504,8 @@ class TransactionModel {
   final double jemputBiaya;
   final String? antarAlamat;
   final double antarBiaya;
+  final String? fotoSebelum;
+  final String? fotoSesudah;
 
   const TransactionModel({
     this.id,
@@ -536,7 +538,14 @@ class TransactionModel {
     this.jemputBiaya = 0.0,
     this.antarAlamat,
     this.antarBiaya = 0.0,
+    this.fotoSebelum,
+    this.fotoSesudah,
   });
+
+  static String? _nonEmpty(dynamic v) {
+    final s = v?.toString().trim() ?? '';
+    return s.isEmpty ? null : s;
+  }
 
   factory TransactionModel.fromJson(Map<String, dynamic> json) {
     final rawLogs =
@@ -650,6 +659,8 @@ class TransactionModel {
       antarAlamat: json['antar_alamat']?.toString(),
       antarBiaya:
           double.tryParse(json['antar_biaya']?.toString() ?? '0') ?? 0.0,
+      fotoSebelum: _nonEmpty(json['foto_sebelum']),
+      fotoSesudah: _nonEmpty(json['foto_sesudah']),
     );
   }
 
