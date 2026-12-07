@@ -7,10 +7,10 @@ import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 
 /// Kartu nota Riwayat Transaksi.
 ///
-/// - Baris atas: nomor nota dan status order.
-/// - Tanggal transaksi.
-/// - Pelanggan, chip DP/Lunas, dan total nota.
-/// - Rincian pembayaran dengan tanggal bayar.
+/// - Header: nomor nota dan status order.
+/// - Strip tanggal: tanggal transaksi dan tanggal bayar (dengan jam).
+/// - Pelanggan, status pembayaran, dan total nota.
+/// - Rincian pembayaran, masing-masing dengan tanggal dan jamnya.
 /// - Tombol "Lihat detail".
 class SalesHistoryCard extends StatelessWidget {
   final OmsetDetail item;
@@ -28,12 +28,15 @@ class SalesHistoryCard extends StatelessWidget {
   static const _muted = Color(0xFF6B7280);
   static const _label = Color(0xFF9CA3AF);
   static const _line = Color(0xFFEEF0F3);
+  static const _stripBg = Color(0xFFF8FAFC);
   static const _blue = Color(0xFF2563EB);
   static const _blueBg = Color(0xFFDBEAFE);
   static const _orange = Color(0xFFEA580C);
   static const _orangeBg = Color(0xFFFFEDD5);
   static const _red = Color(0xFFC91C39);
   static const _redBg = Color(0xFFFEE2E2);
+  static const _green = Color(0xFF15803D);
+  static const _greenBg = Color(0xFFDCFCE7);
 
   Future<void> _open(BuildContext context) async {
     await Navigator.push(
@@ -45,14 +48,17 @@ class SalesHistoryCard extends StatelessWidget {
     onDetail?.call();
   }
 
-  /// Format tanggal ISO menjadi "Jumat, 13-03-26 08:32". Jika tidak bisa
-  /// diparse, tampilkan teks aslinya.
-  static String _formatDate(String raw) {
-    if (raw.isEmpty) return '-';
+  /// Tanggal dan jam, contoh "03 Des 2026, 13:27". Teks asli dipakai bila
+  /// tidak bisa diparse.
+  static String _fmt(String raw) {
+    if (raw.isEmpty || raw == '-') return '-';
     final parsed = DateTime.tryParse(raw);
     if (parsed == null) return raw;
-    return DateFormat('EEEE, dd-MM-yy HH:mm', 'id_ID').format(parsed.toLocal());
+    return _fmtDateTime(parsed.toLocal());
   }
+
+  static String _fmtDateTime(DateTime dt) =>
+      DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(dt);
 
   @override
   Widget build(BuildContext context) {
@@ -64,12 +70,6 @@ class SalesHistoryCard extends StatelessWidget {
     final paid = item.statusPembayaran.toLowerCase() == 'lunas';
     final showDp = !paid && item.dpAmount > 0;
     final statusOrder = item.statusOrder.trim();
-
-    // Tanggal bayar dari model; '-' berarti belum ada tanggal bayar.
-    final payDate =
-        (item.tanggalPembayaran.isEmpty || item.tanggalPembayaran == '-')
-        ? '-'
-        : item.tanggalPembayaran;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -109,20 +109,51 @@ class SalesHistoryCard extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
 
-                _labeled('TANGGAL TRANSAKSI', _formatDate(item.tanggal)),
+                // Strip tanggal transaksi dan tanggal bayar
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _stripBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _dateColumn(
+                          'TANGGAL TRANSAKSI',
+                          _fmt(item.tanggal),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 30,
+                        color: _line,
+                        margin: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      Expanded(
+                        child: _dateColumn(
+                          'TANGGAL BAYAR',
+                          _fmt(item.tanggalPembayaran),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: _line),
-                const SizedBox(height: 12),
 
-                // Pelanggan, chip, dan total
+                // Pelanggan, status, dan total
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     CircleAvatar(
-                      radius: 20,
+                      radius: 19,
                       backgroundColor: _blueBg,
                       child: Text(
                         initial,
@@ -172,8 +203,8 @@ class SalesHistoryCard extends StatelessWidget {
                             ],
                             _pill(
                               paid ? 'Lunas' : 'Belum Lunas',
-                              bg: paid ? const Color(0xFFDCFCE7) : _redBg,
-                              fg: paid ? const Color(0xFF15803D) : _red,
+                              bg: paid ? _greenBg : _redBg,
+                              fg: paid ? _green : _red,
                             ),
                           ],
                         ),
@@ -181,7 +212,7 @@ class SalesHistoryCard extends StatelessWidget {
                         Text(
                           _money.format(item.totalHarga),
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: AppFont.w800,
                             color: _ink,
                           ),
@@ -194,17 +225,27 @@ class SalesHistoryCard extends StatelessWidget {
                 // Rincian pembayaran
                 if (item.payments.isNotEmpty) ...[
                   const SizedBox(height: 12),
+                  const Divider(height: 1, color: _line),
+                  const SizedBox(height: 10),
                   for (final p in item.payments) _paymentRow(p),
                 ],
 
+                const SizedBox(height: 4),
+                const Divider(height: 1, color: _line),
                 const SizedBox(height: 8),
-                _labeled('TANGGAL BAYAR', payDate, alignEnd: true),
 
-                const SizedBox(height: 8),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                // Nomor transaksi dan ajakan ke detail
+                Row(
                   children: [
-                    Text(
+                    Expanded(
+                      child: Text(
+                        item.nomorNota,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: _muted),
+                      ),
+                    ),
+                    const Text(
                       'LIHAT DETAIL',
                       style: TextStyle(
                         fontSize: 12,
@@ -212,8 +253,8 @@ class SalesHistoryCard extends StatelessWidget {
                         color: AppPalette.primary,
                       ),
                     ),
-                    SizedBox(width: 4),
-                    Icon(
+                    const SizedBox(width: 4),
+                    const Icon(
                       Icons.arrow_forward_rounded,
                       size: 14,
                       color: AppPalette.primary,
@@ -228,32 +269,69 @@ class SalesHistoryCard extends StatelessWidget {
     );
   }
 
+  Widget _dateColumn(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: AppFont.w700,
+            letterSpacing: .4,
+            color: _label,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: AppFont.w600,
+            color: _ink,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _paymentRow(OmsetPayment p) {
+    final when = p.tanggal == null ? null : _fmtDateTime(p.tanggal!);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Container(
-            width: 28,
-            height: 28,
+            width: 30,
+            height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: _blueBg,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(9),
             ),
-            child: const Icon(Icons.payments_rounded, size: 15, color: _blue),
+            child: const Icon(Icons.payments_rounded, size: 16, color: _blue),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              p.metode.isEmpty ? 'Pembayaran' : p.metode,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: AppFont.w600,
-                color: _ink,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.metode.isEmpty ? 'Pembayaran' : p.metode,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w600,
+                    color: _ink,
+                  ),
+                ),
+                if (when != null)
+                  Text(
+                    when,
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+              ],
             ),
           ),
           Text(
@@ -266,38 +344,6 @@ class SalesHistoryCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _labeled(String label, String value, {bool alignEnd = false}) {
-    final align = alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10,
-              fontWeight: AppFont.w700,
-              letterSpacing: .4,
-              color: _label,
-            ),
-          ),
-        ),
-        Column(
-          crossAxisAlignment: align,
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: AppFont.w600,
-                color: _ink,
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 

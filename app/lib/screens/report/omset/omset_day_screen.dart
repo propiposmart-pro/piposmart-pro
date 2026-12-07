@@ -56,6 +56,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   Map<String, dynamic>? _data;
   String? _error;
   int _tab = 0;
+  OmsetFilterResult? _filter;
 
   Future<SalesExportData>? _exportFuture;
   bool _exporting = false;
@@ -76,39 +77,26 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
     }
   }
 
-  /// Filter dipakai di Riwayat Transaksi: sheet filter lalu daftar nota.
+  /// Membuka sheet filter. Hasilnya disimpan dan ikut dipakai saat membuka
+  /// Riwayat Transaksi.
   Future<void> _openFilter() async {
+    final current = _filter;
     final result = await Navigator.push<OmsetFilterResult>(
       context,
       MaterialPageRoute(
         builder: (_) => OmsetFilterSheet(
-          currentDate: widget.date,
-          statusBayar: widget.statusPembayaran ?? '',
+          currentDate: current?.date ?? _todayStr,
+          statusBayar: current?.statusBayar ?? widget.statusPembayaran ?? '',
+          statusPesanan: current?.statusPesanan,
+          metode: current?.metode,
+          pelangganId: current?.pelangganId,
+          pelangganNama: current?.pelangganNama,
         ),
       ),
     );
     if (result == null || !mounted) return;
-    final parsed = DateTime.tryParse(result.date);
-    final label = parsed == null
-        ? widget.dateLabel
-        : DateFormat('d MMM yyyy', 'id_ID').format(parsed);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => OmsetDetailPage(
-          dateLabel: label,
-          date: result.date,
-          token: widget.token,
-          statusPembayaran: result.statusBayar.isEmpty
-              ? null
-              : result.statusBayar,
-          statusPesanan: result.statusPesanan,
-          metode: result.metode,
-          pelangganId: result.pelangganId,
-          pelangganNama: result.pelangganNama,
-        ),
-      ),
-    );
+    setState(() => _filter = result);
+    _load();
   }
 
   void _showExportSheet() {
@@ -181,17 +169,34 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   String get _todayStr => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
-  /// Label kartu total: tanggal hari ini.
-  String get _headerLabel =>
-      DateFormat('d MMM yyyy', 'id_ID').format(DateTime.now());
+  /// Tanggal yang dipakai ringkasan dan Riwayat: tanggal filter bila ada,
+  /// jika tidak hari ini.
+  String get _activeDate => _filter?.date ?? _todayStr;
+
+  /// Label kartu total: tanggal yang sedang dipakai.
+  String get _headerLabel {
+    final parsed = DateTime.tryParse(_activeDate) ?? DateTime.now();
+    return DateFormat('d MMM yyyy', 'id_ID').format(parsed);
+  }
 
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      // Layar ini menampilkan data hari ini saja.
+      final f = _filter;
+      final statusBayar = f != null ? f.statusBayar : widget.statusPembayaran;
+      // Ringkasan memakai filter yang sama dengan Riwayat Transaksi.
+      final query = <String, String>{'date': _activeDate};
+      void put(String key, String? value) {
+        if (value != null && value.trim().isNotEmpty) query[key] = value;
+      }
+
+      put('status_pembayaran', statusBayar);
+      put('status_pesanan', f?.statusPesanan);
+      put('metode', f?.metode);
+      put('pelanggan_id', f?.pelangganId);
       final url = Uri(
         path: ApiEndpoints.reportOmsetSummary,
-        queryParameters: {'date': _todayStr},
+        queryParameters: query,
       ).toString();
       final response = await ApiClient.getWithCache(url, token: widget.token);
       if (response.statusCode != 200) throw Exception(response.statusCode);
@@ -204,16 +209,29 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   void _openHistory() {
     final laporan = context.read<LaporanProvider>();
+    final f = _filter;
+    final date = f?.date ?? _todayStr;
+    final parsed = DateTime.tryParse(date);
+    final label = parsed == null
+        ? widget.dateLabel
+        : DateFormat('d MMM yyyy', 'id_ID').format(parsed);
+    final statusBayar = f != null ? f.statusBayar : widget.statusPembayaran;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ChangeNotifierProvider.value(
           value: laporan,
           child: OmsetDetailPage(
-            dateLabel: widget.dateLabel,
-            date: _todayStr,
+            dateLabel: label,
+            date: date,
             token: widget.token,
-            statusPembayaran: widget.statusPembayaran,
+            statusPembayaran: (statusBayar?.trim().isEmpty ?? true)
+                ? null
+                : statusBayar,
+            statusPesanan: f?.statusPesanan,
+            metode: f?.metode,
+            pelangganId: f?.pelangganId,
+            pelangganNama: f?.pelangganNama,
           ),
         ),
       ),

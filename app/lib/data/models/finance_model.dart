@@ -404,15 +404,16 @@ class OmsetDetail {
     if (json['payments'] is List) {
       for (final p in json['payments'] as List) {
         if (p is! Map) continue;
-        final dt = parseReportDate(p['tanggal']?.toString() ?? '');
+        final dt = DateTime.tryParse(p['tanggal']?.toString() ?? '')?.toLocal();
         if (dt != null &&
             (latestPaymentDate == null || dt.isAfter(latestPaymentDate))) {
           latestPaymentDate = dt;
         }
       }
     }
+    // Disimpan utuh (dengan jam); kartu yang memformat tampilannya.
     final paymentDateRaw =
-        rawPaymentDate ?? latestPaymentDate?.toIso8601String();
+        latestPaymentDate?.toIso8601String() ?? rawPaymentDate;
 
     return OmsetDetail(
       payments: (json['payments'] as List? ?? const [])
@@ -421,7 +422,9 @@ class OmsetDetail {
             (p) => OmsetPayment(
               metode: p['metode']?.toString() ?? '-',
               jumlah: toDouble(p['jumlah']),
-              tanggal: parseReportDate(p['tanggal']?.toString() ?? ''),
+              tanggal: DateTime.tryParse(
+                p['tanggal']?.toString() ?? '',
+              )?.toLocal(),
             ),
           )
           .toList(),
@@ -436,7 +439,7 @@ class OmsetDetail {
           'Belum Lunas',
       tanggal: rawMasuk,
       tanggalMasuk: _formatTanggal(rawMasuk),
-      tanggalPembayaran: _formatTanggal(paymentDateRaw),
+      tanggalPembayaran: paymentDateRaw ?? '-',
       tanggalSelesai: _formatTanggal(rawSelesai),
       statusOrder: json['status_order'] ?? '-',
       kasirName: json['kasir_name'] ?? '-',
