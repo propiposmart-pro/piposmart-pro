@@ -2,7 +2,8 @@ import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/laporan_laba_rugi_screen.dart';
-import 'package:piposmart_pro/screens/report/omset/laporan_omset_screen.dart';
+import 'package:piposmart_pro/screens/report/omset/omset_day_screen.dart';
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_screen.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/laporan_pengeluaran_screen.dart';
 import 'package:piposmart_pro/screens/report/piutang/laporan_piutang_screen.dart';
@@ -61,7 +62,14 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             height: 40,
           ),
           isLocked: !auth.canReadReportAction('read_omset'),
-          onTap: () => _navigateTo((token) => LaporanOmsetScreen(token: token)),
+          onTap: () => _navigateTo((token) {
+            final now = DateTime.now();
+            return OmsetDayScreen(
+              dateLabel: DateFormat('d MMM yyyy', 'id_ID').format(now),
+              date: DateFormat('yyyy-MM-dd').format(now),
+              token: token,
+            );
+          }),
         ),
         MenuReportTile(
           title: "Laporan Pengeluaran",

@@ -13,6 +13,7 @@ import 'package:piposmart_pro/screens/report/omset/sales_export_actions.dart';
 import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
+import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_skeleton.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -178,12 +179,19 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
     }
   }
 
+  String get _todayStr => DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+  /// Label kartu total: tanggal hari ini.
+  String get _headerLabel =>
+      DateFormat('d MMM yyyy', 'id_ID').format(DateTime.now());
+
   Future<void> _load() async {
     setState(() => _error = null);
     try {
+      // Layar ini menampilkan data hari ini saja.
       final url = Uri(
         path: ApiEndpoints.reportOmsetSummary,
-        queryParameters: {'date': widget.date},
+        queryParameters: {'date': _todayStr},
       ).toString();
       final response = await ApiClient.getWithCache(url, token: widget.token);
       if (response.statusCode != 200) throw Exception(response.statusCode);
@@ -203,7 +211,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           value: laporan,
           child: OmsetDetailPage(
             dateLabel: widget.dateLabel,
-            date: widget.date,
+            date: _todayStr,
             token: widget.token,
             statusPembayaran: widget.statusPembayaran,
           ),
@@ -231,10 +239,6 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: _openFilter,
-            icon: const Icon(Icons.tune_rounded, color: AppPalette.ink),
-          ),
-          IconButton(
             onPressed: _exporting ? null : _showExportSheet,
             icon: Image.asset(
               'assets/icons/ic_download_red.webp',
@@ -248,7 +252,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       body: _error != null
           ? ReportErrorView(message: _error!, onRetry: _load)
           : _data == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const OmsetDaySkeleton()
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
@@ -257,7 +261,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                   OmsetTotalCard(
                     total: _num('keuangan', 'total_penjualan').toDouble(),
                     totalTransaksi: _num('transaksi', 'total').toInt(),
-                    dateLabel: widget.dateLabel,
+                    dateLabel: _headerLabel,
                   ),
                   const SizedBox(height: 12),
                   _tabs(),
@@ -266,6 +270,15 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                 ],
               ),
             ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'omset_filter_fab',
+        onPressed: _openFilter,
+        backgroundColor: Colors.white,
+        foregroundColor: AppPalette.ink,
+        elevation: 4,
+        child: const Icon(Icons.tune_rounded),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

@@ -66,42 +66,43 @@ class _LaporanPendapatanSkeletonState extends State<LaporanPendapatanSkeleton>
     );
   }
 
-  // TotalPendapatanCard skeleton
+  // TotalPendapatanCard skeleton — mengikuti ukuran & gradien kartu asli
+  // (AppPalette.primary → primaryWarm, tinggi 150).
   Widget _skTotalCard() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      height: 160,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      height: 150,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: const LinearGradient(
-          colors: [AppPalette.danger, Color(0xFFFF9A57)],
+          colors: [AppPalette.primary, AppPalette.primaryWarm],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _box(width: 120, height: 13, white: true),
-          const SizedBox(height: 16),
-          _box(width: 190, height: 32, white: true),
+          const SizedBox(height: 12),
+          _box(width: 190, height: 30, white: true),
           const Spacer(),
-          _box(width: 140, height: 30, radius: 20, white: true),
+          _box(width: 150, height: 30, radius: 20, white: true),
         ],
       ),
     );
   }
 
-  // Header row
+  // Header "Detail Uang Masuk" + tombol Filter (sesuai layout asli)
   Widget _skHeaderRow() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _box(width: 110, height: 13),
-          _box(width: 78, height: 34, radius: 10),
+          _box(width: 130, height: 14),
+          _box(width: 96, height: 36, radius: 20),
         ],
       ),
     );
@@ -136,64 +137,6 @@ class _LaporanPendapatanSkeletonState extends State<LaporanPendapatanSkeleton>
     );
   }
 
-  // DayTile expanded — tampilkan breakdown
-  Widget _skDayTileExpanded() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _box(width: 140, height: 13),
-                Row(
-                  children: [
-                    _box(width: 80, height: 13),
-                    const SizedBox(width: 6),
-                    _box(width: 18, height: 18, radius: 4),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 0.5, thickness: 0.5, color: Color(0xFFEEEEEE)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-            child: Column(
-              children: [
-                _skBreakdownItem(nameWidth: 100),
-                const SizedBox(height: 12),
-                _skBreakdownItem(nameWidth: 80),
-                const SizedBox(height: 12),
-                _skBreakdownItem(nameWidth: 90),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _skBreakdownItem({required double nameWidth}) {
-    return Row(
-      children: [
-        _box(width: 32, height: 32, radius: 8),
-        const SizedBox(width: 10),
-        Expanded(child: _box(height: 13)),
-        const SizedBox(width: 10),
-        _box(width: nameWidth, height: 13),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -201,7 +144,6 @@ class _LaporanPendapatanSkeletonState extends State<LaporanPendapatanSkeleton>
       children: [
         _skTotalCard(),
         _skHeaderRow(),
-        _skDayTileExpanded(),
         _skDayTileCollapsed(),
         _skDayTileCollapsed(),
         _skDayTileCollapsed(opacity: 0.5),

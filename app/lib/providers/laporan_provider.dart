@@ -296,6 +296,7 @@ class LaporanProvider extends ChangeNotifier {
   List<OmsetDetail> _omsetDetail = [];
   ReportDetailHeader? _omsetDetailHeader;
   String? _lastOmsetDetailDate;
+  String? _lastOmsetDetailEndDate;
   String? _lastOmsetDetailStatus;
   Map<String, String> _lastOmsetDetailExtra = {};
   String _lastOmsetDetailSearch = '';
@@ -792,6 +793,7 @@ class LaporanProvider extends ChangeNotifier {
   Future<void> fetchOmsetDetail(
     String token, {
     required String date,
+    String? endDate,
     String? statusPembayaran,
     String search = '',
     String? statusPesanan,
@@ -810,6 +812,7 @@ class LaporanProvider extends ChangeNotifier {
     if (page == 1) {
       _lastOmsetDetailSearch = search;
       _lastOmsetDetailDate = date;
+      _lastOmsetDetailEndDate = endDate;
       _lastOmsetDetailStatus = statusPembayaran;
       _lastOmsetDetailExtra = extra;
       _setLoading(true);
@@ -827,6 +830,7 @@ class LaporanProvider extends ChangeNotifier {
 
       final url = _buildUrl(ApiEndpoints.reportOmsetDetail, {
         'date': dateOnly,
+        if (endDate != null) 'end_date': endDate.split('T').first,
         'status_pembayaran': _mapStatusPembayaran(statusPembayaran),
         if (search.isNotEmpty) 'search': search,
         ...extra,
@@ -879,6 +883,7 @@ class LaporanProvider extends ChangeNotifier {
     await fetchOmsetDetail(
       token,
       date: date,
+      endDate: _lastOmsetDetailEndDate,
       statusPembayaran: _lastOmsetDetailStatus,
       search: _lastOmsetDetailSearch,
       statusPesanan: _lastOmsetDetailExtra['status_pesanan'],

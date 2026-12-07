@@ -15,6 +15,7 @@ import 'package:intl/intl.dart';
 class OmsetDetailPage extends StatefulWidget {
   final String dateLabel;
   final String date;
+  final String? endDate;
   final String token;
   final String? statusPembayaran;
   final String? statusPesanan;
@@ -26,6 +27,7 @@ class OmsetDetailPage extends StatefulWidget {
     super.key,
     required this.dateLabel,
     required this.date,
+    this.endDate,
     required this.token,
     this.statusPembayaran,
     this.statusPesanan,
@@ -54,6 +56,59 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
   String _query = '';
 
   String get currentDate => _currentDate ?? widget.date;
+
+  String _ymd(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+  /// Rentang yang diminta ke server: periode filter (dari laporan) bila
+  /// tanggal belum diubah lewat filter, selain itu satu hari terpilih.
+  ({String start, String? end}) _range() {
+    final end = currentDate == widget.date ? widget.endDate : null;
+    return (start: currentDate, end: end);
+  }
+
+  /// Menyusun baris daftar per minggu (Senin–Minggu): header lalu nota.
+  List<Object> _groupedRows(List<OmsetDetail> list) {
+    const bulanan = false;
+    final sorted = [...list]
+      ..sort((a, b) {
+        final da = _parseTgl(a.tanggalMasuk);
+        final db = _parseTgl(b.tanggalMasuk);
+        if (da == null || db == null) return 0;
+        return db.compareTo(da);
+      });
+    final rows = <Object>[];
+    String? lastKey;
+    _GroupHeader? header;
+    for (final item in sorted) {
+      final d = _parseTgl(item.tanggalMasuk) ?? DateTime(1900);
+      final start = bulanan
+          ? DateTime(d.year, d.month)
+          : d.subtract(Duration(days: d.weekday - 1));
+      final key = _ymd(start);
+      if (key != lastKey) {
+        header = _GroupHeader(start: start, bulanan: bulanan);
+        rows.add(header);
+        lastKey = key;
+      }
+      header!
+        ..total += item.totalHarga
+        ..count += 1;
+      rows.add(item);
+    }
+    return rows;
+  }
+
+  /// tanggalMasuk berformat dd/MM/yyyy (atau format ISO dari server).
+  static DateTime? _parseTgl(String raw) {
+    final p = raw.split('/');
+    if (p.length == 3) {
+      final d = int.tryParse(p[0]);
+      final m = int.tryParse(p[1]);
+      final y = int.tryParse(p[2]);
+      if (d != null && m != null && y != null) return DateTime(y, m, d);
+    }
+    return parseReportDate(raw);
+  }
 
   @override
   void initState() {
@@ -113,9 +168,11 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
 
   void _fetchData() {
     final report = Provider.of<LaporanProvider>(context, listen: false);
+    final range = _range();
     report.fetchOmsetDetail(
       widget.token,
-      date: currentDate,
+      date: range.start,
+      endDate: range.end,
       statusPembayaran: _currentStatus,
       search: _query,
       statusPesanan: _statusPesanan,
@@ -188,12 +245,23 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     String displayDate = '';
     try {
       final parsed = parseReportDate(currentDate);
-      displayDate = parsed == null
-          ? currentDate
-          : DateFormat('dd MMM yyyy', 'id_ID').format(parsed);
+      if (parsed == null) {
+        displayDate = currentDate;
+      } else if (_range().end != null) {
+        final endParsed = parseReportDate(widget.endDate!) ?? parsed;
+        displayDate =
+            '${DateFormat('d MMM', 'id_ID').format(parsed)} – '
+            '${DateFormat('d MMM yyyy', 'id_ID').format(endParsed)}';
+      } else {
+        displayDate = DateFormat('dd MMM yyyy', 'id_ID').format(parsed);
+      }
     } catch (_) {
       displayDate = currentDate;
     }
+    // Satu hari: daftar nota biasa. Rentang periode: dikelompokkan per minggu.
+    final rows = _range().end != null
+        ? _groupedRows(transactions)
+        : <Object>[...transactions];
 
     final detailHeader = provider.omsetDetailHeader;
     final bool useServerTotals =
@@ -212,24 +280,28 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
           _Hero(
             dateLabel: displayDate,
             total: total,
-            searchController: _searchController,
             onBack: () => Navigator.pop(context),
             onFilter: _openFilter,
             hasActiveFilter: _hasActiveFilter,
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: _SearchField(controller: _searchController),
+          ),
           _StatusChips(selected: _currentStatus, onSelected: _setStatus),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '$totalTransaksi nota',
-                style: const TextStyle(
-                  color: AppPalette.muted,
-                  fontSize: 12,
-                  fontWeight: AppFont.w600,
+            child: Row(
+              children: [
+                Text(
+                  '$totalTransaksi nota',
+                  style: const TextStyle(
+                    color: AppPalette.muted,
+                    fontSize: 12,
+                    fontWeight: AppFont.w600,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
           Expanded(
@@ -245,14 +317,17 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(0, 12, 0, 32),
-                    itemCount:
-                        transactions.length + (provider.isLoadingMore ? 1 : 0),
+                    itemCount: rows.length + (provider.isLoadingMore ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index >= transactions.length) {
+                      if (index >= rows.length) {
                         return const ReportLoadMoreTileSkeleton();
                       }
+                      final row = rows[index];
+                      if (row is _GroupHeader) {
+                        return _GroupHeaderTile(group: row);
+                      }
                       return SalesHistoryCard(
-                        item: transactions[index],
+                        item: row as OmsetDetail,
                         onDetail: _fetchData,
                       );
                     },
@@ -267,7 +342,6 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
 class _Hero extends StatelessWidget {
   final String dateLabel;
   final double total;
-  final TextEditingController searchController;
   final VoidCallback onBack;
   final VoidCallback onFilter;
   final bool hasActiveFilter;
@@ -275,7 +349,6 @@ class _Hero extends StatelessWidget {
   const _Hero({
     required this.dateLabel,
     required this.total,
-    required this.searchController,
     required this.onBack,
     required this.onFilter,
     required this.hasActiveFilter,
@@ -325,28 +398,7 @@ class _Hero extends StatelessWidget {
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: onFilter,
-                    icon: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        const Icon(Icons.tune_rounded, color: Colors.white),
-                        if (hasActiveFilter)
-                          Positioned(
-                            right: -1,
-                            top: -1,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+                  const SizedBox(width: 48),
                 ],
               ),
               const SizedBox(height: 6),
@@ -361,51 +413,6 @@ class _Hero extends StatelessWidget {
                   color: Colors.white,
                   fontSize: 28,
                   fontWeight: AppFont.w800,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.search_rounded,
-                      color: AppPalette.muted,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: searchController,
-                        textInputAction: TextInputAction.search,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppPalette.ink,
-                        ),
-                        decoration: const InputDecoration(
-                          isCollapsed: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                          errorBorder: InputBorder.none,
-                          focusedErrorBorder: InputBorder.none,
-                          hintText: 'Cari nama pelanggan / nomor nota',
-                          hintStyle: TextStyle(
-                            color: AppPalette.muted,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -495,6 +502,110 @@ class _EmptyHistory extends StatelessWidget {
           Text(
             'Belum ada transaksi',
             style: TextStyle(color: AppPalette.muted, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Header kelompok (minggu atau bulan) pada Riwayat Transaksi.
+class _GroupHeader {
+  final DateTime start;
+  final bool bulanan;
+  double total = 0;
+  int count = 0;
+
+  _GroupHeader({required this.start, required this.bulanan});
+
+  String get label => bulanan
+      ? DateFormat('MMMM yyyy', 'id_ID').format(start)
+      : '${DateFormat('d MMM', 'id_ID').format(start)} – '
+            '${DateFormat('d MMM yyyy', 'id_ID').format(start.add(const Duration(days: 6)))}';
+}
+
+class _GroupHeaderTile extends StatelessWidget {
+  final _GroupHeader group;
+  const _GroupHeaderTile({required this.group});
+
+  @override
+  Widget build(BuildContext context) {
+    final money = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              group.label,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: AppFont.w800,
+                color: AppPalette.ink,
+              ),
+            ),
+          ),
+          Text(
+            '${group.count} nota · ${money.format(group.total)}',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: AppFont.w700,
+              color: AppPalette.muted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kolom pencarian nota/pelanggan, ditempatkan di bagian bawah layar.
+class _SearchField extends StatelessWidget {
+  final TextEditingController controller;
+  const _SearchField({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F0F172A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, color: AppPalette.muted, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(fontSize: 14, color: AppPalette.ink),
+              decoration: const InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                hintText: 'Cari nama pelanggan / nomor nota',
+                hintStyle: TextStyle(color: AppPalette.muted, fontSize: 13),
+              ),
+            ),
           ),
         ],
       ),
