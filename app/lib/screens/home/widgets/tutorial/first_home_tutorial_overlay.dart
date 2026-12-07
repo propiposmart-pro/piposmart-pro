@@ -162,8 +162,9 @@ class _FirstHomeTutorialOverlayState extends State<FirstHomeTutorialOverlay>
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => HapticFeedback.selectionClick(),
-                    child: TweenAnimationBuilder<Rect?>(
-                      tween: _HoleTween(end: _targetRect),
+                    child: TweenAnimationBuilder<Rect>(
+                      // TweenAnimationBuilder requires a non-null end value.
+                      tween: _HoleTween(end: _targetRect ?? Rect.zero),
                       duration: _holeDuration,
                       curve: Curves.easeInOutCubic,
                       builder: (context, rect, _) => CustomPaint(

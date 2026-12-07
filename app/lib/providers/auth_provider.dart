@@ -366,8 +366,13 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Web OAuth client ID (public, sama dengan dart_defines/*.json). Dipakai
+  // sebagai fallback supaya serverClientId tidak kosong bila build lupa
+  // menyertakan --dart-define-from-file, yang membuat idToken Android null.
   static const String _googleClientId = String.fromEnvironment(
     'GOOGLE_CLIENT_ID',
+    defaultValue:
+        '240320715651-6lf3b0dem5g0s2653iun0g296mjbeihj.apps.googleusercontent.com',
   );
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
