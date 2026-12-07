@@ -190,8 +190,29 @@ class ApiClient {
   }
 
   // --- HTTP METHODS ---
-  static Future<http.Response> get(String endpoint, {String? token}) async {
+  // GET identik (URL + token sama) yang sedang berjalan digabung menjadi satu
+  // request. Beberapa provider sering meminta endpoint yang sama bersamaan
+  // (mis. ringkasan dashboard saat ada event transaksi); tanpa ini server
+  // menerima permintaan ganda untuk hasil yang sama.
+  static final Map<String, Future<http.Response>> _inflightGets = {};
+
+  static Future<http.Response> get(String endpoint, {String? token}) {
     final uri = _getUri(endpoint);
+    final key = '${token == null ? '' : _stableHash(token)}|$uri';
+    final existing = _inflightGets[key];
+    if (existing != null) return existing;
+
+    final future = _doGet(uri, token);
+    _inflightGets[key] = future;
+    // Hapus dari daftar begitu selesai (sukses maupun gagal).
+    future.then<void>(
+      (_) => _inflightGets.remove(key),
+      onError: (_) => _inflightGets.remove(key),
+    );
+    return future;
+  }
+
+  static Future<http.Response> _doGet(Uri uri, String? token) async {
     _logRequest('GET', uri, null);
     final response = await _client
         .get(uri, headers: _getHeaders(token))

@@ -80,15 +80,6 @@ class AppProvider extends ChangeNotifier {
           event is ExpenseChanged ||
           event is DepositChanged) {
         fetchDashboardSummary(forceRefresh: true);
-      } else if (event is MembershipChanged) {
-        fetchAppData(force: true);
-        if (_context != null) {
-          FCMService.ensureNotificationReadiness(
-            context: _context!,
-            promptIfNeeded: false,
-            reason: event.runtimeType.toString(),
-          );
-        }
       } else if (event is OutletSwitched ||
           event is SystemNotificationReceived) {
         fetchAppData(force: true);

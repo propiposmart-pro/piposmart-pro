@@ -30,7 +30,7 @@ class InventoryProvider extends ChangeNotifier {
 
   InventoryProvider() {
     _eventSub = appEventBus.stream.listen((event) {
-      if (event is MembershipChanged || event is OutletSwitched) {
+      if (event is OutletSwitched) {
         _hasLoaded = false;
         _error = null;
         notifyListeners();

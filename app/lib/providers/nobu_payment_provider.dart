@@ -66,7 +66,7 @@ class NobuPaymentProvider extends ChangeNotifier {
       // transaksi (StatusProvider) agar lane ikut berubah jadi Lunas —
       // callback settlement Nobu tidak selalu memicu push websocket.
       if (_payment!.isPaid && !wasPaid) {
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
       }
       notifyListeners();
       return _payment;

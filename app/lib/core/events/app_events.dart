@@ -13,9 +13,6 @@ class AppDataReady extends AppEvent {}
 
 class ExpenseChanged extends AppEvent {}
 
-/// Membership outlet berubah (pembelian, perpanjangan, atau pemberian admin).
-class MembershipChanged extends AppEvent {}
-
 /// Pengguna logout; state per-akun di provider wajib di-reset.
 class UserLoggedOut extends AppEvent {}
 
@@ -80,3 +77,16 @@ class SessionForceLogoutRequested extends AppEvent {
 /// Bus Utama
 final StreamController<AppEvent> appEventBus =
     StreamController<AppEvent>.broadcast();
+
+Timer? _orderStatusTimer;
+
+/// Menyiarkan [OrderStatusChanged] dengan debounce. Satu aksi kasir biasanya
+/// memicu event lokal DAN gema WebSocket hampir bersamaan; tanpa debounce,
+/// setiap provider yang mendengarkan mengambil ulang data dua kali (dan di
+/// jam ramai, ratusan perangkat per outlet melipatgandakan beban server).
+void notifyOrderStatusChanged() {
+  _orderStatusTimer?.cancel();
+  _orderStatusTimer = Timer(const Duration(milliseconds: 700), () {
+    if (!appEventBus.isClosed) appEventBus.add(OrderStatusChanged());
+  });
+}

@@ -116,16 +116,10 @@ class SocketService {
       final payload = data['payload'] ?? {};
 
       switch (type) {
-        // --- MEMBERSHIP ---
-        case 'SUBSCRIPTION_UPDATED':
-          appEventBus.add(MembershipChanged());
-          _broadcastSystemNotif(data);
-          break;
-
         // --- TRANSAKSI & OPERASIONAL ---
         case 'ORDER_UPDATED':
         case 'NEW_ORDER':
-          appEventBus.add(OrderStatusChanged());
+          notifyOrderStatusChanged();
           break;
 
         case 'EXPENSE_UPDATED':

@@ -229,7 +229,7 @@ class StatusProvider extends ChangeNotifier {
         ]);
 
         // TRIGGER EVENT GLOBAL: Agar Dashboard ikut update angka counternya
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
         return true;
       }
       return false;
