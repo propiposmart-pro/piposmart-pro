@@ -53,6 +53,9 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 
 		// --- Alur Registrasi (Public) ---
 		register := auth.Group("/register")
+		// Batas per IP (cukup longgar untuk satu jaringan seluler/NAT bersama)
+		// agar pengiriman OTP SMS/WA/email tidak bisa disalahgunakan massal.
+		register.Use(middleware.RateLimit("register", 60, 10*time.Minute))
 		{
 			register.POST("/check-phone", regCtrl.CheckPhone)
 			register.POST("/send-otp", regCtrl.SendOTP)
@@ -78,12 +81,12 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 		// --- Login Dasar (Public) ---
 		auth.POST("/login", middleware.RateLimit("login", 10, time.Minute), authCtrl.Login)
 		// Impersonation (build internal, digate env IMPERSONATION_SECRET di server).
-		auth.POST("/impersonate", authCtrl.Impersonate)
-		auth.POST("/google", authCtrl.GoogleLogin)
-		auth.POST("/apple", authCtrl.AppleLogin)
+		auth.POST("/impersonate", middleware.RateLimit("impersonate", 10, time.Minute), authCtrl.Impersonate)
+		auth.POST("/google", middleware.RateLimit("social-login", 30, time.Minute), authCtrl.GoogleLogin)
+		auth.POST("/apple", middleware.RateLimit("social-login", 30, time.Minute), authCtrl.AppleLogin)
 
 		// --- Login Admin (Public) ---
-		auth.POST("/admin/login", authCtrl.LoginAdmin)
+		auth.POST("/admin/login", middleware.RateLimit("admin-login", 10, time.Minute), authCtrl.LoginAdmin)
 
 		// --- Grup Rute Terproteksi (Hanya JWT) ---
 		protected := auth.Group("/")

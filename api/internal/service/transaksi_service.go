@@ -251,16 +251,34 @@ func (s *TransaksiService) GetByIDPublic(id string) (model.Transaksi, error) {
 	return s.GetByID(id, trx.OutletID)
 }
 
-func (s *TransaksiService) GetAll(outletID string) ([]model.Transaksi, error) {
+// Batas daftar transaksi per request. Tanpa batas, outlet dengan puluhan ribu
+// transaksi memicu puluhan ribu query (tiap baris dilengkapi lewat GetByID)
+// setiap kali app me-refresh daftar.
+const (
+	transaksiListDefaultLimit = 500
+	transaksiListMaxLimit     = 1000
+)
+
+func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.Transaksi, error) {
+	if limit <= 0 {
+		limit = transaksiListDefaultLimit
+	}
+	if limit > transaksiListMaxLimit {
+		limit = transaksiListMaxLimit
+	}
+	if offset < 0 {
+		offset = 0
+	}
 	var results []model.Transaksi
 	query := `
 		SELECT t.*, p.pl_nama as "Pelanggan.Nama", p.pl_nohp as "Pelanggan.NoHP"
 		FROM ac_transaksi t
 		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
 		WHERE t.tr_outlet = ? 
-		ORDER BY t.tr_created DESC`
+		ORDER BY t.tr_created DESC
+		LIMIT ? OFFSET ?`
 
-	err := s.db.Raw(query, outletID).Scan(&results).Error
+	err := s.db.Raw(query, outletID, limit, offset).Scan(&results).Error
 	if err != nil {
 		return results, err
 	}
@@ -281,10 +299,6 @@ func (s *TransaksiService) GetAll(outletID string) ([]model.Transaksi, error) {
 func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		// 1. VALIDASI MASA AKTIF (trial / subscription outlet)
-		if err := NewSubscriptionService(s.db).EnsureCanTransact(tx, input.OutletID); err != nil {
-			return err
-		}
 		now := time.Now()
 
 		input.ID = utils.GenTransaksiID(tx, input.OutletID)
@@ -296,7 +310,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 		var totalItemSaja float64
 		for i := range inputDetails {
 			var produk model.JenisProduk
-			if err := tx.First(&produk, "jp_id = ?", inputDetails[i].ProductID).Error; err != nil {
+			if err := tx.First(&produk, "jp_id = ? AND jp_layanan IN (SELECT ly_id FROM ac_layanan WHERE ly_outlet = ?)", inputDetails[i].ProductID, input.OutletID).Error; err != nil {
 				return fmt.Errorf("layanan %s tidak ditemukan", inputDetails[i].ProductID)
 			}
 			if produk.MinimalOrder != nil && inputDetails[i].Qty < *produk.MinimalOrder {
@@ -353,7 +367,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 		var potongan float64
 		if input.DiskonID != nil && *input.DiskonID != "" {
 			var diskon model.Diskon
-			if err := tx.First(&diskon, "dis_id = ?", *input.DiskonID).Error; err == nil {
+			if err := tx.First(&diskon, "dis_id = ? AND dis_outlet = ?", *input.DiskonID, input.OutletID).Error; err == nil {
 				// Guard: hanya terapkan bila diskon valid saat ini (status,
 				// rentang tanggal, atau hari berulang). Bila tidak valid,
 				// potongan 0 dan diskon tidak dicatat pada transaksi.
@@ -1050,7 +1064,7 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 				var latestEstimate time.Time
 				for i, d := range newDetails {
 					var p model.JenisProduk
-					if err := tx.First(&p, "jp_id = ?", d.ProductID).Error; err != nil {
+					if err := tx.First(&p, "jp_id = ? AND jp_layanan IN (SELECT ly_id FROM ac_layanan WHERE ly_outlet = ?)", d.ProductID, input.OutletID).Error; err != nil {
 						return fmt.Errorf("produk %s tidak ditemukan", d.ProductID)
 					}
 					if p.MinimalOrder != nil && d.Qty < *p.MinimalOrder {
@@ -1103,7 +1117,7 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 
 			if targetDiskon != nil && *targetDiskon != "" {
 				var diskon model.Diskon
-				if err := tx.First(&diskon, "dis_id = ?", *targetDiskon).Error; err == nil {
+				if err := tx.First(&diskon, "dis_id = ? AND dis_outlet = ?", *targetDiskon, input.OutletID).Error; err == nil {
 					if diskon.Tipe == "persen" {
 						pot = (subtotal + targetJemputBiaya + targetAntarBiaya) * (diskon.Nilai / 100)
 					} else {

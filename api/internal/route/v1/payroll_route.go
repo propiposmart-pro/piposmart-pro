@@ -11,9 +11,8 @@ import (
 
 func RegisterPayrollRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewPayrollController(service.NewPayrollService(db))
-	addonSvc := service.NewSubscriptionService(db)
 
-	payroll := rg.Group("/payroll", middleware.JWTAuth(), middleware.RequireAddon("PAYROLL", addonSvc))
+	payroll := rg.Group("/payroll", middleware.JWTAuth())
 	{
 		payroll.GET("/pending-employees", middleware.AuthPermission("pegawai", "read"), ctrl.GetPendingEmployees)
 		payroll.GET("/configs", middleware.AuthPermission("pegawai", "read"), ctrl.GetConfigs)

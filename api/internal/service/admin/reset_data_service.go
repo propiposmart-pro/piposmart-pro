@@ -1,12 +1,12 @@
 package admin
 
 import (
+	"encoding/json"
+	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	baseService "piposmart/internal/service"
 	"piposmart/internal/utils"
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -337,7 +337,7 @@ func (s *resetDataService) resetOutletStateAndSeed(tx *gorm.DB, outlet *model.Ou
 		Updates(map[string]interface{}{
 			"ot_status":            1,
 			"ot_activated_at":      nil,
-			"ot_trial_at":          now.AddDate(0, 0, model.TrialDays+1),
+			"ot_trial_at":          now,
 			"ot_max_pegawai_base":  2,
 			"ot_skip_proses":       0,
 			"ot_metode_pembayaran": 1,

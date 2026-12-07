@@ -127,12 +127,8 @@ type LeadOpsOpportunity struct {
 	MembershipType         string     `gorm:"column:loo_membership_type;size:100" json:"membership_type"`
 	TargetActivationPlan   string     `gorm:"column:loo_target_activation_plan;size:100" json:"target_activation_plan"`
 	TargetActivationAmount float64    `gorm:"column:loo_target_activation_amount;type:decimal(18,2)" json:"target_activation_amount"`
-	TargetAddonPlan        string     `gorm:"column:loo_target_addon_plan;size:100" json:"target_addon_plan"`
-	TargetAddonAmount      float64    `gorm:"column:loo_target_addon_amount;type:decimal(18,2)" json:"target_addon_amount"`
 	ActualActivationPkg    string     `gorm:"column:loo_actual_activation_package;size:100" json:"actual_activation_package"`
 	ActualActivationAmount float64    `gorm:"column:loo_actual_activation_amount;type:decimal(18,2)" json:"actual_activation_amount"`
-	ActualAddonName        string     `gorm:"column:loo_actual_addon_name;size:100" json:"actual_addon_name"`
-	ActualAddonAmount      float64    `gorm:"column:loo_actual_addon_amount;type:decimal(18,2)" json:"actual_addon_amount"`
 	ClosingStatus          string     `gorm:"column:loo_closing_status;size:50" json:"closing_status"`
 	ClosingAmount          float64    `gorm:"column:loo_closing_amount;type:decimal(18,2)" json:"closing_amount"`
 	ClosingDate            *time.Time `gorm:"column:loo_closing_date" json:"closing_date"`

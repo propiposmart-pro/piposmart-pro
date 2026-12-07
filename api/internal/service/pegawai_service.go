@@ -1,10 +1,10 @@
 package service
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"encoding/json"
 	"errors"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strings"
 
 	"time"
@@ -42,7 +42,7 @@ func (s *PegawaiService) Create(p model.Pegawai, actorID string) (model.Pegawai,
 		tx.Model(&model.Pegawai{}).Where("pg_outlet = ? AND pg_type = ? AND pg_deleted_at IS NULL", p.OutletID, "base").Count(&baseStaffCount)
 
 		// 3. LOGIKA KUOTA & FLAGGING TYPE (Independen per Pegawai)
-		maxPegawai, err := NewSubscriptionService(s.db).MaxPegawai(tx, p.OutletID)
+		maxPegawai, err := outletMaxPegawai(tx, p.OutletID)
 		if err != nil {
 			return err
 		}
@@ -172,12 +172,12 @@ func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[s
 				var baseActiveCount int64
 				tx.Model(&model.Pegawai{}).Where("pg_outlet = ? AND pg_type = ? AND pg_status = 1", outletID, "base").Count(&baseActiveCount)
 
-				maxPegawai, err := NewSubscriptionService(s.db).MaxPegawai(tx, outletID)
+				maxPegawai, err := outletMaxPegawai(tx, outletID)
 				if err != nil {
 					return err
 				}
 				if maxPegawai > 0 && baseActiveCount >= int64(maxPegawai) {
-					return errors.New("kuota pegawai paket langganan outlet sudah penuh. Upgrade paket atau nonaktifkan pegawai lain terlebih dahulu")
+					return errors.New("kuota pegawai outlet sudah penuh. Nonaktifkan pegawai lain terlebih dahulu")
 				}
 			}
 		}
@@ -295,4 +295,13 @@ func (s *PegawaiService) recordPegawaiHistory(tx *gorm.DB, p model.Pegawai, acti
 		history.ActorType = &actorType
 	}
 	return tx.Create(&history).Error
+}
+
+// outletMaxPegawai mengembalikan kuota pegawai base outlet (0 = tanpa batas).
+func outletMaxPegawai(tx *gorm.DB, outletID string) (int, error) {
+	var outlet model.Outlet
+	if err := tx.Select("ot_max_pegawai_base").Where("ot_id = ?", outletID).First(&outlet).Error; err != nil {
+		return 0, err
+	}
+	return outlet.MaxPegawaiBase, nil
 }

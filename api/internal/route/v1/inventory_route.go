@@ -1,20 +1,18 @@
 package v1
 
 import (
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
 func RegisterInventoryRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewInventoryController(service.NewInventoryService(db))
-	addonSvc := service.NewSubscriptionService(db)
 	group := rg.Group(
 		"/inventory",
 		middleware.JWTAuth(),
-		middleware.RequireAddon("INVENTORY", addonSvc),
 	)
 	group.GET("", ctrl.Overview)
 	group.GET("/items", ctrl.ListItems)

@@ -25,40 +25,20 @@ func NewNotifAutomationService(db *gorm.DB) *NotifAutomationService {
 }
 
 const (
-	ruleExpiry               = "LANGGANAN_EXPIRE"
-	ruleOnboardingH1         = "LIFECYCLE_ONBOARDING_H1"
-	ruleOnboardingH2         = "LIFECYCLE_ONBOARDING_H2"
-	ruleOnboardingH3         = "LIFECYCLE_ONBOARDING_H3"
-	ruleInactive             = "LIFECYCLE_INACTIVE"
-	ruleAddonRecommendLegacy = "LIFECYCLE_ADDON_RECOMMENDATION"
-	ruleAddonDebt            = "LIFECYCLE_ADDON_REPORT_DEBT"
-	ruleAddonProfitLoss      = "LIFECYCLE_ADDON_REPORT_PROFIT_LOSS"
-	ruleAddonDeposit         = "LIFECYCLE_ADDON_REPORT_DEPOSIT"
-	ruleAddonPayroll         = "LIFECYCLE_ADDON_PAYROLL"
-	ruleAddonAttendance      = "LIFECYCLE_ADDON_ATTENDANCE"
-	ruleAddonPerformance     = "LIFECYCLE_ADDON_EMPLOYEE_PERFORMANCE"
-	ruleAddonServiceSummary  = "LIFECYCLE_ADDON_SERVICE_SUMMARY"
-	ruleAddonCustomerGrowth  = "LIFECYCLE_ADDON_CUSTOMER_GROWTH"
-	ruleBirthday             = "CUSTOMER_BIRTHDAY"
-	addonFamilyCooldownHours = 48
+	ruleOnboardingH1 = "LIFECYCLE_ONBOARDING_H1"
+	ruleOnboardingH2 = "LIFECYCLE_ONBOARDING_H2"
+	ruleOnboardingH3 = "LIFECYCLE_ONBOARDING_H3"
+	ruleInactive     = "LIFECYCLE_INACTIVE"
+	ruleBirthday     = "CUSTOMER_BIRTHDAY"
 )
 
 var defaultLifecycleRules = []model.LifecycleAutomationRule{
-	{Key: ruleExpiry, Name: "Membership hampir habis", Description: "Ingatkan owner saat trial atau paket membership outlet mendekati akhir.", IsActive: true, CooldownHours: 48, ThresholdValue: 7, Priority: 100, Title: "Masa aktif outlet segera berakhir", Message: "Masa aktif outletmu segera berakhir. Perpanjang membership agar transaksi dan fitur outlet tetap berjalan.", CTALabel: "Perpanjang", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
 	{Key: ruleOnboardingH1, Name: "Onboarding H+1", Description: "Ajak owner baru kembali membuka dan mencoba aplikasi.", IsActive: true, DelayHours: 24, CooldownHours: 720, Priority: 60, Title: "Yuk, mulai gunakan Piposmart Pro", Message: "Outletmu sudah siap. Buka Piposmart Pro dan kenali fitur yang membantu operasional harianmu.", CTALabel: "Buka Piposmart Pro", Target: "home", QuietStartHour: 20, QuietEndHour: 9},
 	// Deprecated: onboarding H+2 tidak lagi dikirim, tetapi rule dipertahankan
 	// agar histori pengiriman dan metric lama tetap dapat dibaca.
 	{Key: ruleOnboardingH2, Name: "Onboarding H+2", Description: "Ajak owner membuat layanan pertama.", IsActive: false, DelayHours: 48, CooldownHours: 720, Priority: 55, Title: "Siapkan layanan pertamamu", Message: "Tambahkan layanan dan harga agar outletmu siap menerima transaksi.", CTALabel: "Buat Layanan", Target: "service-list", QuietStartHour: 20, QuietEndHour: 9},
 	{Key: ruleOnboardingH3, Name: "Onboarding H+3", Description: "Ajak owner mencatat transaksi pertama.", IsActive: true, DelayHours: 72, CooldownHours: 720, Priority: 50, Title: "Catat transaksi pertamamu", Message: "Layananmu sudah siap. Coba buat transaksi pertama untuk mulai memakai Piposmart Pro.", CTALabel: "Mulai Transaksi", Target: "home", QuietStartHour: 20, QuietEndHour: 9},
 	{Key: ruleInactive, Name: "Reaktivasi outlet", Description: "Ajak kembali outlet yang tidak bertransaksi beberapa hari.", IsActive: true, DelayHours: 72, CooldownHours: 168, Priority: 40, Title: "Sudah beberapa hari tidak bertemu", Message: "Yuk kembali ke Piposmart Pro dan lanjutkan kelola outletmu dengan lebih praktis.", CTALabel: "Kembali ke Piposmart Pro", Target: "home", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonDebt, Name: "Upgrade: Laporan Piutang", Description: "Tawarkan laporan piutang ketika outlet memiliki minimal 3 pembayaran belum lunas.", IsActive: true, CooldownHours: 720, Priority: 48, Title: "Pantau piutang lebih mudah", Message: "Masih ada pembayaran pelanggan yang belum selesai. Pantau seluruh tagihan dalam satu layar dengan Laporan Piutang.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonProfitLoss, Name: "Upgrade: Laporan Laba Rugi", Description: "Tawarkan laporan laba rugi setelah minimal 10 transaksi dan 3 pengeluaran dalam 30 hari.", IsActive: true, CooldownHours: 720, Priority: 47, Title: "Lihat hasil usaha lebih jelas", Message: "Bandingkan pemasukan dan pengeluaran untuk mengetahui laba atau rugi outletmu.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonDeposit, Name: "Upgrade: Laporan Deposit", Description: "Tawarkan laporan deposit setelah minimal 3 aktivitas deposit dalam 30 hari.", IsActive: true, CooldownHours: 720, Priority: 46, Title: "Deposit pelanggan mulai aktif", Message: "Pantau saldo, top up, dan pemakaian deposit pelanggan dengan lebih mudah.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonPayroll, Name: "Upgrade: Payroll Karyawan", Description: "Tawarkan payroll ketika absensi aktif dan minimal 2 pegawai memiliki catatan kehadiran.", IsActive: true, CooldownHours: 720, Priority: 45, Title: "Saatnya rapikan pembayaran gaji", Message: "Kelola komponen dan catatan pembayaran gaji berdasarkan aktivitas pegawai.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonAttendance, Name: "Upgrade: Absensi Karyawan", Description: "Tawarkan absensi ketika outlet memiliki minimal 2 pegawai aktif.", IsActive: true, CooldownHours: 720, Priority: 44, Title: "Kelola kehadiran pegawai lebih rapi", Message: "Catat absensi dan riwayat kerja pegawai langsung dari Piposmart Pro.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonPerformance, Name: "Upgrade: Karyawan Performance", Description: "Tawarkan performa karyawan ketika ada minimal 3 pegawai dan 20 transaksi dalam 30 hari.", IsActive: true, CooldownHours: 720, Priority: 43, Title: "Pantau performa setiap pegawai", Message: "Lihat aktivitas dan produktivitas pegawai dengan lebih mudah.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonServiceSummary, Name: "Upgrade: Ringkasan Per Layanan", Description: "Tawarkan ringkasan layanan ketika ada minimal 3 layanan dan 20 transaksi dalam 30 hari.", IsActive: true, CooldownHours: 720, Priority: 42, Title: "Layanan mana yang paling sering dipilih?", Message: "Lihat performa transaksi untuk setiap layanan dalam satu ringkasan.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
-	{Key: ruleAddonCustomerGrowth, Name: "Upgrade: Pertumbuhan Pelanggan", Description: "Tawarkan analisa pelanggan ketika ada minimal 20 pelanggan aktif dan 5 pelanggan berulang.", IsActive: true, CooldownHours: 720, Priority: 41, Title: "Kenali pelanggan yang kembali", Message: "Pantau pelanggan baru, pelanggan berulang, dan pertumbuhan pelanggan outletmu.", CTALabel: "Lihat Paket", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
 }
 
 type lifecycleCandidate struct {
@@ -97,9 +77,7 @@ func (s *NotifAutomationService) SeedLifecycleRules() error {
 			Update("laru_is_active", false).Error; err != nil {
 			return err
 		}
-		return tx.Model(&model.LifecycleAutomationRule{}).
-			Where("laru_key = ?", ruleAddonRecommendLegacy).
-			Update("laru_is_active", false).Error
+		return nil
 	})
 }
 func (s *NotifAutomationService) runSweep() {
@@ -130,22 +108,60 @@ func (s *NotifAutomationService) runBirthdaySweep() {
 		log.Printf("birthday scheduler gagal mengambil outlet: %v", err)
 		return
 	}
+
+	// Kelompokkan outlet yang sedang di jam kirim (08-18 waktu lokal) menurut
+	// tanggal lokalnya, supaya pelanggan ulang tahun diambil dengan satu query
+	// per kelompok (maks. beberapa zona waktu), bukan satu query per outlet.
+	type dayKey struct{ month, day int }
+	type group struct {
+		now     time.Time
+		outlets map[string]model.Outlet
+		ids     []string
+	}
+	groups := map[dayKey]*group{}
 	for _, outlet := range outlets {
 		now := time.Now().In(outlet.GetLocation())
 		if now.Hour() < 8 || now.Hour() >= 18 {
 			continue
 		}
+		k := dayKey{int(now.Month()), now.Day()}
+		g := groups[k]
+		if g == nil {
+			g = &group{now: now, outlets: map[string]model.Outlet{}}
+			groups[k] = g
+		}
+		g.outlets[outlet.ID] = outlet
+		g.ids = append(g.ids, outlet.ID)
+	}
+
+	for k, g := range groups {
 		var customers []model.Pelanggan
-		if err := s.db.Where("pl_outlet = ? AND pl_tanggal_lahir IS NOT NULL AND MONTH(pl_tanggal_lahir) = ? AND DAY(pl_tanggal_lahir) = ?", outlet.ID, int(now.Month()), now.Day()).Find(&customers).Error; err != nil {
-			log.Printf("birthday scheduler outlet %s gagal: %v", outlet.ID, err)
+		if err := s.db.Where("pl_outlet IN ? AND pl_tanggal_lahir IS NOT NULL AND MONTH(pl_tanggal_lahir) = ? AND DAY(pl_tanggal_lahir) = ?", g.ids, k.month, k.day).Find(&customers).Error; err != nil {
+			log.Printf("birthday scheduler gagal mengambil pelanggan: %v", err)
 			continue
 		}
+		if len(customers) == 0 {
+			continue
+		}
+
+		// Satu query untuk semua ucapan yang sudah terkirim tahun ini.
+		sourceIDs := make([]string, 0, len(customers))
+		for _, c := range customers {
+			sourceIDs = append(sourceIDs, fmt.Sprintf("%s:%d", c.ID, g.now.Year()))
+		}
+		var sentRows []model.LifecycleAutomationRun
+		s.db.Select("lar_outlet", "lar_source_event_id").
+			Where("lar_rule_key = ? AND lar_source_event_id IN ? AND lar_status = ?", ruleBirthday, sourceIDs, "sent").
+			Find(&sentRows)
+		sent := make(map[string]struct{}, len(sentRows))
+		for _, r := range sentRows {
+			sent[r.OutletID+"|"+r.SourceEventID] = struct{}{}
+		}
+
 		for _, customer := range customers {
-			sourceID := fmt.Sprintf("%s:%d", customer.ID, now.Year())
-			var count int64
-			s.db.Model(&model.LifecycleAutomationRun{}).
-				Where("lar_rule_key = ? AND lar_outlet = ? AND lar_source_event_id = ? AND lar_status = ?", ruleBirthday, outlet.ID, sourceID, "sent").Count(&count)
-			if count > 0 {
+			outlet := g.outlets[customer.OutletID]
+			sourceID := fmt.Sprintf("%s:%d", customer.ID, g.now.Year())
+			if _, done := sent[outlet.ID+"|"+sourceID]; done {
 				continue
 			}
 			payload := map[string]interface{}{
@@ -168,113 +184,14 @@ func (s *NotifAutomationService) runBirthdaySweep() {
 
 func (s *NotifAutomationService) candidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
 	switch r.Key {
-	case ruleExpiry:
-		return s.expiryCandidates(r)
 	case ruleOnboardingH1, ruleOnboardingH3:
 		return s.onboardingCandidates(r)
 	case ruleOnboardingH2:
 		return nil, nil
 	case ruleInactive:
 		return s.inactiveCandidates(r)
-	case ruleAddonDebt, ruleAddonProfitLoss, ruleAddonDeposit,
-		ruleAddonPayroll, ruleAddonAttendance, ruleAddonPerformance,
-		ruleAddonServiceSummary, ruleAddonCustomerGrowth:
-		return s.addonRecommendationCandidates(r)
 	}
 	return nil, nil
-}
-
-type addonRecommendation struct {
-	link     string
-	eligible func(string) bool
-}
-
-// addonRecommendationCandidates menjalankan satu worker yang hanya mengenal
-// satu add-on. Koordinasi antar-worker dilakukan terpusat saat dispatch.
-func (s *NotifAutomationService) addonRecommendationCandidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
-	var outlets []model.Outlet
-	if err := s.db.Where("ot_status = ?", 1).Find(&outlets).Error; err != nil {
-		return nil, err
-	}
-	subs := NewSubscriptionService(s.db)
-
-	count := func(modelValue interface{}, where string, args ...interface{}) int64 {
-		var n int64
-		s.db.Model(modelValue).Where(where, args...).Count(&n)
-		return n
-	}
-	activeEmployees := func(outletID string) int64 {
-		return count(&model.Pegawai{}, "pg_outlet = ? AND pg_status = ? AND pg_deleted_at IS NULL", outletID, 1)
-	}
-	transactions30d := func(outletID string) int64 {
-		return count(&model.Transaksi{}, "tr_outlet = ? AND tr_created >= ?", outletID, time.Now().Add(-30*24*time.Hour))
-	}
-
-	recommendations := map[string]addonRecommendation{
-		ruleAddonDebt: {link: "REPORT_DEBT", eligible: func(id string) bool {
-			return count(&model.Transaksi{}, "tr_outlet = ? AND tr_status_pembayaran <> ?", id, "Lunas") >= 3
-		}},
-		ruleAddonProfitLoss: {link: "REPORT_PROFIT_LOSS", eligible: func(id string) bool {
-			since := time.Now().Add(-30 * 24 * time.Hour)
-			return count(&model.Transaksi{}, "tr_outlet = ? AND tr_created >= ?", id, since) >= 10 && count(&model.Pengeluaran{}, "pg_outlet = ? AND pg_tanggal >= ?", id, since) >= 3
-		}},
-		ruleAddonDeposit: {link: "REPORT_DEPOSIT", eligible: func(id string) bool {
-			return count(&model.CustomerDepositLedger{}, "cdl_outlet = ? AND cdl_created >= ?", id, time.Now().Add(-30*24*time.Hour)) >= 3
-		}},
-		ruleAddonPayroll: {link: "PAYROLL", eligible: func(id string) bool {
-			if ok, _ := subs.CheckFeatureAccess(id, "ATTENDANCE"); !ok {
-				return false
-			}
-			var distinct int64
-			s.db.Model(&model.AttendanceRecord{}).Where("atr_outlet = ? AND atr_work_date >= ?", id, time.Now().Add(-30*24*time.Hour)).Distinct("atr_employee").Count(&distinct)
-			return distinct >= 2
-		}},
-		ruleAddonAttendance: {link: "ATTENDANCE", eligible: func(id string) bool {
-			return activeEmployees(id) >= 2
-		}},
-		ruleAddonPerformance: {link: "KARYAWAN_PERFORMANCE", eligible: func(id string) bool {
-			return activeEmployees(id) >= 3 && transactions30d(id) >= 20
-		}},
-		ruleAddonServiceSummary: {link: "REPORT_SERVICE_SUMMARY", eligible: func(id string) bool {
-			return count(&model.Layanan{}, "ly_outlet = ?", id) >= 3 && transactions30d(id) >= 20
-		}},
-		ruleAddonCustomerGrowth: {link: "REPORT_CUSTOMER_GROWTH", eligible: func(id string) bool {
-			if count(&model.Pelanggan{}, "pl_outlet = ? AND pl_status = ?", id, 1) < 20 {
-				return false
-			}
-			var repeatCustomers int64
-			repeatCustomerQuery := s.db.Table("ac_transaksi").
-				Select("tr_pelanggan").
-				Where("tr_outlet = ? AND tr_created >= ? AND tr_pelanggan <> ''", id, time.Now().Add(-60*24*time.Hour)).
-				Group("tr_pelanggan").
-				Having("COUNT(*) > 1")
-			s.db.Table("(?) AS repeat_customers", repeatCustomerQuery).Count(&repeatCustomers)
-			return repeatCustomers >= 5
-		}},
-	}
-
-	recommendation, exists := recommendations[r.Key]
-	if !exists {
-		return nil, nil
-	}
-	result := make([]lifecycleCandidate, 0)
-	for _, outlet := range outlets {
-		// Rekomendasikan upgrade hanya untuk outlet berlangganan aktif yang
-		// paketnya belum membuka fitur ini.
-		acc, err := subs.AccessFor(outlet.ID)
-		if err != nil || acc.Status != model.SubscriptionStatusActive || acc.HasFeature(recommendation.link) {
-			continue
-		}
-		if !recommendation.eligible(outlet.ID) {
-			continue
-		}
-		result = append(result, lifecycleCandidate{
-			rule: r, outlet: outlet, sourceEventID: recommendation.link,
-			message: r.Message + " Tersedia di paket yang lebih tinggi.",
-			payload: map[string]interface{}{"feature_link": recommendation.link, "current_plan": acc.PlanCode},
-		})
-	}
-	return result, nil
 }
 
 func wrap(r model.LifecycleAutomationRule, os []model.Outlet) []lifecycleCandidate {
@@ -289,40 +206,27 @@ func (s *NotifAutomationService) outlets(q *gorm.DB) ([]model.Outlet, error) {
 	err := q.Where("ot_status = ?", 1).Find(&rows).Error
 	return rows, err
 }
-func (s *NotifAutomationService) expiryCandidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
-	now := time.Now()
-	until := now.Add(time.Duration(r.ThresholdValue) * 24 * time.Hour)
-	// Paket aktif yang segera habis, atau trial (tanpa paket aktif) yang segera habis.
-	o, e := s.outlets(s.db.Where(
-		"(ot_plan IS NOT NULL AND ot_plan_expires_at BETWEEN ? AND ?) OR ((ot_plan_expires_at IS NULL OR ot_plan_expires_at <= ?) AND ot_trial_at BETWEEN ? AND ?)",
-		now, until, now, now, until))
-	return wrap(r, o), e
-}
 func (s *NotifAutomationService) onboardingCandidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
 	start := time.Now().Add(-time.Duration(r.DelayHours+24) * time.Hour)
 	end := time.Now().Add(-time.Duration(r.DelayHours) * time.Hour)
-	os, err := s.outlets(s.db.Where("ot_created BETWEEN ? AND ?", start, end))
+	q := s.db.Where("ot_created BETWEEN ? AND ?", start, end)
+	// Outlet yang sudah melakukan aksi target disaring langsung di SQL, bukan
+	// dihitung satu per satu di Go.
+	switch r.Key {
+	case ruleOnboardingH1:
+		// Abaikan sesi registrasi pertama; H+1 dianggap berhasil bila owner
+		// benar-benar kembali membuka aplikasi setelah fase awal onboarding.
+		q = q.Where("NOT EXISTS (SELECT 1 FROM ac_lifecycle_events e WHERE e.le_outlet = ac_outlet.ot_id AND e.le_event_name = ? AND e.le_occurred_at > DATE_ADD(ac_outlet.ot_created, INTERVAL 12 HOUR))", "app_opened")
+	case ruleOnboardingH2:
+		q = q.Where("NOT EXISTS (SELECT 1 FROM ac_layanan l WHERE l.ly_outlet = ac_outlet.ot_id)")
+	case ruleOnboardingH3:
+		q = q.Where("NOT EXISTS (SELECT 1 FROM ac_transaksi t WHERE t.tr_outlet = ac_outlet.ot_id)")
+	}
+	os, err := s.outlets(q)
 	if err != nil {
 		return nil, err
 	}
-	out := []lifecycleCandidate{}
-	for _, o := range os {
-		var n int64
-		switch r.Key {
-		case ruleOnboardingH1:
-			// Abaikan sesi registrasi pertama; H+1 dianggap berhasil bila owner
-			// benar-benar kembali membuka aplikasi setelah fase awal onboarding.
-			s.db.Model(&model.LifecycleEvent{}).Where("le_outlet = ? AND le_event_name = ? AND le_occurred_at > ?", o.ID, "app_opened", o.CreatedAt.Add(12*time.Hour)).Count(&n)
-		case ruleOnboardingH2:
-			s.db.Model(&model.Layanan{}).Where("ly_outlet = ?", o.ID).Count(&n)
-		case ruleOnboardingH3:
-			s.db.Model(&model.Transaksi{}).Where("tr_outlet = ?", o.ID).Count(&n)
-		}
-		if n == 0 {
-			out = append(out, lifecycleCandidate{rule: r, outlet: o})
-		}
-	}
-	return out, nil
+	return wrap(r, os), nil
 }
 func (s *NotifAutomationService) inactiveCandidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
 	type row struct {
@@ -333,18 +237,21 @@ func (s *NotifAutomationService) inactiveCandidates(r model.LifecycleAutomationR
 	if err != nil {
 		return nil, err
 	}
-	out := []lifecycleCandidate{}
-	for _, x := range rows {
-		var o model.Outlet
-		if s.db.Where("ot_id = ? AND ot_status = ?", x.OutletID, 1).First(&o).Error == nil {
-			out = append(out, lifecycleCandidate{rule: r, outlet: o})
-		}
+	if len(rows) == 0 {
+		return nil, nil
 	}
-	return out, nil
+	ids := make([]string, 0, len(rows))
+	for _, x := range rows {
+		ids = append(ids, x.OutletID)
+	}
+	os, err := s.outlets(s.db.Where("ot_id IN ?", ids))
+	if err != nil {
+		return nil, err
+	}
+	return wrap(r, os), nil
 }
-
 func (s *NotifAutomationService) dispatch(c lifecycleCandidate) {
-	if s.quiet(c.outlet, c.rule) || s.recent(c.outlet.ID, c.rule.Key, c.rule.CooldownHours) || s.addonFamilyCapped(c) || s.capped(c.outlet.ID) {
+	if s.quiet(c.outlet, c.rule) || s.recent(c.outlet.ID, c.rule.Key, c.rule.CooldownHours) || s.capped(c.outlet.ID) {
 		return
 	}
 	p := map[string]interface{}{"target": c.rule.Target, "cta_label": c.rule.CTALabel, "notification_type": strings.ToLower(c.rule.Key)}
@@ -422,23 +329,6 @@ func (s *NotifAutomationService) queueLifecycleEmail(runID uint, outlet model.Ou
 		}
 	}()
 }
-func isAddonRecommendationRule(key string) bool {
-	return strings.HasPrefix(key, "LIFECYCLE_ADDON_")
-}
-func (s *NotifAutomationService) addonFamilyCapped(c lifecycleCandidate) bool {
-	if !isAddonRecommendationRule(c.rule.Key) {
-		return false
-	}
-	var n int64
-	s.db.Model(&model.LifecycleAutomationRun{}).Where(
-		"lar_outlet = ? AND lar_rule_key LIKE ? AND lar_status = ? AND lar_created >= ?",
-		c.outlet.ID,
-		"LIFECYCLE_ADDON_%",
-		"sent",
-		time.Now().Add(-addonFamilyCooldownHours*time.Hour),
-	).Count(&n)
-	return n > 0
-}
 func (s *NotifAutomationService) quiet(o model.Outlet, r model.LifecycleAutomationRule) bool {
 	h := time.Now().In(o.GetLocation()).Hour()
 	if r.QuietStartHour == r.QuietEndHour {
@@ -470,17 +360,10 @@ func (s *NotifAutomationService) reconcileConversions() {
 	for _, r := range runs {
 		var n int64
 		switch r.RuleKey {
-		case ruleExpiry:
-			s.db.Model(&model.SubscriptionPurchase{}).Where("sp_outlet = ? AND sp_created >= ?", r.OutletID, r.CreatedAt).Count(&n)
 		case ruleOnboardingH2:
 			s.db.Model(&model.Layanan{}).Where("ly_outlet = ? AND ly_created >= ?", r.OutletID, r.CreatedAt).Count(&n)
 		case ruleOnboardingH3, ruleInactive:
 			s.db.Model(&model.Transaksi{}).Where("tr_outlet = ? AND tr_created >= ?", r.OutletID, r.CreatedAt).Count(&n)
-		case ruleAddonRecommendLegacy, ruleAddonDebt,
-			ruleAddonProfitLoss, ruleAddonDeposit, ruleAddonPayroll,
-			ruleAddonAttendance, ruleAddonPerformance,
-			ruleAddonServiceSummary, ruleAddonCustomerGrowth:
-			s.db.Model(&model.SubscriptionPurchase{}).Where("sp_outlet = ? AND sp_created >= ?", r.OutletID, r.CreatedAt).Count(&n)
 		default:
 			s.db.Model(&model.LifecycleEvent{}).Where("le_outlet = ? AND le_event_name = ? AND le_occurred_at >= ?", r.OutletID, "app_opened", r.CreatedAt).Count(&n)
 		}

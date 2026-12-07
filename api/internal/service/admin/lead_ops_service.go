@@ -1,9 +1,9 @@
 package admin
 
 import (
-	"piposmart/internal/model"
 	"encoding/json"
 	"fmt"
+	"piposmart/internal/model"
 	"strings"
 	"time"
 
@@ -54,12 +54,8 @@ type LeadOpsOpportunityInput struct {
 	MembershipType         string     `json:"membership_type"`
 	TargetActivationPlan   string     `json:"target_activation_plan"`
 	TargetActivationAmount float64    `json:"target_activation_amount"`
-	TargetAddonPlan        string     `json:"target_addon_plan"`
-	TargetAddonAmount      float64    `json:"target_addon_amount"`
 	ActualActivationPkg    string     `json:"actual_activation_package"`
 	ActualActivationAmount float64    `json:"actual_activation_amount"`
-	ActualAddonName        string     `json:"actual_addon_name"`
-	ActualAddonAmount      float64    `json:"actual_addon_amount"`
 	ClosingStatus          string     `json:"closing_status"`
 	ClosingAmount          float64    `json:"closing_amount"`
 	ClosingDate            *time.Time `json:"closing_date"`
@@ -165,12 +161,8 @@ type LeadOpsOpportunityRow struct {
 	MembershipType         string     `json:"membership_type"`
 	TargetActivationPlan   string     `json:"target_activation_plan"`
 	TargetActivationAmount float64    `json:"target_activation_amount"`
-	TargetAddonPlan        string     `json:"target_addon_plan"`
-	TargetAddonAmount      float64    `json:"target_addon_amount"`
 	ActualActivationPkg    string     `json:"actual_activation_package"`
 	ActualActivationAmount float64    `json:"actual_activation_amount"`
-	ActualAddonName        string     `json:"actual_addon_name"`
-	ActualAddonAmount      float64    `json:"actual_addon_amount"`
 	ClosingStatus          string     `json:"closing_status"`
 	ClosingAmount          float64    `json:"closing_amount"`
 	ClosingDate            *time.Time `json:"closing_date"`
@@ -662,12 +654,8 @@ func (s *leadOpsService) UpsertOpportunity(leadID string, input LeadOpsOpportuni
 		opportunity.MembershipType = strings.TrimSpace(input.MembershipType)
 		opportunity.TargetActivationPlan = strings.TrimSpace(input.TargetActivationPlan)
 		opportunity.TargetActivationAmount = input.TargetActivationAmount
-		opportunity.TargetAddonPlan = strings.TrimSpace(input.TargetAddonPlan)
-		opportunity.TargetAddonAmount = input.TargetAddonAmount
 		opportunity.ActualActivationPkg = strings.TrimSpace(input.ActualActivationPkg)
 		opportunity.ActualActivationAmount = input.ActualActivationAmount
-		opportunity.ActualAddonName = strings.TrimSpace(input.ActualAddonName)
-		opportunity.ActualAddonAmount = input.ActualAddonAmount
 		opportunity.ClosingStatus = strings.TrimSpace(input.ClosingStatus)
 		opportunity.ClosingAmount = input.ClosingAmount
 		opportunity.ClosingDate = input.ClosingDate
@@ -949,12 +937,8 @@ func (s *leadOpsService) getOpportunityByLead(leadID string) (*LeadOpsOpportunit
 			o.loo_membership_type as membership_type,
 			o.loo_target_activation_plan as target_activation_plan,
 			o.loo_target_activation_amount as target_activation_amount,
-			o.loo_target_addon_plan as target_addon_plan,
-			o.loo_target_addon_amount as target_addon_amount,
 			o.loo_actual_activation_package as actual_activation_package,
 			o.loo_actual_activation_amount as actual_activation_amount,
-			o.loo_actual_addon_name as actual_addon_name,
-			o.loo_actual_addon_amount as actual_addon_amount,
 			o.loo_closing_status as closing_status,
 			o.loo_closing_amount as closing_amount,
 			o.loo_closing_date as closing_date,

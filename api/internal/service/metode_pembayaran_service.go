@@ -1,11 +1,11 @@
 package service
 
 import (
+	"errors"
+	"fmt"
 	"piposmart/internal/config"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
-	"errors"
-	"fmt"
 	"strings"
 
 	"gorm.io/gorm"
@@ -97,9 +97,19 @@ func (s *MetodePembayaranService) CreateDefaultMethods(tx *gorm.DB, outletID str
 // EnsureDefaultsForExistingOutlets menambahkan slot metode default yang belum
 // ada tanpa mengubah metode, status, atau ID yang sudah dipakai outlet lama.
 func (s *MetodePembayaranService) EnsureDefaultsForExistingOutlets() error {
+	// Hanya outlet yang benar-benar kekurangan slot default yang diproses. Di
+	// titik ini dijalankan setiap boot, sehingga tidak boleh memuat dan menghitung
+	// seluruh outlet secara berulang.
 	var outlets []model.Outlet
-	if err := s.db.Select("ot_id, ot_user").Find(&outlets).Error; err != nil {
+	if err := s.db.Select("ot_id, ot_user").Where(`
+		NOT EXISTS (SELECT 1 FROM ac_metode_pembayaran m WHERE m.mp_outlet = ac_outlet.ot_id AND m.mp_nama_metode = 'Tunai / Cash')
+		OR NOT EXISTS (SELECT 1 FROM ac_metode_pembayaran m WHERE m.mp_outlet = ac_outlet.ot_id AND m.mp_kategori = 'QRIS' AND m.mp_nama_metode <> 'QRIS Nobu')
+		OR NOT EXISTS (SELECT 1 FROM ac_metode_pembayaran m WHERE m.mp_outlet = ac_outlet.ot_id AND m.mp_nama_metode = 'QRIS Nobu')`).
+		Find(&outlets).Error; err != nil {
 		return err
+	}
+	if len(outlets) == 0 {
+		return nil
 	}
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		for _, outlet := range outlets {

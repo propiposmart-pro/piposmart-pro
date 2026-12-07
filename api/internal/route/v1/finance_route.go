@@ -11,8 +11,6 @@ import (
 
 func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// 1. Inisialisasi Service & Dependency
-	// Kita butuh AddonService untuk dikirim ke middleware pengecekan
-	addonSvc := service.NewSubscriptionService(db)
 
 	financeSvc := service.NewFinanceService(db)
 	ctrl := controller.NewFinanceController(financeSvc)
@@ -106,13 +104,11 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		finance.GET(
 			"/report-deposit",
 			middleware.AuthPermission("laporan", "read_pendapatan"),
-			middleware.RequireAddon("REPORT_DEPOSIT", addonSvc),
 			depositReportCtrl.GetReport,
 		)
 		finance.GET(
 			"/report-deposit/analytics",
 			middleware.AuthPermission("laporan", "read_pendapatan"),
-			middleware.RequireAddon("REPORT_DEPOSIT", addonSvc),
 			depositReportCtrl.GetAnalytics,
 		)
 
@@ -139,7 +135,6 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		finance.GET(
 			"/report-piutang",
 			middleware.AuthPermission("laporan", "read_debt"),
-			middleware.RequireAddon("REPORT_DEBT", addonSvc),
 			ctrl.GetPiutangReport,
 		)
 
@@ -147,7 +142,6 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		finance.GET(
 			"/report-profit-loss",
 			middleware.AuthPermission("laporan", "read_profit_loss"),
-			middleware.RequireAddon("REPORT_PROFIT_LOSS", addonSvc),
 			ctrl.GetProfitLossReport,
 		)
 
@@ -155,14 +149,12 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		finance.GET(
 			"/report-profit-loss/detail-metode",
 			middleware.AuthPermission("laporan", "read_profit_loss"),
-			middleware.RequireAddon("REPORT_PROFIT_LOSS", addonSvc),
 			ctrl.GetProfitLossDetailMetode,
 		)
 
 		finance.GET(
 			"/report-profit-loss/detail-expense",
 			middleware.AuthPermission("laporan", "read_profit_loss"),
-			middleware.RequireAddon("REPORT_PROFIT_LOSS", addonSvc),
 			ctrl.GetProfitLossDetailPengeluaran,
 		)
 	}
