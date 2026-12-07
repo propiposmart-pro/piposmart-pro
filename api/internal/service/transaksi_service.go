@@ -81,7 +81,24 @@ func (s *TransaksiService) resolveActorName(tx *gorm.DB, actorID, actorType stri
 }
 
 func (s *TransaksiService) GetByID(id string, outletID string) (model.Transaksi, error) {
-	var result model.Transaksi
+	list, err := s.getByIDs([]string{id}, outletID)
+	if err != nil {
+		return model.Transaksi{}, err
+	}
+	if len(list) == 0 {
+		return model.Transaksi{}, errors.New("transaksi tidak ditemukan")
+	}
+	return list[0], nil
+}
+
+// getByIDs melengkapi banyak transaksi sekaligus dengan jumlah query tetap
+// (bukan per transaksi). GetByID dan GetAll memakai jalur yang sama supaya isi
+// respons detail dan daftar selalu identik. Hasil mengikuti urutan ids; id yang
+// tidak ditemukan di outlet tersebut dilewati.
+func (s *TransaksiService) getByIDs(ids []string, outletID string) ([]model.Transaksi, error) {
+	if len(ids) == 0 {
+		return []model.Transaksi{}, nil
+	}
 
 	mainQuery := `
         SELECT t.*, 
@@ -96,9 +113,9 @@ func (s *TransaksiService) GetByID(id string, outletID string) (model.Transaksi,
         LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
         LEFT JOIN ac_parfum pf ON t.tr_parfum = pf.pf_id
         LEFT JOIN ac_diskon d ON t.tr_diskon = d.dis_id
-        WHERE t.tr_id = ? AND t.tr_outlet = ? LIMIT 1`
+        WHERE t.tr_id IN ? AND t.tr_outlet = ?`
 
-	var row struct {
+	var rows []struct {
 		model.Transaksi
 		PId      string    `gorm:"column:p_id"`
 		PNama    string    `gorm:"column:p_nama"`
@@ -118,40 +135,50 @@ func (s *TransaksiService) GetByID(id string, outletID string) (model.Transaksi,
 		DEnd     time.Time `gorm:"column:d_end"`
 		DStatus  int       `gorm:"column:d_status"`
 	}
-
-	if err := s.db.Raw(mainQuery, id, outletID).Scan(&row).Error; err != nil {
-		return result, err
-	}
-	if row.ID == "" {
-		return result, errors.New("transaksi tidak ditemukan")
+	if err := s.db.Raw(mainQuery, ids, outletID).Scan(&rows).Error; err != nil {
+		return nil, err
 	}
 
-	result = row.Transaksi
-	result.Pelanggan = model.Pelanggan{
-		ID: row.PId, Nama: row.PNama, NoHP: row.PNohp, Alamat: row.PAlamat, Kode: row.PKode, OutletID: row.POutlet,
-	}
-
-	if row.PfNama != "" {
-		result.Parfum = &model.Parfum{
-			ID:       row.PfID,
-			OutletID: row.PfOutlet,
-			Nama:     row.PfNama,
-			Status:   row.PfStatus,
+	byID := make(map[string]*model.Transaksi, len(rows))
+	foundIDs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row.ID == "" {
+			continue
 		}
-	}
-
-	if row.DId != "" {
-		result.Diskon = &model.Diskon{
-			ID:           row.DId,
-			Nama:         row.DNama,
-			Nilai:        row.DNilai,
-			Tipe:         row.DTipe,
-			TanggalMulai: row.DStart,
-			TanggalAkhir: row.DEnd,
-			Status:       row.DStatus,
+		t := row.Transaksi
+		t.Pelanggan = model.Pelanggan{
+			ID: row.PId, Nama: row.PNama, NoHP: row.PNohp, Alamat: row.PAlamat, Kode: row.PKode, OutletID: row.POutlet,
 		}
+		if row.PfNama != "" {
+			t.Parfum = &model.Parfum{
+				ID:       row.PfID,
+				OutletID: row.PfOutlet,
+				Nama:     row.PfNama,
+				Status:   row.PfStatus,
+			}
+		}
+		if row.DId != "" {
+			t.Diskon = &model.Diskon{
+				ID:           row.DId,
+				Nama:         row.DNama,
+				Nilai:        row.DNilai,
+				Tipe:         row.DTipe,
+				TanggalMulai: row.DStart,
+				TanggalAkhir: row.DEnd,
+				Status:       row.DStatus,
+			}
+		}
+		t.Logs = []model.LogTransaksi{}
+		tc := t
+		byID[t.ID] = &tc
+		foundIDs = append(foundIDs, t.ID)
+	}
+	if len(foundIDs) == 0 {
+		return []model.Transaksi{}, nil
 	}
 
+	// Detail layanan
+	var details []model.DetailTransaksi
 	s.db.Raw(`
         SELECT 
             d.*,
@@ -168,48 +195,88 @@ func (s *TransaksiService) GetByID(id string, outletID string) (model.Transaksi,
         FROM ac_detail_transaksi d
         LEFT JOIN ac_jenis_produk jp ON d.dtr_layanan = jp.jp_id
         LEFT JOIN ac_layanan ly ON jp.jp_layanan = ly.ly_id
-        WHERE d.dtr_transaksi = ?`, id).Scan(&result.Details)
+        WHERE d.dtr_transaksi IN ?`, foundIDs).Scan(&details)
+	for _, d := range details {
+		if t := byID[d.TransaksiID]; t != nil {
+			t.Details = append(t.Details, d)
+		}
+	}
 
+	// Item tambahan
+	var items []model.ItemTransaksi
 	s.db.Raw(`
         SELECT i.*, mi.it_item as nama_item, mi.it_item as "master_item__nama"
         FROM ac_item_transaksi i
         LEFT JOIN ac_item mi ON i.itr_item = mi.it_id
-        WHERE i.itr_transaksi = ?`, id).Scan(&result.Items)
+        WHERE i.itr_transaksi IN ?`, foundIDs).Scan(&items)
+	for _, it := range items {
+		if t := byID[it.TransaksiID]; t != nil {
+			t.Items = append(t.Items, it)
+		}
+	}
 
-	s.db.Preload("MetodePembayaran").Where("dptr_transaksi = ?", id).Find(&result.PaymentHistory)
-	// Deposit memakai payment ID virtual (tidak memiliki row di tabel metode).
-	// Isi metadata agar detail transaksi tidak salah menampilkannya sebagai Cash.
-	for i := range result.PaymentHistory {
-		payment := &result.PaymentHistory[i]
-		if payment.MetodePembayaran != nil {
-			continue
+	// Riwayat pembayaran
+	var payments []model.DPTransaksi
+	s.db.Preload("MetodePembayaran").Where("dptr_transaksi IN ?", foundIDs).Order("dptr_tanggal_dp ASC").Find(&payments)
+
+	// Saldo deposit setelah pemakaian: satu query untuk semua transaksi yang
+	// membayar dengan deposit (First() lama = baris pertama menurut primary key).
+	type usageKey struct{ ref, depositType string }
+	usageByKey := map[usageKey]model.CustomerDepositLedger{}
+	var depositRefs []string
+	for _, p := range payments {
+		if p.MetodePembayaranID == "DEPOSIT_KG" || p.MetodePembayaranID == "DEPOSIT_RUPIAH" {
+			depositRefs = append(depositRefs, p.TransaksiID)
 		}
-		switch payment.MetodePembayaranID {
-		case "DEPOSIT_RUPIAH":
-			payment.MetodePembayaran = &model.MetodePembayaran{
-				ID: payment.MetodePembayaranID, OutletID: result.OutletID,
-				Nama: "Deposit Rupiah", Deskripsi: "Pembayaran dari saldo deposit Rupiah", Kategori: "Deposit", Status: 1,
-			}
-		case "DEPOSIT_KG":
-			payment.MetodePembayaran = &model.MetodePembayaran{
-				ID: payment.MetodePembayaranID, OutletID: result.OutletID,
-				Nama: "Deposit Kg", Deskripsi: "Pembayaran dari saldo deposit Kg", Kategori: "Deposit", Status: 1,
-			}
-		}
-		if payment.MetodePembayaranID == "DEPOSIT_KG" || payment.MetodePembayaranID == "DEPOSIT_RUPIAH" {
-			depositType := "RUPIAH"
-			if payment.MetodePembayaranID == "DEPOSIT_KG" {
-				depositType = "KG"
-			}
-			var usage model.CustomerDepositLedger
-			if err := s.db.Where("cdl_reference = ? AND cdl_entry_type = ? AND cdl_type = ?", id, "USAGE", depositType).First(&usage).Error; err == nil {
-				payment.DepositUsageAmount = usage.Amount
-				balanceAfter := usage.BalanceAfter
-				payment.DepositBalanceAfter = &balanceAfter
+	}
+	if len(depositRefs) > 0 {
+		var usages []model.CustomerDepositLedger
+		s.db.Where("cdl_reference IN ? AND cdl_entry_type = ?", depositRefs, "USAGE").Order("cdl_id ASC").Find(&usages)
+		for _, u := range usages {
+			k := usageKey{u.ReferenceID, u.DepositType}
+			if _, exists := usageByKey[k]; !exists {
+				usageByKey[k] = u
 			}
 		}
 	}
 
+	for _, payment := range payments {
+		t := byID[payment.TransaksiID]
+		if t == nil {
+			continue
+		}
+		pm := payment
+		if pm.MetodePembayaran == nil {
+			// Deposit memakai payment ID virtual (tidak memiliki row di tabel metode).
+			// Isi metadata agar detail transaksi tidak salah menampilkannya sebagai Cash.
+			switch pm.MetodePembayaranID {
+			case "DEPOSIT_RUPIAH":
+				pm.MetodePembayaran = &model.MetodePembayaran{
+					ID: pm.MetodePembayaranID, OutletID: t.OutletID,
+					Nama: "Deposit Rupiah", Deskripsi: "Pembayaran dari saldo deposit Rupiah", Kategori: "Deposit", Status: 1,
+				}
+			case "DEPOSIT_KG":
+				pm.MetodePembayaran = &model.MetodePembayaran{
+					ID: pm.MetodePembayaranID, OutletID: t.OutletID,
+					Nama: "Deposit Kg", Deskripsi: "Pembayaran dari saldo deposit Kg", Kategori: "Deposit", Status: 1,
+				}
+			}
+			if pm.MetodePembayaranID == "DEPOSIT_KG" || pm.MetodePembayaranID == "DEPOSIT_RUPIAH" {
+				depositType := "RUPIAH"
+				if pm.MetodePembayaranID == "DEPOSIT_KG" {
+					depositType = "KG"
+				}
+				if usage, ok := usageByKey[usageKey{t.ID, depositType}]; ok {
+					pm.DepositUsageAmount = usage.Amount
+					balanceAfter := usage.BalanceAfter
+					pm.DepositBalanceAfter = &balanceAfter
+				}
+			}
+		}
+		t.PaymentHistory = append(t.PaymentHistory, pm)
+	}
+
+	// Log perubahan status
 	type tempLog struct {
 		model.LogTransaksi
 		ActorNameRes string `gorm:"column:lr_actor_name"`
@@ -220,27 +287,36 @@ func (s *TransaksiService) GetByID(id string, outletID string) (model.Transaksi,
         FROM ac_log_transaksi l
         LEFT JOIN ac_user u ON l.lr_actor_id = CAST(u.usr_id AS CHAR) COLLATE utf8mb4_unicode_ci AND l.lr_actor_type = 'user'
         LEFT JOIN ac_pegawai pg ON l.lr_actor_id = pg.pg_id AND l.lr_actor_type = 'pegawai'
-        WHERE l.lr_transaksi = ?
-        ORDER BY l.lr_created ASC`, id).Scan(&tLogs)
-
-	result.Logs = []model.LogTransaksi{}
+        WHERE l.lr_transaksi IN ?
+        ORDER BY l.lr_created ASC`, foundIDs).Scan(&tLogs)
 	for _, tl := range tLogs {
-		log := tl.LogTransaksi
-		log.ActorName = tl.ActorNameRes
-		result.Logs = append(result.Logs, log)
+		lg := tl.LogTransaksi
+		lg.ActorName = tl.ActorNameRes
+		if t := byID[lg.TransaksiID]; t != nil {
+			t.Logs = append(t.Logs, lg)
+		}
 	}
 
-	var totalPaid float64
-	for _, p := range result.PaymentHistory {
-		totalPaid += p.JumlahDP
+	out := make([]model.Transaksi, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		t := byID[id]
+		if t == nil || seen[id] {
+			continue
+		}
+		seen[id] = true
+		var totalPaid float64
+		for _, p := range t.PaymentHistory {
+			totalPaid += p.JumlahDP
+		}
+		t.DPAmount = totalPaid
+		t.SisaBayar = t.Total - totalPaid
+		if t.SisaBayar < 0 {
+			t.SisaBayar = 0
+		}
+		out = append(out, *t)
 	}
-	result.DPAmount = totalPaid
-	result.SisaBayar = result.Total - totalPaid
-	if result.SisaBayar < 0 {
-		result.SisaBayar = 0
-	}
-
-	return result, nil
+	return out, nil
 }
 
 func (s *TransaksiService) GetByIDPublic(id string) (model.Transaksi, error) {
@@ -269,31 +345,20 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 	if offset < 0 {
 		offset = 0
 	}
-	var results []model.Transaksi
-	query := `
-		SELECT t.*, p.pl_nama as "Pelanggan.Nama", p.pl_nohp as "Pelanggan.NoHP"
+	var ids []string
+	err := s.db.Raw(`
+		SELECT t.tr_id
 		FROM ac_transaksi t
-		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-		WHERE t.tr_outlet = ? 
+		WHERE t.tr_outlet = ?
 		ORDER BY t.tr_created DESC
-		LIMIT ? OFFSET ?`
-
-	err := s.db.Raw(query, outletID, limit, offset).Scan(&results).Error
+		LIMIT ? OFFSET ?`, outletID, limit, offset).Scan(&ids).Error
 	if err != nil {
-		return results, err
+		return nil, err
 	}
 
-	// Keep list responses as complete as detail responses. The work-log view
-	// needs customer, service quantities, and every status transition actor.
-	for index := range results {
-		complete, err := s.GetByID(results[index].ID, outletID)
-		if err != nil {
-			return results, err
-		}
-		results[index] = complete
-	}
-
-	return results, nil
+	// Daftar sama lengkapnya dengan detail (work log butuh pelanggan, qty
+	// layanan, dan aktor tiap perubahan status), tetapi diambil secara batch.
+	return s.getByIDs(ids, outletID)
 }
 
 func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
