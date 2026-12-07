@@ -10,9 +10,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../data/models/customer_deposit_model.dart';
 import '../../../data/models/customer_model.dart';
 import '../../../providers/app_provider.dart';
-import '../../../providers/addon_provider.dart';
 import '../../../providers/customer_deposit_provider.dart';
-import '../../../core/utils/addon_gate_helper.dart';
 import '../../../shared/widgets/app_shimmer.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/custom_toast.dart';
@@ -96,13 +94,6 @@ class _CustomerDepositScreenState extends State<CustomerDepositScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasAnalyticsAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_DEPOSIT',
-    );
-    final canAccessAnalytics = hasAddonAccess(
-      context: context,
-      hasAddon: hasAnalyticsAddon,
-    );
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FA),
       appBar: const AppPageBar(title: 'Deposit Pelanggan'),
@@ -155,11 +146,7 @@ class _CustomerDepositScreenState extends State<CustomerDepositScreen> {
         ),
         backgroundColor: AppPalette.primary,
         foregroundColor: Colors.white,
-        icon: Icon(
-          canAccessAnalytics
-              ? Icons.insights_outlined
-              : Icons.lock_outline_rounded,
-        ),
+        icon: const Icon(Icons.insights_outlined),
         label: const Text(
           'Analitik',
           style: TextStyle(fontWeight: AppFont.w700),

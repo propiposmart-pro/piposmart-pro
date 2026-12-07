@@ -10,8 +10,6 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_settings_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_items_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_update_stock_screen.dart';
@@ -23,7 +21,6 @@ import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_editor_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_loading_shimmer.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_addon_guard.dart';
 import 'package:provider/provider.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -40,18 +37,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     final inventory = context.watch<InventoryProvider>();
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'INVENTORY',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
-
-    if (inventory.addonRequired || !canAccessAddonFeature) {
-      return const InventoryAddonLockedScreen();
-    }
-
     _ensureInitialLoad(inventory);
     final items = inventory.items.map(_toStock).toList();
     final itemCountByCategory = <String, int>{};

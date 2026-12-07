@@ -175,7 +175,6 @@ class SubMenuTile extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool isLocked;
-  final bool showAddonLock;
 
   const SubMenuTile({
     super.key,
@@ -183,7 +182,6 @@ class SubMenuTile extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.isLocked = false,
-    this.showAddonLock = false,
   });
 
   @override
@@ -221,7 +219,7 @@ class SubMenuTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isLocked || showAddonLock)
+                if (isLocked)
                   const Padding(
                     padding: EdgeInsets.only(right: 8),
                     child: Icon(

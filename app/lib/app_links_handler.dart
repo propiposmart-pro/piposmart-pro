@@ -42,7 +42,6 @@ class AppLinksHandler {
     debugPrint('🔗 Deep Link Terdeteksi: $uri');
     if (uri.scheme != 'piposmart') return;
 
-    // Pembelian membership lewat App Store / Play Store (RevenueCat),
-    // jadi tidak ada deep link pembayaran.
+    // Belum ada deep link yang ditangani.
   }
 }

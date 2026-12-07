@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_addon_guard.dart';
 
 class InventoryUpdateStockScreen extends StatefulWidget {
   const InventoryUpdateStockScreen({super.key, this.initialItemID});
@@ -57,8 +56,7 @@ class _InventoryUpdateStockScreenState
   }
 
   @override
-  Widget build(BuildContext context) =>
-      InventoryAddonGuard(child: Builder(builder: _buildContent));
+  Widget build(BuildContext context) => Builder(builder: _buildContent);
 
   Widget _buildContent(BuildContext context) {
     final provider = context.watch<InventoryProvider>();

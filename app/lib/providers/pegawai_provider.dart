@@ -12,13 +12,11 @@ class PegawaiProvider extends ChangeNotifier {
 
   // Status khusus untuk handle UI "Gembok" atau "Beli Slot"
   // Sesuai logic backend yang mengizinkan simpan tapi status=0 jika kuota habis
-  bool _isLimitReached = false;
   int _employeeFetchGeneration = 0;
 
   List<Pegawai> get employees => _employees;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-  bool get isLimitReached => _isLimitReached;
 
   String _normalizeErrorMessage(dynamic rawMessage) {
     final message = rawMessage?.toString().trim() ?? '';
@@ -49,7 +47,6 @@ class PegawaiProvider extends ChangeNotifier {
     final requestGeneration = ++_employeeFetchGeneration;
     _isLoading = true;
     _errorMessage = null;
-    _isLimitReached = false;
     notifyListeners();
     try {
       final token = AuthStorage.token;
@@ -129,20 +126,10 @@ class PegawaiProvider extends ChangeNotifier {
         if (body['status'] == true) {
           await fetchEmployees();
 
-          // Cek apakah pegawai yang baru dibuat bertipe 'addon' tapi statusnya 0 (karena belum bayar)
-          // Ini sesuai logic backend: p.Type = "addon" -> p.Status = 0
-          final bool isNewAddonPending =
-              id == null &&
-              body['data'] != null &&
-              body['data']['type'] == 'addon' &&
-              body['data']['status'] == 0;
-
           return {
             'success': true,
             'data': body['data'],
-            'message': isNewAddonPending
-                ? 'Pegawai berhasil disimpan, namun non-aktif karena melebihi batas paket. Upgrade paket membership untuk mengaktifkannya.'
-                : body['message'],
+            'message': body['message'],
           };
         }
       }

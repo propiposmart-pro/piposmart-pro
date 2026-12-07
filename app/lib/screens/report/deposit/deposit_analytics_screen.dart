@@ -6,55 +6,18 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/customer_model.dart';
-import '../../../providers/addon_provider.dart';
 import '../../../providers/deposit_analytics_provider.dart';
-import '../../../core/utils/addon_gate_helper.dart';
-import '../../../shared/widgets/addon_locked_placeholder.dart';
 import '../../../shared/widgets/app_shimmer.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../widgets/report_error_view.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class DepositAnalyticsScreen extends StatelessWidget {
   final Customer? customer;
 
   const DepositAnalyticsScreen({super.key, this.customer});
 
-  Future<void> _openAddonActivation(BuildContext context) async {
-    await Navigator.pushNamed(
-      context,
-      '/membership',
-      arguments: 'REPORT_DEPOSIT',
-    );
-    if (!context.mounted) return;
-    await context.read<SubscriptionProvider>().loadStatus();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_DEPOSIT',
-    );
-    final canAccess = hasAddonAccess(context: context, hasAddon: hasAddon);
-    if (!canAccess) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFF8F9FA),
-        appBar: const AppPageBar(title: 'Analitik Deposit'),
-        body: SafeArea(
-          child: AddonLockedPlaceholder(
-            title: 'Analitik deposit belum aktif',
-            message:
-                'Upgrade paket membership untuk melihat perkembangan deposit pelanggan ini.',
-            features: const [
-              'Ringkasan saldo deposit pelanggan',
-              'Total top up dan pemakaian',
-              'Analisis berdasarkan periode',
-            ],
-            onActionTap: () => _openAddonActivation(context),
-          ),
-        ),
-      );
-    }
     return ChangeNotifierProvider(
       create: (_) =>
           DepositAnalyticsProvider()..fetch(customerId: customer?.id),

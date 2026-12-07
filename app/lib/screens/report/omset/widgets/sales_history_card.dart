@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/utils/assets_utils.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
@@ -8,9 +9,9 @@ import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 /// Kartu nota Riwayat Transaksi.
 ///
 /// - Header: nomor nota dan status order.
-/// - Strip tanggal: tanggal transaksi dan tanggal bayar (dengan jam).
+/// - Tanggal transaksi dan tanggal bayar.
 /// - Pelanggan, status pembayaran, dan total nota.
-/// - Rincian pembayaran, masing-masing dengan tanggal dan jamnya.
+/// - Rincian pembayaran dengan tanggal dan jamnya.
 /// - Tombol "Lihat detail".
 class SalesHistoryCard extends StatelessWidget {
   final OmsetDetail item;
@@ -27,8 +28,7 @@ class SalesHistoryCard extends StatelessWidget {
   static const _ink = Color(0xFF111827);
   static const _muted = Color(0xFF6B7280);
   static const _label = Color(0xFF9CA3AF);
-  static const _line = Color(0xFFEEF0F3);
-  static const _stripBg = Color(0xFFF8FAFC);
+  static const _line = Color(0xFFF1F3F6);
   static const _blue = Color(0xFF2563EB);
   static const _blueBg = Color(0xFFDBEAFE);
   static const _orange = Color(0xFFEA580C);
@@ -80,80 +80,30 @@ class SalesHistoryCard extends StatelessWidget {
         child: InkWell(
           onTap: () => _open(context),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Nomor nota dan status order
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.nomorNota,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: AppFont.w700,
-                          color: _ink,
-                        ),
-                      ),
-                    ),
-                    if (statusOrder.isNotEmpty)
-                      _pill(
-                        statusOrder,
-                        bg: _blueBg,
-                        fg: _blue,
-                        icon: Icons.inbox_rounded,
-                      ),
-                  ],
-                ),
-
-                const SizedBox(height: 10),
-
-                // Strip tanggal transaksi dan tanggal bayar
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _stripBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _dateColumn(
-                          'TANGGAL TRANSAKSI',
-                          _fmt(item.tanggal),
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 30,
-                        color: _line,
-                        margin: const EdgeInsets.symmetric(horizontal: 12),
-                      ),
-                      Expanded(
-                        child: _dateColumn(
-                          'TANGGAL BAYAR',
-                          _fmt(item.tanggalPembayaran),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                // Pelanggan, status, dan total
+                // Tanggal transaksi dan status order dalam satu baris
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    Expanded(
+                      child: _dateColumn('Transaksi', _fmt(item.tanggal)),
+                    ),
+                    if (statusOrder.isNotEmpty) _statusPill(statusOrder),
+                  ],
+                ),
+
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: _line),
+                const SizedBox(height: 14),
+
+                // Pelanggan, status, dan total
+                Row(
+                  children: [
                     CircleAvatar(
-                      radius: 19,
+                      radius: 18,
                       backgroundColor: _blueBg,
                       child: Text(
                         initial,
@@ -178,7 +128,8 @@ class SalesHistoryCard extends StatelessWidget {
                               color: _ink,
                             ),
                           ),
-                          if (item.kasirName.isNotEmpty)
+                          if (item.kasirName.isNotEmpty &&
+                              item.kasirName != '-')
                             Text(
                               'Kasir ${item.kasirName}',
                               maxLines: 1,
@@ -224,17 +175,14 @@ class SalesHistoryCard extends StatelessWidget {
 
                 // Rincian pembayaran
                 if (item.payments.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: _line),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   for (final p in item.payments) _paymentRow(p),
                 ],
 
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 const Divider(height: 1, color: _line),
-                const SizedBox(height: 8),
-
-                // Nomor transaksi dan ajakan ke detail
+                const SizedBox(height: 10),
+                // Nomor nota dan status order
                 Row(
                   children: [
                     Expanded(
@@ -242,9 +190,14 @@ class SalesHistoryCard extends StatelessWidget {
                         item.nomorNota,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: _muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: AppFont.w600,
+                          color: _muted,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 10),
                     const Text(
                       'LIHAT DETAIL',
                       style: TextStyle(
@@ -253,7 +206,7 @@ class SalesHistoryCard extends StatelessWidget {
                         color: AppPalette.primary,
                       ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
                     const Icon(
                       Icons.arrow_forward_rounded,
                       size: 14,
@@ -274,7 +227,7 @@ class SalesHistoryCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          label.toUpperCase(),
           style: const TextStyle(
             fontSize: 10,
             fontWeight: AppFont.w700,
@@ -282,7 +235,7 @@ class SalesHistoryCard extends StatelessWidget {
             color: _label,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 2),
         Text(
           value,
           style: const TextStyle(
@@ -298,8 +251,9 @@ class SalesHistoryCard extends StatelessWidget {
   Widget _paymentRow(OmsetPayment p) {
     final when = p.tanggal == null ? null : _fmtDateTime(p.tanggal!);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 30,
@@ -340,6 +294,52 @@ class SalesHistoryCard extends StatelessWidget {
               fontSize: 13,
               fontWeight: AppFont.w700,
               color: _ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Ikon status sama dengan yang dipakai di alur status pesanan.
+  static String? _statusAsset(String status) {
+    switch (status) {
+      case 'Antrian':
+        return AppImages.icAntrian;
+      case 'Proses':
+        return AppImages.icProses;
+      case 'Siap Ambil':
+        return AppImages.icSiapAmbil;
+      case 'Selesai':
+        return AppImages.icSelesai;
+      case 'Batal':
+        return AppImages.icBatal;
+      default:
+        return null;
+    }
+  }
+
+  Widget _statusPill(String status) {
+    final asset = _statusAsset(status);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
+      decoration: BoxDecoration(
+        color: _blueBg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (asset != null) ...[
+            Image.asset(asset, width: 18, height: 18, fit: BoxFit.contain),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            status,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: AppFont.w700,
+              color: _blue,
             ),
           ),
         ],

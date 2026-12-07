@@ -180,30 +180,8 @@ class ApiClient {
     } catch (_) {}
   }
 
-  static void _handleAddonRequired(http.Response response) {
-    if (response.statusCode != 402) return;
-    try {
-      final body =
-          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      if (body['code']?.toString() != 'ADDON_REQUIRED') return;
-      final feature = body['feature']?.toString().trim().toUpperCase() ?? '';
-      if (feature.isEmpty) return;
-      appEventBus.add(
-        AddonAccessRequired(
-          feature: feature,
-          message: body['message']?.toString().trim().isNotEmpty == true
-              ? body['message'].toString()
-              : 'Fitur ini belum termasuk paket membership outlet.',
-        ),
-      );
-    } catch (_) {
-      // Biarkan pemanggil menangani response yang tidak valid seperti biasa.
-    }
-  }
-
   static void _handleResponse(http.Response response, String? token) {
     _handleForcedLogout(response, token);
-    _handleAddonRequired(response);
   }
 
   static String _truncateForLog(String value) {

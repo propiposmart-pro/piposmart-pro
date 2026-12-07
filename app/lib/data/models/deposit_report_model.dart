@@ -14,6 +14,8 @@ class DepositReportHeader {
   final double totalDiscountRupiah;
   final double totalDiscountKg;
   final int customersActive;
+  final int topUpCount;
+  final int usageCount;
   final double currentRupiah;
   final double currentKg;
 
@@ -33,6 +35,8 @@ class DepositReportHeader {
     this.totalDiscountRupiah = 0,
     this.totalDiscountKg = 0,
     this.customersActive = 0,
+    this.topUpCount = 0,
+    this.usageCount = 0,
     this.currentRupiah = 0,
     this.currentKg = 0,
   });
@@ -57,6 +61,8 @@ class DepositReportHeader {
         (json['total_discount_rupiah'] as num?)?.toDouble() ?? 0,
     totalDiscountKg: (json['total_discount_kg'] as num?)?.toDouble() ?? 0,
     customersActive: (json['customers_active'] as num?)?.toInt() ?? 0,
+    topUpCount: (json['top_up_count'] as num?)?.toInt() ?? 0,
+    usageCount: (json['usage_count'] as num?)?.toInt() ?? 0,
     currentRupiah: (json['current_rupiah'] as num?)?.toDouble() ?? 0,
     currentKg: (json['current_kg'] as num?)?.toDouble() ?? 0,
   );

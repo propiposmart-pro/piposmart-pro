@@ -8,18 +8,12 @@ import '../../../data/models/customer_deposit_model.dart';
 import '../../../data/models/customer_model.dart';
 import '../../../data/models/deposit_report_model.dart';
 import '../../../providers/deposit_report_provider.dart';
-import '../../../providers/addon_provider.dart';
-import '../../../core/utils/addon_gate_helper.dart';
-import '../../../shared/widgets/empty_state_widget.dart';
-import '../../../shared/widgets/addon_locked_placeholder.dart';
 import '../../../shared/widgets/app_shimmer.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../widgets/report_error_view.dart';
 import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_activity_history_screen.dart';
 import 'deposit_analytics_screen.dart';
-import 'widgets/deposit_activity_card.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class DepositReportScreen extends StatefulWidget {
   const DepositReportScreen({super.key});
@@ -30,7 +24,7 @@ class DepositReportScreen extends StatefulWidget {
 
 class _DepositReportScreenState extends State<DepositReportScreen>
     with WidgetsBindingObserver {
-  bool _lastCanAccessAddon = false;
+  bool _didLoad = false;
   // Dashboard hanya menampilkan aktivitas hari berjalan. Saldo pada header
   // tetap saldo aktif karena backend menghitungnya terpisah dari periode ledger.
   DateTime _reportDay = DateTime.now();
@@ -52,17 +46,11 @@ class _DepositReportScreenState extends State<DepositReportScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_DEPOSIT',
-    );
-    final canAccessAddon = hasAddonAccess(context: context, hasAddon: hasAddon);
-    if (canAccessAddon && !_lastCanAccessAddon) {
-      _lastCanAccessAddon = true;
+    if (!_didLoad) {
+      _didLoad = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _load();
       });
-    } else if (!canAccessAddon) {
-      _lastCanAccessAddon = false;
     }
   }
 
@@ -74,7 +62,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_lastCanAccessAddon &&
+    if (_didLoad &&
         state == AppLifecycleState.resumed &&
         _isDifferentDay(DateTime.now())) {
       _load();
@@ -94,178 +82,118 @@ class _DepositReportScreenState extends State<DepositReportScreen>
     );
   }
 
-  Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(
+  Future<void> _openHistory() async {
+    await Navigator.push(
       context,
-      '/membership',
-      arguments: 'REPORT_DEPOSIT',
+      MaterialPageRoute(
+        builder: (_) => DepositActivityHistoryScreen(
+          startDate: DateTime.now().subtract(const Duration(days: 6)),
+          endDate: DateTime.now(),
+        ),
+      ),
     );
-    if (!mounted) return;
-    await context.read<SubscriptionProvider>().loadStatus();
+    if (mounted) _load();
+  }
+
+  void _openAnalytics() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const DepositAnalyticsScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_DEPOSIT',
-    );
-    final canAccessAddon = hasAddonAccess(context: context, hasAddon: hasAddon);
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: const AppPageBar(title: 'Laporan Deposit'),
-      body: !canAccessAddon
-          ? SafeArea(
-              child: AddonLockedPlaceholder(
-                title: 'Laporan deposit belum aktif',
-                message:
-                    'Upgrade paket membership untuk memantau saldo dan seluruh pergerakan deposit pelanggan.',
-                features: const [
-                  'Ringkasan saldo deposit aktif',
-                  'Riwayat top up dan pemakaian',
-                  'Analitik deposit pelanggan',
-                ],
-                onActionTap: _openAddonActivation,
-              ),
-            )
-          : Consumer<DepositReportProvider>(
-              builder: (context, provider, _) => Column(
-                children: [
-                  Container(
-                    color: const Color(0xFFF8F9FA),
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                    child: _buildHeader(provider.header),
-                  ),
-                  if (provider.isLoading && provider.hasLoaded)
-                    const LinearProgressIndicator(
-                      minHeight: 2,
-                      color: AppPalette.primary,
-                      backgroundColor: AppPalette.primaryPale,
-                    ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 2, 12, 8),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Aktivitas Hari Ini',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: AppFont.w700,
-                                  color: AppPalette.ink,
-                                ),
+      body: Consumer<DepositReportProvider>(
+        builder: (context, provider, _) {
+          final h = provider.header;
+          return Column(
+            children: [
+              if (provider.isLoading && provider.hasLoaded)
+                const LinearProgressIndicator(
+                  minHeight: 2,
+                  color: AppPalette.primary,
+                  backgroundColor: AppPalette.primaryPale,
+                ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    children: [
+                      if (provider.isLoading && !provider.hasLoaded)
+                        const _DepositReportSkeleton()
+                      else if (provider.errorMessage != null &&
+                          !provider.hasLoaded)
+                        ReportErrorView(
+                          message: provider.errorMessage!,
+                          onRetry: _load,
+                          color: AppPalette.primary,
+                        )
+                      else ...[
+                        _buildHeader(h),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _statCard(
+                                'Total Deposit Nominal',
+                                _money.format(h.currentRupiah),
+                                '${h.customersActive} Pelanggan Aktif',
                               ),
-                              TextButton(
-                                onPressed: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          DepositActivityHistoryScreen(
-                                            startDate: DateTime.now().subtract(
-                                              const Duration(days: 6),
-                                            ),
-                                            endDate: DateTime.now(),
-                                          ),
-                                    ),
-                                  );
-                                  if (mounted) _load();
-                                },
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppPalette.primary,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                child: const Text(
-                                  'Lihat Semua',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: AppFont.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.fromLTRB(
-                              16,
-                              0,
-                              16,
-                              MediaQuery.viewPaddingOf(context).bottom + 88,
                             ),
-                            children: [
-                              if (provider.isLoading && !provider.hasLoaded)
-                                const _DepositActivityListSkeleton()
-                              else if (provider.errorMessage != null &&
-                                  !provider.hasLoaded)
-                                ReportErrorView(
-                                  message: provider.errorMessage!,
-                                  onRetry: _load,
-                                  color: AppPalette.primary,
-                                )
-                              else if (provider.entries.isEmpty)
-                                const EmptyStateWidget.laporan(
-                                  title: 'Belum ada aktivitas hari ini',
-                                  message:
-                                      'Top up, pemakaian, atau pengembalian deposit hari ini akan muncul di sini.',
-                                  imagePath: EmptyArt.wallet,
-                                  imageWidth: 150,
-                                )
-                              else
-                                ...provider.entries
-                                    .take(5)
-                                    .map(
-                                      (entry) => DepositActivityCard(
-                                        entry: entry,
-                                        onTap: () => _openEntry(entry),
-                                      ),
-                                    ),
-                            ],
-                          ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _statCard(
+                                'Total Deposit Satuan',
+                                '${formatCompactQuantity(h.currentKg)} Kilogram',
+                                '${h.customersActive} Pelanggan Aktif',
+                              ),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 16),
+                        _buildRincian(h),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-      floatingActionButton: canAccessAddon
-          ? FloatingActionButton.extended(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const DepositAnalyticsScreen(),
                 ),
               ),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: FilledButton(
+            onPressed: _openHistory,
+            style: FilledButton.styleFrom(
               backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.insights_outlined),
-              label: const Text(
-                'Analitik',
-                style: TextStyle(fontWeight: AppFont.w700),
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
-            )
-          : null,
+            ),
+            child: const Text('Riwayat Transaksi Deposit'),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildHeader(DepositReportHeader h) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [AppPalette.primary, AppPalette.primaryWarm],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: AppPalette.primary.withValues(alpha: .24),
@@ -278,131 +206,63 @@ class _DepositReportScreenState extends State<DepositReportScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 18,
-                  color: Colors.white,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total Topup Deposit',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .85),
+                        fontSize: 12,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _money.format(h.totalTopUpRupiah),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 9),
-              const Text(
-                'Saldo Deposit Outlet',
-                style: TextStyle(
+              IconButton(
+                onPressed: _openAnalytics,
+                tooltip: 'Analitik',
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: .18),
+                ),
+                icon: const Icon(
+                  Icons.trending_up_rounded,
                   color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: AppFont.w700,
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 7),
-          Text(
-            'Akumulasi saldo seluruh pelanggan',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: .78),
-              fontSize: 12,
-            ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _balance('Rupiah', _money.format(h.currentRupiah)),
-              ),
-              Container(
-                width: 1,
-                height: 40,
-                color: Colors.white.withValues(alpha: .32),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: _balance(
-                  'Kiloan',
-                  '${formatCompactQuantity(h.currentKg)} Kg',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .16),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white.withValues(alpha: .18),
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.payments_outlined,
-                  size: 18,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Uang diterima hari ini',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: .86),
-                      fontSize: 12,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  _money.format(h.totalPaidTopUpRupiah + h.totalPaidTopUpKg),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.local_offer_outlined,
-                  size: 18,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Diskon program deposit',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: .86),
-                      fontSize: 12,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
-                ),
-                Text(
-                  _money.format(h.totalDiscountRupiah + h.totalDiscountKg),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-              ],
+            child: const Text(
+              'Data diperbarui hari ini',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: AppFont.w600,
+              ),
             ),
           ),
         ],
@@ -410,26 +270,111 @@ class _DepositReportScreenState extends State<DepositReportScreen>
     );
   }
 
-  Widget _balance(String label, String value) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: .8),
-          fontSize: 12,
+  Widget _statCard(String label, String value, String caption) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      boxShadow: AppShadows.cardSoft,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppPalette.muted,
+            fontSize: 12,
+            fontWeight: AppFont.w600,
+          ),
         ),
-      ),
-      const SizedBox(height: 2),
-      Text(
-        value,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 20,
-          fontWeight: AppFont.w800,
+        const SizedBox(height: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: AppPalette.primary,
+              fontSize: 18,
+              fontWeight: AppFont.w800,
+            ),
+          ),
         ),
+        const SizedBox(height: 2),
+        Text(
+          caption,
+          style: const TextStyle(color: AppPalette.muted, fontSize: 11),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildRincian(DepositReportHeader h) {
+    final rows = <(String, String)>[
+      ('Penggunaan Deposit (Rp)', _money.format(h.totalUsageRupiah)),
+      (
+        'Penggunaan Deposit (Kg)',
+        '${formatCompactQuantity(h.totalUsageKg)} Kg',
       ),
-    ],
+      ('Refund Deposit (Rp)', _money.format(h.totalRefundRupiah)),
+      ('Refund Deposit (Kg)', '${formatCompactQuantity(h.totalRefundKg)} Kg'),
+      ('Topup Deposit (Rp)', _money.format(h.totalTopUpRupiah)),
+      ('Topup Deposit (Kg)', '${formatCompactQuantity(h.totalTopUpKg)} Kg'),
+    ];
+    final summaryRows = <(String, String)>[
+      ('Jumlah Topup Deposit', '${h.topUpCount} Topup'),
+      ('Total Penjualan Deposit', '${h.usageCount} Transaksi'),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppShadows.cardSoft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'RINCIAN',
+            style: TextStyle(
+              color: AppPalette.ink,
+              fontSize: 12,
+              fontWeight: AppFont.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          for (final row in rows) _rincianRow(row.$1, row.$2),
+          const Divider(height: 24, color: Color(0xFFEEF1F3)),
+          for (final row in summaryRows) _rincianRow(row.$1, row.$2),
+          const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
+
+  Widget _rincianRow(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 9),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: AppFont.w700,
+            color: AppPalette.ink,
+          ),
+        ),
+      ],
+    ),
   );
 
   // Kept temporarily as the visual specification for the activity-ledger summary.
@@ -751,20 +696,25 @@ class _DepositReportScreenState extends State<DepositReportScreen>
   }
 }
 
-class _DepositActivityListSkeleton extends StatelessWidget {
-  const _DepositActivityListSkeleton();
+class _DepositReportSkeleton extends StatelessWidget {
+  const _DepositReportSkeleton();
 
   @override
-  Widget build(BuildContext context) => AppShimmer(
+  Widget build(BuildContext context) => const AppShimmer(
     child: Column(
-      children: List.generate(
-        3,
-        (_) => const AppSkeletonBox(
-          height: 86,
-          radius: 18,
-          margin: EdgeInsets.only(bottom: 10),
+      children: [
+        AppSkeletonBox(height: 150, radius: 20),
+        SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: AppSkeletonBox(height: 84, radius: 16)),
+            SizedBox(width: 12),
+            Expanded(child: AppSkeletonBox(height: 84, radius: 16)),
+          ],
         ),
-      ),
+        SizedBox(height: 16),
+        AppSkeletonBox(height: 260, radius: 16),
+      ],
     ),
   );
 }

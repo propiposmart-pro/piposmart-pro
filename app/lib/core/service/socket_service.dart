@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/io.dart';
 import '../events/app_events.dart';
+import '../utils/auth_storage.dart';
 
 class SocketService {
   IOWebSocketChannel? _channel;
@@ -42,7 +43,11 @@ class SocketService {
 
     try {
       debugPrint("🚀 Socket: Memulai jabat tangan (handshake) ke $url");
-      _channel = IOWebSocketChannel.connect(url);
+      _channel = IOWebSocketChannel.connect(
+        url,
+        // Server mewajibkan JWT agar siaran transaksi tidak bisa disadap.
+        headers: {'Authorization': 'Bearer ${AuthStorage.token ?? ''}'},
+      );
       final channel = _channel!;
       unawaited(
         channel.ready.then<void>(

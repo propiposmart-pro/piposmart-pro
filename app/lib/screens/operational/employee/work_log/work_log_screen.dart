@@ -1,7 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/pegawai_provider.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/providers/work_log_provider.dart';
@@ -11,7 +9,6 @@ import 'package:piposmart_pro/screens/operational/employee/work_log/widgets/work
 import 'package:piposmart_pro/screens/operational/employee/work_log/widgets/work_log_employee_view.dart';
 import 'package:piposmart_pro/screens/operational/employee/work_log/widgets/work_log_stage_detail.dart';
 import 'package:piposmart_pro/screens/operational/employee/work_log/widgets/work_log_shimmer.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
@@ -41,10 +38,6 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthProvider>();
       final isEmployee = _isEmployeeAccount(auth);
-      final hasAddon = context.read<AddonProvider>().isFeatureActive(
-        'KARYAWAN_PERFORMANCE',
-      );
-      if (!hasAddonAccess(context: context, hasAddon: hasAddon)) return;
       context.read<WorkLogProvider>().load(
         employeeProvider: context.read<PegawaiProvider>(),
         transactionProvider: context.read<TransactionProvider>(),
@@ -68,56 +61,6 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'KARYAWAN_PERFORMANCE',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
-
-    if (!canAccessAddonFeature) {
-      return AppScaffold(
-        backgroundColor: AppPalette.surface,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_ios_new,
-              color: AppPalette.ink,
-              size: 20,
-            ),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: const Text(
-            'Performa Karyawan',
-            style: TextStyle(
-              color: AppPalette.ink,
-              fontWeight: AppFont.w800,
-              fontSize: 17,
-            ),
-          ),
-          centerTitle: true,
-        ),
-        body: AddonLockedPlaceholder(
-          title: 'Add-on Karyawan Performance',
-          message:
-              'Upgrade paket membership Karyawan Performance untuk memantau performa, produktivitas, dan analisis pekerjaan karyawan secara mendalam.',
-          features: const [
-            'Pemantauan aktivitas dan log kerja karyawan',
-            'Analisis produktivitas per tahap pengerjaan',
-            'Laporan performa dan penanganan transaksi',
-          ],
-          onActionTap: () => Navigator.pushNamed(
-            context,
-            '/membership',
-            arguments: 'KARYAWAN_PERFORMANCE',
-          ),
-        ),
-      );
-    }
-
     final auth = context.watch<AuthProvider>();
     final workLog = context.watch<WorkLogProvider>();
     final isEmployee = _isEmployeeAccount(auth);
