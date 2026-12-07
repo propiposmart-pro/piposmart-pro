@@ -1,10 +1,10 @@
 package service
 
 import (
-	"errors"
-	"fmt"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
+	"errors"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -65,14 +65,15 @@ func (s *OutletService) Create(p model.Outlet) (model.Outlet, error) {
 			p.TrialExpiresAt = now
 			p.ActivatedAt = nil
 		} else {
-			p.TrialExpiresAt = now
-			p.ActivatedAt = nil // Status permanent: Belum (Null)
+			p.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays+1) // Masa trial 14 hari (+1 hari toleransi)
+			p.ActivatedAt = nil                      // Status permanent: Belum (Null)
 		}
 
 		// 3. Simpan entitas Outlet
 		if err := tx.Create(&p).Error; err != nil {
 			return fmt.Errorf("gagal simpan outlet: %v", err)
 		}
+
 
 		// 5. KIRIM NOTIFIKASI SELAMAT DATANG
 		if err := s.createOutletWelcomeNotification(tx, p.ID, isAdditionalOutlet, now); err != nil {

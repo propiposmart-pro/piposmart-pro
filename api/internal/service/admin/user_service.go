@@ -76,8 +76,13 @@ func (s *adminUserService) GetOwnerDetail(id string) (map[string]interface{}, er
 
 	// 2. Ringkasan
 	var stats struct {
-		TotalCustomers int `json:"total_customers"`
+		MembershipPurchases int `json:"membership_purchases"`
+		TotalCustomers      int `json:"total_customers"`
 	}
+	s.db.Raw(`
+		SELECT COUNT(*)
+		FROM pp_subscription_purchases
+		WHERE sp_owner = ? AND sp_store <> 'ADMIN'`, id).Scan(&stats.MembershipPurchases)
 	s.db.Raw(`
 		SELECT COUNT(DISTINCT pl_id)
 		FROM ac_pelanggan
@@ -104,10 +109,22 @@ func (s *adminUserService) GetOwnerDetail(id string) (map[string]interface{}, er
 		WHERE o.ot_user = ?
 		GROUP BY o.ot_id, o.ot_nama, o.ot_status, o.ot_plan, o.ot_plan_expires_at, o.ot_trial_at`, id).Scan(&outlets)
 
+	// 4. Riwayat membership semua outlet milik owner
+	history := []map[string]interface{}{}
+	s.db.Raw(`
+		SELECT sp.sp_id, sp.sp_outlet, o.ot_nama AS outlet_nama, sp.sp_plan, sp.sp_duration_months,
+			sp.sp_store, sp.sp_period_start, sp.sp_period_end, sp.sp_actor, sp.sp_created
+		FROM pp_subscription_purchases sp
+		JOIN ac_outlet o ON o.ot_id = sp.sp_outlet
+		WHERE sp.sp_owner = ?
+		ORDER BY sp.sp_created DESC
+		LIMIT 30`, id).Scan(&history)
+
 	return map[string]interface{}{
-		"profile": profile,
-		"stats":   stats,
-		"outlets": outlets,
+		"profile":            profile,
+		"stats":              stats,
+		"outlets":            outlets,
+		"membership_history": history,
 	}, nil
 }
 

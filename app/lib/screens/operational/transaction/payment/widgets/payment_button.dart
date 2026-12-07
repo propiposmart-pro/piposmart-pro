@@ -2,11 +2,13 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/providers/setting_nota_provider.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/nobu_qris_payment_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/widgets/modal_uang_kembalian.dart';
 import 'package:piposmart_pro/screens/operational/transaction/widgets/modal_succes_order.dart';
+import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/loading_scren.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
@@ -59,7 +61,10 @@ class PaymentBottomButton extends StatelessWidget {
     final appProvider = context.watch<AppProvider>();
     final bool isPaymentFeatureActive =
         appProvider.outlet?.isMetodePembayaran == 1;
-    final canSubmit = _canProceed(isPaymentFeatureActive);
+    final subAccess = context.watch<SubscriptionProvider>().access;
+    final isMasaAktifHabis =
+        !isLunasMode && subAccess != null && !subAccess.canTransact;
+    final canSubmit = _canProceed(isPaymentFeatureActive) && !isMasaAktifHabis;
 
     final String bottomLabel;
     if (isLunasMode) {
@@ -86,6 +91,66 @@ class PaymentBottomButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (isMasaAktifHabis) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFFD8D3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Masa aktif outlet habis. Perpanjang membership untuk membuat transaksi.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: AppFont.w600,
+                          color: Color(0xFF7A2E24),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MembershipScreen(),
+                          ),
+                        );
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppPalette.primary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Perpanjang',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -136,6 +201,7 @@ class PaymentBottomButton extends StatelessWidget {
     final trxProvider = context.read<TransactionProvider>();
     final isPaymentFeatureActive =
         context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
+    final subAccess = context.read<SubscriptionProvider>().access;
     final selectedMethod = trxProvider.selectedPaymentMethod;
     if ((trxProvider.isLunasMode || trxProvider.isPaidStatus) &&
         selectedMethod == null) {
@@ -154,6 +220,17 @@ class PaymentBottomButton extends StatelessWidget {
         !trxProvider.isLunasMode &&
         !trxProvider.isPaidStatus &&
         !trxProvider.payWithDP;
+
+    if (!trxProvider.isLunasMode &&
+        subAccess != null &&
+        !subAccess.canTransact) {
+      CustomToast.show(
+        context,
+        message: 'Masa aktif outlet habis, silakan perpanjang membership',
+        isError: true,
+      );
+      return;
+    }
 
     if (isPaymentFeatureActive && !isPiutangMurni && selectedMethod == null) {
       CustomToast.show(

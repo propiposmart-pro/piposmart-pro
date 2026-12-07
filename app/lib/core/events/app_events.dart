@@ -13,6 +13,9 @@ class AppDataReady extends AppEvent {}
 
 class ExpenseChanged extends AppEvent {}
 
+/// Membership outlet berubah (pembelian, perpanjangan, atau pemberian admin).
+class MembershipChanged extends AppEvent {}
+
 /// Pengguna logout; state per-akun di provider wajib di-reset.
 class UserLoggedOut extends AppEvent {}
 

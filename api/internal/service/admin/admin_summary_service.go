@@ -33,6 +33,8 @@ func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, err
 		BusinessOutlets   int64 `gorm:"column:business_outlets"`
 		ProOutlets        int64 `gorm:"column:pro_outlets"`
 		ExpiringOutlets7d int64 `gorm:"column:expiring_outlets_7d"`
+		PurchasesToday    int64 `gorm:"column:purchases_today"`
+		Purchases30d      int64 `gorm:"column:purchases_30d"`
 		NewUsersToday     int64 `gorm:"column:new_users_today"`
 		TransactionsToday int64 `gorm:"column:transactions_today"`
 		// Status keaktifan nasabah (outlet) berbasis transaksi terakhir
@@ -52,6 +54,8 @@ func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, err
 			outlet.*,
 			COALESCE(users.new_users_today, 0) as new_users_today,
 			COALESCE(trx.transactions_today, 0) as transactions_today,
+			COALESCE(purchases.purchases_today, 0) as purchases_today,
+			COALESCE(purchases.purchases_30d, 0) as purchases_30d,
 			COALESCE(keaktifan.nasabah_aktif_7d, 0) as nasabah_aktif_7d,
 			COALESCE(keaktifan.nasabah_aktif_30d, 0) as nasabah_aktif_30d,
 			COALESCE(keaktifan.nasabah_pasif, 0) as nasabah_pasif,
@@ -85,6 +89,13 @@ func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, err
 		) trx
 		CROSS JOIN (
 			SELECT
+				SUM(CASE WHEN sp_created >= CURDATE() THEN 1 ELSE 0 END) as purchases_today,
+				COUNT(*) as purchases_30d
+			FROM pp_subscription_purchases
+			WHERE sp_store <> 'ADMIN' AND sp_created >= NOW() - INTERVAL 30 DAY
+		) purchases
+		CROSS JOIN (
+			SELECT
 				SUM(CASE WHEN last_tx >= NOW() - INTERVAL 7 DAY THEN 1 ELSE 0 END) as nasabah_aktif_7d,
 				SUM(CASE WHEN last_tx < NOW() - INTERVAL 7 DAY AND last_tx >= NOW() - INTERVAL 30 DAY THEN 1 ELSE 0 END) as nasabah_aktif_30d,
 				SUM(CASE WHEN last_tx < NOW() - INTERVAL 30 DAY AND last_tx >= NOW() - INTERVAL 60 DAY THEN 1 ELSE 0 END) as nasabah_pasif,
@@ -116,6 +127,8 @@ func (s *AdminSummaryService) GetPlatformOverview() (map[string]interface{}, err
 		"business_outlets":    res.BusinessOutlets,
 		"pro_outlets":         res.ProOutlets,
 		"expiring_outlets_7d": res.ExpiringOutlets7d,
+		"purchases_today":     res.PurchasesToday,
+		"purchases_30d":       res.Purchases30d,
 		"new_users_today":     res.NewUsersToday,
 		"transactions_today":  res.TransactionsToday,
 		// Status keaktifan nasabah (outlet)

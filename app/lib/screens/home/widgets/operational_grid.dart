@@ -48,6 +48,13 @@ class OperationalGrid extends StatelessWidget {
       route: '/settings',
       iconScale: 1.08,
     ),
+    _HomeMenu(
+      label: 'Membership',
+      icon: '$_pp/status/badge_reward.webp',
+      route: '/membership',
+      hasAccess: auth.isOwnerOrAdmin,
+      iconScale: 0.95,
+    ),
     const _HomeMenu(
       label: 'Tutorial',
       icon: '$_pp/icons/icon_tutorial.webp',

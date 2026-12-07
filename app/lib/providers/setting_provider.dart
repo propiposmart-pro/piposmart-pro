@@ -40,7 +40,9 @@ class SettingProvider extends ChangeNotifier {
         Future.delayed(const Duration(milliseconds: 200), () {
           fetchSettingsData();
         });
-      } else if (event is AppDataReady || event is OutletProfileUpdated) {
+      } else if (event is AppDataReady ||
+          event is OutletProfileUpdated ||
+          event is MembershipChanged) {
         debugPrint("SettingProvider: App data ready, syncing settings...");
         fetchSettingsData(silent: _outletData != null);
       } else if (event is SystemNotificationReceived) {

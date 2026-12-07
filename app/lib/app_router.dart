@@ -26,6 +26,7 @@ import 'package:piposmart_pro/screens/settings/item/item_list_screen.dart';
 import 'package:piposmart_pro/screens/settings/parfum/parfum_list_screen.dart';
 import 'package:piposmart_pro/screens/settings/role/role_list_screen.dart';
 import 'package:piposmart_pro/screens/settings/setting_screen.dart';
+import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/screens/settings/tentangKami/tutorial_screen.dart';
 import 'package:piposmart_pro/screens/report/report_screen.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/customer_detail_report_screen.dart';
@@ -65,7 +66,12 @@ class AppRouter {
     '/manage-outlet': (context) => const OutletListScreen(),
     '/notifications': (context) => const NotificationScreen(),
     '/kelola-role': (context) => const RoleListScreen(),
+    '/membership': (context) => const MembershipScreen(),
     '/tutorial': (context) => const TutorialScreen(),
+    // Rute lama (koin/aktivasi/add-on) diarahkan ke membership.
+    '/aktivasi-akun': (context) => const MembershipScreen(),
+    '/coin-management': (context) => const MembershipScreen(),
+    '/addon-purchases': (context) => const MembershipScreen(),
     '/all-transactions': (context) => const AllTransactionsScreen(),
     '/service-report': (context) => const TransaksiPerLayananScreen(),
     '/customer-summary': (context) => const CustomerReportScreen(),
