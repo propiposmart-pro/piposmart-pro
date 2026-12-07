@@ -398,6 +398,22 @@ class OmsetDetail {
     final metode = deepSearchMetode(json);
     final rawPaymentDate = deepSearchPaymentDate(json);
 
+    // Tanggal bayar terakhir dari riwayat pembayaran (dipakai bila tidak ada
+    // tanggal pembayaran eksplisit di response).
+    DateTime? latestPaymentDate;
+    if (json['payments'] is List) {
+      for (final p in json['payments'] as List) {
+        if (p is! Map) continue;
+        final dt = parseReportDate(p['tanggal']?.toString() ?? '');
+        if (dt != null &&
+            (latestPaymentDate == null || dt.isAfter(latestPaymentDate))) {
+          latestPaymentDate = dt;
+        }
+      }
+    }
+    final paymentDateRaw =
+        rawPaymentDate ?? latestPaymentDate?.toIso8601String();
+
     return OmsetDetail(
       payments: (json['payments'] as List? ?? const [])
           .whereType<Map>()
@@ -420,7 +436,7 @@ class OmsetDetail {
           'Belum Lunas',
       tanggal: rawMasuk,
       tanggalMasuk: _formatTanggal(rawMasuk),
-      tanggalPembayaran: _formatTanggal(rawPaymentDate),
+      tanggalPembayaran: _formatTanggal(paymentDateRaw),
       tanggalSelesai: _formatTanggal(rawSelesai),
       statusOrder: json['status_order'] ?? '-',
       kasirName: json['kasir_name'] ?? '-',
