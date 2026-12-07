@@ -13,9 +13,6 @@ import 'package:piposmart_pro/screens/operational/employee/attendance/owner/leav
 import 'package:piposmart_pro/screens/settings/outlet/edit_profile_outlet_screen.dart';
 import 'package:piposmart_pro/screens/operational/employee/attendance/widgets/attendance_app_bar.dart';
 import 'package:piposmart_pro/screens/operational/employee/attendance/widgets/attendance_owner_shimmer.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -618,35 +615,6 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'ATTENDANCE',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
-
-    if (!canAccessAddonFeature) {
-      return AppScaffold(
-        backgroundColor: AppPalette.surface,
-        appBar: const AttendanceAppBar(
-          title: 'Kelola Absen',
-          centerTitle: true,
-        ),
-        body: AddonLockedPlaceholder(
-          title: 'Add-on Absensi Karyawan',
-          message:
-              'Upgrade paket membership Absensi Karyawan untuk mencatat, mengatur jadwal shift, dan memantau kehadiran karyawan.',
-          features: const [
-            'Pencatatan absen masuk & pulang karyawan',
-            'Pengaturan shift kerja & lokasi radius outlet',
-            'Riwayat & kelola persetujuan izin/lembur',
-          ],
-          onActionTap: () => Navigator.pushNamed(context, '/aktivasi-akun'),
-        ),
-      );
-    }
-
     final attendance = context.watch<AttendanceProvider>();
     final employees = context.watch<PegawaiProvider>();
     final now = DateTime.now();

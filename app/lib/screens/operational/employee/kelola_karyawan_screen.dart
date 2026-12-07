@@ -1,8 +1,6 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
@@ -14,25 +12,7 @@ class KelolaKaryawanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final addons = context.watch<AddonProvider>();
     final isEmployee = auth.actorType == 'pegawai';
-    final hasAttendanceAddon = addons.isFeatureActive('ATTENDANCE');
-    final hasPayrollAddon = addons.isFeatureActive('PAYROLL');
-    final hasPerfAddon = addons.isFeatureActive('KARYAWAN_PERFORMANCE');
-
-    final canAccessAttendance = hasAddonAccess(
-      context: context,
-      hasAddon: hasAttendanceAddon,
-    );
-    final canAccessPayroll = hasAddonAccess(
-      context: context,
-      hasAddon: hasPayrollAddon,
-    );
-    final canAccessPerf = hasAddonAccess(
-      context: context,
-      hasAddon: hasPerfAddon,
-    );
-
     final menus = <_MenuData>[
       if (isEmployee) ...[
         _MenuData(
@@ -41,8 +21,6 @@ class KelolaKaryawanScreen extends StatelessWidget {
           subtitle: 'Lakukan absen masuk, pulang, dan lihat riwayat kehadiran',
           color: AppPalette.success,
           route: '/employee-attendance',
-          isLocked: !canAccessAttendance,
-          lockedAddonName: 'Absensi Karyawan',
         ),
         _MenuData(
           icon: Icons.assignment_turned_in_rounded,
@@ -50,8 +28,6 @@ class KelolaKaryawanScreen extends StatelessWidget {
           subtitle: 'Lihat progress pekerjaan dan transaksi yang dikerjakan',
           color: AppPalette.info,
           route: '/pegawai-log-kerja',
-          isLocked: !canAccessPerf,
-          lockedAddonName: 'Karyawan Performance',
         ),
       ] else ...[
         if (auth.hasAccess('pegawai', 'read'))
@@ -61,8 +37,6 @@ class KelolaKaryawanScreen extends StatelessWidget {
             subtitle: 'Catat dan pantau kehadiran karyawan',
             color: AppPalette.success,
             route: '/pegawai-absen',
-            isLocked: !canAccessAttendance,
-            lockedAddonName: 'Absensi Karyawan',
           ),
         if (auth.hasAccess('pegawai', 'read'))
           _MenuData(
@@ -71,8 +45,6 @@ class KelolaKaryawanScreen extends StatelessWidget {
             subtitle: 'Pantau aktivitas dan pekerjaan karyawan',
             color: AppPalette.info,
             route: '/pegawai-log-kerja',
-            isLocked: !canAccessPerf,
-            lockedAddonName: 'Karyawan Performance',
           ),
         if (auth.isOwnerOrAdmin)
           _MenuData(
@@ -81,8 +53,6 @@ class KelolaKaryawanScreen extends StatelessWidget {
             subtitle: 'Ringkasan upah dan pembayaran karyawan',
             color: AppPalette.warning,
             route: '/pegawai-gaji',
-            isLocked: !canAccessPayroll,
-            lockedAddonName: 'Payroll Karyawan',
           ),
       ],
     ];
@@ -132,8 +102,6 @@ class _MenuData {
   final String subtitle;
   final Color color;
   final String? route;
-  final bool isLocked;
-  final String? lockedAddonName;
 
   const _MenuData({
     required this.icon,
@@ -141,8 +109,6 @@ class _MenuData {
     required this.subtitle,
     required this.color,
     required this.route,
-    this.isLocked = false,
-    this.lockedAddonName,
   });
 }
 
@@ -249,16 +215,6 @@ class _MenuCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () {
-          if (data.isLocked) {
-            CustomToast.show(
-              context,
-              message:
-                  'Upgrade paket membership ${data.lockedAddonName ?? "terkait"} terlebih dahulu.',
-              isError: true,
-            );
-            Navigator.pushNamed(context, '/membership');
-            return;
-          }
           if (data.route == null) {
             CustomToast.show(
               context,
@@ -304,27 +260,6 @@ class _MenuCard extends StatelessWidget {
                             fontWeight: AppFont.w700,
                           ),
                         ),
-                        if (data.isLocked) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppPalette.primarySoft,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'Add-on',
-                              style: TextStyle(
-                                color: AppPalette.primary,
-                                fontSize: 10,
-                                fontWeight: AppFont.w700,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                     const SizedBox(height: 3),
@@ -343,18 +278,14 @@ class _MenuCard extends StatelessWidget {
               Container(
                 width: 28,
                 height: 28,
-                decoration: BoxDecoration(
-                  color: data.isLocked
-                      ? AppPalette.primarySoft
-                      : const Color(0xFFF4F6F9),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF4F6F9),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  data.isLocked
-                      ? Icons.lock_rounded
-                      : Icons.chevron_right_rounded,
-                  color: data.isLocked ? AppPalette.primary : AppPalette.muted,
-                  size: data.isLocked ? 14 : 20,
+                child: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppPalette.muted,
+                  size: 20,
                 ),
               ),
             ],

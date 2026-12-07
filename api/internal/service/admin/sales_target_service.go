@@ -104,9 +104,6 @@ func (s *AdminSalesTargetService) GetSalesTargets(f SalesTargetFilter) (map[stri
 			FROM ac_transaksi
 			GROUP BY tr_outlet
 		) tx ON tx.tr_outlet = o.ot_id
-		WHERE o.ot_id NOT IN (
-			SELECT DISTINCT sp_outlet FROM pp_subscription_purchases WHERE sp_store <> 'ADMIN'
-		)
 	`
 
 	var rows []salesTargetRow

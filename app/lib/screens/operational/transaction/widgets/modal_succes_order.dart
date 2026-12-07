@@ -313,7 +313,11 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
           ),
           title: const Text(
             'Pesanan Berhasil',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF111827)),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF111827),
+            ),
           ),
           centerTitle: true,
         ),
@@ -376,14 +380,25 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
           Container(
             width: 68,
             height: 68,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 40, color: AppPalette.primary),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 40,
+              color: AppPalette.primary,
+            ),
           ),
           const SizedBox(height: 16),
           const Text(
             'Berhasil Membuat Pesanan',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Colors.white),
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 6),
           const Text(
@@ -404,30 +419,54 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFE9EDF2)),
-        boxShadow: const [BoxShadow(color: Color(0x0D172033), blurRadius: 18, offset: Offset(0, 8))],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D172033),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         children: [
           _sectionLabel('DETAIL PESANAN'),
-          _buildDetailRow('Nama Customer', '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}'),
+          _buildDetailRow(
+            'Nama Customer',
+            '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}',
+          ),
           _buildDetailOrderRow('Detail Order', widget.orderDetail),
           _buildDetailRow('Parfume', widget.perfume),
           _buildDetailRow('Tgl Masuk', widget.entryDate),
           _buildDetailRow('Est Selesai', widget.estimatedDate),
-          _buildDetailRow('Status Pembayaran', widget.paymentStatus, valueColor: widget.paymentStatus.contains('Belum Lunas') ? const Color(0xFFE53935) : const Color(0xFF16A568)),
-          if (!_isBelumLunasWithoutDP) _buildDetailRow('Metode Pembayaran', widget.paymentMethod),
+          _buildDetailRow(
+            'Status Pembayaran',
+            widget.paymentStatus,
+            valueColor: widget.paymentStatus.contains('Belum Lunas')
+                ? const Color(0xFFE53935)
+                : const Color(0xFF16A568),
+          ),
+          if (!_isBelumLunasWithoutDP)
+            _buildDetailRow('Metode Pembayaran', widget.paymentMethod),
         ],
       ),
     );
   }
 
   Widget _sectionLabel(String text) => Align(
-        alignment: Alignment.centerLeft,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Color(0xFF9AA4B2))),
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.1,
+          color: Color(0xFF9AA4B2),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _buildPriceSummaryCard() {
     return PhysicalShape(
@@ -492,7 +531,10 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
               const SizedBox(height: 14),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF1F3),
                   borderRadius: BorderRadius.circular(14),
@@ -501,7 +543,11 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
                   children: [
                     _buildPriceRow('Nominal DP', widget.nominalDP),
                     const SizedBox(height: 8),
-                    _buildPriceRow('Sisa Bayar', widget.sisaBayar, isSisa: true),
+                    _buildPriceRow(
+                      'Sisa Bayar',
+                      widget.sisaBayar,
+                      isSisa: true,
+                    ),
                   ],
                 ),
               ),
@@ -516,15 +562,16 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 104,
+        Expanded(
+          flex: 5,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF666666)),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(
+          flex: 6,
           child: Text(
             value,
             style: TextStyle(fontSize: 13, color: valueColor ?? Colors.black87),
@@ -541,15 +588,16 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 104,
+        Expanded(
+          flex: 5,
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF666666)),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 16),
         Expanded(
+          flex: 6,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: items.map((item) {
@@ -618,8 +666,8 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     final amountColor = isRounding
         ? const Color(0xFFCBD5E1)
         : isSisa
-            ? AppPalette.primary
-            : AppPalette.ink;
+        ? AppPalette.primary
+        : AppPalette.ink;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

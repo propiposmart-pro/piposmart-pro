@@ -11,7 +11,6 @@ import (
 
 func RegisterCustomerReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// Inisialisasi Service & Controller
-	addonSvc := service.NewSubscriptionService(db)
 	customerReportSvc := service.NewCustomerReportService(db)
 	ctrl := controller.NewCustomerReportController(customerReportSvc)
 
@@ -31,7 +30,6 @@ func RegisterCustomerReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		report.GET(
 			"/growth",
 			middleware.AuthPermission("laporan", "read_customer"),
-			middleware.RequireAddon("REPORT_CUSTOMER_GROWTH", addonSvc),
 			ctrl.GetCustomerGrowth,
 		)
 

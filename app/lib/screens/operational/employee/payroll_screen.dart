@@ -3,14 +3,11 @@ import 'dart:async';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/events/app_events.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/payroll_provider.dart';
 import 'package:piposmart_pro/screens/operational/employee/employee_list_screen.dart';
 import 'widgets/payroll_receipt_share.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -118,51 +115,6 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
     final auth = context.watch<AuthProvider>();
     if (!auth.isOwnerOrAdmin) {
       return const _PayrollAccessDenied();
-    }
-
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive('PAYROLL');
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
-
-    if (!canAccessAddonFeature) {
-      return AppScaffold(
-        backgroundColor: const Color(0xFFF6F8FC),
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_ios_new,
-              color: AppPalette.ink,
-              size: 20,
-            ),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: const Text(
-            'Penggajian',
-            style: TextStyle(
-              color: AppPalette.ink,
-              fontWeight: AppFont.w800,
-              fontSize: 17,
-            ),
-          ),
-          centerTitle: true,
-        ),
-        body: AddonLockedPlaceholder(
-          title: 'Add-on Payroll Karyawan',
-          message:
-              'Upgrade paket membership Payroll Karyawan untuk mengelola komponen gaji, slip gaji, dan pembayaran payroll otomatis.',
-          features: const [
-            'Pengaturan gaji pokok, bonus & potongan',
-            'Perhitungan payroll otomatis per periode',
-            'Riwayat slip gaji dan konfirmasi pembayaran',
-          ],
-          onActionTap: () =>
-              Navigator.pushNamed(context, '/membership', arguments: 'PAYROLL'),
-        ),
-      );
     }
 
     if (_isLoadingWelcomeState) {

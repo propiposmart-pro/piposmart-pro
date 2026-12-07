@@ -12,7 +12,6 @@ import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widge
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -23,13 +22,10 @@ import 'dart:typed_data';
 
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class CustomerReportScreen extends StatefulWidget {
   const CustomerReportScreen({super.key});
@@ -41,7 +37,7 @@ class CustomerReportScreen extends StatefulWidget {
 class _CustomerReportScreenState extends State<CustomerReportScreen> {
   static const _surfaceColor = AppPalette.primaryPale;
   int _selectedTab = 0;
-  bool _lastHasAddon = false;
+  bool _lastCanRead = false;
 
   DateTime? _filterStartDate;
   DateTime? _filterEndDate;
@@ -70,28 +66,15 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
     final canRead = context.read<AuthProvider>().canReadReportAction(
       'read_customer',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_CUSTOMER_GROWTH',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
 
-    if (canRead && canAccessAddonFeature && !_lastHasAddon) {
-      _lastHasAddon = true;
+    if (canRead && !_lastCanRead) {
+      _lastCanRead = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fetchData();
       });
-    } else if (!canAccessAddonFeature) {
-      _lastHasAddon = false;
+    } else if (!canRead) {
+      _lastCanRead = false;
     }
-  }
-
-  Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_CUSTOMER_GROWTH');
-    if (!mounted) return;
-    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   String _formatDateParam(DateTime dt) {
@@ -387,13 +370,6 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
     final canRead = context.watch<AuthProvider>().canReadReportAction(
       'read_customer',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_CUSTOMER_GROWTH',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
     return AppScaffold(
       backgroundColor: _surfaceColor,
       appBar: AppBar(
@@ -452,20 +428,6 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
                       'Akun ini belum punya izin untuk melihat laporan pelanggan.',
                   compact: true,
                 ),
-              ),
-            )
-          : !canAccessAddonFeature
-          ? SafeArea(
-              child: AddonLockedPlaceholder(
-                title: 'Analisa pertumbuhan belum aktif',
-                message:
-                    'Upgrade paket membership untuk melihat tren pelanggan dan pertumbuhan per periode.',
-                features: const [
-                  'Tren pelanggan baru',
-                  'Grafik pertumbuhan harian',
-                  'Top pelanggan per periode',
-                ],
-                onActionTap: _openAddonActivation,
               ),
             )
           : Consumer<LaporanProvider>(

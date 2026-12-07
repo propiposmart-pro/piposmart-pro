@@ -3,7 +3,6 @@ import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.d
 import 'package:piposmart_pro/screens/report/laba&rugi/laporan_laba_rugi_skeleton.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detail_screen.dart';
@@ -14,10 +13,8 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 import 'dart:typed_data';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
@@ -30,7 +27,6 @@ import 'widgets/transaksi_tile.dart';
 import 'widgets/metode_pembayaran_tile.dart';
 import 'widgets/pengeluaran_kategori_tile.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class LaporanLabaRugiScreen extends StatefulWidget {
   final String token;
@@ -52,15 +48,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
 
   LaporanRugiFilter _filter = const LaporanRugiFilter();
   bool _isExporting = false;
-  bool _lastCanAccessAddon = false;
-
-  bool _isAddonLockedMessage(String? message) {
-    final normalized = (message ?? '').toLowerCase();
-    return normalized.contains('memerlukan add-on aktif') ||
-        normalized.contains('paket membership') ||
-        normalized.contains('fitur ini memerlukan add-on aktif') ||
-        normalized.contains('silakan lakukan aktivasi terlebih dahulu');
-  }
+  bool _lastCanRead = false;
 
   String _fmt(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
 
@@ -113,25 +101,15 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     final canRead = context.read<AuthProvider>().canReadReportAction(
       'read_profit_loss',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_PROFIT_LOSS',
-    );
-    final canAccessAddon = hasAddonAccess(context: context, hasAddon: hasAddon);
 
-    if (canRead && canAccessAddon && !_lastCanAccessAddon) {
-      _lastCanAccessAddon = true;
+    if (canRead && !_lastCanRead) {
+      _lastCanRead = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fetchData();
       });
-    } else if (!canAccessAddon) {
-      _lastCanAccessAddon = false;
+    } else if (!canRead) {
+      _lastCanRead = false;
     }
-  }
-
-  Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_PROFIT_LOSS');
-    if (!mounted) return;
-    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   Future<void> _fetchData() async {
@@ -652,13 +630,6 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     final canRead = context.watch<AuthProvider>().canReadReportAction(
       'read_profit_loss',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_PROFIT_LOSS',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
     return Consumer<LaporanProvider>(
       builder: (context, provider, _) {
         final report = provider.profitLossReport;
@@ -716,34 +687,6 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
                           'Akun ini belum punya izin untuk melihat data laba rugi.',
                       compact: true,
                     ),
-                  ),
-                )
-              : !canAccessAddonFeature
-              ? SafeArea(
-                  child: AddonLockedPlaceholder(
-                    title: 'Laporan laba rugi belum aktif',
-                    message:
-                        'Upgrade paket membership untuk melihat profit usaha dan performa per periode.',
-                    features: const [
-                      'Profit periode',
-                      'Biaya operasional',
-                      'Performa usaha',
-                    ],
-                    onActionTap: _openAddonActivation,
-                  ),
-                )
-              : _isAddonLockedMessage(provider.errorMessage)
-              ? SafeArea(
-                  child: AddonLockedPlaceholder(
-                    title: 'Laporan laba rugi belum aktif',
-                    message:
-                        'Upgrade paket membership untuk melihat profit usaha dan performa per periode.',
-                    features: const [
-                      'Pendapatan usaha',
-                      'Biaya operasional',
-                      'Analisa profit',
-                    ],
-                    onActionTap: _openAddonActivation,
                   ),
                 )
               : _buildBody(provider, report),

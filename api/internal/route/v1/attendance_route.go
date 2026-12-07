@@ -1,17 +1,16 @@
 package v1
 
 import (
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 )
 
 func RegisterAttendanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewAttendanceController(service.NewAttendanceService(db))
-	addonSvc := service.NewSubscriptionService(db)
-	group := rg.Group("/attendance", middleware.JWTAuth(), middleware.RequireAddon("ATTENDANCE", addonSvc))
+	group := rg.Group("/attendance", middleware.JWTAuth())
 	group.GET("/configuration", middleware.AuthPermission("pegawai", "read"), ctrl.GetConfiguration)
 	group.PUT("/configuration", middleware.AuthPermission("pegawai", "update"), ctrl.SaveConfiguration)
 	group.POST("/check-in", ctrl.CheckIn)

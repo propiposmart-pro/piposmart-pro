@@ -18,7 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_addon_guard.dart';
 
 class InventoryGlobalHistoryScreen extends StatefulWidget {
   const InventoryGlobalHistoryScreen({super.key, this.initialType = ''});
@@ -91,8 +90,7 @@ class _InventoryGlobalHistoryScreenState
   }
 
   @override
-  Widget build(BuildContext context) =>
-      InventoryAddonGuard(child: Builder(builder: _buildContent));
+  Widget build(BuildContext context) => Builder(builder: _buildContent);
 
   Widget _buildContent(BuildContext context) {
     final groups = <String, List<Map<String, dynamic>>>{};

@@ -276,13 +276,14 @@ class NotificationNavigationService {
       case 'notification_detail':
       case 'notification_inbox':
         return '/notifications';
+      // Target lama (membership/koin/add-on) dari notifikasi yang sudah
+      // terkirim: tidak ada lagi layar tujuannya, buka daftar notifikasi.
       case 'membership':
-      // Target lama (koin/add-on/aktivasi) dari notifikasi yang sudah terkirim.
       case 'coin_management':
       case 'addon_purchases':
       case 'addon_shop':
       case 'pro_activation':
-        return '/membership';
+        return '/notifications';
       case 'transaction_list':
       case 'transaction_detail':
         return '/all-transactions';

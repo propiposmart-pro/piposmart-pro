@@ -426,7 +426,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
           _selecting = false;
           _selected.clear();
         });
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
       } else {
         final msg = jsonDecode(res.body)['message']?.toString();
         CustomToast.show(

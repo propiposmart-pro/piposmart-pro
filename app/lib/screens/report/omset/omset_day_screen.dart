@@ -274,7 +274,9 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                // Ruang bawah lebih besar agar kartu terakhir (Total kg)
+                // tidak tertutup tombol filter melayang.
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
                   OmsetTotalCard(
                     total: _num('keuangan', 'total_penjualan').toDouble(),

@@ -7,6 +7,7 @@ import (
 	"os"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,8 +46,9 @@ func InitDB(dsn string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	sqlDB.SetMaxOpenConns(50)
-	sqlDB.SetMaxIdleConns(10)
+	// Bisa dinaikkan lewat env saat trafik naik tanpa deploy ulang kode.
+	sqlDB.SetMaxOpenConns(envInt("DB_MAX_OPEN_CONNS", 50))
+	sqlDB.SetMaxIdleConns(envInt("DB_MAX_IDLE_CONNS", 10))
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 
@@ -64,9 +66,6 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.MasterLoginAudit{},
 		&model.User{},
 		&model.Outlet{},
-		&model.Plan{},
-		&model.PlanProduct{},
-		&model.SubscriptionPurchase{},
 		&model.OutletHistoryNama{}, // Riwayat perubahan nama outlet
 		&model.Role{},
 		&model.DataMigration{},
@@ -234,10 +233,7 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedSchemaMigration(db, payrollIDWidthMigration, payrollIDWidthChecksum, widenPayrollIDs); err != nil {
 		return err
 	}
-	if err := applyTrackedMigration(db, subscriptionPlanSeedMigration, subscriptionPlanSeedChecksum, seedSubscriptionPlans); err != nil {
-		return err
-	}
-	return applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2)
+	return nil
 }
 
 func applyTrackedMigration(db *gorm.DB, key, checksum string, run func(*gorm.DB) (migrationResult, error)) error {
@@ -535,4 +531,13 @@ func mergePermission(perms *map[string][]string, module string, actions []string
 	}
 	(*perms)[module] = current
 	return changed
+}
+
+// envInt membaca integer positif dari environment; jika kosong atau tidak
+// valid, dipakai nilai default.
+func envInt(key string, def int) int {
+	if v, err := strconv.Atoi(strings.TrimSpace(os.Getenv(key))); err == nil && v > 0 {
+		return v
+	}
+	return def
 }

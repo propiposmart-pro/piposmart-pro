@@ -1062,8 +1062,7 @@ class TransactionProvider extends ChangeNotifier {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _handleCreateSuccess(data, snapshot);
-        await fetchAllTransactions();
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
         return {
           'success': true,
           'data': data['data'],
@@ -1111,9 +1110,8 @@ class TransactionProvider extends ChangeNotifier {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
-        await fetchAllTransactions();
         await fetchTransactionById(transactionId, silent: true);
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
         return _success(data['message'] ?? 'Nota berhasil diperbarui');
       }
       return _error(data['message'] ?? 'Gagal memperbarui transaksi');
@@ -1148,7 +1146,7 @@ class TransactionProvider extends ChangeNotifier {
         // Detail hanya membutuhkan transaksi yang sedang dibuka. Daftar dan
         // dashboard disegarkan melalui OrderStatusChanged.
         await fetchTransactionById(transactionId, silent: true);
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
         return _success('Status berhasil diperbarui');
       }
       final data = jsonDecode(response.body);
@@ -1226,9 +1224,8 @@ class TransactionProvider extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         _paymentIdempotencyKeys.remove(transactionId);
-        await fetchAllTransactions();
         await fetchTransactionById(transactionId, silent: true);
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
         return _success('Pembayaran Berhasil');
       }
 
@@ -1279,9 +1276,8 @@ class TransactionProvider extends ChangeNotifier {
 
       if (response.statusCode == 200) {
         _paymentIdempotencyKeys.remove(transactionId);
-        await fetchAllTransactions();
         await fetchTransactionById(transactionId);
-        appEventBus.add(OrderStatusChanged());
+        notifyOrderStatusChanged();
         _pendingOrder = null;
         return _success(data['message'] ?? 'Pelunasan berhasil');
       }

@@ -8,6 +8,7 @@ import (
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -144,7 +145,9 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 
 func (ctrl *TransaksiController) GetAll(c *gin.Context) {
 	outletID, _ := c.Get("outlet_id")
-	res, err := ctrl.svc.GetAll(outletID.(string))
+	limit, _ := strconv.Atoi(c.Query("limit"))
+	offset, _ := strconv.Atoi(c.Query("offset"))
+	res, err := ctrl.svc.GetAll(outletID.(string), limit, offset)
 	if err != nil {
 		utils.ErrorResponse(c, 404, "Transaksi tidak ditemukan")
 		return

@@ -3,8 +3,6 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/piutang/laporan_piutang_skeleton.dart';
@@ -13,7 +11,6 @@ import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.da
 import 'package:piposmart_pro/screens/report/piutang/widgets/piutang_filter_sheet.dart';
 import 'package:piposmart_pro/screens/status/detail/constants/app_colors.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -27,7 +24,6 @@ import 'widgets/piutang_search_bar.dart';
 import 'widgets/piutang_tab_bar.dart';
 import 'widgets/piutang_tile.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class LaporanPiutangScreen extends StatefulWidget {
   final String token;
@@ -54,17 +50,9 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   Timer? _searchDebounce;
   final ScrollController _scrollController = ScrollController();
   bool _isExporting = false;
-  bool _lastCanAccessAddon = false;
+  bool _lastCanRead = false;
   bool _isSwitchingTab = false;
   final Map<PiutangTab, List<PiutangReport>> _tabCache = {};
-
-  bool _isAddonLockedMessage(String? message) {
-    final normalized = (message ?? '').toLowerCase();
-    return normalized.contains('memerlukan add-on aktif') ||
-        normalized.contains('paket membership') ||
-        normalized.contains('fitur ini memerlukan add-on aktif') ||
-        normalized.contains('silakan lakukan aktivasi terlebih dahulu');
-  }
 
   @override
   void initState() {
@@ -82,25 +70,15 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     final canRead = context.read<AuthProvider>().canReadReportAction(
       'read_debt',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_DEBT',
-    );
-    final canAccessAddon = hasAddonAccess(context: context, hasAddon: hasAddon);
 
-    if (canRead && canAccessAddon && !_lastCanAccessAddon) {
-      _lastCanAccessAddon = true;
+    if (canRead && !_lastCanRead) {
+      _lastCanRead = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fetchData();
       });
-    } else if (!canAccessAddon) {
-      _lastCanAccessAddon = false;
+    } else if (!canRead) {
+      _lastCanRead = false;
     }
-  }
-
-  Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_DEBT');
-    if (!mounted) return;
-    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   @override
@@ -418,13 +396,6 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     final canRead = context.watch<AuthProvider>().canReadReportAction(
       'read_debt',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_DEBT',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
     return AppScaffold(
       backgroundColor: kBg,
       appBar: AppBar(
@@ -483,37 +454,8 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
                 ),
               ),
             )
-          : !canAccessAddonFeature
-          ? SafeArea(
-              child: AddonLockedPlaceholder(
-                title: 'Laporan piutang belum aktif',
-                message:
-                    'Upgrade paket membership untuk melihat piutang pelanggan dalam satu layar.',
-                features: const [
-                  'Tagihan aktif',
-                  'Saldo outstanding',
-                  'Status pembayaran',
-                ],
-                onActionTap: _openAddonActivation,
-              ),
-            )
           : Consumer<LaporanProvider>(
               builder: (context, provider, _) {
-                if (_isAddonLockedMessage(provider.errorMessage)) {
-                  return SafeArea(
-                    child: AddonLockedPlaceholder(
-                      title: 'Laporan piutang belum aktif',
-                      message:
-                          'Upgrade paket membership untuk melihat piutang pelanggan dalam satu layar.',
-                      features: const [
-                        'Tagihan aktif',
-                        'Saldo outstanding',
-                        'Status pembayaran',
-                      ],
-                      onActionTap: _openAddonActivation,
-                    ),
-                  );
-                }
                 final allItems = _isSwitchingTab
                     ? (_tabCache[_activeTab] ?? const <PiutangReport>[])
                     : provider.piutangReport;

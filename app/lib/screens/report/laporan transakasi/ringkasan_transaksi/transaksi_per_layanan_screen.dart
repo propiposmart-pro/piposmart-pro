@@ -10,11 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/providers/addon_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
-import 'package:piposmart_pro/core/utils/addon_gate_helper.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'dart:typed_data';
@@ -24,9 +22,7 @@ import 'widgets/layanan_table_row.dart';
 import 'widgets/layanan_insight_card.dart';
 import 'widgets/layanan_empty_state.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 class TransaksiPerLayananScreen extends StatefulWidget {
   const TransaksiPerLayananScreen({super.key});
@@ -45,7 +41,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   late DateTime _startDate;
   late DateTime _endDate;
   bool _isExporting = false;
-  bool _lastCanAccessAddon = false;
+  bool _lastCanRead = false;
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -72,25 +68,15 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     final canRead = context.read<AuthProvider>().canReadReportAction(
       'read_service_summary',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_SERVICE_SUMMARY',
-    );
-    final canAccessAddon = hasAddonAccess(context: context, hasAddon: hasAddon);
 
-    if (canRead && canAccessAddon && !_lastCanAccessAddon) {
-      _lastCanAccessAddon = true;
+    if (canRead && !_lastCanRead) {
+      _lastCanRead = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fetchData();
       });
-    } else if (!canAccessAddon) {
-      _lastCanAccessAddon = false;
+    } else if (!canRead) {
+      _lastCanRead = false;
     }
-  }
-
-  Future<void> _openAddonActivation() async {
-    await Navigator.pushNamed(context, '/membership', arguments: 'REPORT_SERVICE_SUMMARY');
-    if (!mounted) return;
-    await context.read<SubscriptionProvider>().loadStatus();
   }
 
   Future<void> _fetchData() async {
@@ -441,13 +427,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     final canRead = context.watch<AuthProvider>().canReadReportAction(
       'read_service_summary',
     );
-    final hasAddon = context.watch<AddonProvider>().isFeatureActive(
-      'REPORT_SERVICE_SUMMARY',
-    );
-    final canAccessAddonFeature = hasAddonAccess(
-      context: context,
-      hasAddon: hasAddon,
-    );
     return Consumer<LaporanProvider>(
       builder: (context, provider, _) {
         final rankedItems = _buildRankedItems(provider.transaksiPerLayanan);
@@ -468,20 +447,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                           'Akun ini belum punya izin untuk melihat ringkasan transaksi per layanan.',
                       compact: true,
                     ),
-                  ),
-                )
-              : !canAccessAddonFeature
-              ? SafeArea(
-                  child: AddonLockedPlaceholder(
-                    title: 'Ringkasan per layanan belum aktif',
-                    message:
-                        'Upgrade paket membership untuk melihat ringkasan transaksi per layanan.',
-                    features: const [
-                      'Ranking layanan',
-                      'Jumlah transaksi',
-                      'Nilai penjualan per layanan',
-                    ],
-                    onActionTap: _openAddonActivation,
                   ),
                 )
               : _buildBody(provider, header, rankedItems),

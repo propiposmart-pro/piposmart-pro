@@ -1,8 +1,9 @@
 package utils
 
 import (
-	"piposmart/internal/config"
 	"errors"
+	"fmt"
+	"piposmart/internal/config"
 	"strings"
 	"time"
 
@@ -58,6 +59,9 @@ func ValidateRegistrationTicket(tokenText, expectedPurpose string) (*Registratio
 		tokenText,
 		&RegistrationTicketClaims{},
 		func(token *jwt.Token) (interface{}, error) {
+			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
 			return config.JWTSecret, nil
 		},
 		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),

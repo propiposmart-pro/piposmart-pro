@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_addon_guard.dart';
 
 class InventoryStockOpnameHistoryScreen extends StatefulWidget {
   const InventoryStockOpnameHistoryScreen({super.key});
@@ -69,8 +68,7 @@ class _InventoryStockOpnameHistoryScreenState
   }
 
   @override
-  Widget build(BuildContext context) =>
-      InventoryAddonGuard(child: Builder(builder: _buildContent));
+  Widget build(BuildContext context) => Builder(builder: _buildContent);
 
   Widget _buildContent(BuildContext context) => AppScaffold(
     backgroundColor: AppPalette.surface,

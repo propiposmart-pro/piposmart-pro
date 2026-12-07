@@ -8,7 +8,6 @@ import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_addon_guard.dart';
 
 class InventoryHistoryScreen extends StatefulWidget {
   const InventoryHistoryScreen({super.key, required this.item});
@@ -52,8 +51,7 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      InventoryAddonGuard(child: Builder(builder: _buildContent));
+  Widget build(BuildContext context) => Builder(builder: _buildContent);
 
   Widget _buildContent(BuildContext context) {
     final rows = _rows.where((row) {

@@ -23,19 +23,7 @@ class ReportErrorView extends StatefulWidget {
 class _ReportErrorViewState extends State<ReportErrorView> {
   late String _message;
 
-  // Pesan "butuh add-on" sudah dijelaskan lewat tampilan in-screen (placeholder
-  // / teks). Jangan munculkan toast melayang untuk kasus ini karena toast
-  // adalah overlay yang bertahan lintas-navigasi sehingga bisa muncul menutupi
-  // layar lain (mis. Laporan Omset) dan membingungkan pengguna.
-  bool _isAddonLockedMessage(String message) {
-    final n = message.toLowerCase();
-    return n.contains('memerlukan add-on aktif') ||
-        n.contains('paket membership') ||
-        n.contains('silakan lakukan aktivasi terlebih dahulu');
-  }
-
   void _maybeToast(String message) {
-    if (_isAddonLockedMessage(message)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       CustomToast.show(context, message: message, isError: true);

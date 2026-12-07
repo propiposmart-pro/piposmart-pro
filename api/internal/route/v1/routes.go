@@ -124,7 +124,7 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		// above for backward compatibility with existing configuration.
 		r.POST("/v1.0/qr/qr-mpm-notify/", nobuCtrl.Notify)
 		r.POST("/v2.0/access-token/b2b/", nobuCtrl.AccessTokenB2B)
-		v1.GET("/ws", controller.HandleWS)
+		v1.GET("/ws", middleware.JWTAuth(), controller.HandleWS)
 
 		// --- REGISTER ALL MODULES ---
 		SetupAuthRoutes(v1, db)
@@ -148,7 +148,6 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		RegisterNotaRoutes(v1, db)
 		RegisterStatusRoutes(v1, db)
 		SetupSummaryRoutes(v1, db)
-		RegisterSubscriptionRoutes(v1, db)
 		SetupAdminRoutes(v1, db)
 		RegisterFinanceRoutes(v1, db)
 		SetupNotifRoutes(v1, db)

@@ -13,7 +13,6 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// Inisialisasi Service & Controller khusus Transaksi
 	trxSvc := service.NewTransaksiService(db)
 	notaSvc := service.NewNotaService(db)
-	addonSvc := service.NewSubscriptionService(db)
 	ctrl := controller.NewTransaksiController(trxSvc, notaSvc)
 
 	// Grouping dengan Middleware Stack
@@ -24,7 +23,7 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		// CRUD & Finance
 		trx.POST("", ctrl.Create)
 		trx.GET("", ctrl.GetAll)
-		trx.GET("/performance", middleware.RequireAddon("KARYAWAN_PERFORMANCE", addonSvc), ctrl.GetAll)
+		trx.GET("/performance", ctrl.GetAll)
 		trx.GET("/detail", ctrl.GetByID)
 		trx.GET("/nota-token", ctrl.NotaToken)
 		trx.POST("/payment", Idempotency(), ctrl.ProcessPayment)

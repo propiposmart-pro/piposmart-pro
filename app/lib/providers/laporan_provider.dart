@@ -198,8 +198,7 @@ class LaporanProvider extends ChangeNotifier {
           event is CustomerDataChanged ||
           event is ExpenseChanged ||
           event is DepositChanged ||
-          event is OutletSwitched ||
-          event is MembershipChanged) {
+          event is OutletSwitched) {
         debugPrint(
           "📡 Real-time Laporan: Event ${event.runtimeType} dideteksi. Menyegarkan laporan...",
         );

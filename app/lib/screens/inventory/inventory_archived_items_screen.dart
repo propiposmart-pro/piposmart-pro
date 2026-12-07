@@ -9,7 +9,6 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_addon_guard.dart';
 
 class InventoryArchivedItemsScreen extends StatefulWidget {
   const InventoryArchivedItemsScreen({super.key});
@@ -73,8 +72,7 @@ class _InventoryArchivedItemsScreenState
   }
 
   @override
-  Widget build(BuildContext context) =>
-      InventoryAddonGuard(child: Builder(builder: _buildContent));
+  Widget build(BuildContext context) => Builder(builder: _buildContent);
 
   Widget _buildContent(BuildContext context) => AppScaffold(
     backgroundColor: AppPalette.surface,

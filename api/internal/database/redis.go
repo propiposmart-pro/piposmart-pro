@@ -28,7 +28,7 @@ func InitRedis(addr, username, password string, db int) (*redis.Client, error) {
 		DialTimeout:     3 * time.Second,
 		ReadTimeout:     1 * time.Second,
 		WriteTimeout:    1 * time.Second,
-		PoolSize:        10,
+		PoolSize:        envInt("REDIS_POOL_SIZE", 10),
 		MinIdleConns:    2,
 		PoolTimeout:     1 * time.Second,
 		MaxRetries:      1,

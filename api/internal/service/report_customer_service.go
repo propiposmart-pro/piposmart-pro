@@ -56,7 +56,9 @@ func (s *CustomerReportService) GetCustomerSummary(outletID string, search strin
 		params = append(params, "%"+search+"%", "%"+search+"%")
 	}
 
-	query += " GROUP BY p.pl_id ORDER BY total_nominal DESC"
+	// Dibatasi 1000 pelanggan teratas (berdasarkan nominal) agar respons dan
+	// agregasi tidak membengkak di outlet dengan puluhan ribu pelanggan.
+	query += " GROUP BY p.pl_id ORDER BY total_nominal DESC LIMIT 1000"
 
 	err := s.db.Raw(query, params...).Scan(&res.List).Error
 	return res, err

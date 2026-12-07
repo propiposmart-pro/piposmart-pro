@@ -14,7 +14,6 @@ import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
-import 'package:piposmart_pro/shared/widgets/addon_locked_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:flutter/material.dart';
@@ -41,14 +40,6 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _isExporting = false;
   bool _isLoadingInitial = false;
-
-  bool _isAddonLockedMessage(String? message) {
-    final normalized = (message ?? '').toLowerCase();
-    return normalized.contains('memerlukan add-on aktif') ||
-        normalized.contains('paket membership') ||
-        normalized.contains('fitur ini memerlukan add-on aktif') ||
-        normalized.contains('silakan lakukan aktivasi terlebih dahulu');
-  }
 
   @override
   void initState() {
@@ -457,22 +448,6 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
               builder: (context, provider, _) {
                 if (_isLoadingInitial && provider.expenseSummary == null) {
                   return const AnalisaLaporanSkeleton();
-                }
-                if (_isAddonLockedMessage(provider.errorMessage)) {
-                  return SafeArea(
-                    child: AddonLockedPlaceholder(
-                      title: 'Laporan pengeluaran belum aktif',
-                      message:
-                          'Upgrade paket membership untuk melihat biaya operasional dan ringkasan pengeluaran.',
-                      features: const [
-                        'Biaya operasional',
-                        'Ringkasan pengeluaran',
-                        'Analisa per kategori',
-                      ],
-                      onActionTap: () =>
-                          Navigator.pushNamed(context, '/membership'),
-                    ),
-                  );
                 }
                 final details = provider.expenseDetail;
                 if (provider.errorMessage != null &&

@@ -10,7 +10,6 @@ import (
 )
 
 func RegisterReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
-	addonSvc := service.NewSubscriptionService(db)
 	reportSvc := service.NewReportService(db)
 	ctrl := controller.NewReportController(reportSvc)
 
@@ -34,7 +33,6 @@ func RegisterReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		report.GET(
 			"/services",
 			middleware.AuthPermission("laporan", "read_service_summary"),
-			middleware.RequireAddon("REPORT_SERVICE_SUMMARY", addonSvc),
 			ctrl.GetServiceReport,
 		)
 	}

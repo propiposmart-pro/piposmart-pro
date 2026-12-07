@@ -17,7 +17,6 @@ class InventoryProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _items = const [];
   List<Map<String, dynamic>> _categories = const [];
   Map<String, dynamic>? _setting;
-  bool _addonRequired = false;
 
   bool get isLoading => _isLoading;
   bool get hasLoaded => _hasLoaded;
@@ -28,21 +27,10 @@ class InventoryProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get items => _items;
   List<Map<String, dynamic>> get categories => _categories;
   Map<String, dynamic>? get setting => _setting;
-  bool get addonRequired => _addonRequired;
 
   InventoryProvider() {
     _eventSub = appEventBus.stream.listen((event) {
-      if (event is AddonAccessRequired && event.feature == 'INVENTORY') {
-        _addonRequired = true;
-        _error = event.message;
-        _isLoading = false;
-        notifyListeners();
-      }
-      if (event is MembershipChanged ||
-          event is OutletSwitched ||
-          event is AddonEntitlementsRefreshed) {
-        if (!_addonRequired && event is AddonEntitlementsRefreshed) return;
-        _addonRequired = false;
+      if (event is OutletSwitched) {
         _hasLoaded = false;
         _error = null;
         notifyListeners();
@@ -66,7 +54,6 @@ class InventoryProvider extends ChangeNotifier {
       body['message']?.toString() ?? fallback;
 
   void _resetForLogout() {
-    _addonRequired = false;
     _hasLoaded = false;
     _isLoading = false;
     _error = null;
@@ -95,12 +82,6 @@ class InventoryProvider extends ChangeNotifier {
         token: AuthStorage.token,
       );
       final body = jsonDecode(response.body) as Map<String, dynamic>;
-      if (response.statusCode == 402 && body['code'] == 'ADDON_REQUIRED') {
-        _addonRequired = true;
-        throw Exception(
-          _message(body, 'Inventory butuh paket Business atau Pro'),
-        );
-      }
       if (response.statusCode != 200 || body['status'] != true) {
         throw Exception(body['message'] ?? 'Gagal memuat inventory');
       }
@@ -113,7 +94,6 @@ class InventoryProvider extends ChangeNotifier {
       _categories = List<Map<String, dynamic>>.from(
         data['categories'] ?? const [],
       );
-      _addonRequired = false;
     } catch (error) {
       _error = error.toString().replaceFirst('Exception: ', '');
       debugPrint('InventoryProvider: $error');

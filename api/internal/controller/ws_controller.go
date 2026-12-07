@@ -25,6 +25,12 @@ func HandleWS(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "outlet_id is required"})
 		return
 	}
+	// Siaran berisi data transaksi lengkap: hanya boleh diterima oleh pemilik
+	// outlet yang sama dengan outlet di token (JWTAuth sudah memvalidasi token).
+	if tokenOutlet := c.GetString("outlet_id"); tokenOutlet == "" || tokenOutlet != outletID {
+		c.JSON(http.StatusForbidden, gin.H{"error": "outlet tidak sesuai dengan sesi"})
+		return
+	}
 
 	// 2. Upgrade koneksi HTTP ke WebSocket
 	conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)

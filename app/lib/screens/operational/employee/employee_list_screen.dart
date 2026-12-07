@@ -3,7 +3,6 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/operational/employee/employee_detail_screen.dart';
 import 'package:piposmart_pro/screens/operational/employee/widgets/employee_form_screen.dart';
-import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
@@ -71,7 +70,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: _buildPillAddButton(provider.isLimitReached),
+      floatingActionButton: _buildPillAddButton(),
       body: Column(
         children: [
           Expanded(
@@ -652,8 +651,8 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
   }
 
   // --- TOMBOL TAMBAH PILL ROUNDED (FLOATING STYLE) ---
-  Widget _buildPillAddButton(bool isLimit) {
-    final buttonColor = isLimit ? Colors.amber[800]! : AppPalette.primary;
+  Widget _buildPillAddButton() {
+    const buttonColor = AppPalette.primary;
 
     return SafeArea(
       child: Padding(
@@ -663,21 +662,12 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
           height: 54,
           child: ElevatedButton(
             onPressed: () {
-              if (isLimit) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const MembershipScreen(),
-                  ),
-                );
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const EmployeeFormScreen(),
-                  ),
-                );
-              }
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EmployeeFormScreen(),
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: buttonColor,
@@ -692,18 +682,13 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  isLimit
-                      ? Icons.shopping_cart_checkout_rounded
-                      : Icons.person_add_alt_1_rounded,
-                  size: 20,
-                ),
+                const Icon(Icons.person_add_alt_1_rounded, size: 20),
                 const SizedBox(width: 10),
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      isLimit ? "BELI SLOT PEGAWAI PRO" : "TAMBAH PEGAWAI",
+                      "TAMBAH PEGAWAI",
                       maxLines: 1,
                       style: const TextStyle(
                         fontWeight: AppFont.w900,
