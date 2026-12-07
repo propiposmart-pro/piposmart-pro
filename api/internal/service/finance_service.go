@@ -1,9 +1,9 @@
 package service
 
 import (
+	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
-	"fmt"
 	"strings"
 	"time"
 
@@ -289,6 +289,7 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, endDate st
             t.tr_total as total_kotor,
             t.tr_status_pembayaran as status_pembayaran,
             COALESCE(t.tr_catatan, '') as catatan,
+            COALESCE(t.tr_kasir_nama, '') as kasir_name,
             COALESCE(t.tr_diskon, 0) as potongan_diskon,
             0 as rounding_amount,
             COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) as dp_amount,

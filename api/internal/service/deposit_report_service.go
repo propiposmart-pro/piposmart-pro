@@ -1,8 +1,8 @@
 package service
 
 import (
-	"piposmart/internal/database"
 	"fmt"
+	"piposmart/internal/database"
 	"strings"
 	"time"
 
@@ -161,7 +161,7 @@ func (s *DepositReportService) GetReport(outletID, start, end, activityType, dep
 	}
 	summaryWhereSQL := strings.Join(summaryWhere, " AND ")
 
-	cacheKey := fmt.Sprintf("finance:deposit_report:v5:%s:%s:%s:%s:%s:%s:%d:%d", outletID, start, end, activityType, depositType, customerID, page, limit)
+	cacheKey := fmt.Sprintf("finance:deposit_report:v6:%s:%s:%s:%s:%s:%s:%d:%d", outletID, start, end, activityType, depositType, customerID, page, limit)
 	var cached map[string]interface{}
 	if database.GetCache(cacheKey, &cached) {
 		return cached, nil
@@ -245,6 +245,8 @@ func (s *DepositReportService) GetReport(outletID, start, end, activityType, dep
 		TotalDiscountRupiah  float64 `json:"total_discount_rupiah" gorm:"column:total_discount_rupiah"`
 		TotalDiscountKg      float64 `json:"total_discount_kg" gorm:"column:total_discount_kg"`
 		CustomersActive      int64   `json:"customers_active" gorm:"column:customers_active"`
+		TopUpCount           int64   `json:"top_up_count" gorm:"column:top_up_count"`
+		UsageCount           int64   `json:"usage_count" gorm:"column:usage_count"`
 		CurrentRupiah        float64 `json:"current_rupiah" gorm:"column:current_rupiah"`
 		CurrentKg            float64 `json:"current_kg" gorm:"column:current_kg"`
 	}
@@ -258,7 +260,9 @@ func (s *DepositReportService) GetReport(outletID, start, end, activityType, dep
 		GREATEST(COALESCE(SUM(CASE WHEN UPPER(TRIM(l.cdl_entry_type)) = 'USAGE' AND UPPER(TRIM(l.cdl_type)) = 'KG' THEN l.cdl_amount ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN UPPER(TRIM(l.cdl_entry_type)) = 'USAGE_REVERSAL' AND UPPER(TRIM(l.cdl_type)) = 'KG' THEN l.cdl_amount ELSE 0 END), 0), 0) AS total_usage_kg,
 		COALESCE(SUM(CASE WHEN UPPER(TRIM(l.cdl_entry_type)) = 'REFUND' AND UPPER(TRIM(l.cdl_type)) = 'RUPIAH' THEN l.cdl_amount ELSE 0 END), 0) AS total_refund_rupiah,
 		COALESCE(SUM(CASE WHEN UPPER(TRIM(l.cdl_entry_type)) = 'REFUND' AND UPPER(TRIM(l.cdl_type)) = 'KG' THEN l.cdl_amount ELSE 0 END), 0) AS total_refund_kg,
-		COUNT(DISTINCT l.cdl_customer) AS customers_active
+		COUNT(DISTINCT l.cdl_customer) AS customers_active,
+		COALESCE(SUM(CASE WHEN REPLACE(UPPER(TRIM(l.cdl_entry_type)), '_', '') = 'TOPUP' THEN 1 ELSE 0 END), 0) AS top_up_count,
+		COALESCE(SUM(CASE WHEN UPPER(TRIM(l.cdl_entry_type)) = 'USAGE' THEN 1 ELSE 0 END), 0) AS usage_count
 		FROM ac_customer_deposit_ledger l WHERE %s`, summaryWhereSQL)
 	if err := s.db.Raw(countSQL, summaryParams...).Scan(&header).Error; err != nil {
 		return nil, err
