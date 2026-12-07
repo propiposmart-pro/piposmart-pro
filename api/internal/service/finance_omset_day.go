@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -55,9 +56,65 @@ func (s *FinanceService) GetOmsetDaySummary(outletID, date string) (OmsetDaySumm
 	return s.GetOmsetRangeSummary(outletID, date, date)
 }
 
+// OmsetNotaFilter: filter nota yang sama dengan Riwayat Transaksi
+// (GetOmsetDetail), supaya ringkasan dan daftar memakai data yang sama.
+type OmsetNotaFilter struct {
+	StatusBayar   string
+	StatusPesanan string
+	Metode        string
+	PelangganID   string
+}
+
+func (f OmsetNotaFilter) isActive() bool {
+	return f != OmsetNotaFilter{}
+}
+
+// clause mengembalikan potongan WHERE (alias t = ac_transaksi) dan argumennya.
+func (f OmsetNotaFilter) clause() (string, []interface{}) {
+	var sb strings.Builder
+	var args []interface{}
+	sumDP := "COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0)"
+	switch f.StatusBayar {
+	case "":
+	case "DP":
+		sb.WriteString(" AND t.tr_status_pembayaran = 'Belum Lunas' AND " + sumDP + " > 0")
+	case "Belum Lunas":
+		sb.WriteString(" AND t.tr_status_pembayaran = 'Belum Lunas' AND " + sumDP + " = 0")
+	case "Belum Lunas dan DP":
+		sb.WriteString(" AND t.tr_status_pembayaran = 'Belum Lunas'")
+	default:
+		sb.WriteString(" AND t.tr_status_pembayaran = ?")
+		args = append(args, f.StatusBayar)
+	}
+	if f.StatusPesanan != "" {
+		sb.WriteString(" AND t.tr_status_order = ?")
+		args = append(args, f.StatusPesanan)
+	}
+	if f.Metode != "" {
+		if f.Metode == "Deposit" {
+			sb.WriteString(" AND EXISTS (SELECT 1 FROM ac_dp_transaksi dpm WHERE dpm.dptr_transaksi = t.tr_id AND dpm.dptr_metode_pembayaran IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG'))")
+		} else {
+			sb.WriteString(" AND EXISTS (SELECT 1 FROM ac_dp_transaksi dpm LEFT JOIN ac_metode_pembayaran mpm ON dpm.dptr_metode_pembayaran = mpm.mp_id WHERE dpm.dptr_transaksi = t.tr_id AND LOWER(COALESCE(mpm.mp_nama_metode, dpm.dptr_metode_pembayaran)) = LOWER(?))")
+			args = append(args, f.Metode)
+		}
+	}
+	if f.PelangganID != "" {
+		sb.WriteString(" AND t.tr_pelanggan = ?")
+		args = append(args, f.PelangganID)
+	}
+	return sb.String(), args
+}
+
 // GetOmsetRangeSummary merangkum satu rentang tanggal (inklusif). Untuk satu
 // hari, start == end.
 func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (OmsetDaySummary, error) {
+	return s.GetOmsetRangeSummaryFiltered(outletID, start, end, OmsetNotaFilter{})
+}
+
+// GetOmsetRangeSummaryFiltered sama seperti GetOmsetRangeSummary, tetapi hanya
+// menghitung nota yang lolos filter. Top up deposit tidak terkait nota, jadi
+// ikut dikosongkan saat filter aktif.
+func (s *FinanceService) GetOmsetRangeSummaryFiltered(outletID, start, end string, f OmsetNotaFilter) (OmsetDaySummary, error) {
 	res := OmsetDaySummary{Date: start, Layanan: []OmsetDayLayanan{}}
 	if start != end {
 		res.EndDate = end
@@ -74,8 +131,11 @@ func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (Omse
 		return res, fmt.Errorf("end_date harus sama atau setelah start_date")
 	}
 
+	fsql, fargs := f.clause()
+	notesArgs := append([]interface{}{outletID, start, end}, fargs...)
+
 	// Satu baris per nota beserta jumlah yang sudah dibayar.
-	const notes = `
+	notes := `
 		SELECT t.tr_status_order AS status, t.tr_status_pembayaran AS bayar,
 			t.tr_total AS total, COALESCE(t.tr_potongan_diskon, 0) AS diskon,
 			COALESCE((SELECT SUM(dp.dptr_jumlah_dp) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id), 0) AS paid,
@@ -95,7 +155,7 @@ func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (Omse
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar != 'Lunas' THEN total ELSE 0 END), 0) AS total_batal_belum_lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar = 'Lunas' THEN total ELSE 0 END), 0) AS total_lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar != 'Lunas' THEN total ELSE 0 END), 0) AS total_belum_lunas
-		FROM (`+notes+`) x`, outletID, start, end).Scan(&res.Keuangan).Error; err != nil {
+		FROM (`+notes+`) x`, notesArgs...).Scan(&res.Keuangan).Error; err != nil {
 		return res, err
 	}
 
@@ -110,14 +170,17 @@ func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (Omse
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar = 'Lunas' THEN 1 ELSE 0 END), 0) AS batal_lunas,
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar != 'Lunas' THEN 1 ELSE 0 END), 0) AS batal_belum_lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND deposit_count > 0 THEN 1 ELSE 0 END), 0) AS deposit
-		FROM (`+notes+`) x`, outletID, start, end).Scan(&res.Transaksi).Error; err != nil {
+		FROM (`+notes+`) x`, notesArgs...).Scan(&res.Transaksi).Error; err != nil {
 		return res, err
 	}
 
-	if err := s.db.Raw(`SELECT COALESCE(SUM(cdt_total_paid), 0) FROM ac_customer_deposit_cash_events
+	if !f.isActive() {
+		// Top up deposit tidak terkait nota, jadi dikosongkan saat filter aktif.
+		if err := s.db.Raw(`SELECT COALESCE(SUM(cdt_total_paid), 0) FROM ac_customer_deposit_cash_events
 		WHERE cdt_outlet = ? AND cdt_event_type = 'TOP_UP' AND DATE(cdt_created) BETWEEN ? AND ?`,
-		outletID, start, end).Row().Scan(&res.Keuangan.TotalDeposit); err != nil {
-		return res, err
+			outletID, start, end).Row().Scan(&res.Keuangan.TotalDeposit); err != nil {
+			return res, err
+		}
 	}
 
 	// Uang masuk hari itu: pembayaran non-deposit + top up deposit.
@@ -125,9 +188,9 @@ func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (Omse
 	if err := s.db.Raw(`SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(dp.dptr_tanggal_dp) BETWEEN ? AND ?
+		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(dp.dptr_tanggal_dp) BETWEEN ? AND ?`+fsql+`
 		  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods,
-		outletID, start, end).Row().Scan(&payments); err != nil {
+		notesArgs...).Row().Scan(&payments); err != nil {
 		return res, err
 	}
 	res.Keuangan.PendapatanKotor = payments + res.Keuangan.TotalDeposit
@@ -139,9 +202,9 @@ func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (Omse
 		JOIN ac_transaksi t ON t.tr_id = d.dtr_transaksi
 		LEFT JOIN ac_jenis_produk jp ON jp.jp_id = d.dtr_layanan
 		LEFT JOIN ac_layanan l ON l.ly_id = jp.jp_layanan
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(t.tr_created) BETWEEN ? AND ?
+		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(t.tr_created) BETWEEN ? AND ?`+fsql+`
 		GROUP BY kategori, d.dtr_nama_layanan, d.dtr_satuan
-		ORDER BY kategori, nama`, outletID, start, end).Scan(&res.Layanan).Error
+		ORDER BY kategori, nama`, notesArgs...).Scan(&res.Layanan).Error
 	return res, err
 }
 

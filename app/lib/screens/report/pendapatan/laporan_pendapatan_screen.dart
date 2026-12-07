@@ -202,7 +202,8 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => ReportDownloadSheet(
         isExporting: _isExporting,
-        description: 'Download laporan pendapatan dengan branding Piposmart Pro.',
+        description:
+            'Download laporan pendapatan dengan branding Piposmart Pro.',
         onExportPdf: () {
           Navigator.of(sheetContext).pop();
           _exportIncomePdf();
@@ -697,45 +698,52 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                 ),
               ),
             ),
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              tilePadding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-              childrenPadding: EdgeInsets.zero,
-              title: Text(
-                _dayLabel(report.tanggal),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: AppFont.w800,
-                  color: Colors.black87,
+          // Material di dalam DecoratedBox (background putih) agar ListTile
+          // menggambar ink/splash di atasnya, bukan tersembunyi di bawah.
+          Material(
+            color: Colors.transparent,
+            child: Theme(
+              data: Theme.of(
+                context,
+              ).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+                childrenPadding: EdgeInsets.zero,
+                title: Text(
+                  _dayLabel(report.tanggal),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w800,
+                    color: Colors.black87,
+                  ),
                 ),
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _fmt.format(report.totalHarian),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFont.w900,
-                      color: kPrimary,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _fmt.format(report.totalHarian),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFont.w900,
+                        color: kPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 20,
-                    color: Colors.black26,
-                  ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: Colors.black26,
+                    ),
+                  ],
+                ),
+                children: [
+                  const Divider(height: 1, color: Color(0xFFF1F1F1)),
+                  ...report.breakdown.map((item) {
+                    final isLast = item == report.breakdown.last;
+                    return _buildBreakdownItem(report.tanggal, item, isLast);
+                  }),
                 ],
               ),
-              children: [
-                const Divider(height: 1, color: Color(0xFFF1F1F1)),
-                ...report.breakdown.map((item) {
-                  final isLast = item == report.breakdown.last;
-                  return _buildBreakdownItem(report.tanggal, item, isLast);
-                }),
-              ],
             ),
           ),
         ],
