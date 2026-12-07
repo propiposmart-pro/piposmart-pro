@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:developer' as dev;
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
+import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart' show ApiClient;
 import 'package:piposmart_pro/core/utils/user_friendly_error.dart';
 import 'package:piposmart_pro/core/constants/api_endpoints.dart';
@@ -28,6 +29,36 @@ class ReportDetailHeader {
 }
 
 class LaporanProvider extends ChangeNotifier {
+  // Data ekspor Laporan Penjualan (ringkasan periode + semua nota), disimpan
+  // per rentang agar buka ulang layar dan export tidak memanggil backend lagi.
+  String? _salesExportKey;
+  Future<SalesExportData>? _salesExportFuture;
+
+  Future<SalesExportData> getSalesExport({
+    required String token,
+    required String start,
+    required String end,
+  }) {
+    final key = '$start|$end';
+    if (_salesExportKey == key && _salesExportFuture != null) {
+      return _salesExportFuture!;
+    }
+    _salesExportKey = key;
+    final future = loadSalesExportData(token: token, start: start, end: end);
+    _salesExportFuture = future;
+    // Jika gagal, cache dibuang supaya panggilan berikutnya mencoba lagi.
+    future.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_salesExportFuture, future)) {
+          _salesExportKey = null;
+          _salesExportFuture = null;
+        }
+      },
+    );
+    return future;
+  }
+
   Future<void> completeExportPages(String report, {String? token}) async {
     String queryKey() => jsonEncode(switch (report) {
       'omset' => [_lastOmsetStart, _lastOmsetEnd, _lastOmsetStatus],

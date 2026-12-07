@@ -835,21 +835,32 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
       onTap: enabled ? onTap : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
           color: selected ? kPrimary : kBg,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
+          maxLines: 2,
+          textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, fontWeight: AppFont.w700, color: fg),
         ),
       ),
     );
   }
 
-  Widget _wrapPills(List<Widget> pills) =>
-      Wrap(spacing: 8, runSpacing: 8, children: pills);
+  // Pill dibagi dalam grid tiga kolom agar sejajar dan seragam ukurannya.
+  Widget _wrapPills(List<Widget> pills) => GridView.count(
+    crossAxisCount: 3,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    crossAxisSpacing: 8,
+    mainAxisSpacing: 8,
+    childAspectRatio: 2.6,
+    children: pills,
+  );
 
   // Hanya metode yang pernah dipakai outlet, plus metode yang sedang dipilih.
   List<String> get _metodeChoices {
@@ -1150,9 +1161,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
         .toList();
 
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.7,
-      ),
+      height: MediaQuery.of(context).size.height * 0.5,
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1184,7 +1193,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          Flexible(
+          Expanded(
             child: provider.isLoading && list.isEmpty
                 ? const Padding(
                     padding: EdgeInsets.all(24),
@@ -1204,7 +1213,6 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                     ),
                   )
                 : ListView.builder(
-                    shrinkWrap: true,
                     itemCount: list.length,
                     itemBuilder: (context, index) {
                       final c = list[index];

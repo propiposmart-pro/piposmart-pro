@@ -17,6 +17,10 @@ class OmsetDetailPage extends StatefulWidget {
   final String date;
   final String token;
   final String? statusPembayaran;
+  final String? statusPesanan;
+  final String? metode;
+  final String? pelangganId;
+  final String? pelangganNama;
 
   const OmsetDetailPage({
     super.key,
@@ -24,6 +28,10 @@ class OmsetDetailPage extends StatefulWidget {
     required this.date,
     required this.token,
     this.statusPembayaran,
+    this.statusPesanan,
+    this.metode,
+    this.pelangganId,
+    this.pelangganNama,
   });
 
   @override
@@ -52,6 +60,10 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     super.initState();
     _currentDate = widget.date;
     _currentStatus = widget.statusPembayaran;
+    _statusPesanan = widget.statusPesanan;
+    _metode = widget.metode;
+    _pelangganId = widget.pelangganId;
+    _pelangganNama = widget.pelangganNama;
     _searchController.addListener(_onSearch);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchData());

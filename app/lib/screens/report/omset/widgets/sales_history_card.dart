@@ -193,8 +193,9 @@ class SalesHistoryCard extends StatelessWidget {
                                         if (payment.tanggal != null) ...[
                                           const SizedBox(height: 2),
                                           Text(
-                                            DateFormat('dd/MM/yyyy · HH:mm')
-                                                .format(payment.tanggal!),
+                                            DateFormat(
+                                              'dd/MM/yyyy · HH:mm',
+                                            ).format(payment.tanggal!),
                                             style: const TextStyle(
                                               fontSize: 11,
                                               color: AppPalette.muted,

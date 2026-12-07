@@ -7,11 +7,16 @@ import 'package:piposmart_pro/core/constants/api_endpoints.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/core/utils/report_export_service.dart';
+import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
+import 'package:piposmart_pro/screens/report/omset/sales_export_actions.dart';
+import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 
 /// Ringkasan penjualan satu tanggal: tab Keuangan & Transaksi, lalu tombol ke
 /// Riwayat Transaksi.
@@ -21,12 +26,18 @@ class OmsetDayScreen extends StatefulWidget {
   final String token;
   final String? statusPembayaran;
 
+  /// Rentang untuk ekspor laporan (periode aktif di layar sebelumnya).
+  final String? exportStart;
+  final String? exportEnd;
+
   const OmsetDayScreen({
     super.key,
     required this.dateLabel,
     required this.date,
     required this.token,
     this.statusPembayaran,
+    this.exportStart,
+    this.exportEnd,
   });
 
   @override
@@ -45,10 +56,126 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   String? _error;
   int _tab = 0;
 
+  Future<SalesExportData>? _exportFuture;
+  bool _exporting = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+    final start = widget.exportStart, end = widget.exportEnd;
+    if (start != null && end != null) {
+      // Data ekspor dimuat di latar belakang, jadi klik export tidak perlu
+      // menunggu panggilan baru.
+      _exportFuture = context.read<LaporanProvider>().getSalesExport(
+        token: widget.token,
+        start: start,
+        end: end,
+      )..ignore();
+    }
+  }
+
+  /// Filter dipakai di Riwayat Transaksi: sheet filter lalu daftar nota.
+  Future<void> _openFilter() async {
+    final result = await Navigator.push<OmsetFilterResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OmsetFilterSheet(
+          currentDate: widget.date,
+          statusBayar: widget.statusPembayaran ?? '',
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final parsed = DateTime.tryParse(result.date);
+    final label = parsed == null
+        ? widget.dateLabel
+        : DateFormat('d MMM yyyy', 'id_ID').format(parsed);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OmsetDetailPage(
+          dateLabel: label,
+          date: result.date,
+          token: widget.token,
+          statusPembayaran: result.statusBayar.isEmpty
+              ? null
+              : result.statusBayar,
+          statusPesanan: result.statusPesanan,
+          metode: result.metode,
+          pelangganId: result.pelangganId,
+          pelangganNama: result.pelangganNama,
+        ),
+      ),
+    );
+  }
+
+  void _showExportSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => ReportDownloadSheet(
+        isExporting: _exporting,
+        description: '',
+        onExportPdf: () {
+          Navigator.pop(sheetContext);
+          _export(pdf: true);
+        },
+        onExportExcel: () {
+          Navigator.pop(sheetContext);
+          _export(pdf: false);
+        },
+      ),
+    );
+  }
+
+  Future<void> _export({required bool pdf}) async {
+    if (_exporting) return;
+    final start = widget.exportStart ?? widget.date;
+    final end = widget.exportEnd ?? widget.date;
+    final filterLabel = widget.statusPembayaran?.trim().isNotEmpty == true
+        ? widget.statusPembayaran!
+        : 'Semua Status';
+    setState(() => _exporting = true);
+    try {
+      final data =
+          await (_exportFuture ??
+              context.read<LaporanProvider>().getSalesExport(
+                token: widget.token,
+                start: start,
+                end: end,
+              ));
+      if (!mounted) return;
+      if (pdf) {
+        final logo = await ReportExportService.loadLogoBytes();
+        if (!mounted) return;
+        await exportSalesPdf(
+          context,
+          data: data,
+          start: start,
+          end: end,
+          filterLabel: filterLabel,
+          logoBytes: logo,
+        );
+      } else {
+        await exportSalesExcel(
+          context,
+          data: data,
+          start: start,
+          end: end,
+          filterLabel: filterLabel,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      CustomToast.show(
+        context,
+        message: 'Gagal export laporan: $e',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   Future<void> _load() async {
@@ -95,13 +222,28 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         title: const Text(
-          'Detail Penjualan',
+          'Laporan Penjualan',
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 16,
             fontWeight: AppFont.w800,
           ),
         ),
+        actions: [
+          IconButton(
+            onPressed: _openFilter,
+            icon: const Icon(Icons.tune_rounded, color: AppPalette.ink),
+          ),
+          IconButton(
+            onPressed: _exporting ? null : _showExportSheet,
+            icon: Image.asset(
+              'assets/icons/ic_download_red.webp',
+              width: 22,
+              height: 22,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ],
       ),
       body: _error != null
           ? ReportErrorView(message: _error!, onRetry: _load)

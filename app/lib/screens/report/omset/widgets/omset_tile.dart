@@ -126,9 +126,7 @@ class OmsetTile extends StatelessWidget {
                             _dateLabel,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: today
-                                  ? AppFont.w800
-                                  : AppFont.w600,
+                              fontWeight: today ? AppFont.w800 : AppFont.w600,
                               color: today
                                   ? AppPalette.primary
                                   : Colors.black87,

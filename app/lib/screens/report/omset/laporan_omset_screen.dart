@@ -1,9 +1,13 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/data/models/omset_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
+import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
+import 'package:piposmart_pro/core/utils/sales_report_pdf_builder.dart';
+import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_day_screen.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_skeleton.dart';
@@ -20,7 +24,6 @@ import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 
 class LaporanOmsetScreen extends StatefulWidget {
@@ -77,13 +80,19 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
     super.dispose();
   }
 
+  bool _fetchDone = false;
+
   Future<void> _fetchData() async {
-    await context.read<LaporanProvider>().fetchOmsetReport(
-      widget.token,
-      startDate: _activeFilter.startDate,
-      endDate: _activeFilter.endDate,
-      statusPembayaran: _activeFilter.statusPembayaran,
-    );
+    try {
+      await context.read<LaporanProvider>().fetchOmsetReport(
+        widget.token,
+        startDate: _activeFilter.startDate,
+        endDate: _activeFilter.endDate,
+        statusPembayaran: _activeFilter.statusPembayaran,
+      );
+    } finally {
+      if (mounted) setState(() => _fetchDone = true);
+    }
   }
 
   Future<void> _onRefresh() => _fetchData();
@@ -98,6 +107,35 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
     return (header['total_transaksi'] as num?)?.toInt() ?? 0;
   }
 
+  bool _openedLatestDay = false;
+
+  /// Layar depan (ringkasan + daftar harian) dilewati: laporan langsung
+  /// membuka Detail Penjualan untuk hari transaksi terakhir yang ada.
+  void _openLatestDay(List<OmsetReport> items) {
+    if (_openedLatestDay || items.isEmpty) return;
+    _openedLatestDay = true;
+    final latest = items.reduce(
+      (a, b) => b.tanggal.compareTo(a.tanggal) > 0 ? b : a,
+    );
+    final dateLabel = _parseDateLabel(latest.tanggal);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => OmsetDayScreen(
+            dateLabel: dateLabel,
+            date: latest.tanggal,
+            token: widget.token,
+            statusPembayaran: _activeFilter.statusPembayaran,
+            exportStart: _activeFilter.startDate,
+            exportEnd: _activeFilter.endDate,
+          ),
+        ),
+      );
+    });
+  }
+
   Future<void> _showOmsetDetail(dynamic item, String dateLabel) async {
     final String formattedDate = item.tanggal.toString().split('T')[0];
     Navigator.push(
@@ -108,6 +146,8 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
           date: formattedDate,
           token: widget.token,
           statusPembayaran: _activeFilter.statusPembayaran,
+          exportStart: _activeFilter.startDate,
+          exportEnd: _activeFilter.endDate,
         ),
       ),
     );
@@ -208,101 +248,45 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
     );
   }
 
-  ReportPdfDocument _buildExportDocument(
-    List items,
-    double totalOmset,
-    int totalTransaksi,
-    String periodLabel,
-    String filterLabel,
-    Uint8List? logoBytes,
-  ) {
-    return ReportPdfDocument(
-      title: 'Laporan Penjualan',
-      subtitle:
-          'Ringkasan penjualan per periode berdasarkan transaksi yang tercatat di aplikasi.',
-      periodLabel: periodLabel,
-      rangeLabel: ReportExportBuilder.formatDateRange(
-        _activeFilter.startDate,
-        _activeFilter.endDate,
-      ),
-      filterLabel: filterLabel,
-      generatedAtLabel: ReportExportBuilder.formatGeneratedAt(),
-      primaryValue: ReportExportBuilder.formatRupiah(totalOmset),
-      primaryCaption: 'Total penjualan periode ini',
-      metrics: [
-        ReportPdfMetric(
-          title: 'Total Transaksi',
-          value: '$totalTransaksi transaksi',
-          background: PdfColor.fromHex(AppPalette.primaryPaleHex),
-          accent: PdfColor.fromHex(AppPalette.primaryHex),
-        ),
-        ReportPdfMetric(
-          title: 'Rata-rata Harian',
-          value: ReportExportBuilder.formatRupiah(
-            items.isEmpty ? 0 : totalOmset / items.length,
-          ),
-          background: PdfColor.fromHex('#F5F8FF'),
-          accent: PdfColor.fromHex('#3B82F6'),
-        ),
-        ReportPdfMetric(
-          title: 'Filter Pembayaran',
-          value: filterLabel,
-          background: PdfColor.fromHex('#F3FBF6'),
-          accent: PdfColor.fromHex('#10B981'),
-        ),
-      ],
-      tables: [
-        ReportPdfTable(
-          title: 'Detail Penjualan',
-          subtitle:
-              'Rekap penjualan harian yang tampil pada layar laporan penjualan.',
-          headers: const ['Tanggal', 'Jumlah Transaksi', 'Total Penjualan'],
-          rows: items
-              .map(
-                (item) => [
-                  _parseDateLabel(item.tanggal),
-                  '${item.jumlahTransaksi}',
-                  ReportExportBuilder.formatRupiah(item.totalOmset),
-                ],
-              )
-              .toList(),
-        ),
-      ],
-      logoBytes: logoBytes,
+  Future<SalesExportData> _loadSalesExport() {
+    return loadSalesExportData(
+      token: widget.token,
+      start: _activeFilter.startDate,
+      end: _activeFilter.endDate,
     );
   }
 
+  String get _salesFilterLabel =>
+      _activeFilter.statusPembayaran?.trim().isNotEmpty == true
+      ? _activeFilter.statusPembayaran!
+      : 'Semua Status';
+
   Future<void> _exportPdf() async {
     if (_isExporting) return;
-    final provider = context.read<LaporanProvider>();
     setState(() => _isExporting = true);
     try {
-      await provider.completeExportPages('omset', token: widget.token);
-      final items = provider.omsetReport;
-      final totalOmset = _calcTotalOmset(items);
-      final totalTransaksi = _calcTotalTransaksi(items);
+      final data = await _loadSalesExport();
+      final outlet = context.read<AppProvider>().outlet;
       final logoBytes = await ReportExportService.loadLogoBytes();
       final periodLabel = _exportPeriodLabel;
-      final filterLabel =
-          _activeFilter.statusPembayaran?.trim().isNotEmpty == true
-          ? _activeFilter.statusPembayaran!
-          : 'Semua Status';
-
-      final document = _buildExportDocument(
-        items,
-        totalOmset,
-        totalTransaksi,
-        periodLabel,
-        filterLabel,
-        logoBytes,
+      final bytes = await SalesReportPdfBuilder.build(
+        SalesPdfInput(
+          outletName: outlet?.nama ?? 'Outlet',
+          outletPhone: outlet?.noHp ?? '-',
+          outletAddress: outlet?.alamat ?? '-',
+          periodLabel: periodLabel,
+          filterLabel: _salesFilterLabel,
+          summary: data.summary,
+          transactions: data.transactions,
+          logoBytes: logoBytes,
+        ),
       );
-
       if (!mounted) return;
-      await ReportExportService.exportPdf(
+      await ReportExportService.exportPdfBytes(
         context: context,
-        document: document,
+        bytes: bytes,
         fileName:
-            'laporan_omset_${ReportExportBuilder.formatFileDate(_activeFilter.startDate)}_sd_${ReportExportBuilder.formatFileDate(_activeFilter.endDate)}.pdf',
+            'laporan_penjualan_${ReportExportBuilder.formatFileDate(_activeFilter.startDate)}_sd_${ReportExportBuilder.formatFileDate(_activeFilter.endDate)}.pdf',
         shareTitle: 'Laporan Penjualan $periodLabel',
       );
     } catch (e) {
@@ -319,33 +303,21 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
 
   Future<void> _exportExcel() async {
     if (_isExporting) return;
-    final provider = context.read<LaporanProvider>();
-    final periodLabel = _exportPeriodLabel;
-    final filterLabel =
-        _activeFilter.statusPembayaran?.trim().isNotEmpty == true
-        ? _activeFilter.statusPembayaran!
-        : 'Semua Status';
-
     setState(() => _isExporting = true);
     try {
-      await provider.completeExportPages('omset', token: widget.token);
-      final items = provider.omsetReport;
-      final totalOmset = _calcTotalOmset(items);
-      final totalTransaksi = _calcTotalTransaksi(items);
-      final document = _buildExportDocument(
-        items,
-        totalOmset,
-        totalTransaksi,
-        periodLabel,
-        filterLabel,
-        null,
+      final data = await _loadSalesExport();
+      final periodLabel = _exportPeriodLabel;
+      final document = buildSalesExcelDocument(
+        data: data,
+        periodLabel: periodLabel,
+        filterLabel: _salesFilterLabel,
       );
       if (!mounted) return;
       await ReportExportService.exportExcel(
         context: context,
         document: document,
         fileName:
-            'laporan_omset_${ReportExportBuilder.formatFileDate(_activeFilter.startDate)}_sd_${ReportExportBuilder.formatFileDate(_activeFilter.endDate)}.xlsx',
+            'laporan_penjualan_${ReportExportBuilder.formatFileDate(_activeFilter.startDate)}_sd_${ReportExportBuilder.formatFileDate(_activeFilter.endDate)}.xlsx',
         shareTitle: 'Laporan Penjualan $periodLabel',
       );
     } catch (e) {
@@ -372,6 +344,16 @@ class _LaporanOmsetScreenState extends State<LaporanOmsetScreen> {
     return Consumer<LaporanProvider>(
       builder: (context, provider, _) {
         final items = provider.omsetReport;
+        _openLatestDay(items);
+        final waitingRedirect = canRead && (!_fetchDone || items.isNotEmpty);
+        if (waitingRedirect) {
+          // Layar depan tidak ditampilkan lagi: selama data dimuat atau
+          // sedang pindah ke Detail Penjualan, tampil skeleton saja.
+          return const Scaffold(
+            backgroundColor: Colors.white,
+            body: SafeArea(child: OmsetSkeleton()),
+          );
+        }
         if (_isAddonLockedMessage(provider.errorMessage)) {
           return SafeArea(
             child: AddonLockedPlaceholder(
