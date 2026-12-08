@@ -1,6 +1,8 @@
 package v1
 
 import (
+	"time"
+
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
@@ -17,7 +19,7 @@ func RegisterNotaRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	{
 		nota.GET("", ctrl.GetSetting)
 		nota.PUT("", ctrl.UpdateSetting)
-		nota.POST("/logo", ctrl.UploadLogo)
+		nota.POST("/logo", middleware.RateLimit("nota-logo-upload", 10, time.Minute), ctrl.UploadLogo)
 		nota.DELETE("/logo", ctrl.DeleteLogo)
 	}
 

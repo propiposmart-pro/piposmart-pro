@@ -1,10 +1,10 @@
 package admin
 
 import (
-	adminSvc "piposmart/internal/service/admin"
-	"piposmart/internal/utils"
 	"encoding/json"
 	"net/http"
+	adminSvc "piposmart/internal/service/admin"
+	"piposmart/internal/utils"
 
 	"github.com/gin-gonic/gin"
 )
@@ -36,7 +36,7 @@ func (ctrl *AdminAccountController) CreateAdmin(c *gin.Context) {
 	var req struct {
 		Nama     string  `json:"nama" binding:"required"`
 		Email    string  `json:"email" binding:"required,email"`
-		Password string  `json:"password" binding:"required,min=6"`
+		Password string  `json:"password" binding:"required,min=8"`
 		RoleID   *string `json:"role_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {

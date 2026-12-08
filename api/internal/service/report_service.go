@@ -1,8 +1,8 @@
 package service
 
 import (
-	"piposmart/internal/model"
 	"math"
+	"piposmart/internal/model"
 	"strings"
 	"time"
 
@@ -122,6 +122,11 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 
 			COALESCE(p.pl_nama, '')  as pelanggan_nama,
 			COALESCE(p.pl_nohp, '')  as pelanggan_nohp,
+			COALESCE(p.pl_jenis_kelamin, '') as pelanggan_gender,
+
+			(SELECT MAX(dp2.dptr_tanggal_dp)
+				FROM ac_dp_transaksi dp2
+				WHERE dp2.dptr_transaksi = t.tr_id) as tanggal_pembayaran,
 
 			COALESCE((SELECT mp.mp_nama_metode 
 				FROM ac_dp_transaksi dp 
@@ -178,12 +183,14 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 
 		// Nest pelanggan object for Flutter compatibility
 		row["pelanggan"] = map[string]interface{}{
-			"id":    row["pelanggan_id"],
-			"nama":  row["pelanggan_nama"],
-			"no_hp": row["pelanggan_nohp"],
+			"id":            row["pelanggan_id"],
+			"nama":          row["pelanggan_nama"],
+			"no_hp":         row["pelanggan_nohp"],
+			"jenis_kelamin": row["pelanggan_gender"],
 		}
 		delete(row, "pelanggan_nama")
 		delete(row, "pelanggan_nohp")
+		delete(row, "pelanggan_gender")
 	}
 
 	return map[string]interface{}{

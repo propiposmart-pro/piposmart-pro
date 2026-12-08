@@ -170,7 +170,7 @@ func (ctrl *AuthController) ForgotPasswordReset(c *gin.Context) {
 	var req struct {
 		LookupToken string `json:"lookup_token" binding:"required"`
 		OTP         string `json:"otp" binding:"required"`
-		NewPassword string `json:"new_password" binding:"required,min=6"`
+		NewPassword string `json:"new_password" binding:"required,min=8"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")
@@ -541,7 +541,7 @@ func (ctrl *AuthController) ChangePassword(c *gin.Context) {
 	}
 	var req struct {
 		OldPassword string `json:"old_password" binding:"required"`
-		NewPassword string `json:"new_password" binding:"required,min=6"`
+		NewPassword string `json:"new_password" binding:"required,min=8"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")

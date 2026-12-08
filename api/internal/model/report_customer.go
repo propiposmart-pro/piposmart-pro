@@ -25,6 +25,18 @@ type CustomerGrowthResponse struct {
 	ChartData                 []map[string]interface{} `json:"chart_data"`
 	DetailTable               []GrowthDetail           `json:"detail_table"`
 	NewCustomers              []GrowthCustomerDetail   `json:"new_customers"`
+	Transactions              []CustomerTransaction    `json:"transactions"`
+}
+
+type CustomerTransaction struct {
+	ID             string  `json:"id"`
+	CustomerID     string  `json:"customer_id"`
+	CustomerName   string  `json:"customer_name"`
+	CustomerGender string  `json:"customer_gender"`
+	StatusOrder    string  `json:"status_order"`
+	StatusPayment  string  `json:"status_payment"`
+	Total          float64 `json:"total"`
+	CreatedAt      string  `json:"created_at"`
 }
 
 type GrowthDetail struct {
