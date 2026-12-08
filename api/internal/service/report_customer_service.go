@@ -69,6 +69,7 @@ func (s *CustomerReportService) GetCustomerGrowth(outletID string, start, end st
 	var res model.CustomerGrowthResponse
 	res.DetailTable = []model.GrowthDetail{}
 	res.NewCustomers = []model.GrowthCustomerDetail{}
+	res.Transactions = []model.CustomerTransaction{}
 	res.ChartData = []map[string]interface{}{} // Inisialisasi biar ga null
 
 	// 1. Summary pelanggan baru (untuk detail pertumbuhan)
@@ -154,6 +155,29 @@ func (s *CustomerReportService) GetCustomerGrowth(outletID string, start, end st
 
 	err = s.db.Raw(newCustomerQuery, outletID, start, end).Scan(&res.NewCustomers).Error
 	if err != nil {
+		return res, err
+	}
+
+	// Transaksi pelanggan untuk kartu/list UI. Dibatasi agar response laporan
+	// tetap ringan; detail berikutnya dapat dimuat melalui laporan transaksi.
+	transactionQuery := `
+		SELECT
+			t.tr_id as id,
+			t.tr_pelanggan as customer_id,
+			COALESCE(p.pl_nama, 'Pelanggan umum') as customer_name,
+			COALESCE(p.pl_jenis_kelamin, '') as customer_gender,
+			t.tr_status_order as status_order,
+			t.tr_status_pembayaran as status_payment,
+			COALESCE(t.tr_total, 0) as total,
+			t.tr_created as created_at
+		FROM ac_transaksi t
+		LEFT JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan
+		WHERE t.tr_outlet = ?
+			AND t.tr_status_order != 'Batal'
+			AND t.tr_created BETWEEN ? AND ?
+		ORDER BY t.tr_created DESC
+		LIMIT 20`
+	if err = s.db.Raw(transactionQuery, outletID, start, end).Scan(&res.Transactions).Error; err != nil {
 		return res, err
 	}
 
