@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/api_client.dart';
-import '../../../providers/report_provider.dart';
+import '../../../providers/app_provider.dart';
 
 class ReportHeaderCard extends StatelessWidget {
   const ReportHeaderCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final profile = context.watch<ReportProvider>().outletProfile;
-    final String outletName = profile?['ot_nama'] ?? "Piposmart Pro Laundry";
-    final String outletAddress = profile?['ot_alamat'] ?? "Alamat belum diatur";
-    final String? imageUrl = profile?['ot_gambar'];
+    final outlet = context.watch<AppProvider>().outlet;
+    final String outletName = outlet?.nama ?? "Piposmart Pro Laundry";
+    final String outletAddress = outlet?.alamat ?? "Alamat belum diatur";
+    final String? imageUrl = outlet?.gambar;
 
     return Column(
       children: [

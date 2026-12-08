@@ -142,7 +142,10 @@ func (s *AdminTenantService) GetAllTenants(txStart, txEnd string) ([]map[string]
             -- KEAKTIFAN NASABAH: transaksi terakhir + jendela 7/30 hari
             tx.last_tx_at,
             COALESCE(tx.tx_count_7d, 0) as tx_count_7d,
-            COALESCE(tx.tx_count_30d, 0) as tx_count_30d
+            COALESCE(tx.tx_count_30d, 0) as tx_count_30d,
+            -- Jumlah pembelian membership dari store sepanjang waktu.
+            (SELECT COUNT(*) FROM pp_subscription_purchases sp
+                WHERE sp.sp_outlet = o.ot_id AND sp.sp_store <> 'ADMIN') as purchase_count
         FROM ac_outlet o
         JOIN ac_user u ON o.ot_user = u.usr_id
         LEFT JOIN (
@@ -474,6 +477,7 @@ func (c *regionCacheStore) lookupDistrict(code string) string {
 // GetTenantDetail mengambil detail lengkap outlet beserta seluruh riwayat finansial & operasional
 func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{}, error) {
 	var profile map[string]interface{}
+	var membershipHistory []map[string]interface{}
 	var trxHistory []map[string]interface{}
 	var staffAccounts []map[string]interface{}
 	var staffRoles []map[string]interface{}
@@ -506,6 +510,15 @@ func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{},
 	if profile == nil {
 		return nil, gorm.ErrRecordNotFound
 	}
+
+	// Fetch Histories
+	s.db.Raw(`
+		SELECT sp_id, sp_transaction_id, sp_product_id, sp_plan, sp_duration_months, sp_store,
+			sp_period_start, sp_period_end, sp_actor, sp_created
+		FROM pp_subscription_purchases
+		WHERE sp_outlet = ?
+		ORDER BY sp_created DESC
+		LIMIT 30`, id).Scan(&membershipHistory)
 
 	// Fetch Latest Laundry Transactions
 	s.db.Raw(`
@@ -595,11 +608,12 @@ func (s *AdminTenantService) GetTenantDetail(id string) (map[string]interface{},
 	}
 
 	return map[string]interface{}{
-		"profile":        profile,
-		"trx_history":    trxHistory,
-		"staff_accounts": staffAccounts,
-		"staff_roles":    staffRoles,
-		"metrics":        metrics,
+		"profile":            profile,
+		"membership_history": membershipHistory,
+		"trx_history":        trxHistory,
+		"staff_accounts":     staffAccounts,
+		"staff_roles":        staffRoles,
+		"metrics":            metrics,
 	}, nil
 }
 

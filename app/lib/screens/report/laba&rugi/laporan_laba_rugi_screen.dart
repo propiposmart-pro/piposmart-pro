@@ -5,6 +5,7 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
+import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detail_screen.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
@@ -130,11 +131,11 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     );
 
     if (result != null) {
-      _onFilterApply(result);
+      await _onFilterApply(result);
     }
   }
 
-  void _onFilterApply(LaporanRugiFilter result) {
+  Future<void> _onFilterApply(LaporanRugiFilter result) async {
     final now = DateTime.now();
     final tahun = result.tahun ?? now.year;
     final bulan = result.bulan ?? now.month;
@@ -162,7 +163,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
       _endDate = end;
     });
 
-    _fetchData();
+    await runWithFilterLoadingToast(context, _fetchData);
   }
 
   Widget _buildTabContent(LaporanProvider provider) {

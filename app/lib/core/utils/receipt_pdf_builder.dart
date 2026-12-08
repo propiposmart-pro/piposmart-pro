@@ -37,10 +37,7 @@ class ReceiptPdfBuilder {
           bold: pw.Font.courierBold(),
         ),
         build: (context) => [
-          if (logoWidget != null) ...[
-            logoWidget,
-            pw.SizedBox(height: 4),
-          ],
+          if (logoWidget != null) ...[logoWidget, pw.SizedBox(height: 4)],
           ..._buildLineWidgets(receiptText),
           if (qrData != null && qrData.isNotEmpty) ...[
             pw.SizedBox(height: 7),
@@ -110,27 +107,41 @@ class ReceiptPdfBuilder {
         continue;
       }
 
-      final isBigLine = normalized.startsWith('Pelanggan') || normalized.startsWith('~~Kurang') || normalized.startsWith('~~STATUS~~') || normalized.startsWith('~~CUST~~');
+      final isBigLine =
+          normalized.startsWith('Pelanggan') ||
+          normalized.startsWith('~~Kurang') ||
+          normalized.startsWith('~~STATUS~~') ||
+          normalized.startsWith('~~CUST~~');
       final isCustomerLine = normalized.startsWith('~~CUST~~');
       final isStatusOrBalanceLine =
           normalized.startsWith('~~Kurang') ||
           normalized.startsWith('~~STATUS~~');
-      final isCenterLine = _isCenterLine(normalized) || normalized == 'MERCHANT' || normalized == 'CUSTOMER' || normalized == 'CUSTOMER COPY';
+      final isCenterLine =
+          _isCenterLine(normalized) ||
+          normalized == 'MERCHANT' ||
+          normalized == 'CUSTOMER' ||
+          normalized == 'CUSTOMER COPY';
       final isHeader = i == 0 || normalized == 'Piposmart Pro Laundry';
 
       String text = line;
       if (normalized.startsWith('~~Kurang')) text = text.replaceFirst('~~', '');
-      if (normalized.startsWith('~~STATUS~~')) text = text.replaceFirst('~~STATUS~~', '');
-      if (normalized.startsWith('~~CUST~~')) text = text.replaceFirst('~~CUST~~', '');
+      if (normalized.startsWith('~~STATUS~~'))
+        text = text.replaceFirst('~~STATUS~~', '');
+      if (normalized.startsWith('~~CUST~~'))
+        text = text.replaceFirst('~~CUST~~', '');
 
       widgets.add(
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 1),
           child: pw.Align(
-            alignment: isCenterLine || isBigLine || isHeader ? pw.Alignment.center : pw.Alignment.centerLeft,
+            alignment: isCenterLine || isBigLine || isHeader
+                ? pw.Alignment.center
+                : pw.Alignment.centerLeft,
             child: pw.Text(
               text,
-              textAlign: isCenterLine || isBigLine || isHeader ? pw.TextAlign.center : pw.TextAlign.left,
+              textAlign: isCenterLine || isBigLine || isHeader
+                  ? pw.TextAlign.center
+                  : pw.TextAlign.left,
               style: pw.TextStyle(
                 fontSize: isCustomerLine
                     ? 11.5
@@ -139,7 +150,9 @@ class ReceiptPdfBuilder {
                     : isHeader
                     ? 10
                     : 8.6,
-                fontWeight: isBigLine || isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+                fontWeight: isBigLine || isHeader
+                    ? pw.FontWeight.bold
+                    : pw.FontWeight.normal,
                 height: 1.15,
               ),
             ),

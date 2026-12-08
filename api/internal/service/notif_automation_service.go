@@ -30,9 +30,11 @@ const (
 	ruleOnboardingH3 = "LIFECYCLE_ONBOARDING_H3"
 	ruleInactive     = "LIFECYCLE_INACTIVE"
 	ruleBirthday     = "CUSTOMER_BIRTHDAY"
+	ruleExpiry       = "LANGGANAN_EXPIRE"
 )
 
 var defaultLifecycleRules = []model.LifecycleAutomationRule{
+	{Key: ruleExpiry, Name: "Membership hampir habis", Description: "Ingatkan owner saat trial atau paket membership outlet mendekati akhir.", IsActive: true, CooldownHours: 48, ThresholdValue: 7, Priority: 100, Title: "Masa aktif outlet segera berakhir", Message: "Masa aktif outletmu segera berakhir. Perpanjang membership agar transaksi dan fitur outlet tetap berjalan.", CTALabel: "Perpanjang", Target: "membership", QuietStartHour: 20, QuietEndHour: 9},
 	{Key: ruleOnboardingH1, Name: "Onboarding H+1", Description: "Ajak owner baru kembali membuka dan mencoba aplikasi.", IsActive: true, DelayHours: 24, CooldownHours: 720, Priority: 60, Title: "Yuk, mulai gunakan Piposmart Pro", Message: "Outletmu sudah siap. Buka Piposmart Pro dan kenali fitur yang membantu operasional harianmu.", CTALabel: "Buka Piposmart Pro", Target: "home", QuietStartHour: 20, QuietEndHour: 9},
 	// Deprecated: onboarding H+2 tidak lagi dikirim, tetapi rule dipertahankan
 	// agar histori pengiriman dan metric lama tetap dapat dibaca.
@@ -184,6 +186,8 @@ func (s *NotifAutomationService) runBirthdaySweep() {
 
 func (s *NotifAutomationService) candidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
 	switch r.Key {
+	case ruleExpiry:
+		return s.expiryCandidates(r)
 	case ruleOnboardingH1, ruleOnboardingH3:
 		return s.onboardingCandidates(r)
 	case ruleOnboardingH2:
@@ -205,6 +209,15 @@ func (s *NotifAutomationService) outlets(q *gorm.DB) ([]model.Outlet, error) {
 	var rows []model.Outlet
 	err := q.Where("ot_status = ?", 1).Find(&rows).Error
 	return rows, err
+}
+func (s *NotifAutomationService) expiryCandidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
+	now := time.Now()
+	until := now.Add(time.Duration(r.ThresholdValue) * 24 * time.Hour)
+	// Paket aktif yang segera habis, atau trial (tanpa paket aktif) yang segera habis.
+	o, e := s.outlets(s.db.Where(
+		"(ot_plan IS NOT NULL AND ot_plan_expires_at BETWEEN ? AND ?) OR ((ot_plan_expires_at IS NULL OR ot_plan_expires_at <= ?) AND ot_trial_at BETWEEN ? AND ?)",
+		now, until, now, now, until))
+	return wrap(r, o), e
 }
 func (s *NotifAutomationService) onboardingCandidates(r model.LifecycleAutomationRule) ([]lifecycleCandidate, error) {
 	start := time.Now().Add(-time.Duration(r.DelayHours+24) * time.Hour)
@@ -360,6 +373,8 @@ func (s *NotifAutomationService) reconcileConversions() {
 	for _, r := range runs {
 		var n int64
 		switch r.RuleKey {
+		case ruleExpiry:
+			s.db.Model(&model.SubscriptionPurchase{}).Where("sp_outlet = ? AND sp_created >= ?", r.OutletID, r.CreatedAt).Count(&n)
 		case ruleOnboardingH2:
 			s.db.Model(&model.Layanan{}).Where("ly_outlet = ? AND ly_created >= ?", r.OutletID, r.CreatedAt).Count(&n)
 		case ruleOnboardingH3, ruleInactive:

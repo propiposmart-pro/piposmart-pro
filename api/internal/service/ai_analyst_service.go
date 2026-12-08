@@ -381,10 +381,12 @@ func (s *AIAnalystService) systemPrompt() string {
 ` + s.getSchemaText() + `
 
 == CATATAN BISNIS (makna & relasi penting) ==
-- ac_outlet = outlet/tenant. Tidak ada lagi sistem membership/langganan; abaikan kolom ot_plan*, ot_trial_at. ot_status=1 aktif. Owner: ot_user -> ac_user.usr_id.
+- ac_outlet = outlet/tenant. Membership aktif = ot_plan IS NOT NULL AND ot_plan_expires_at > NOW() (ot_plan: BASIC/BUSINESS/PRO); trial = tanpa membership aktif dan ot_trial_at > NOW(); selain itu expired. ot_status=1 aktif. Owner: ot_user -> ac_user.usr_id.
 - ac_transaksi = transaksi laundry. Penjualan = SUM(tr_total) WHERE tr_status_order!='Batal'. tr_status_pembayaran: 'Lunas'/'Belum Lunas'. tr_outlet->ac_outlet.ot_id, tr_pelanggan->ac_pelanggan.pl_id.
 - ac_pelanggan = pelanggan per outlet (pl_outlet->ot_id).
 - ac_detail_transaksi = rincian layanan (dtr_transaksi->tr_id).
+- pp_subscription_purchases = pembelian/pemberian membership per outlet (sp_outlet->ot_id, sp_plan, sp_duration_months, sp_store: APP_STORE/PLAY_STORE/ADMIN, sp_period_start/end). Nominal rupiah tidak tersimpan (harga di store).
+- pp_plans / pp_plan_products = katalog paket & product id store.
 - ac_pegawai = karyawan outlet; aktif = pg_status=1 AND pg_deleted_at IS NULL.
 
 Selalu JOIN via kolom relasi (ot_id, usr_id, pl_id, tr_id). Kolom tanggal bertipe datetime. Jika ragu nama kolom, cek dulu lewat query ke information_schema.`

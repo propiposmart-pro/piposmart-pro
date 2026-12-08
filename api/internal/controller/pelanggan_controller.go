@@ -1,12 +1,13 @@
 package controller
 
 import (
+	"fmt"
+	"net/http"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"fmt"
-	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -74,6 +75,22 @@ func (ctrl *PelangganController) List(c *gin.Context) {
 	outletID, exists := c.Get("outlet_id")
 	if !exists {
 		utils.ErrorResponse(c, http.StatusUnauthorized, "Sesi tidak valid")
+		return
+	}
+	if c.Query("page") != "" || c.Query("limit") != "" {
+		page, limit := 1, 20
+		if value, err := strconv.Atoi(c.Query("page")); err == nil && value > 0 {
+			page = value
+		}
+		if value, err := strconv.Atoi(c.Query("limit")); err == nil && value > 0 {
+			limit = value
+		}
+		data, err := ctrl.svc.ListPaginated(outletID.(string), page, limit)
+		if err != nil {
+			utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil daftar pelanggan", data)
 		return
 	}
 

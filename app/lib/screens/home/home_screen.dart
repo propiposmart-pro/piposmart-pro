@@ -226,7 +226,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           resizeToAvoidBottomInset: false,
           body: IndexedStack(
             index: _currentIndex.clamp(0, pages.length - 1),
-            children: pages,
+            children: [
+              for (var index = 0; index < pages.length; index++)
+                _LazyIndexedPage(
+                  active: index == _currentIndex,
+                  child: pages[index],
+                ),
+            ],
           ),
           floatingActionButton: Transform.translate(
             offset: const Offset(0, 10),
@@ -410,6 +416,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
       },
     );
+  }
+}
+
+/// Menunda pembuatan tab sampai tab tersebut benar-benar dibuka, tetapi tetap
+/// mempertahankan state halaman setelah pengguna berpindah tab.
+class _LazyIndexedPage extends StatefulWidget {
+  final bool active;
+  final Widget child;
+
+  const _LazyIndexedPage({required this.active, required this.child});
+
+  @override
+  State<_LazyIndexedPage> createState() => _LazyIndexedPageState();
+}
+
+class _LazyIndexedPageState extends State<_LazyIndexedPage> {
+  Widget? _loadedChild;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _loadedChild = widget.child;
+  }
+
+  @override
+  void didUpdateWidget(covariant _LazyIndexedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && _loadedChild == null) {
+      _loadedChild = widget.child;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _loadedChild ?? const SizedBox.shrink();
   }
 }
 

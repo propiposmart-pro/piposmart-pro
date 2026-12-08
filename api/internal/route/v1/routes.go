@@ -15,6 +15,12 @@ import (
 )
 
 func SetupRoutes(r *gin.Engine, db *gorm.DB) {
+	mode := strings.ToLower(strings.TrimSpace(os.Getenv("SERVICE_MODE")))
+	if mode == "" {
+		mode = "all"
+	}
+	serveTransactions := mode == "all" || mode == "transaction"
+	serveReports := mode == "all" || mode == "report"
 	middleware.MasterKeySessionChecker = service.NewMasterLoginKeyService(db).IsActive
 	middleware.UserSessionVersionChecker = func(actorID string) (int, error) {
 		var row struct {
@@ -130,7 +136,9 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		SetupAuthRoutes(v1, db)
 		RegisterLayananRoutes(v1, db)
 		RegisterPelangganRoutes(v1, db)
-		RegisterTransaksiRoutes(v1, db)
+		if serveTransactions {
+			RegisterTransaksiRoutes(v1, db)
+		}
 		RegisterItemRoutes(v1, db)
 		RegisterInventoryRoutes(v1, db)
 		RegisterParfumRoutes(v1, db)
@@ -143,16 +151,23 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		RegisterAttendanceRoutes(v1, db)
 		RegisterPengeluaranRoutes(v1, db)
 		SetupDashboardRoutes(v1, db)
-		RegisterReportRoutes(v1, db)
+		if serveReports {
+			RegisterReportRoutes(v1, db)
+		}
 		SetupOutletRoutes(v1, db)
 		RegisterNotaRoutes(v1, db)
 		RegisterStatusRoutes(v1, db)
 		SetupSummaryRoutes(v1, db)
+		RegisterSubscriptionRoutes(v1, db)
 		SetupAdminRoutes(v1, db)
-		RegisterFinanceRoutes(v1, db)
+		if serveReports {
+			RegisterFinanceRoutes(v1, db)
+		}
 		SetupNotifRoutes(v1, db)
 		SetupLifecycleRoutes(v1, db)
-		RegisterCustomerReportRoutes(v1, db)
+		if serveReports {
+			RegisterCustomerReportRoutes(v1, db)
+		}
 		SetupContentRoutes(v1, db)
 		SetupTutorialRoutes(v1, db)
 		SetupLegalDocumentRoutes(v1, db)

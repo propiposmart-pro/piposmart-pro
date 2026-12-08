@@ -1,5 +1,7 @@
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/screens/settings/tentangKami/tutorial_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -9,6 +11,7 @@ import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/app_version_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../core/utils/api_client.dart';
 import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/setting_provider.dart';
@@ -149,6 +152,19 @@ class _SettingScreenState extends State<SettingScreen> {
                         Expanded(
                           child: _buildModernInfoCard(
                             iconPath:
+                                'assets/asset_piposmartPro/icons/ic3d_verified.webp',
+                            iconColor: Colors.blue,
+                            label: "Status Akun",
+                            value: _membershipStatusLabel(),
+                            valueColor: _membershipStatusColor(),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/membership'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildModernInfoCard(
+                            iconPath:
                                 'assets/asset_piposmartPro/icons/ic3d_team.webp',
                             iconColor: Colors.orange,
                             label: "Tim Pegawai",
@@ -160,6 +176,11 @@ class _SettingScreenState extends State<SettingScreen> {
                         ),
                       ],
                     ),
+                    // Membership = OWNER-ONLY (billing).
+                    if (authProv.isOwnerOrAdmin) ...[
+                      const SizedBox(height: 16),
+                      _buildMembershipCard(),
+                    ],
                     const SizedBox(height: 25),
 
                     _buildSectionTitle("Konfigurasi"),
@@ -483,6 +504,106 @@ class _SettingScreenState extends State<SettingScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  String _membershipStatusLabel() {
+    final a = context.watch<SubscriptionProvider>().access;
+    if (a == null) return '-';
+    if (a.isExpired) return 'Habis';
+    return '${a.isTrial ? 'Trial' : a.planNama} • ${a.daysLeft} hari';
+  }
+
+  Color _membershipStatusColor() {
+    final a = context.watch<SubscriptionProvider>().access;
+    if (a == null) return AppPalette.muted;
+    if (a.isExpired) return AppPalette.danger;
+    if (a.isTrial || a.daysLeft <= 7) return AppPalette.warning;
+    return Colors.green.shade700;
+  }
+
+  Widget _buildMembershipCard() {
+    final a = context.watch<SubscriptionProvider>().access;
+    final title = a == null
+        ? 'Memuat…'
+        : a.isExpired
+        ? 'Tidak ada paket aktif'
+        : a.isTrial
+        ? 'Trial ${a.daysLeft} hari lagi'
+        : 'Paket ${a.planNama}';
+    final cta = a == null || a.isExpired || a.isTrial
+        ? 'Pilih Paket'
+        : 'Kelola';
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => Navigator.pushNamed(context, '/membership'),
+        borderRadius: BorderRadius.circular(24),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: AppPalette.brandGradient,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: AppShadows.colored(AppPalette.primary),
+          ),
+          child: Row(
+            children: [
+              const AppAssetImage(
+                'assets/asset_piposmartPro/icons/ic3d_membership.webp',
+                width: 54,
+                height: 54,
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Membership Outlet",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: AppFont.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  cta,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppPalette.primary,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

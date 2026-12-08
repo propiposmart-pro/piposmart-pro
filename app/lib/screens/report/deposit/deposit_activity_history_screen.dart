@@ -20,6 +20,7 @@ import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/report_download_sheet.dart';
 import '../../../shared/widgets/empty_state_widget.dart';
+import '../../../shared/widgets/filter_loading_toast.dart';
 import '../widgets/report_error_view.dart';
 import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_period_filter_sheet.dart';
@@ -70,6 +71,7 @@ Widget _historyYearPicker(int year, ValueChanged<int> onChanged) =>
     DropdownButtonFormField<int>(
       initialValue: year,
       isExpanded: true,
+      menuMaxHeight: 280,
       decoration: _historyFilterInputDecoration(),
       items: List.generate(4, (index) => DateTime.now().year - index)
           .map((value) => DropdownMenuItem(value: value, child: Text('$value')))
@@ -357,6 +359,7 @@ class _HistoryFilterSheetState extends State<_HistoryFilterSheet> {
                         child: DropdownButtonFormField<int>(
                           initialValue: periodMonth,
                           isExpanded: true,
+                          menuMaxHeight: 280,
                           decoration: _historyFilterInputDecoration(),
                           items:
                               const [
@@ -693,31 +696,162 @@ class _CustomerPickerState extends State<_CustomerPicker> {
     required String subtitle,
     required bool selected,
     required VoidCallback onTap,
-  }) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-    onTap: onTap,
-    leading: CircleAvatar(
-      backgroundColor: selected
-          ? AppPalette.primaryPale
-          : const Color(0xFFF2F5F7),
-      child: Icon(
-        title == 'Semua pelanggan'
-            ? Icons.people_outline_rounded
-            : Icons.person_outline_rounded,
-        color: AppPalette.primary,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Material(
+      color: selected ? AppPalette.primaryPale : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: selected
+                    ? AppPalette.primary.withValues(alpha: .12)
+                    : const Color(0xFFF1F4F7),
+                child: Icon(
+                  title == 'Semua pelanggan'
+                      ? Icons.groups_rounded
+                      : Icons.person_outline_rounded,
+                  color: selected ? AppPalette.primary : AppPalette.muted,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: selected ? AppFont.w800 : AppFont.w700,
+                        color: selected ? AppPalette.primary : AppPalette.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppPalette.muted,
+                        fontSize: 12,
+                        fontWeight: AppFont.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppPalette.primary,
+                  size: 22,
+                )
+              else
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFFB7C0CA),
+                  size: 20,
+                ),
+            ],
+          ),
+        ),
       ),
     ),
-    title: Text(
-      title,
-      style: TextStyle(
-        fontWeight: selected ? AppFont.w800 : AppFont.w600,
-        color: selected ? AppPalette.primary : AppPalette.ink,
+  );
+}
+
+class _FilterLoadingDialog extends StatefulWidget {
+  const _FilterLoadingDialog();
+
+  @override
+  State<_FilterLoadingDialog> createState() => _FilterLoadingDialogState();
+}
+
+class _FilterLoadingDialogState extends State<_FilterLoadingDialog>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _scanController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scanController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _scanController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 112,
+            height: 104,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
+                  width: 78,
+                  height: 78,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(height: 5),
+                AnimatedBuilder(
+                  animation: _scanController,
+                  builder: (context, _) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(3, (index) {
+                      final phase = (_scanController.value * 3 - index).abs();
+                      final opacity = (1 - phase.clamp(0.0, 1.0) * .65);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Opacity(
+                          opacity: opacity,
+                          child: const CircleAvatar(
+                            radius: 3,
+                            backgroundColor: AppPalette.primary,
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Mencari data...',
+            style: TextStyle(
+              color: AppPalette.ink,
+              fontSize: 13,
+              fontWeight: AppFont.w800,
+            ),
+          ),
+        ],
       ),
     ),
-    subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-    trailing: selected
-        ? const Icon(Icons.check_circle_rounded, color: AppPalette.primary)
-        : null,
   );
 }
 
@@ -768,9 +902,10 @@ class _DepositActivityHistoryScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: const Color(0xFFF6F7F9),
       appBar: AppPageBar(
         title: 'Riwayat Deposit',
+        onBack: () => Navigator.of(context).maybePop(),
         onExport: _showExportSheet,
         isExporting: _isExporting,
       ),
@@ -790,43 +925,42 @@ class _DepositActivityHistoryScreenState
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
+                18,
+                12,
+                18,
                 MediaQuery.viewPaddingOf(context).bottom + 116,
               ),
               children: [
+                _overviewCard(provider.header),
+                const SizedBox(height: 14),
+                _searchField(),
+                if (_depositType.isNotEmpty || _selectedCustomer != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: _activeFilterChips(),
+                  ),
+                const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(child: _periodLabel()),
-                    const SizedBox(width: 8),
-                    _filterButton(),
+                    const Expanded(
+                      child: Text(
+                        'Aktivitas terbaru',
+                        style: TextStyle(
+                          color: AppPalette.ink,
+                          fontSize: 18,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${entries.length} mutasi',
+                      style: const TextStyle(
+                        color: AppPalette.muted,
+                        fontSize: 12,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
                   ],
-                ),
-                const SizedBox(height: 12),
-                if (_depositType.isNotEmpty || _selectedCustomer != null)
-                  _activeFilterChips(),
-                _searchField(),
-                const SizedBox(height: 12),
-                _buildTabs(),
-                if (provider.isLoading &&
-                    provider.hasLoaded &&
-                    !provider.isLoadingMore) ...[
-                  const SizedBox(height: 8),
-                  const LinearProgressIndicator(
-                    minHeight: 2,
-                    color: AppPalette.primary,
-                    backgroundColor: AppPalette.primaryPale,
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Text(
-                  'Mutasi Deposit (${entries.length})',
-                  style: const TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 16,
-                    fontWeight: AppFont.w700,
-                  ),
                 ),
                 const SizedBox(height: 10),
                 if (provider.isLoading && !provider.hasLoaded)
@@ -857,20 +991,103 @@ class _DepositActivityHistoryScreenState
           );
         },
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'deposit_summary_fab',
-        onPressed: () =>
-            _showActivitySummary(context.read<DepositReportProvider>().header),
+        heroTag: 'deposit_filter_fab',
+        onPressed: _showFilters,
         backgroundColor: AppPalette.primary,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.summarize_outlined),
+        elevation: 5,
+        icon: const Icon(Icons.tune_rounded, size: 19),
         label: const Text(
-          'Ringkasan',
-          style: TextStyle(fontWeight: AppFont.w700),
+          'Filter',
+          style: TextStyle(fontWeight: AppFont.w800),
         ),
       ),
     );
   }
+
+  Widget _overviewCard(DepositReportHeader header) => Container(
+    padding: const EdgeInsets.fromLTRB(18, 17, 18, 16),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: AppPalette.heroGradient,
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Saldo deposit saat ini',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ),
+            InkWell(
+              onTap: () => _showActivitySummary(header),
+              borderRadius: BorderRadius.circular(20),
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.insights_rounded, color: Colors.white, size: 20),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Text(
+          _money.format(header.currentRupiah),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 27,
+            fontWeight: AppFont.w900,
+            letterSpacing: -.4,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            _overviewMetric('Top up', _money.format(header.totalTopUpRupiah), const Color(0xFF7BE0B2)),
+            const SizedBox(width: 24),
+            _overviewMetric('Terpakai', _money.format(header.totalUsageRupiah), const Color(0xFFFFB4A9)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 16),
+              const SizedBox(width: 8),
+              Text(
+                '${_dateFormat.format(_start)} – ${_dateFormat.format(_end)}',
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: AppFont.w700),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _overviewMetric(String label, String value, Color color) => Expanded(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        const SizedBox(height: 3),
+        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 15, fontWeight: AppFont.w800)),
+      ],
+    ),
+  );
 
   Future<void> _showExportSheet() async {
     await showModalBottomSheet<void>(
@@ -1470,19 +1687,54 @@ class _DepositActivityHistoryScreenState
     ),
   );
 
-  Widget _periodLabel() => OutlinedButton.icon(
-    onPressed: _pickDateRange,
-    icon: const Icon(Icons.calendar_today_outlined, size: 16),
-    label: Text(
-      '${_dateFormat.format(_start)} – ${_dateFormat.format(_end)}',
-      overflow: TextOverflow.ellipsis,
-    ),
-    style: OutlinedButton.styleFrom(
-      foregroundColor: AppPalette.ink,
-      backgroundColor: Colors.white,
-      side: const BorderSide(color: Color(0xFFE4E9EE)),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+  Widget _periodLabel() => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: _pickDateRange,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.calendar_month_rounded,
+              size: 18,
+              color: AppPalette.primary,
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Periode laporan',
+                style: TextStyle(
+                  color: AppPalette.muted,
+                  fontSize: 11,
+                  fontWeight: AppFont.w600,
+                ),
+              ),
+            ),
+            Text(
+              '${_dateFormat.format(_start)} – ${_dateFormat.format(_end)}',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppPalette.ink,
+                fontSize: 12,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+            const SizedBox(width: 5),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 19,
+              color: AppPalette.muted,
+            ),
+          ],
+        ),
+      ),
     ),
   );
 
@@ -1543,7 +1795,15 @@ class _DepositActivityHistoryScreenState
       _start = result.period.start;
       _end = result.period.end;
     });
+    if (!mounted) return;
+    final loadingToast = showFilterLoadingToast(context);
+    final loadingStartedAt = DateTime.now();
     await _load();
+    final elapsed = DateTime.now().difference(loadingStartedAt);
+    const minimumLoadingDuration = Duration(milliseconds: 900);
+    final remaining = minimumLoadingDuration - elapsed;
+    if (remaining > Duration.zero) await Future<void>.delayed(remaining);
+    loadingToast.remove();
   }
 
   Widget _buildTabs() {
@@ -1554,78 +1814,64 @@ class _DepositActivityHistoryScreenState
       ('Pemakaian', 'USAGE'),
       ('Kembali', 'REFUND'),
     ];
-    const slotWidth = 104.0;
-    const chipWidth = 96.0;
-    final selectedIndex = tabs.indexWhere((item) => item.$2 == _activity);
+    final selected = tabs.firstWhere(
+      (item) => item.$2 == _activity,
+      orElse: () => tabs.first,
+    );
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: SizedBox(
-        width: slotWidth * tabs.length,
-        height: 38,
-        child: Stack(
-          children: [
-            for (var index = 0; index < tabs.length; index++)
-              Positioned(
-                left: index * slotWidth,
-                width: chipWidth,
-                top: 0,
-                bottom: 0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(19),
-                    border: Border.all(color: const Color(0xFFE1E7ED)),
-                  ),
-                ),
-              ),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              left: selectedIndex * slotWidth,
-              width: chipWidth,
-              top: 0,
-              bottom: 0,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppPalette.primary,
-                  borderRadius: BorderRadius.circular(19),
-                ),
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE4E9EE)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.swap_vert_rounded,
+            size: 19,
+            color: AppPalette.primary,
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Jenis aktivitas',
+              style: TextStyle(
+                color: AppPalette.muted,
+                fontSize: 12,
+                fontWeight: AppFont.w600,
               ),
             ),
-            for (var index = 0; index < tabs.length; index++)
-              Positioned(
-                left: index * slotWidth,
-                width: chipWidth,
-                top: 0,
-                bottom: 0,
-                child: Builder(
-                  builder: (context) {
-                    final item = tabs[index];
-                    final selected = index == selectedIndex;
-                    return InkWell(
-                      onTap: () {
-                        if (selected) return;
-                        setState(() => _activity = item.$2);
-                        _load();
-                      },
-                      borderRadius: BorderRadius.circular(19),
-                      child: Center(
-                        child: Text(
-                          item.$1,
-                          style: TextStyle(
-                            color: selected ? Colors.white : AppPalette.ink,
-                            fontSize: 12,
-                            fontWeight: AppFont.w600,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+          ),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: selected.$2,
+              isDense: true,
+              alignment: Alignment.centerRight,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+              style: const TextStyle(
+                color: AppPalette.ink,
+                fontSize: 13,
+                fontWeight: AppFont.w800,
               ),
-          ],
-        ),
+              items: tabs
+                  .map(
+                    (item) => DropdownMenuItem<String>(
+                      value: item.$2,
+                      child: Text(item.$1),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value == null || value == _activity) return;
+                setState(() => _activity = value);
+                _load();
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

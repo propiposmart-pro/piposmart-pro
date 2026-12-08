@@ -36,6 +36,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("Could not connect to database: %v", err)
 	}
+	if cfg.ReadDB_DSN != "" {
+		if readDB, readErr := database.InitReadDB(cfg.ReadDB_DSN); readErr != nil {
+			log.Printf("⚠️ Read replica unavailable, using primary: %v", readErr)
+		} else {
+			log.Printf("✅ Read replica configured")
+			database.ReadDB = readDB
+		}
+	}
 
 	// 2.1 Initialize Redis
 	_, err = database.InitRedis(cfg.RedisAddr, cfg.RedisUsername, cfg.RedisPassword, cfg.RedisDB)
@@ -75,6 +83,7 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.Default()
+	r.Use(middleware.Metrics())
 	// Di belakang Cloudflare, IP klien asli ada di CF-Connecting-IP. Header ini
 	// hanya boleh dipercaya karena API tidak menerima trafik publik langsung
 	// (hanya lewat Cloudflare -> Traefik). Pastikan port API tidak terbuka publik.
@@ -107,6 +116,7 @@ func main() {
 			"message": "Piposmart Pro API is running",
 		})
 	})
+	r.GET("/metrics", middleware.MetricsHandler)
 
 	// 4.1 Setup OutletStatusChecker Hook untuk JWTAuth Middleware
 	middleware.OutletStatusChecker = func(outletID string) (bool, error) {

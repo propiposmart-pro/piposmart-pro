@@ -71,25 +71,123 @@ func analyticsDateSeriesSubquery() string {
 // 1. REVENUE STREAM
 // ────────────────────────────────────────────────────────────
 
+type RevenuePoint struct {
+	Date     string `json:"date" gorm:"column:date"`
+	Basic    int    `json:"basic" gorm:"column:basic"`
+	Business int    `json:"business" gorm:"column:business"`
+	Pro      int    `json:"pro" gorm:"column:pro"`
+	Total    int    `json:"total" gorm:"column:total"`
+}
+
+// RevenueSummary kini menghitung pembelian membership dari store (bukan
+// nominal rupiah: harga diatur di App Store / Play Store). Pemberian manual
+// admin tidak dihitung.
+type RevenueSummary struct {
+	TotalPurchases    int            `json:"total_purchases"`
+	BasicPurchases    int            `json:"basic_purchases"`
+	BusinessPurchases int            `json:"business_purchases"`
+	ProPurchases      int            `json:"pro_purchases"`
+	AvgDailyPurchases float64        `json:"avg_daily_purchases"`
+	Series            []RevenuePoint `json:"series"`
+
+	// Retensi (all-time): outlet yang pernah membeli membership, dibagi
+	// pembeli sekali vs perpanjang (>=2x).
+	PaidOutlets       int     `json:"paid_outlets"`
+	NewPaidOutlets    int     `json:"new_paid_outlets"`
+	RepeatPaidOutlets int     `json:"repeat_paid_outlets"`
+	RepeatRate        float64 `json:"repeat_rate"`
+}
+
+func (s *AdminAnalyticsService) GetRevenueStream(dateRange AnalyticsDateRange) (RevenueSummary, error) {
+	var series []RevenuePoint
+
+	query := fmt.Sprintf(`
+		SELECT
+			dates.date,
+			COALESCE(p.basic, 0) AS basic,
+			COALESCE(p.business, 0) AS business,
+			COALESCE(p.pro, 0) AS pro,
+			COALESCE(p.total, 0) AS total
+		FROM (%s) dates
+		LEFT JOIN (
+			SELECT DATE(sp_created) AS d,
+				SUM(CASE WHEN sp_plan = 'BASIC' THEN 1 ELSE 0 END) AS basic,
+				SUM(CASE WHEN sp_plan = 'BUSINESS' THEN 1 ELSE 0 END) AS business,
+				SUM(CASE WHEN sp_plan = 'PRO' THEN 1 ELSE 0 END) AS pro,
+				COUNT(*) AS total
+			FROM pp_subscription_purchases
+			WHERE sp_store <> 'ADMIN'
+			  AND DATE(sp_created) BETWEEN ? AND ?
+			GROUP BY DATE(sp_created)
+		) p ON p.d = dates.date
+		ORDER BY dates.date ASC`, analyticsDateSeriesSubquery())
+
+	err := s.db.Raw(
+		query,
+		dateRange.StartSQL(), dateRange.Days(),
+		dateRange.StartSQL(), dateRange.EndSQL(),
+	).Scan(&series).Error
+	if err != nil {
+		return RevenueSummary{}, err
+	}
+
+	var sum RevenueSummary
+	for _, point := range series {
+		sum.BasicPurchases += point.Basic
+		sum.BusinessPurchases += point.Business
+		sum.ProPurchases += point.Pro
+		sum.TotalPurchases += point.Total
+	}
+	if dateRange.Days() > 0 {
+		sum.AvgDailyPurchases = float64(sum.TotalPurchases) / float64(dateRange.Days())
+	}
+
+	var retensi struct {
+		PaidOutlets int `gorm:"column:paid_outlets"`
+		NewPaid     int `gorm:"column:new_paid"`
+		RepeatPaid  int `gorm:"column:repeat_paid"`
+	}
+	s.db.Raw(`
+		SELECT
+			COUNT(*) AS paid_outlets,
+			SUM(CASE WHEN c = 1 THEN 1 ELSE 0 END) AS new_paid,
+			SUM(CASE WHEN c >= 2 THEN 1 ELSE 0 END) AS repeat_paid
+		FROM (
+			SELECT sp_outlet, COUNT(*) AS c
+			FROM pp_subscription_purchases
+			WHERE sp_store <> 'ADMIN'
+			GROUP BY sp_outlet
+		) x`).Scan(&retensi)
+
+	sum.Series = series
+	sum.PaidOutlets = retensi.PaidOutlets
+	sum.NewPaidOutlets = retensi.NewPaid
+	sum.RepeatPaidOutlets = retensi.RepeatPaid
+	if retensi.PaidOutlets > 0 {
+		sum.RepeatRate = float64(retensi.RepeatPaid) / float64(retensi.PaidOutlets)
+	}
+	return sum, nil
+}
+
 // ────────────────────────────────────────────────────────────
 // 2. GROWTH METRICS
 // ────────────────────────────────────────────────────────────
 
 type GrowthPoint struct {
-	Date       string `json:"date" gorm:"column:date"`
-	NewOwners  int    `json:"new_owners" gorm:"column:new_owners"`
-	NewOutlets int    `json:"new_outlets" gorm:"column:new_outlets"`
+	Date           string `json:"date" gorm:"column:date"`
+	NewOwners      int    `json:"new_owners" gorm:"column:new_owners"`
+	NewOutlets     int    `json:"new_outlets" gorm:"column:new_outlets"`
 }
 
 type GrowthSummary struct {
-	TotalNewOwners  int           `json:"total_new_owners"`
-	TotalNewOutlets int           `json:"total_new_outlets"`
-	RecentNewOwners int           `json:"recent_new_owners"`
-	TrialOutlets    int           `json:"trial_outlets"`
-	ProOutlets      int           `json:"pro_outlets"`
-	ExpiredOutlets  int           `json:"expired_outlets"`
-	ConversionRate  float64       `json:"conversion_rate"`
-	Series          []GrowthPoint `json:"series"`
+	TotalNewOwners      int           `json:"total_new_owners"`
+	TotalNewOutlets     int           `json:"total_new_outlets"`
+	RecentNewOwners     int           `json:"recent_new_owners"`
+	TrialOutlets        int           `json:"trial_outlets"`
+	ProOutlets          int           `json:"pro_outlets"`
+	ExpiredOutlets      int           `json:"expired_outlets"`
+	ConversionRate      float64       `json:"conversion_rate"`
+	Series              []GrowthPoint `json:"series"`
 }
 
 func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (GrowthSummary, error) {
@@ -155,14 +253,14 @@ func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (
 	).Scan(&recentNewOwners)
 
 	return GrowthSummary{
-		TotalNewOwners:  totalOwners,
-		TotalNewOutlets: totalOutlets,
-		RecentNewOwners: int(recentNewOwners),
-		TrialOutlets:    int(trialCount),
-		ProOutlets:      int(proCount),
-		ExpiredOutlets:  int(expiredCount),
-		ConversionRate:  conversionRate,
-		Series:          series,
+		TotalNewOwners:      totalOwners,
+		TotalNewOutlets:     totalOutlets,
+		RecentNewOwners:     int(recentNewOwners),
+		TrialOutlets:        int(trialCount),
+		ProOutlets:          int(proCount),
+		ExpiredOutlets:      int(expiredCount),
+		ConversionRate:      conversionRate,
+		Series:              series,
 	}, nil
 }
 

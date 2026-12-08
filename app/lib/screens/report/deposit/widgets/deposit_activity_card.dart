@@ -53,28 +53,39 @@ class DepositActivityCard extends StatelessWidget {
     final saldoText = format(entry.balanceAfter);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: isTopUp || isRefund || isUsageReversal
+                            ? const Color(0xFF16A765)
+                            : const Color(0xFFD62F3B),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         entry.customerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                      style: const TextStyle(
                           color: AppPalette.ink,
-                          fontSize: 14,
+                        fontSize: 15,
                           fontWeight: AppFont.w800,
                         ),
                       ),
@@ -88,7 +99,7 @@ class DepositActivityCard extends StatelessWidget {
                             ).format(entry.createdAt!),
                       style: const TextStyle(
                         color: AppPalette.muted,
-                        fontSize: 11,
+                        fontSize: 10.5,
                       ),
                     ),
                   ],
@@ -112,7 +123,7 @@ class DepositActivityCard extends StatelessWidget {
                     _badge(isKg),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 13),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -135,9 +146,9 @@ class DepositActivityCard extends StatelessWidget {
                         Text(
                           saldoText,
                           maxLines: 1,
-                          style: const TextStyle(
+                        style: const TextStyle(
                             color: AppPalette.ink,
-                            fontSize: 13,
+                          fontSize: 14,
                             fontWeight: AppFont.w700,
                           ),
                         ),

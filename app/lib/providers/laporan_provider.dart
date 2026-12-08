@@ -29,6 +29,7 @@ class ReportDetailHeader {
 }
 
 class LaporanProvider extends ChangeNotifier {
+  Timer? _refreshDebounce;
   // Data ekspor Laporan Penjualan (ringkasan periode + semua nota), disimpan
   // per rentang agar buka ulang layar dan export tidak memanggil backend lagi.
   String? _salesExportKey;
@@ -202,8 +203,19 @@ class LaporanProvider extends ChangeNotifier {
         debugPrint(
           "📡 Real-time Laporan: Event ${event.runtimeType} dideteksi. Menyegarkan laporan...",
         );
-        _refreshActiveReports();
+        _scheduleActiveReportsRefresh();
       }
+    });
+  }
+
+  // Beberapa aksi (mis. pembayaran) memancarkan lebih dari satu event dalam
+  // waktu berdekatan. Satukan refresh agar laporan tidak menembak endpoint
+  // yang sama berulang kali.
+  void _scheduleActiveReportsRefresh() {
+    _refreshDebounce?.cancel();
+    _refreshDebounce = Timer(const Duration(milliseconds: 500), () {
+      _refreshDebounce = null;
+      _refreshActiveReports();
     });
   }
 
@@ -280,6 +292,7 @@ class LaporanProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _refreshDebounce?.cancel();
     _eventSubscription?.cancel();
     super.dispose();
   }

@@ -213,11 +213,18 @@ class ApiClient {
   }
 
   static Future<http.Response> _doGet(Uri uri, String? token) async {
+    final stopwatch = Stopwatch()..start();
     _logRequest('GET', uri, null);
     final response = await _client
         .get(uri, headers: _getHeaders(token))
         .timeout(_requestTimeout);
+    stopwatch.stop();
     _logResponse(response);
+    if (kDebugMode) {
+      debugPrint(
+        '⏱️ [LATENCY] GET ${stopwatch.elapsedMilliseconds}ms $uri',
+      );
+    }
     _handleResponse(response, token);
     return response;
   }
@@ -228,13 +235,20 @@ class ApiClient {
     Duration timeout = const Duration(seconds: 12),
   }) async {
     final uri = _getUri(endpoint);
+    final stopwatch = Stopwatch()..start();
     _logRequest('GET', uri, null);
 
     try {
       final response = await _client
           .get(uri, headers: _getHeaders(token))
           .timeout(timeout);
+      stopwatch.stop();
       _logResponse(response);
+      if (kDebugMode) {
+        debugPrint(
+          '⏱️ [LATENCY] GET+CACHE ${stopwatch.elapsedMilliseconds}ms $uri',
+        );
+      }
       _handleResponse(response, token);
       await _writeCache(uri, token, response);
       return response;

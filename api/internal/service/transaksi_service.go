@@ -364,6 +364,10 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
+		// 1. VALIDASI MASA AKTIF (trial / subscription outlet)
+		if err := NewSubscriptionService(s.db).EnsureCanTransact(tx, input.OutletID); err != nil {
+			return err
+		}
 		now := time.Now()
 
 		input.ID = utils.GenTransaksiID(tx, input.OutletID)

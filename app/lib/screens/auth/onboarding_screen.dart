@@ -45,6 +45,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final asset in const [
+        'assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png',
+        'assets/asset_piposmartPro/mascots/Professional hero vinyl mascot-2.png',
+        'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
+      ]) {
+        precacheImage(AssetImage(asset), context);
+      }
+    });
+  }
+
   Future<void> _finish({bool requestNotifications = false}) async {
     if (_finishing) return;
     setState(() => _finishing = true);
@@ -157,6 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       Expanded(
                         child: PageView.builder(
                           controller: _controller,
+                          allowImplicitScrolling: true,
                           itemCount: 3,
                           onPageChanged: (i) => setState(() => _index = i),
                           itemBuilder: (_, i) =>

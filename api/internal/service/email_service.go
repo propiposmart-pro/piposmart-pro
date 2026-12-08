@@ -1,9 +1,9 @@
 package service
 
 import (
+	"piposmart/internal/thirdparty/resend"
 	"fmt"
 	"html"
-	"piposmart/internal/thirdparty/resend"
 	"strings"
 	"time"
 )
@@ -54,7 +54,7 @@ func (s *EmailService) SendForgotPasswordOTP(email string, otp string) (*resend.
 	})
 }
 
-func (s *EmailService) SendWelcomeEmail(email, ownerName, outletName string) (*resend.SendEmailResult, error) {
+func (s *EmailService) SendWelcomeEmail(email, ownerName, outletName string, trialDays int) (*resend.SendEmailResult, error) {
 	trimmedEmail := strings.TrimSpace(email)
 	if trimmedEmail == "" {
 		return nil, fmt.Errorf("email tujuan wajib diisi")
@@ -74,18 +74,19 @@ func (s *EmailService) SendWelcomeEmail(email, ownerName, outletName string) (*r
     </p>
     <div style="margin:0 0 18px;padding:18px 20px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa">
       <div style="font-size:15px;font-weight:700;color:#ea580c">%s</div>
-      <div style="margin-top:6px;font-size:13px;line-height:1.6;color:#7c2d12">Outlet Anda sudah siap digunakan.</div>
+      <div style="margin-top:6px;font-size:13px;line-height:1.6;color:#7c2d12">Trial %d hari dengan akses paket Pro sudah aktif untuk outlet Anda.</div>
     </div>
     <p style="margin:0;font-size:13px;line-height:1.7;color:#64748b">
       Anda sudah bisa mulai mengatur layanan, pelanggan, transaksi, dan operasional laundry langsung dari aplikasi Piposmart Pro.
     </p>
   </div>
-</div>`, safeOwner, safeOutlet)
+</div>`, safeOwner, safeOutlet, trialDays)
 
 	textBody := fmt.Sprintf(
-		"Halo %s, selamat datang di Piposmart Pro. Outlet %s sudah aktif.",
+		"Halo %s, selamat datang di Piposmart Pro. Outlet %s sudah aktif dengan trial %d hari (akses Pro).",
 		strings.TrimSpace(ownerName),
 		strings.TrimSpace(outletName),
+		trialDays,
 	)
 
 	return resend.SendEmail(resend.SendEmailRequest{

@@ -153,6 +153,16 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           }
         }
 
+        // Pegawai baru yang melewati kuota base → backend menyimpannya sebagai
+        // add-on non-aktif (status 0). Harus diberitahukan ke owner, jangan
+        // tertelan oleh pesan sukses simpan gaji.
+        final bool isNewAddonPending =
+            employeeId == null &&
+            savedData is Map &&
+            savedData['type']?.toString() == 'addon' &&
+            (savedData['status'] == 0 ||
+                savedData['status']?.toString() == '0');
+
         if (includeSalaryConfig) {
           final currentEmployeeId =
               widget.existing?.id ?? _savedEmployeeId ?? employeeId;
@@ -189,8 +199,15 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
               await auth.silentRefreshToken();
               await context.read<AppProvider>().fetchAppData(force: true);
             }
-            CustomToast.show(context, message: payrollRes['message']);
-            Navigator.pop(context);
+            if (isNewAddonPending) {
+              _showAddonPendingDialog(
+                res['message']?.toString() ??
+                    'Pegawai ditambahkan sebagai add-on dan belum aktif. Aktifkan untuk mengaktifkannya.',
+              );
+            } else {
+              CustomToast.show(context, message: payrollRes['message']);
+              Navigator.pop(context);
+            }
             return;
           }
 
@@ -206,8 +223,15 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           await auth.silentRefreshToken();
           await context.read<AppProvider>().fetchAppData(force: true);
         }
-        CustomToast.show(context, message: res['message']);
-        Navigator.pop(context);
+        if (isNewAddonPending) {
+          _showAddonPendingDialog(
+            res['message']?.toString() ??
+                'Pegawai ditambahkan sebagai add-on dan belum aktif. Aktifkan untuk mengaktifkannya.',
+          );
+        } else {
+          CustomToast.show(context, message: res['message']);
+          Navigator.pop(context);
+        }
       } else {
         if (res['is_limit'] == true) {
           _showLimitDialog(res['message']);
@@ -232,6 +256,57 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text("TUTUP"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/membership', arguments: 'PEGAWAI');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppPalette.primary,
+            ),
+            child: const Text(
+              "BELI SLOT",
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddonPendingDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          "Pegawai Add-on (Non-aktif)",
+          style: TextStyle(fontWeight: AppFont.w700),
+        ),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context);
+            },
+            child: const Text("NANTI"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/membership', arguments: 'PEGAWAI');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppPalette.primary,
+            ),
+            child: const Text(
+              "AKTIFKAN",
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -260,10 +335,14 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
     final List<Role> roles = context.watch<RoleProvider>().roles;
     final bool isRoleLoading = context.watch<RoleProvider>().isLoading;
     final auth = context.watch<AuthProvider>();
+    final pegawaiProv = context.watch<PegawaiProvider>();
     final payrollProv = context.watch<PayrollProvider>();
     final Map<String, dynamic>? employeeSalaryConfig = widget.existing == null
         ? null
         : _findEmployeeSalaryConfig(payrollProv.configs, widget.existing!.id);
+
+    int baseCount = pegawaiProv.employees.where((e) => e.type == 'base').length;
+    bool willBeAddon = widget.existing == null && baseCount >= 2;
 
     return PopScope(
       canPop: _currentStep == 0,
@@ -311,6 +390,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
                 _buildStepIndicator(),
                 const SizedBox(height: 18),
                 if (_currentStep == 0) ...[
+                  if (willBeAddon) _buildQuotaWarning(),
                   const SizedBox(height: 20),
                   _buildDataStep(roles, isRoleLoading, auth),
                   const SizedBox(height: 32),
@@ -516,6 +596,48 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           _buildStatusToggle(auth),
         ],
       ],
+    );
+  }
+
+  Widget _buildQuotaWarning() {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.blue.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline_rounded, color: Colors.blue, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "INFO KUOTA PEGAWAI",
+                  style: TextStyle(
+                    fontWeight: AppFont.w700,
+                    fontSize: 12,
+                    color: Colors.blue,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  "Kuota gratis sudah penuh. Pegawai baru akan otomatis berstatus 'Add-on' dan non-aktif.",
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.blue[900],
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

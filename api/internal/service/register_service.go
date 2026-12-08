@@ -1,10 +1,10 @@
 package service
 
 import (
-	"errors"
-	"fmt"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
+	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -13,14 +13,14 @@ import (
 )
 
 type RegisterService struct {
-	db         *gorm.DB
-	roleSvc    *RoleService
-	parfumSvc  *ParfumService
-	layananSvc *LayananService
-	katExpSvc  *KategoriPengeluaranService
-	paySvc     *MetodePembayaranService
-	itemSvc    *ItemService
-	emailSvc   *EmailService
+	db          *gorm.DB
+	roleSvc     *RoleService
+	parfumSvc   *ParfumService
+	layananSvc  *LayananService
+	katExpSvc   *KategoriPengeluaranService
+	paySvc      *MetodePembayaranService
+	itemSvc     *ItemService
+	emailSvc    *EmailService
 }
 
 func NewRegisterService(
@@ -33,20 +33,20 @@ func NewRegisterService(
 	i *ItemService,
 ) *RegisterService {
 	return &RegisterService{
-		db:         db,
-		roleSvc:    r,
-		parfumSvc:  p,
-		layananSvc: l,
-		katExpSvc:  k,
-		paySvc:     pay,
-		itemSvc:    i,
-		emailSvc:   NewEmailService(),
+		db:          db,
+		roleSvc:     r,
+		parfumSvc:   p,
+		layananSvc:  l,
+		katExpSvc:   k,
+		paySvc:      pay,
+		itemSvc:     i,
+		emailSvc:    NewEmailService(),
 	}
 }
 
 type RegisterResult struct {
-	User   model.User
-	Outlet model.Outlet
+	User      model.User
+	Outlet    model.Outlet
 }
 
 func (s *RegisterService) FinalRegister(userData model.User, outletData model.Outlet) (*RegisterResult, error) {
@@ -64,7 +64,7 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 		outletData.ID = utils.GenOutletID(tx, userData.ID)
 		outletData.IsMetodePembayaran = 1
 		outletData.IsFiturDiskon = 1
-		outletData.TrialExpiresAt = now
+		outletData.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays+1)
 		outletData.MaxPegawaiBase = 2
 		outletData.ActivatedAt = nil
 
@@ -78,7 +78,7 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 		welcomeNotifID := utils.GenNotifID()
 		welcomeTitle := utils.CleanNotificationText("Akun Piposmart Pro Siap Digunakan", "Notifikasi Piposmart Pro")
 		welcomeMessage := utils.CleanNotificationText(
-			"Akun laundry kamu sudah aktif. Mulai atur layanan, pelanggan, dan transaksi dari satu aplikasi.",
+			fmt.Sprintf("Akun laundry kamu sudah aktif dengan trial %d hari (akses Pro). Mulai atur layanan, pelanggan, dan transaksi dari satu aplikasi.", model.TrialDays),
 			"Akun laundry kamu sudah aktif. Mulai kelola operasional laundry dari Piposmart Pro.",
 		)
 		tx.Exec(`INSERT INTO ac_notif_master (nm_id, nm_kategori, nm_judul, nm_pesan, nm_userupdate, nm_created) 
@@ -148,6 +148,7 @@ func (s *RegisterService) SendWelcomeEmail(result *RegisterResult) error {
 		email,
 		result.User.Nama,
 		result.Outlet.Nama,
+		model.TrialDays,
 	)
 
 	logStatus := "sent"

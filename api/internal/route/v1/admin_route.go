@@ -1,12 +1,12 @@
 package v1
 
 import (
-	"net/http"
 	"piposmart/internal/controller"
 	adminCtrl "piposmart/internal/controller/admin"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
 	adminSvc "piposmart/internal/service/admin"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -142,6 +142,15 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		adminGroup.POST("/nobu/settlements", middleware.AdminPermission("finance", "update"), nobuFinanceCtrl.CreateSettlement)
 		adminGroup.PATCH("/nobu/settlements/:id", middleware.AdminPermission("finance", "update"), nobuFinanceCtrl.UpdateSettlement)
 
+		// 5. Subscription per outlet (membership)
+		subAdminCtrl := controller.NewSubscriptionController(service.NewSubscriptionService(db))
+		adminGroup.GET("/subscriptions/outlets", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminListSubscribers)
+		adminGroup.GET("/subscriptions/outlets/:id", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminOutletStatus)
+		adminGroup.POST("/subscriptions/grant", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminGrant)
+		adminGroup.GET("/subscriptions/plans", middleware.AdminPermission("packages", "read"), subAdminCtrl.AdminPlans)
+		adminGroup.PUT("/subscriptions/plans/:code", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminUpdatePlan)
+		adminGroup.PATCH("/subscriptions/products/:id", middleware.AdminPermission("packages", "update"), subAdminCtrl.AdminSetProductActive)
+
 		// 9. Notifications & Broadcast Logs
 		adminGroup.POST("/notifications/broadcast", middleware.AdminPermission("notifications", "broadcast"), notifCtrl.SendBroadcast)
 		adminGroup.GET("/notifications/templates", middleware.AdminPermission("notifications", "read"), notifCtrl.ListTemplates)
@@ -190,6 +199,7 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		analytics := adminGroup.Group("/analytics")
 		analytics.Use(middleware.AdminPermission("analytics", "read"))
 		{
+			analytics.GET("/revenue", analyticsCtrl.GetRevenue)
 			analytics.GET("/growth", analyticsCtrl.GetGrowth)
 			analytics.GET("/geography", analyticsCtrl.GetGeography)
 			analytics.GET("/activity", analyticsCtrl.GetActivity)

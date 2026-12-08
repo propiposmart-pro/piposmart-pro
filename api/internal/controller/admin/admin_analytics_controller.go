@@ -1,11 +1,11 @@
 package admin
 
 import (
-	"fmt"
-	"net/http"
 	"piposmart/internal/database"
 	adminSvc "piposmart/internal/service/admin"
 	"piposmart/internal/utils"
+	"fmt"
+	"net/http"
 	"strconv"
 	"time"
 
@@ -62,6 +62,30 @@ func parseAnalyticsRange(c *gin.Context, defaultDays int) (adminSvc.AnalyticsDat
 
 func analyticsCacheKey(prefix string, dateRange adminSvc.AnalyticsDateRange) string {
 	return fmt.Sprintf("admin:analytics:%s:%s:%s", prefix, dateRange.StartSQL(), dateRange.EndSQL())
+}
+
+// GET /admin/analytics/revenue?days=30
+func (ctrl *AdminAnalyticsController) GetRevenue(c *gin.Context) {
+	dateRange, err := parseAnalyticsRange(c, 30)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Format tanggal tidak valid. Gunakan YYYY-MM-DD")
+		return
+	}
+
+	cacheKey := analyticsCacheKey("revenue:v1", dateRange)
+	var cached adminSvc.RevenueSummary
+	if database.GetCache(cacheKey, &cached) {
+		utils.JSONResponse(c, http.StatusOK, "Revenue stream", cached)
+		return
+	}
+
+	data, err := ctrl.svc.GetRevenueStream(dateRange)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil data revenue: "+err.Error())
+		return
+	}
+	database.SetCache(cacheKey, data, 45*time.Second)
+	utils.JSONResponse(c, http.StatusOK, "Revenue stream", data)
 }
 
 // GET /admin/analytics/growth?days=30

@@ -389,6 +389,7 @@ class FCMService {
     }
 
     final data = Map<String, dynamic>.from(rawData);
+    final category = data['category']?.toString().toUpperCase();
     final resolvedTitle = title ?? 'Notifikasi Piposmart Pro';
     final resolvedBody = body ?? 'Ada pembaruan data dari Piposmart Pro.';
 
@@ -399,6 +400,10 @@ class FCMService {
         extraData: data,
       ),
     );
+
+    if (category == 'MEMBERSHIP') {
+      appEventBus.add(MembershipChanged());
+    }
   }
 
   static void _queueNavigation(Map<String, dynamic> data) {
