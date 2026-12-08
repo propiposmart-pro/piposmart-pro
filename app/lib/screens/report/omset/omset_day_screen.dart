@@ -249,28 +249,30 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      backgroundColor: AppPalette.surface,
+      backgroundColor: _pageBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _pageBg,
+        foregroundColor: AppPalette.ink,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         title: const Text(
           'Laporan Penjualan',
           style: TextStyle(
             color: AppPalette.ink,
-            fontSize: 16,
+            fontSize: 17,
             fontWeight: AppFont.w800,
           ),
         ),
         actions: [
           IconButton(
             onPressed: _exporting ? null : _showExportSheet,
-            icon: Image.asset(
-              'assets/icons/ic_download_red.webp',
-              width: 22,
-              height: 22,
-              fit: BoxFit.contain,
+            icon: const Icon(
+              Icons.description_outlined,
+              color: AppPalette.primary,
             ),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: _error != null
@@ -280,18 +282,12 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                // Ruang bawah lebih besar agar kartu terakhir (Total kg)
-                // tidak tertutup tombol filter melayang.
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
                 children: [
-                  OmsetTotalCard(
-                    total: _num('keuangan', 'total_penjualan').toDouble(),
-                    totalTransaksi: _num('transaksi', 'total').toInt(),
-                    dateLabel: _headerLabel,
-                  ),
-                  const SizedBox(height: 12),
+                  _hero(),
+                  const SizedBox(height: 14),
                   _tabs(),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   ...(_tab == 0 ? _finance() : _transactions()),
                 ],
               ),
@@ -299,8 +295,8 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       floatingActionButton: FloatingActionButton(
         heroTag: 'omset_filter_fab',
         onPressed: _openFilter,
-        backgroundColor: Colors.white,
-        foregroundColor: AppPalette.ink,
+        backgroundColor: AppPalette.primary,
+        foregroundColor: Colors.white,
         elevation: 4,
         child: const Icon(Icons.tune_rounded),
       ),
@@ -308,44 +304,249 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
+          child: FilledButton.icon(
             onPressed: _openHistory,
+            icon: const Icon(Icons.receipt_long_rounded, size: 20),
             style: FilledButton.styleFrom(
               backgroundColor: AppPalette.primary,
-              minimumSize: const Size.fromHeight(48),
+              minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
-            child: const Text('Riwayat Transaksi'),
+            label: const Text(
+              'Riwayat Transaksi',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _tabs() => _card([
-    Row(
+  static const _pageBg = Color(0xFFF6F7FB);
+
+  static BoxDecoration _cardDeco() => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(22),
+    boxShadow: const [
+      BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
+    ],
+  );
+
+  Widget _hero() {
+    final total = _num('keuangan', 'total_penjualan').toDouble();
+    final trx = _num('transaksi', 'total').toInt();
+    final lunas = _num('keuangan', 'total_lunas').toDouble();
+    final belum = _num('keuangan', 'total_belum_lunas').toDouble();
+
+    Widget cell(String label, String value, IconData icon) => Expanded(
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 15, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppPalette.primaryDeep, AppPalette.primary],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40C91C39),
+            blurRadius: 20,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Total Penjualan',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          _money.format(total),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.event_rounded,
+                            size: 14,
+                            color: Colors.white70,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            _headerLabel,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 78,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '$trx',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                      const Text(
+                        'Transaksi',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Garis putus-putus ala struk.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: LayoutBuilder(
+              builder: (_, c) {
+                final n = (c.maxWidth / 9).floor();
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < n; i++)
+                      Container(
+                        width: 5,
+                        height: 1.5,
+                        color: Colors.white.withValues(alpha: 0.35),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+            child: Row(
+              children: [
+                cell('Lunas', _money.format(lunas), Icons.check_rounded),
+                const SizedBox(width: 12),
+                cell(
+                  'Belum Lunas',
+                  _money.format(belum),
+                  Icons.schedule_rounded,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabs() => Container(
+    padding: const EdgeInsets.all(5),
+    decoration: _cardDeco(),
+    child: Row(
       children: [
         for (final (index, label) in ['Keuangan', 'Transaksi'].indexed)
           Expanded(
-            child: InkWell(
+            child: GestureDetector(
               onTap: () => setState(() => _tab = index),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 11),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _tab == index ? AppPalette.primarySoft : null,
-                  borderRadius: BorderRadius.circular(10),
+                  color: _tab == index
+                      ? AppPalette.primary
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(17),
                 ),
                 child: Text(
                   label,
                   style: TextStyle(
                     fontWeight: AppFont.w700,
-                    color: _tab == index
-                        ? AppPalette.primary
-                        : AppPalette.muted,
+                    color: _tab == index ? Colors.white : AppPalette.muted,
                   ),
                 ),
               ),
@@ -353,27 +554,77 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           ),
       ],
     ),
-  ], padding: 6);
+  );
 
   List<Widget> _finance() {
     String money(String key) => _money.format(_num('keuangan', key));
     return [
-      _card([
-        _title('RINCIAN'),
+      _section('Pemasukan', Icons.south_west_rounded, AppPalette.success, [
         _row('Total Penjualan', money('total_penjualan')),
         _row('Total Deposit', money('total_deposit')),
         _row('Total DP', money('total_dp')),
-        _row('Total Batal', money('total_batal')),
-        _row('Total Diskon', money('total_diskon')),
-        _row('Total Batal Lunas (Refund)', money('total_batal_lunas')),
-        _row('Total Batal Belum Lunas', money('total_batal_belum_lunas')),
-        const Divider(height: 24),
-        _row('TOTAL PENDAPATAN KOTOR', money('pendapatan_kotor')),
-        const Text(
-          'Uang masuk hari ini, belum dipotong biaya operasional',
-          style: TextStyle(fontSize: 11, color: AppPalette.muted),
-        ),
       ]),
+      _section(
+        'Potongan & Pembatalan',
+        Icons.block_rounded,
+        AppPalette.danger,
+        [
+          _row('Total Diskon', money('total_diskon')),
+          _row('Total Batal', money('total_batal')),
+          _row('Total Batal Lunas (Refund)', money('total_batal_lunas')),
+          _row('Total Batal Belum Lunas', money('total_batal_belum_lunas')),
+        ],
+      ),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: _cardDeco(),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppPalette.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet_rounded,
+                color: AppPalette.primary,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Total Pendapatan Kotor',
+                    style: TextStyle(fontSize: 12, color: AppPalette.muted),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      money('pendapatan_kotor'),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Uang masuk hari ini, belum dipotong biaya operasional',
+                    style: TextStyle(fontSize: 11, color: AppPalette.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     ];
   }
 
@@ -387,81 +638,117 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       totals[unit] = (totals[unit] ?? 0) + (row['qty'] as num).toDouble();
     }
     return [
-      _card([
-        _title('RINCIAN'),
-        _row('Total Transaksi', count('total')),
-        _row('Transaksi Lunas', count('lunas')),
-        _row('Transaksi Belum Lunas', count('belum_lunas')),
-        _row('Transaksi DP', count('dp')),
-        _row('Bayar Langsung', count('bayar_langsung')),
-        _row('Transaksi Diskon', count('diskon')),
-        _row('Batal Lunas', count('batal_lunas')),
-        _row('Batal Belum Lunas', count('batal_belum_lunas')),
-        _row('Transaksi Deposit', count('deposit')),
-      ]),
-      for (final group in groups.entries) ...[
-        const SizedBox(height: 12),
-        _card([
-          _title(group.key.toUpperCase()),
-          for (final row in group.value)
-            _row(
-              '${row['nama']}',
-              '${_qty.format(row['qty'])} ${row['satuan']}',
-            ),
-        ]),
-      ],
-      if (totals.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        _card([
+      _section(
+        'Status Pembayaran',
+        Icons.receipt_long_rounded,
+        const Color(0xFF3B82F6),
+        [
+          _row('Total Transaksi', count('total')),
+          _row('Transaksi Lunas', count('lunas')),
+          _row('Transaksi Belum Lunas', count('belum_lunas')),
+          _row('Transaksi DP', count('dp')),
+          _row('Bayar Langsung', count('bayar_langsung')),
+        ],
+      ),
+      _section(
+        'Diskon, Batal & Deposit',
+        Icons.sell_rounded,
+        const Color(0xFFFF8A1F),
+        [
+          _row('Transaksi Diskon', count('diskon')),
+          _row('Batal Lunas', count('batal_lunas')),
+          _row('Batal Belum Lunas', count('batal_belum_lunas')),
+          _row('Transaksi Deposit', count('deposit')),
+        ],
+      ),
+      for (final group in groups.entries)
+        _section(
+          group.key,
+          Icons.local_laundry_service_rounded,
+          const Color(0xFF7C4DFF),
+          [
+            for (final row in group.value)
+              _row(
+                '${row['nama']}',
+                '${_qty.format(row['qty'])} ${row['satuan']}',
+              ),
+          ],
+        ),
+      if (totals.isNotEmpty)
+        _section('Total Layanan', Icons.scale_rounded, AppPalette.primary, [
           for (final total in totals.entries)
             _row(
               'Total ${total.key}',
               '${_qty.format(total.value)} ${total.key}',
             ),
         ]),
-      ],
     ];
   }
 
-  Widget _card(List<Widget> children, {double padding = 16}) => Container(
-    padding: EdgeInsets.all(padding),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-    ),
+  Widget _section(
+    String title,
+    IconData icon,
+    Color color,
+    List<Widget> rows,
+  ) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+    decoration: _cardDeco(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    ),
-  );
-
-  Widget _title(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: AppFont.w800,
-        color: AppPalette.ink,
-      ),
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const Divider(height: 1, color: Color(0xFFF1F2F6)),
+          rows[i],
+        ],
+      ],
     ),
   );
 
   Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(vertical: 11),
     child: Row(
       children: [
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppPalette.muted,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 13,
-            fontWeight: AppFont.w700,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
             color: AppPalette.ink,
           ),
         ),

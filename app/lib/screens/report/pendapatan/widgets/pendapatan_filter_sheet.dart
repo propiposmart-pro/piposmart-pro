@@ -167,122 +167,112 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
     Navigator.pop(context, result);
   }
 
+  Widget _card({
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 16, color: kPrimary),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final metodeList = context.watch<LaporanProvider>().incomeMethods;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    final canApply =
+        _periodMode != 'Custom' ||
+        (_tanggalMulai != null && _tanggalSelesai != null);
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(2),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF6F7FB),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: AppPalette.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Filter Pendapatan',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: AppFont.w800,
+            color: AppPalette.ink,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _reset,
+            child: const Text(
+              'Reset',
+              style: TextStyle(color: kPrimary, fontWeight: AppFont.w800),
             ),
           ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 12, 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Filter Laporan',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: AppFont.w900,
-                    color: Colors.black87,
-                  ),
-                ),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: _reset,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        backgroundColor: kPrimary.withValues(alpha: 0.08),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: const Text(
-                        'Reset',
-                        style: TextStyle(
-                          color: kPrimary,
-                          fontSize: 12,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF5F5F5),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          size: 20,
-                          color: Colors.black45,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _card(
+              title: 'Metode Pembayaran',
+              icon: Icons.account_balance_wallet_rounded,
+              child: _buildMetodeSelector(metodeList),
             ),
-          ),
-
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+            _card(
+              title: 'Periode Laporan',
+              icon: Icons.calendar_month_rounded,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 14),
-                    child: Text(
-                      'Metode Pembayaran',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w900,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  _buildMetodeSelector(metodeList),
-
-                  const SizedBox(height: 24),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 14),
-                    child: Text(
-                      'Periode Laporan',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w900,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
                   _buildPeriodToggle(),
-
                   const SizedBox(height: 16),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
@@ -299,30 +289,74 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
                             ),
                           );
                         },
-                    child: _periodMode == 'Bulanan'
-                        ? KeyedSubtree(
-                            key: const ValueKey('Bulanan'),
-                            child: _buildPeriodFields(),
-                          )
-                        : _periodMode == 'Tahunan'
-                        ? KeyedSubtree(
-                            key: const ValueKey('Tahunan'),
-                            child: _buildPeriodFields(),
-                          )
-                        : KeyedSubtree(
-                            key: ValueKey(_periodMode),
-                            child: _buildPeriodFields(),
-                          ),
+                    child: KeyedSubtree(
+                      key: ValueKey(_periodMode),
+                      child: _buildPeriodFields(),
+                    ),
                   ),
-
-                  const SizedBox(height: 32),
-                  _buildApplyButton(),
-                  SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  side: const BorderSide(color: Color(0xFFE8EBF2)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Kembali',
+                  style: TextStyle(
+                    color: AppPalette.ink,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: canApply ? _apply : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kPrimary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: Colors.black12,
+                  minimumSize: const Size(0, 52),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Terapkan Filter',
+                  style: TextStyle(fontWeight: AppFont.w800),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -745,48 +779,6 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: kPrimary, width: 1.5),
-      ),
-    );
-  }
-
-  Widget _buildApplyButton() {
-    final canApply =
-        _periodMode != 'Custom' ||
-        (_tanggalMulai != null && _tanggalSelesai != null);
-    return Container(
-      width: double.infinity,
-      height: 52,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: canApply
-            ? [
-                BoxShadow(
-                  color: kPrimary.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : [],
-      ),
-      child: ElevatedButton(
-        onPressed: canApply ? _apply : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: kPrimary,
-          disabledBackgroundColor: Colors.black12,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        child: const Text(
-          'TERAPKAN FILTER',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: AppFont.w900,
-            color: Colors.white,
-            letterSpacing: 0.8,
-          ),
-        ),
       ),
     );
   }

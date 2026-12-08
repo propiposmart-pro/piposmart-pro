@@ -691,10 +691,14 @@ class ProfitLossDetailMetode {
   final String metodeNama;
   final double total;
 
+  /// 'transaksi' (pembayaran nota) atau 'deposit' (top up deposit).
+  final String sumber;
+
   ProfitLossDetailMetode({
     required this.metodeId,
     required this.metodeNama,
     required this.total,
+    this.sumber = 'transaksi',
   });
 
   factory ProfitLossDetailMetode.fromJson(Map<String, dynamic> json) =>
@@ -702,6 +706,7 @@ class ProfitLossDetailMetode {
         metodeId: json['id']?.toString() ?? '',
         metodeNama: json['nama'] ?? json['metode_nama'] ?? '',
         total: (json['nominal'] ?? json['total'] ?? 0).toDouble(),
+        sumber: json['sumber']?.toString() ?? 'transaksi',
       );
 }
 

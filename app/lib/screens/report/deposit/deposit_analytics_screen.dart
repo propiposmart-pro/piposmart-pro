@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:intl/intl.dart';
@@ -53,16 +54,11 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
     final isCustomer = customer != null;
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppPageBar(
-        title: 'Analitik Deposit',
-        actions: [
-          IconButton(
-            tooltip: 'Filter periode',
-            onPressed: _showPeriodPicker,
-            icon: const Icon(Icons.tune_rounded, color: AppPalette.primary),
-          ),
-          const SizedBox(width: 4),
-        ],
+      appBar: const AppPageBar(title: 'Analitik Deposit'),
+      floatingActionButton: ReportFilterFab(
+        heroTag: 'deposit_analytics_filter_fab',
+        onPressed: _showPeriodPicker,
+        active: _period != _AnalyticsPeriod.all,
       ),
       body: Consumer<DepositAnalyticsProvider>(
         builder: (context, provider, _) {

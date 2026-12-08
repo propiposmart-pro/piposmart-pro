@@ -346,24 +346,9 @@ class _ReportScreenState extends State<ReportScreen> {
                       width: 40,
                       height: 40,
                     ),
-                    isExpandable: true,
                     isLocked: !auth.canReadReportAction('read_customer'),
-                    children: [
-                      SubMenuTile(
-                        title: "Detail Laporan Pelanggan",
-                        icon: Icons.person_search_outlined,
-                        isLocked: !auth.canReadReportAction('read_customer'),
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/customer-growth'),
-                      ),
-                      SubMenuTile(
-                        title: "Analisa Pertumbuhan Pelanggan",
-                        icon: Icons.show_chart_rounded,
-                        isLocked: !auth.canReadReportAction('read_customer'),
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/customer-summary'),
-                      ),
-                    ],
+                    onTap: () =>
+                        Navigator.pushNamed(context, '/customer-growth'),
                   ),
                   const SizedBox(height: 40),
                 ],

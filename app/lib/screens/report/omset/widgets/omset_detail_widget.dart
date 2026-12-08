@@ -792,28 +792,51 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     );
   }
 
-  Widget _card({required String title, required Widget child}) {
+  Widget _card({
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: kBorder),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w800,
-              color: Colors.black87,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 16, color: kPrimary),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           child,
         ],
       ),
@@ -829,8 +852,8 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     final Color fg = !enabled
         ? const Color(0xFFB8BEC9)
         : selected
-        ? Colors.white
-        : const Color(0xFF374151);
+        ? kPrimary
+        : const Color(0xFF4B5563);
     return GestureDetector(
       onTap: enabled ? onTap : null,
       child: AnimatedContainer(
@@ -838,14 +861,33 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: selected ? kPrimary : kBg,
-          borderRadius: BorderRadius.circular(999),
+          color: selected ? AppPalette.primarySoft : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? kPrimary : kBorder,
+            width: selected ? 1.5 : 1,
+          ),
         ),
-        child: Text(
-          label,
-          maxLines: 2,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, fontWeight: AppFont.w700, color: fg),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (selected) ...[
+              const Icon(Icons.check_rounded, size: 14, color: kPrimary),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: AppFont.w700,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -875,8 +917,8 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     return Scaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: kBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
@@ -909,6 +951,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
           children: [
             _card(
               title: 'Tanggal',
+              icon: Icons.calendar_month_rounded,
               child: InkWell(
                 onTap: _selectDate,
                 borderRadius: BorderRadius.circular(14),
@@ -918,8 +961,9 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
                     vertical: 13,
                   ),
                   decoration: BoxDecoration(
-                    color: kBg,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: kBorder),
                   ),
                   child: Row(
                     children: [
@@ -953,6 +997,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
             ),
             _card(
               title: 'Status Bayar',
+              icon: Icons.payments_rounded,
               child: _wrapPills([
                 for (final (value, label) in _statusBayarOptions)
                   _pill(
@@ -965,6 +1010,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
             ),
             _card(
               title: 'Status Pesanan',
+              icon: Icons.inventory_2_rounded,
               child: _wrapPills([
                 _pill(
                   label: 'Semua',
@@ -983,6 +1029,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
             ),
             _card(
               title: 'Metode Pembayaran',
+              icon: Icons.account_balance_wallet_rounded,
               child: _wrapPills([
                 _pill(
                   label: 'Semua',
@@ -1001,6 +1048,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
             ),
             _card(
               title: 'Pelanggan',
+              icon: Icons.person_rounded,
               child: Column(
                 children: [
                   InkWell(
@@ -1012,8 +1060,9 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
                         vertical: 13,
                       ),
                       decoration: BoxDecoration(
-                        color: kBg,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: kBorder),
                       ),
                       child: Row(
                         children: [
@@ -1072,10 +1121,11 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 16,
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 18,
               offset: const Offset(0, -4),
             ),
           ],

@@ -33,8 +33,7 @@ class AnalisaLaporanScreen extends StatefulWidget {
 }
 
 class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
-  static const Color kPrimary = AppPalette.primary;
-  static const Color kBg = Color(0xFFFBFBFB);
+  static const Color kBg = Color(0xFFF6F7FB);
 
   late PengeluaranFilter _currentFilter;
   final ScrollController _scrollController = ScrollController();
@@ -396,40 +395,53 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
     return AppScaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.black87,
-            size: 20,
+            Icons.arrow_back_rounded,
+            color: AppPalette.ink,
+            size: 22,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'Laporan Pengeluaran',
           style: TextStyle(
-            color: Colors.black87,
-            fontSize: 16,
-            letterSpacing: -0.5,
+            color: AppPalette.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
           ),
         ),
         centerTitle: true,
-
         actions: [
           IconButton(
             onPressed: _isExporting ? null : _showExportSheet,
             icon: _isExporting
                 ? const ReportExportIconSkeleton()
-                : Image.asset(
-                    'assets/icons/ic_download_red.webp',
-                    width: 22,
-                    height: 22,
-                    fit: BoxFit.contain,
+                : const Icon(
+                    Icons.description_outlined,
+                    color: AppPalette.primary,
                   ),
           ),
+          const SizedBox(width: 4),
         ],
       ),
+      floatingActionButton: canRead
+          ? FloatingActionButton(
+              heroTag: 'pengeluaran_filter_fab',
+              onPressed: _showCalendarPopup,
+              backgroundColor: AppPalette.primary,
+              foregroundColor: Colors.white,
+              child: Badge(
+                isLabelVisible: _hasActiveFilter,
+                backgroundColor: Colors.white,
+                smallSize: 9,
+                child: const Icon(Icons.tune_rounded),
+              ),
+            )
+          : null,
       body: !canRead
           ? const SafeArea(
               child: SingleChildScrollView(
@@ -466,7 +478,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                       sliver: SliverToBoxAdapter(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -475,10 +487,8 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                             TotalPengeluaranCard(
                               totalPengeluaran: totalPengeluaran,
                               totalTransaksi: summary?.totalTransaksi ?? 0,
+                              periodLabel: activeRangeLabel ?? _filterLabel,
                             ),
-                            // 2. Periode aktif + tombol filter
-                            const SizedBox(height: 14),
-                            _buildPeriodBar(activeRangeLabel ?? _filterLabel),
                             // 3. Distribusi per kategori
                             if (categories.isNotEmpty) ...[
                               const SizedBox(height: 14),
@@ -509,7 +519,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                       )
                     else ...[
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
                         sliver: SliverList(
                           delegate: SliverChildBuilderDelegate((
                             context,
@@ -538,82 +548,6 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
     );
   }
 
-  Widget _buildPeriodBar(String periodLabel) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: AppPalette.softGradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppPalette.primaryBorder),
-        boxShadow: [
-          BoxShadow(
-            color: kPrimary.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: kPrimary.withValues(alpha: 0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.calendar_month_rounded,
-              size: 18,
-              color: kPrimary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'PERIODE',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: kPrimary,
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  periodLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppPalette.ink,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          _buildFilterButton(),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSectionHeader() {
     return const Text(
       'Riwayat Pengeluaran',
@@ -621,35 +555,6 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
         fontSize: 15,
         color: AppPalette.ink,
         fontWeight: FontWeight.w800,
-      ),
-    );
-  }
-
-  Widget _buildFilterButton() {
-    return Material(
-      color: kPrimary,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: _showCalendarPopup,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.tune_rounded, size: 14, color: Colors.white),
-              const SizedBox(width: 6),
-              Text(
-                _hasActiveFilter ? 'Filter •' : 'Filter',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

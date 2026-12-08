@@ -1,4 +1,3 @@
-import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -7,11 +6,13 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 class TotalPengeluaranCard extends StatelessWidget {
   final double totalPengeluaran;
   final int totalTransaksi;
+  final String periodLabel;
 
   const TotalPengeluaranCard({
     super.key,
     required this.totalPengeluaran,
     required this.totalTransaksi,
+    required this.periodLabel,
   });
 
   static final NumberFormat _currency = NumberFormat.currency(
@@ -26,110 +27,153 @@ class TotalPengeluaranCard extends StatelessWidget {
         ? totalPengeluaran / totalTransaksi
         : 0.0;
 
+    Widget cell(String label, String value, IconData icon) => Expanded(
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 15, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(
-          colors: [AppPalette.primary, AppPalette.primaryWarm],
+          colors: [AppPalette.primaryDeep, AppPalette.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: AppPalette.primary.withValues(alpha: 0.22),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Color(0x40C91C39),
+            blurRadius: 20,
+            offset: Offset(0, 10),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Total Pengeluaran',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 12,
-              fontWeight: AppFont.w600,
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.shopping_bag_rounded,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Total Pengeluaran',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$totalTransaksi Transaksi',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _currency.format(totalPengeluaran),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 36,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            _currency.format(totalPengeluaran),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: AppFont.w900,
-              letterSpacing: -0.5,
-            ),
+          Row(
+            children: [
+              const Icon(Icons.event_rounded, size: 13, color: Colors.white70),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  periodLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: _Stat(label: 'Transaksi', value: '$totalTransaksi'),
-              ),
-              Container(
-                width: 1,
-                height: 30,
-                color: Colors.white.withValues(alpha: 0.18),
-              ),
-              Expanded(
-                child: _Stat(
-                  label: 'Rata-rata / transaksi',
-                  value: _currency.format(average),
-                  alignEnd: true,
-                ),
+              cell('Transaksi', '$totalTransaksi nota', Icons.receipt_rounded),
+              const SizedBox(width: 12),
+              cell(
+                'Rata-rata / transaksi',
+                _currency.format(average),
+                Icons.show_chart_rounded,
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool alignEnd;
-
-  const _Stat({
-    required this.label,
-    required this.value,
-    this.alignEnd = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final align = alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start;
-    return Padding(
-      padding: EdgeInsets.only(left: alignEnd ? 16 : 0),
-      child: Column(
-        crossAxisAlignment: align,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.8),
-              fontSize: 11,
-              fontWeight: AppFont.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: AppFont.w800,
-            ),
           ),
         ],
       ),

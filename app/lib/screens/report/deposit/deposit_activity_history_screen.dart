@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -189,370 +190,488 @@ class _HistoryFilterSheetState extends State<_HistoryFilterSheet> {
     return period;
   }
 
+  Widget _card({
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 16, color: AppPalette.primary),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _typePill(String label, String value) {
+    final selected = selectedType == value;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => selectedType = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppPalette.primarySoft : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppPalette.primary : const Color(0xFFE8EBF2),
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (selected) ...[
+                const Icon(
+                  Icons.check_rounded,
+                  size: 14,
+                  color: AppPalette.primary,
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: AppFont.w700,
+                  color: selected
+                      ? AppPalette.primary
+                      : const Color(0xFF4B5563),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickCustomer() async {
+    final selection = await showModalBottomSheet<_CustomerPick>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CustomerPicker(
+        customers: widget.customers,
+        selectedCustomer: customer,
+      ),
+    );
+    if (selection != null) {
+      setState(() => customer = selection.customer);
+    }
+  }
+
+  void _resetAll() => setState(() {
+    selectedType = '';
+    customer = null;
+    periodMode = 'Minggu Ini';
+    period = DateTimeRange(start: weekStart, end: today);
+    periodMonth = today.month;
+    periodYear = today.year;
+  });
+
   @override
   Widget build(BuildContext context) {
-    return StatefulBuilder(
-      builder: (context, setState) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            12,
-            24,
-            MediaQuery.viewPaddingOf(context).bottom + 20,
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF6F7FB),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: AppPalette.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Filter Deposit',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: AppFont.w800,
+            color: AppPalette.ink,
           ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(0, 0, 0, 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
+        ),
+        actions: [
+          TextButton(
+            onPressed: _resetAll,
+            child: const Text(
+              'Reset',
+              style: TextStyle(
+                color: AppPalette.primary,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _card(
+              title: 'Periode Laporan',
+              icon: Icons.calendar_month_rounded,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 54,
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: .1),
-                      borderRadius: BorderRadius.circular(2),
+                      color: const Color(0xFFF6F7FB),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Filter Laporan',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: AppFont.w900,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        TextButton(
-                          onPressed: () => setState(() {
-                            selectedType = '';
-                            customer = null;
-                            periodMode = 'Minggu Ini';
-                            period = DateTimeRange(
-                              start: weekStart,
-                              end: today,
-                            );
-                            periodMonth = today.month;
-                            periodYear = today.year;
-                          }),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppPalette.primary,
-                            backgroundColor: AppPalette.primary.withValues(
-                              alpha: .08,
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                          ),
-                          child: const Text(
-                            'Reset',
-                            style: TextStyle(fontWeight: AppFont.w800),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: Colors.black38,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Periode Laporan',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w900,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  height: 54,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F5F5),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      const modes = [
-                        'Minggu Ini',
-                        'Bulanan',
-                        'Tahunan',
-                        'Custom',
-                      ];
-                      final selected = modes.indexOf(periodMode).clamp(0, 3);
-                      final width = constraints.maxWidth / modes.length;
-                      return Stack(
-                        children: [
-                          AnimatedPositioned(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            left: selected * width,
-                            top: 0,
-                            bottom: 0,
-                            width: width,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        const modes = [
+                          'Minggu Ini',
+                          'Bulanan',
+                          'Tahunan',
+                          'Custom',
+                        ];
+                        final selected = modes.indexOf(periodMode).clamp(0, 3);
+                        final width = constraints.maxWidth / modes.length;
+                        return Stack(
+                          children: [
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              left: selected * width,
+                              top: 0,
+                              bottom: 0,
+                              width: width,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppPalette.primary,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
-                          ),
-                          Row(
-                            children: modes
-                                .map(
-                                  (mode) => Expanded(
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(12),
-                                      onTap: () => setState(() {
-                                        final previousPeriod = activePeriod();
-                                        periodMode = mode;
-                                        if (mode == 'Custom') {
-                                          period = previousPeriod;
-                                        }
-                                      }),
-                                      child: Center(
-                                        child: Text(
-                                          mode,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: AppFont.w900,
-                                            color: periodMode == mode
-                                                ? AppPalette.primary
-                                                : const Color(0xFF999999),
+                            Row(
+                              children: modes
+                                  .map(
+                                    (mode) => Expanded(
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(12),
+                                        onTap: () => setState(() {
+                                          final previousPeriod = activePeriod();
+                                          periodMode = mode;
+                                          if (mode == 'Custom') {
+                                            period = previousPeriod;
+                                          }
+                                        }),
+                                        child: Center(
+                                          child: Text(
+                                            mode,
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: AppFont.w800,
+                                              color: periodMode == mode
+                                                  ? Colors.white
+                                                  : const Color(0xFF8B98A8),
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ],
-                      );
-                    },
+                                  )
+                                  .toList(),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                if (periodMode == 'Bulanan')
+                  const SizedBox(height: 12),
+                  if (periodMode == 'Bulanan')
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: DropdownButtonFormField<int>(
+                            initialValue: periodMonth,
+                            isExpanded: true,
+                            menuMaxHeight: 280,
+                            decoration: _historyFilterInputDecoration(),
+                            items:
+                                const [
+                                      'Januari',
+                                      'Februari',
+                                      'Maret',
+                                      'April',
+                                      'Mei',
+                                      'Juni',
+                                      'Juli',
+                                      'Agustus',
+                                      'September',
+                                      'Oktober',
+                                      'November',
+                                      'Desember',
+                                    ]
+                                    .asMap()
+                                    .entries
+                                    .map(
+                                      (entry) => DropdownMenuItem(
+                                        value: entry.key + 1,
+                                        child: Text(entry.value),
+                                      ),
+                                    )
+                                    .toList(),
+                            onChanged: (value) => setState(
+                              () => periodMonth = value ?? periodMonth,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _historyYearPicker(periodYear, (value) {
+                            setState(() => periodYear = value);
+                          }),
+                        ),
+                      ],
+                    )
+                  else if (periodMode == 'Tahunan')
+                    _historyYearPicker(periodYear, (value) {
+                      setState(() => periodYear = value);
+                    }),
+                  if (periodMode == 'Bulanan' || periodMode == 'Tahunan')
+                    const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
-                        flex: 2,
-                        child: DropdownButtonFormField<int>(
-                          initialValue: periodMonth,
-                          isExpanded: true,
-                          menuMaxHeight: 280,
-                          decoration: _historyFilterInputDecoration(),
-                          items:
-                              const [
-                                    'Januari',
-                                    'Februari',
-                                    'Maret',
-                                    'April',
-                                    'Mei',
-                                    'Juni',
-                                    'Juli',
-                                    'Agustus',
-                                    'September',
-                                    'Oktober',
-                                    'November',
-                                    'Desember',
-                                  ]
-                                  .asMap()
-                                  .entries
-                                  .map(
-                                    (entry) => DropdownMenuItem(
-                                      value: entry.key + 1,
-                                      child: Text(entry.value),
-                                    ),
-                                  )
-                                  .toList(),
-                          onChanged: (value) => setState(
-                            () => periodMonth = value ?? periodMonth,
+                        child: _historyDateField(
+                          label: 'Tanggal Mulai',
+                          value: activePeriod().start,
+                          onTap: () async {
+                            final selected = await showDateRangePicker(
+                              context: context,
+                              firstDate: DateTime(2020),
+                              lastDate: today,
+                              initialDateRange: activePeriod(),
+                            );
+                            if (selected != null) {
+                              setState(() {
+                                period = selected;
+                                periodMode = 'Custom';
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _historyDateField(
+                          label: 'Tanggal Selesai',
+                          value: activePeriod().end,
+                          onTap: () async {
+                            final selected = await showDateRangePicker(
+                              context: context,
+                              firstDate: DateTime(2020),
+                              lastDate: today,
+                              initialDateRange: activePeriod(),
+                            );
+                            if (selected != null) {
+                              setState(() {
+                                period = selected;
+                                periodMode = 'Custom';
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            _card(
+              title: 'Jenis Saldo',
+              icon: Icons.account_balance_wallet_rounded,
+              child: Row(
+                children: [
+                  _typePill('Semua', ''),
+                  const SizedBox(width: 8),
+                  _typePill('Rupiah', 'RUPIAH'),
+                  const SizedBox(width: 8),
+                  _typePill('Kg', 'KG'),
+                ],
+              ),
+            ),
+            _card(
+              title: 'Pelanggan',
+              icon: Icons.person_rounded,
+              child: Column(
+                children: [
+                  InkWell(
+                    onTap: _pickCustomer,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE8EBF2)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.person_outline_rounded,
+                            size: 18,
+                            color: AppPalette.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              customer?.name ?? 'Semua pelanggan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: AppFont.w600,
+                                color: customer == null
+                                    ? const Color(0xFF9CA3AF)
+                                    : AppPalette.ink,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.keyboard_arrow_right_rounded,
+                            color: AppPalette.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (customer != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => setState(() => customer = null),
+                        child: const Text(
+                          'Hapus pilihan pelanggan',
+                          style: TextStyle(
+                            color: AppPalette.primary,
+                            fontSize: 12,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _historyYearPicker(periodYear, (value) {
-                          setState(() => periodYear = value);
-                        }),
-                      ),
-                    ],
-                  )
-                else if (periodMode == 'Tahunan')
-                  _historyYearPicker(periodYear, (value) {
-                    setState(() => periodYear = value);
-                  }),
-                if (periodMode == 'Bulanan' || periodMode == 'Tahunan')
-                  const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _historyDateField(
-                        label: 'Tanggal Mulai',
-                        value: activePeriod().start,
-                        onTap: () async {
-                          final selected = await showDateRangePicker(
-                            context: context,
-                            firstDate: DateTime(2020),
-                            lastDate: today,
-                            initialDateRange: activePeriod(),
-                          );
-                          if (selected != null) {
-                            setState(() {
-                              period = selected;
-                              periodMode = 'Custom';
-                            });
-                          }
-                        },
-                      ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _historyDateField(
-                        label: 'Tanggal Selesai',
-                        value: activePeriod().end,
-                        onTap: () async {
-                          final selected = await showDateRangePicker(
-                            context: context,
-                            firstDate: DateTime(2020),
-                            lastDate: today,
-                            initialDateRange: activePeriod(),
-                          );
-                          if (selected != null) {
-                            setState(() {
-                              period = selected;
-                              periodMode = 'Custom';
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Jenis saldo',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w900,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [('Semua', ''), ('Rupiah', 'RUPIAH'), ('Kg', 'KG')]
-                      .map(
-                        (item) => ChoiceChip(
-                          label: Text(item.$1),
-                          selected: selectedType == item.$2,
-                          onSelected: (_) =>
-                              setState(() => selectedType = item.$2),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Pelanggan',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w900,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final selection = await showModalBottomSheet<_CustomerPick>(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => _CustomerPicker(
-                        customers: widget.customers,
-                        selectedCustomer: customer,
-                      ),
-                    );
-                    if (selection != null) {
-                      setState(() => customer = selection.customer);
-                    }
-                  },
-                  icon: const Icon(Icons.person_outline_rounded, size: 18),
-                  label: Text(
-                    customer?.name ?? 'Semua pelanggan',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    alignment: Alignment.centerLeft,
-                    foregroundColor: AppPalette.ink,
-                    minimumSize: const Size.fromHeight(48),
-                    side: const BorderSide(color: Color(0xFFE4E9EE)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                if (customer != null)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => setState(() => customer = null),
-                      child: const Text('Hapus pilihan'),
-                    ),
-                  ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(
-                      context,
-                      _HistoryFilterResult(
-                        depositType: selectedType,
-                        customer: customer,
-                        period: activePeriod(),
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: const Text(
-                      'TERAPKAN FILTER',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w900,
-                        color: Colors.white,
-                        letterSpacing: .8,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  side: const BorderSide(color: Color(0xFFE8EBF2)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Kembali',
+                  style: TextStyle(
+                    color: AppPalette.ink,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(
+                  context,
+                  _HistoryFilterResult(
+                    depositType: selectedType,
+                    customer: customer,
+                    period: activePeriod(),
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 52),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Terapkan Filter',
+                  style: TextStyle(fontWeight: AppFont.w800),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -906,14 +1025,10 @@ class _DepositActivityHistoryScreenState
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: ReportFilterFab(
         heroTag: 'deposit_filter_fab',
         onPressed: _showFilters,
-        backgroundColor: AppPalette.primary,
-        foregroundColor: Colors.white,
-        elevation: 5,
-        icon: const Icon(Icons.tune_rounded, size: 19),
-        label: const Text('Filter', style: TextStyle(fontWeight: AppFont.w800)),
+        active: _depositType.isNotEmpty || _selectedCustomer != null,
       ),
     );
   }
@@ -1717,18 +1832,15 @@ class _DepositActivityHistoryScreenState
       await customerProvider.fetchCustomers();
       if (!mounted) return;
     }
-    final result = await showModalBottomSheet<_HistoryFilterResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => _HistoryFilterSheet(
-        depositType: _depositType,
-        selectedCustomer: _selectedCustomer,
-        customers: customerProvider.customers,
-        initialPeriod: DateTimeRange(start: _start, end: _end),
+    final result = await Navigator.push<_HistoryFilterResult>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _HistoryFilterSheet(
+          depositType: _depositType,
+          selectedCustomer: _selectedCustomer,
+          customers: customerProvider.customers,
+          initialPeriod: DateTimeRange(start: _start, end: _end),
+        ),
       ),
     );
     if (result == null) return;

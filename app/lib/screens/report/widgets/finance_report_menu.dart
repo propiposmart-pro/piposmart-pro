@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/report/keuntungan/laporan_keuntungan_screen.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -135,6 +136,18 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
           isLocked: !auth.canReadReportAction('read_profit_loss'),
           onTap: () =>
               _navigateTo((token) => LaporanLabaRugiScreen(token: token)),
+        ),
+        MenuReportTile(
+          title: "Laporan Keuntungan",
+          subtitle: "Pendapatan bersih setelah beban dan pembatalan",
+          image: Image.asset(
+            'assets/laporan/ic_laba_rugi.webp',
+            width: 40,
+            height: 40,
+          ),
+          isLocked: !auth.canReadReportAction('read_profit_loss'),
+          onTap: () =>
+              _navigateTo((token) => LaporanKeuntunganScreen(token: token)),
         ),
       ],
     );

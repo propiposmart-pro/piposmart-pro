@@ -11,8 +11,7 @@ class LogoThermal {
   const LogoThermal._();
 
   /// Jumlah dot area cetak menurut lebar kertas (mm).
-  static int paperDots(int paperWidth) =>
-      paperWidth >= 80 ? 576 : 384;
+  static int paperDots(int paperWidth) => paperWidth >= 80 ? 576 : 384;
 
   /// Lebar logo (dot) — default ~68% lebar kertas agar ada margin dan tetap
   /// besar/jelas.

@@ -1,5 +1,3 @@
-
-
 class AuthStorage {
   AuthStorage._();
   static final AuthStorage _instance = AuthStorage._();
@@ -7,9 +5,7 @@ class AuthStorage {
 
   String? _token;
 
-
   static String? get token => _instance._token;
-
 
   static void setToken(String? token) {
     _instance._token = token;

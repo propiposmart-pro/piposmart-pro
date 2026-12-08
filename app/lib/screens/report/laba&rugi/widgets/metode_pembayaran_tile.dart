@@ -23,7 +23,11 @@ class MetodePembayaranTile extends StatelessWidget {
   });
 
   String _formatRupiah(double value) {
-    final formatter = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final formatter = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
     return formatter.format(value);
   }
 
@@ -43,7 +47,11 @@ class MetodePembayaranTile extends StatelessWidget {
                   children: [
                     Text(
                       nama,
-                      style: const TextStyle(fontSize: 13, fontWeight: AppFont.w600, color: Colors.black87),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFont.w600,
+                        color: Colors.black87,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -55,14 +63,19 @@ class MetodePembayaranTile extends StatelessWidget {
                 children: [
                   Text(
                     _formatRupiah(total),
-                    style: const TextStyle(fontSize: 13, fontWeight: AppFont.w700, color: Color(0xFF00A651)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w700,
+                      color: Color(0xFF00A651),
+                    ),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        if (showDivider) Divider(height: 1, color: Colors.grey.shade100, indent: 54),
+        if (showDivider)
+          Divider(height: 1, color: Colors.grey.shade100, indent: 54),
       ],
     );
   }
@@ -75,7 +88,10 @@ class MetodePembayaranTile extends StatelessWidget {
       return Container(
         width: iconSize,
         height: iconSize,
-        decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(10),
+        ),
         padding: const EdgeInsets.all(8),
         child: Center(
           child: Image.asset(
@@ -86,8 +102,14 @@ class MetodePembayaranTile extends StatelessWidget {
             filterQuality: FilterQuality.high,
             errorBuilder: (context, error, stackTrace) {
               return Container(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8)),
-                child: const Icon(Icons.payment, size: 20, color: Colors.black54),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.payment,
+                  size: 20,
+                  color: Colors.black54,
+                ),
               );
             },
           ),
@@ -110,7 +132,10 @@ class MetodePembayaranTile extends StatelessWidget {
     return Container(
       width: iconSize,
       height: iconSize,
-      decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: const Icon(Icons.payment, size: 20, color: Colors.black54),
     );
   }

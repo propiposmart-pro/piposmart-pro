@@ -68,71 +68,114 @@ class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'DISTRIBUSI PENGELUARAN',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppPalette.muted,
-              letterSpacing: 0.6,
-              fontWeight: AppFont.w700,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: AppPalette.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.donut_large_rounded,
+                  size: 18,
+                  color: AppPalette.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                'Distribusi Pengeluaran',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  color: AppPalette.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           Center(
             child: SizedBox(
               width: 180,
               height: 180,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  PieChart(
-                    PieChartData(
-                      startDegreeOffset: -90,
-                      sectionsSpace: 2,
-                      centerSpaceRadius: 58,
-                      sections: [
-                        for (var i = 0; i < items.length; i++)
-                          PieChartSectionData(
-                            value: items[i].totalPengeluaran,
-                            color: _colorFor(items[i]),
-                            radius: 26,
-                            title: '',
-                          ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
+              child: TweenAnimationBuilder<double>(
+                // Donut "menggambar" dirinya dari 0 saat kartu dibuka.
+                key: ValueKey(items.length),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 1400),
+                curve: Curves.easeInOutCubicEmphasized,
+                builder: (context, t, _) {
+                  final sum = items.fold<double>(
+                    0,
+                    (a, e) => a + e.totalPengeluaran,
+                  );
+                  return Stack(
+                    alignment: Alignment.center,
                     children: [
-                      const Text(
-                        'Total',
-                        style: TextStyle(fontSize: 11, color: AppPalette.muted),
+                      PieChart(
+                        duration: Duration.zero,
+                        PieChartData(
+                          startDegreeOffset: -90,
+                          sectionsSpace: 2,
+                          centerSpaceRadius: 58,
+                          sections: [
+                            for (var i = 0; i < items.length; i++)
+                              PieChartSectionData(
+                                value: items[i].totalPengeluaran * t,
+                                color: _colorFor(items[i]),
+                                radius: 26,
+                                title: '',
+                              ),
+                            // Sisa lingkaran yang belum tergambar.
+                            if (t < 1)
+                              PieChartSectionData(
+                                value: sum * (1 - t),
+                                color: Colors.transparent,
+                                radius: 26,
+                                title: '',
+                              ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _compactRupiah(total),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: AppPalette.ink,
-                          fontWeight: AppFont.w800,
+                      Opacity(
+                        opacity: Curves.easeIn.transform(t),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Total',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppPalette.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _compactRupiah(total * t),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: AppPalette.ink,
+                                fontWeight: AppFont.w800,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),
@@ -196,47 +239,62 @@ class _LegendRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
         children: [
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: name,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppPalette.ink,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ' ($percent%)',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppPalette.muted,
-                    ),
-                  ),
-                ],
+          Row(
+            children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppPalette.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                amount,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppPalette.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 34,
+                child: Text(
+                  '$percent%',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Text(
-            amount,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppPalette.ink,
-              fontWeight: AppFont.w700,
+          const SizedBox(height: 7),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: (percent / 100).clamp(0.0, 1.0)),
+              duration: const Duration(milliseconds: 1200),
+              curve: Curves.easeInOutCubic,
+              builder: (_, v, _) => LinearProgressIndicator(
+                value: v,
+                minHeight: 5,
+                backgroundColor: color.withValues(alpha: 0.14),
+                valueColor: AlwaysStoppedAnimation(color),
+              ),
             ),
           ),
         ],

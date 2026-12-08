@@ -49,6 +49,20 @@ class ReportPdfDocument {
   final Uint8List? logoBytes;
   final bool landscape;
 
+  /// Identitas outlet untuk kartu merah di bagian atas laporan.
+  final String? outletName;
+  final String? outletPhone;
+  final String? outletAddress;
+
+  /// Catatan kaki. Bila kosong dipakai [defaultDisclaimers].
+  final List<String> disclaimers;
+
+  static const List<String> defaultDisclaimers = [
+    'Laporan ini dibuat otomatis oleh Piposmart Pro berdasarkan data pada periode dan filter yang dipilih.',
+    'Seluruh nominal ditampilkan dalam Rupiah (IDR). Angka dapat berubah apabila ada transaksi yang diubah setelah laporan dicetak.',
+    'Dokumen ini digunakan untuk keperluan internal usaha dan bukan merupakan bukti pembayaran resmi.',
+  ];
+
   const ReportPdfDocument({
     this.appName = 'Piposmart Pro',
     required this.title,
@@ -63,7 +77,35 @@ class ReportPdfDocument {
     required this.tables,
     this.logoBytes,
     this.landscape = false,
+    this.outletName,
+    this.outletPhone,
+    this.outletAddress,
+    this.disclaimers = const [],
   });
+
+  ReportPdfDocument withOutlet({
+    String? name,
+    String? phone,
+    String? address,
+  }) => ReportPdfDocument(
+    appName: appName,
+    title: title,
+    subtitle: subtitle,
+    periodLabel: periodLabel,
+    rangeLabel: rangeLabel,
+    filterLabel: filterLabel,
+    generatedAtLabel: generatedAtLabel,
+    primaryValue: primaryValue,
+    primaryCaption: primaryCaption,
+    metrics: metrics,
+    tables: tables,
+    logoBytes: logoBytes,
+    landscape: landscape,
+    outletName: outletName ?? name,
+    outletPhone: outletPhone ?? phone,
+    outletAddress: outletAddress ?? address,
+    disclaimers: disclaimers,
+  );
 }
 
 class ReportExportBuilder {
@@ -209,14 +251,14 @@ class ReportExportBuilder {
       bold: true,
       fontSize: 18,
       fontColorHex: ExcelColor.white,
-      backgroundColorHex: ExcelColor.fromHexString('FFF4593B'),
+      backgroundColorHex: ExcelColor.fromHexString('FFC91C39'),
       horizontalAlign: HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
     );
     final subtitleStyle = CellStyle(
       fontSize: 11,
       fontColorHex: ExcelColor.white,
-      backgroundColorHex: ExcelColor.fromHexString('FFF4593B'),
+      backgroundColorHex: ExcelColor.fromHexString('FFC91C39'),
       textWrapping: TextWrapping.WrapText,
       horizontalAlign: HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
@@ -225,15 +267,15 @@ class ReportExportBuilder {
       bold: true,
       fontSize: 12,
       fontColorHex: ExcelColor.fromHexString('FF2A211F'),
-      backgroundColorHex: ExcelColor.fromHexString('FFFDEAE5'),
+      backgroundColorHex: ExcelColor.fromHexString('FFFDECEF'),
       horizontalAlign: HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
     );
     final labelStyle = CellStyle(
       bold: true,
       fontSize: 10,
-      fontColorHex: ExcelColor.fromHexString('FF7A5B53'),
-      backgroundColorHex: ExcelColor.fromHexString('FFFDF5F2'),
+      fontColorHex: ExcelColor.fromHexString('FF7A7A7A'),
+      backgroundColorHex: ExcelColor.fromHexString('FFFFF7F8'),
       horizontalAlign: HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
     );
@@ -244,33 +286,17 @@ class ReportExportBuilder {
       verticalAlign: VerticalAlign.Center,
       textWrapping: TextWrapping.WrapText,
     );
-    final primaryLabelStyle = CellStyle(
-      bold: true,
-      fontSize: 10,
-      fontColorHex: ExcelColor.fromHexString('FFF4593B'),
-      backgroundColorHex: ExcelColor.fromHexString('FFFFF1EC'),
-      horizontalAlign: HorizontalAlign.Left,
-      verticalAlign: VerticalAlign.Center,
-    );
-    final primaryValueStyle = CellStyle(
-      bold: true,
-      fontSize: 18,
-      fontColorHex: ExcelColor.fromHexString('FFF4593B'),
-      backgroundColorHex: ExcelColor.fromHexString('FFFFF7F4'),
-      horizontalAlign: HorizontalAlign.Left,
-      verticalAlign: VerticalAlign.Center,
-    );
     final headerStyle = CellStyle(
       bold: true,
       fontSize: 10,
       fontColorHex: ExcelColor.white,
-      backgroundColorHex: ExcelColor.fromHexString('FFF4593B'),
+      backgroundColorHex: ExcelColor.fromHexString('FFC91C39'),
       horizontalAlign: HorizontalAlign.Center,
       verticalAlign: VerticalAlign.Center,
-      leftBorder: _thinBorder('FFFFD6CC'),
-      rightBorder: _thinBorder('FFFFD6CC'),
-      topBorder: _thinBorder('FFFFD6CC'),
-      bottomBorder: _thinBorder('FFFFD6CC'),
+      leftBorder: _thinBorder('FFF3C9D0'),
+      rightBorder: _thinBorder('FFF3C9D0'),
+      topBorder: _thinBorder('FFF3C9D0'),
+      bottomBorder: _thinBorder('FFF3C9D0'),
     );
     final bodyStyle = CellStyle(
       fontSize: 10,
@@ -278,37 +304,64 @@ class ReportExportBuilder {
       horizontalAlign: HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
       textWrapping: TextWrapping.WrapText,
-      leftBorder: _thinBorder('FFF3E1DA'),
-      rightBorder: _thinBorder('FFF3E1DA'),
-      topBorder: _thinBorder('FFF3E1DA'),
-      bottomBorder: _thinBorder('FFF3E1DA'),
+      leftBorder: _thinBorder('FFEFE6E8'),
+      rightBorder: _thinBorder('FFEFE6E8'),
+      topBorder: _thinBorder('FFEFE6E8'),
+      bottomBorder: _thinBorder('FFEFE6E8'),
     );
 
     var row = 0;
+    final deepRed = ExcelColor.fromHexString('FFA3162D');
+    final outletStyle = subtitleStyle.copyWith(
+      boldVal: true,
+      fontSizeVal: 14,
+      backgroundColorHexVal: ExcelColor.fromHexString('FFC91C39'),
+    );
+    final outletInfoStyle = subtitleStyle.copyWith(
+      fontSizeVal: 10,
+      backgroundColorHexVal: ExcelColor.fromHexString('FFC91C39'),
+    );
 
+    // Judul: merek + nama laporan (merah penuh).
     _mergeWrite(
       sheet,
       row,
       0,
       row,
       lastColumnIndex,
-      documentData.title,
-      titleStyle,
+      '${documentData.appName.replaceAll(' Pro', '')}  |  ${documentData.title}',
+      titleStyle.copyWith(backgroundColorHexVal: deepRed),
     );
-    sheet.setRowHeight(row, 28);
+    sheet.setRowHeight(row, 30);
     row++;
 
+    // Identitas outlet.
     _mergeWrite(
       sheet,
       row,
       0,
       row,
       lastColumnIndex,
-      documentData.subtitle,
-      subtitleStyle,
+      sanitizeText(
+        documentData.outletName ?? '',
+        fallback: documentData.appName,
+      ),
+      outletStyle,
     );
-    sheet.setRowHeight(row, 32);
-    row += 2;
+    sheet.setRowHeight(row, 24);
+    row++;
+    final outletLines = <String>[
+      if ((documentData.outletPhone ?? '').trim().isNotEmpty)
+        documentData.outletPhone!.trim(),
+      if ((documentData.outletAddress ?? '').trim().isNotEmpty)
+        documentData.outletAddress!.trim(),
+    ];
+    for (final line in outletLines) {
+      _mergeWrite(sheet, row, 0, row, lastColumnIndex, line, outletInfoStyle);
+      sheet.setRowHeight(row, 18);
+      row++;
+    }
+    row++;
 
     final periodText = documentData.periodLabel.trim();
     final rangeText = documentData.rangeLabel?.trim() ?? '';
@@ -316,15 +369,17 @@ class ReportExportBuilder {
         rangeText.isNotEmpty && !_sameMetadataValue(rangeText, periodText);
 
     final metadata = <List<String>>[
-      ['Aplikasi', documentData.appName],
-      ['Periode', documentData.periodLabel],
-      if (hasDistinctRange) ['Rentang Tanggal', documentData.rangeLabel!],
+      [
+        'Periode Laporan',
+        hasDistinctRange ? documentData.rangeLabel! : documentData.periodLabel,
+      ],
+      if (hasDistinctRange) ['Filter Periode', documentData.periodLabel],
       if (documentData.filterLabel != null &&
           documentData.filterLabel!.isNotEmpty)
         ['Filter Aktif', documentData.filterLabel!],
       if (documentData.generatedAtLabel != null &&
           documentData.generatedAtLabel!.isNotEmpty)
-        ['Diekspor Pada', documentData.generatedAtLabel!],
+        ['Dicetak Pada', documentData.generatedAtLabel!],
     ];
 
     for (final item in metadata) {
@@ -335,66 +390,52 @@ class ReportExportBuilder {
 
     row++;
 
-    _mergeWrite(
-      sheet,
-      row,
-      0,
-      row,
-      lastColumnIndex,
-      documentData.primaryCaption,
-      primaryLabelStyle,
-    );
-    row++;
-    _mergeWrite(
-      sheet,
-      row,
-      0,
-      row,
-      lastColumnIndex,
-      documentData.primaryValue,
-      primaryValueStyle,
-    );
-    sheet.setRowHeight(row, 26);
-    row += 2;
-
-    if (documentData.metrics.isNotEmpty) {
-      _mergeWrite(
+    // Tile total: nilai utama + metrik, tiga per baris.
+    final tiles = <ReportPdfMetric>[
+      ReportPdfMetric(
+        title: documentData.primaryCaption.toUpperCase(),
+        value: documentData.primaryValue,
+        background: PdfColors.white,
+        accent: PdfColors.white,
+      ),
+      ...documentData.metrics.map(
+        (m) => ReportPdfMetric(
+          title: m.title.toUpperCase(),
+          value: m.value,
+          background: PdfColors.white,
+          accent: PdfColors.white,
+        ),
+      ),
+    ];
+    for (var i = 0; i < tiles.length; i += 3) {
+      final chunk = tiles.skip(i).take(3).toList();
+      row = _writeMetricGridRow(
         sheet,
         row,
-        0,
-        row,
-        lastColumnIndex,
-        'Ringkasan',
-        sectionStyle,
+        chunk,
+        totalColumns,
+        headerStyle,
+        bodyStyle,
       );
       row++;
-      for (var i = 0; i < documentData.metrics.length; i += 3) {
-        final chunk = documentData.metrics.skip(i).take(3).toList();
-        row = _writeMetricGridRow(
+    }
+    row++;
+
+    for (final table in documentData.tables) {
+      final paired = _isPairedSummaryTable(table);
+      if (!paired) {
+        _mergeWrite(
           sheet,
           row,
-          chunk,
-          totalColumns,
-          headerStyle,
-          bodyStyle,
+          0,
+          row,
+          lastColumnIndex,
+          table.title,
+          sectionStyle,
         );
         row++;
       }
-      row++;
-    }
-
-    for (final table in documentData.tables) {
-      _mergeWrite(
-        sheet,
-        row,
-        0,
-        row,
-        lastColumnIndex,
-        table.title,
-        sectionStyle,
-      );
-      row++;
-      if (table.subtitle != null && table.subtitle!.isNotEmpty) {
+      if (!paired && table.subtitle != null && table.subtitle!.isNotEmpty) {
         _mergeWrite(
           sheet,
           row,
@@ -404,7 +445,7 @@ class ReportExportBuilder {
           table.subtitle!,
           valueStyle.copyWith(
             fontSizeVal: 10,
-            fontColorHexVal: ExcelColor.fromHexString('FF7A5B53'),
+            fontColorHexVal: ExcelColor.fromHexString('FF7A7A7A'),
           ),
         );
         row++;
@@ -425,6 +466,37 @@ class ReportExportBuilder {
           row++;
         }
       }
+      row++;
+    }
+
+    // Disclaimer.
+    final notes = documentData.disclaimers.isNotEmpty
+        ? documentData.disclaimers
+        : ReportPdfDocument.defaultDisclaimers;
+    _mergeWrite(
+      sheet,
+      row,
+      0,
+      row,
+      lastColumnIndex,
+      'DISCLAIMER',
+      sectionStyle,
+    );
+    row++;
+    for (final n in notes) {
+      _mergeWrite(
+        sheet,
+        row,
+        0,
+        row,
+        lastColumnIndex,
+        '- $n',
+        valueStyle.copyWith(
+          fontSizeVal: 9,
+          fontColorHexVal: ExcelColor.fromHexString('FF7A7A7A'),
+        ),
+      );
+      sheet.setRowHeight(row, 26);
       row++;
     }
 
@@ -493,23 +565,23 @@ class ReportExportBuilder {
           pageFormat: documentData.landscape
               ? PdfPageFormat.a4.landscape
               : PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.fromLTRB(22, 22, 22, 22),
+          margin: const pw.EdgeInsets.fromLTRB(24, 24, 24, 24),
           theme: pw.ThemeData.withFont(
             base: pw.Font.helvetica(),
             bold: pw.Font.helveticaBold(),
           ),
         ),
         build: (context) => [
-          _buildHeader(documentData, image),
-          if (documentData.metrics.isNotEmpty) ...[
-            pw.SizedBox(height: 12),
-            _buildMetricGrid(documentData.metrics),
-          ],
+          _buildTopBar(documentData, image),
+          pw.SizedBox(height: 12),
+          _buildHero(documentData),
           for (final table in documentData.tables) ...[
-            pw.SizedBox(height: 12),
-            _buildTableHeader(table),
+            pw.SizedBox(height: 14),
+            if (!_isPairedSummaryTable(table)) _buildTableHeader(table),
             _buildTableBody(table),
           ],
+          pw.SizedBox(height: 16),
+          _buildDisclaimer(documentData),
         ],
       ),
     );
@@ -517,27 +589,157 @@ class ReportExportBuilder {
     return document.save();
   }
 
-  static pw.Widget _buildHeader(ReportPdfDocument doc, pw.MemoryImage? logo) {
-    final infoCards = <pw.Widget>[];
+  static final PdfColor _ink = PdfColor.fromHex('#2B2B2B');
+  static final PdfColor _muted = PdfColor.fromHex('#7A7A7A');
+  static final PdfColor _red = PdfColor.fromHex(AppPalette.primaryHex);
 
-    final periodText = doc.periodLabel.trim();
-    final rangeText = doc.rangeLabel?.trim() ?? '';
-    final hasDistinctRange =
-        rangeText.isNotEmpty && !_sameMetadataValue(rangeText, periodText);
-    if (hasDistinctRange) {
-      infoCards.add(_infoCard('Rentang Tanggal', doc.rangeLabel!));
+  /// Baris atas: logo + nama aplikasi + judul laporan, chip "Dicetak pada".
+  static pw.Widget _buildTopBar(ReportPdfDocument doc, pw.MemoryImage? logo) {
+    return pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Container(
+          width: 30,
+          height: 30,
+          padding: const pw.EdgeInsets.all(4),
+          decoration: pw.BoxDecoration(
+            color: PdfColor.fromHex(AppPalette.primaryPaleHex),
+            borderRadius: pw.BorderRadius.circular(8),
+            border: pw.Border.all(color: PdfColor.fromHex('#F3C9D0')),
+          ),
+          child: logo != null
+              ? pw.Image(logo, fit: pw.BoxFit.contain)
+              : pw.SizedBox(),
+        ),
+        pw.SizedBox(width: 9),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                doc.appName.replaceAll(' Pro', ''),
+                style: pw.TextStyle(
+                  fontSize: 13,
+                  fontWeight: pw.FontWeight.bold,
+                  color: _ink,
+                ),
+              ),
+              pw.Text(
+                doc.title,
+                style: pw.TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: pw.FontWeight.bold,
+                  color: _red,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (doc.generatedAtLabel != null && doc.generatedAtLabel!.isNotEmpty)
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: pw.BoxDecoration(
+              color: PdfColor.fromHex(AppPalette.primaryPaleHex),
+              borderRadius: pw.BorderRadius.circular(9),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  'Dicetak pada',
+                  style: pw.TextStyle(fontSize: 7.5, color: _muted),
+                ),
+                pw.Text(
+                  doc.generatedAtLabel!,
+                  style: pw.TextStyle(
+                    fontSize: 9,
+                    fontWeight: pw.FontWeight.bold,
+                    color: _red,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  static List<String> _filterChips(ReportPdfDocument doc) {
+    final chips = <String>[];
+    final period = doc.periodLabel.trim();
+    if (period.isNotEmpty) chips.add(period);
+    final f = doc.filterLabel?.trim() ?? '';
+    if (f.isNotEmpty) {
+      for (final part in f.split(RegExp(r'\s*[|,]\s*'))) {
+        if (part.trim().isNotEmpty) chips.add(part.trim());
+      }
     }
-    if (doc.filterLabel != null && doc.filterLabel!.isNotEmpty) {
-      infoCards.add(_infoCard('Filter Aktif', doc.filterLabel!));
-    }
-    if (doc.generatedAtLabel != null && doc.generatedAtLabel!.isNotEmpty) {
-      infoCards.add(_infoCard('Diekspor Pada', doc.generatedAtLabel!));
+    return chips;
+  }
+
+  static pw.Widget _heroChip(String text) => pw.Container(
+    padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+    decoration: pw.BoxDecoration(
+      color: PdfColor.fromHex('#D8455F'),
+      borderRadius: pw.BorderRadius.circular(8),
+    ),
+    child: pw.Text(
+      text,
+      style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.white),
+    ),
+  );
+
+  /// Kartu merah: identitas outlet, periode, filter aktif, dan tile total.
+  static pw.Widget _buildHero(ReportPdfDocument doc) {
+    final rangeText = (doc.rangeLabel?.trim().isNotEmpty ?? false)
+        ? doc.rangeLabel!.trim()
+        : doc.periodLabel.trim();
+    final tiles = <ReportPdfMetric>[
+      ReportPdfMetric(
+        title: doc.primaryCaption,
+        value: doc.primaryValue,
+        background: PdfColors.white,
+        accent: PdfColors.white,
+      ),
+      ...doc.metrics,
+    ];
+    final chips = _filterChips(doc);
+    final white70 = PdfColor.fromHex('#F9D9DF');
+
+    final tileRows = <pw.Widget>[];
+    for (var i = 0; i < tiles.length; i += 3) {
+      final chunk = tiles.skip(i).take(3).toList();
+      tileRows.add(
+        pw.Padding(
+          padding: pw.EdgeInsets.only(top: i == 0 ? 0 : 8),
+          child: pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              for (var j = 0; j < 3; j++) ...[
+                pw.Expanded(
+                  child: j < chunk.length ? _heroTile(chunk[j]) : pw.SizedBox(),
+                ),
+                if (j < 2) pw.SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ),
+      );
     }
 
     return pw.Container(
-      padding: const pw.EdgeInsets.all(14),
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(16),
       decoration: pw.BoxDecoration(
-        color: PdfColor.fromHex(AppPalette.primaryHex),
+        gradient: pw.LinearGradient(
+          begin: pw.Alignment.topLeft,
+          end: pw.Alignment.bottomRight,
+          colors: [
+            PdfColor.fromHex('#A3162D'),
+            _red,
+            PdfColor.fromHex('#E0334F'),
+          ],
+        ),
         borderRadius: pw.BorderRadius.circular(20),
       ),
       child: pw.Column(
@@ -547,216 +749,195 @@ class ReportExportBuilder {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Expanded(
-                child: pw.Row(
+                child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    if (logo != null)
-                      pw.Container(
-                        width: 32,
-                        height: 32,
-                        margin: const pw.EdgeInsets.only(right: 10),
-                        padding: const pw.EdgeInsets.all(5),
-                        decoration: pw.BoxDecoration(
-                          color: PdfColors.white,
-                          borderRadius: pw.BorderRadius.circular(10),
-                        ),
-                        child: pw.Image(logo, fit: pw.BoxFit.contain),
-                      ),
-                    pw.Expanded(
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text(
-                            doc.appName,
-                            style: pw.TextStyle(
-                              color: PdfColors.white,
-                              fontSize: 12,
-                              fontWeight: pw.FontWeight.bold,
-                            ),
-                          ),
-                          pw.Text(
-                            doc.title,
-                            style: pw.TextStyle(
-                              color: PdfColors.white,
-                              fontSize: 18,
-                              fontWeight: pw.FontWeight.bold,
-                            ),
-                          ),
-                        ],
+                    pw.Text(
+                      sanitizeText(doc.outletName ?? '', fallback: doc.appName),
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
                       ),
                     ),
+                    if ((doc.outletPhone ?? '').trim().isNotEmpty) ...[
+                      pw.SizedBox(height: 3),
+                      pw.Text(
+                        doc.outletPhone!.trim(),
+                        style: pw.TextStyle(fontSize: 8.5, color: white70),
+                      ),
+                    ],
+                    if ((doc.outletAddress ?? '').trim().isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        doc.outletAddress!.trim(),
+                        style: pw.TextStyle(
+                          fontSize: 8.5,
+                          color: white70,
+                          lineSpacing: 1.4,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
+              pw.SizedBox(width: 10),
               pw.Container(
-                width: 190,
+                width: 160,
                 padding: const pw.EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 8,
+                  vertical: 7,
                 ),
                 decoration: pw.BoxDecoration(
-                  color: PdfColor.fromHex(AppPalette.primaryAccentHex),
-                  borderRadius: pw.BorderRadius.circular(14),
+                  color: PdfColor.fromHex('#D8455F'),
+                  borderRadius: pw.BorderRadius.circular(12),
                 ),
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    _metaLabel(
-                      hasDistinctRange ? 'Periode' : 'Rentang Tanggal',
+                    pw.Text(
+                      'Periode Laporan',
+                      style: pw.TextStyle(fontSize: 7.5, color: white70),
                     ),
-                    pw.SizedBox(height: 4),
-                    _metaValue(
-                      hasDistinctRange ? doc.rangeLabel! : doc.periodLabel,
+                    pw.SizedBox(height: 3),
+                    pw.Text(
+                      rangeText,
+                      style: pw.TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          pw.SizedBox(height: 12),
-          pw.Text(
-            doc.subtitle,
-            style: pw.TextStyle(
-              color: PdfColor.fromHex(AppPalette.primaryBorderHex),
-              fontSize: 9.5,
-              lineSpacing: 1.5,
-            ),
-          ),
-          if (infoCards.isNotEmpty) ...[
+          if (chips.isNotEmpty) ...[
             pw.SizedBox(height: 12),
-            infoCards.length == 1
-                ? pw.Align(
-                    alignment: pw.Alignment.centerLeft,
-                    child: pw.Container(width: 190, child: infoCards.first),
-                  )
-                : pw.Row(
-                    children: [
-                      for (var i = 0; i < infoCards.length; i++) ...[
-                        pw.Expanded(child: infoCards[i]),
-                        if (i < infoCards.length - 1) pw.SizedBox(width: 8),
-                      ],
-                    ],
+            pw.Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              crossAxisAlignment: pw.WrapCrossAlignment.center,
+              children: [
+                pw.Text(
+                  'FILTER AKTIF',
+                  style: pw.TextStyle(
+                    fontSize: 7.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: white70,
                   ),
+                ),
+                for (final c in chips) _heroChip(c),
+              ],
+            ),
           ],
-          pw.SizedBox(height: 12),
-          pw.Text(
-            doc.primaryValue,
-            style: pw.TextStyle(
-              color: PdfColors.white,
-              fontSize: 22,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
-          pw.SizedBox(height: 4),
-          pw.Text(
-            doc.primaryCaption,
-            style: pw.TextStyle(
-              color: PdfColors.white,
-              fontSize: 13,
-              fontWeight: pw.FontWeight.bold,
-            ),
-          ),
+          pw.SizedBox(height: 14),
+          ...tileRows,
         ],
       ),
     );
   }
 
-  static pw.Widget _buildMetricGrid(List<ReportPdfMetric> metrics) {
-    final rows = <pw.Widget>[];
-    final columnsPerRow = metrics.length == 4 ? 2 : 3;
-
-    for (var i = 0; i < metrics.length; i += columnsPerRow) {
-      final chunk = metrics.skip(i).take(columnsPerRow).toList();
-      rows.add(
-        pw.Row(
-          children: [
-            for (var j = 0; j < chunk.length; j++) ...[
-              pw.Expanded(child: _metricCard(chunk[j])),
-              if (j < chunk.length - 1) pw.SizedBox(width: 10),
-            ],
-          ],
+  static pw.Widget _heroTile(ReportPdfMetric m) => pw.Container(
+    padding: const pw.EdgeInsets.fromLTRB(10, 9, 10, 10),
+    decoration: pw.BoxDecoration(
+      color: PdfColor.fromHex('#D23A55'),
+      borderRadius: pw.BorderRadius.circular(12),
+      border: pw.Border.all(color: PdfColor.fromHex('#E27C8F'), width: 0.6),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          m.title.toUpperCase(),
+          maxLines: 2,
+          style: pw.TextStyle(fontSize: 7, color: PdfColor.fromHex('#F9D9DF')),
         ),
-      );
-      if (i + columnsPerRow < metrics.length) {
-        rows.add(pw.SizedBox(height: 8));
-      }
-    }
+        pw.SizedBox(height: 5),
+        pw.Text(
+          m.value,
+          style: pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColors.white,
+          ),
+        ),
+      ],
+    ),
+  );
 
-    return pw.Column(children: rows);
-  }
-
-  /// Kartu total: gaya sama dengan kartu total di layar (gradasi merah,
-  /// label putih, nilai tebal). Warna `background`/`accent` dari pemanggil
-  /// tidak dipakai lagi agar seragam di semua laporan.
-  static pw.Widget _metricCard(ReportPdfMetric metric) {
+  static pw.Widget _buildDisclaimer(ReportPdfDocument doc) {
+    final notes = doc.disclaimers.isNotEmpty
+        ? doc.disclaimers
+        : ReportPdfDocument.defaultDisclaimers;
     return pw.Container(
-      padding: const pw.EdgeInsets.fromLTRB(14, 12, 14, 14),
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(12),
       decoration: pw.BoxDecoration(
-        gradient: pw.LinearGradient(
-          begin: pw.Alignment.topLeft,
-          end: pw.Alignment.bottomRight,
-          colors: [
-            PdfColor.fromHex(AppPalette.primaryHex),
-            PdfColor.fromHex('#BA2146'),
-          ],
-        ),
-        borderRadius: pw.BorderRadius.circular(18),
+        borderRadius: pw.BorderRadius.circular(12),
+        border: pw.Border.all(color: PdfColor.fromHex('#E7E1E3')),
       ),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
-            metric.title,
+            'DISCLAIMER',
             style: pw.TextStyle(
-              fontSize: 9.5,
-              color: PdfColor.fromInt(0xE6FFFFFF),
-            ),
-          ),
-          pw.SizedBox(height: 6),
-          pw.Text(
-            metric.value,
-            style: pw.TextStyle(
-              fontSize: 16,
+              fontSize: 8.5,
               fontWeight: pw.FontWeight.bold,
-              color: PdfColors.white,
+              color: _red,
             ),
           ),
+          pw.SizedBox(height: 5),
+          for (final n in notes)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 2.5),
+              child: pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    '- ',
+                    style: pw.TextStyle(fontSize: 7.8, color: _muted),
+                  ),
+                  pw.Expanded(
+                    child: pw.Text(
+                      n,
+                      style: pw.TextStyle(
+                        fontSize: 7.8,
+                        color: _muted,
+                        lineSpacing: 1.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 
+  /// Judul bagian tabel di atas header merah.
   static pw.Widget _buildTableHeader(ReportPdfTable table) {
-    return pw.Container(
-      width: double.infinity,
-      padding: const pw.EdgeInsets.fromLTRB(16, 14, 16, 10),
-      decoration: pw.BoxDecoration(
-        color: PdfColors.white,
-        border: pw.Border.all(color: PdfColor.fromHex('#F0D9D2')),
-        borderRadius: const pw.BorderRadius.only(
-          topLeft: pw.Radius.circular(18),
-          topRight: pw.Radius.circular(18),
-        ),
-      ),
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 6),
       child: pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
             table.title,
             style: pw.TextStyle(
-              fontSize: 13,
+              fontSize: 11,
               fontWeight: pw.FontWeight.bold,
-              color: PdfColor.fromHex('#2B2B2B'),
+              color: _ink,
             ),
           ),
           if (table.subtitle != null && table.subtitle!.isNotEmpty) ...[
-            pw.SizedBox(height: 3),
+            pw.SizedBox(height: 2),
             pw.Text(
               table.subtitle!,
-              style: pw.TextStyle(
-                fontSize: 9.5,
-                color: PdfColor.fromHex('#7A7A7A'),
-              ),
+              style: pw.TextStyle(fontSize: 8.5, color: _muted),
             ),
           ],
         ],
@@ -767,6 +948,44 @@ class ReportExportBuilder {
   static pw.Widget _buildTableBody(ReportPdfTable table) {
     if (_isPairedSummaryTable(table)) {
       return _buildPairedSummaryTable(table);
+    }
+
+    if (table.rows.isEmpty) {
+      return pw.Column(
+        children: [
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            color: _red,
+            child: pw.Row(
+              children: [
+                for (final h in table.headers)
+                  pw.Expanded(
+                    child: pw.Text(
+                      h,
+                      textAlign: pw.TextAlign.center,
+                      style: pw.TextStyle(
+                        color: PdfColors.white,
+                        fontSize: 7.6,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.symmetric(vertical: 14),
+            color: PdfColor.fromHex(AppPalette.primaryPaleHex),
+            alignment: pw.Alignment.center,
+            child: pw.Text(
+              'Tidak ada data pada periode ini',
+              style: pw.TextStyle(fontSize: 8.5, color: _muted),
+            ),
+          ),
+        ],
+      );
     }
 
     final isWideTable = table.headers.length >= 8;
@@ -881,167 +1100,50 @@ class ReportExportBuilder {
         table.headers[3] == 'Total';
   }
 
+  /// Ringkasan dua kolom: label kiri, nilai kanan, garis tipis. Tanpa header.
   static pw.Widget _buildPairedSummaryTable(ReportPdfTable table) {
-    final borderColor = PdfColor.fromHex('#F0D9D2');
-    final innerBorderColor = PdfColor.fromHex('#F5E4DE');
-    final middleBorderColor = PdfColor.fromHex('#E6B7AA');
-    final widths = <int, pw.TableColumnWidth>{
-      0: const pw.FlexColumnWidth(1.55),
-      1: const pw.FlexColumnWidth(1.05),
-      2: const pw.FlexColumnWidth(1.55),
-      3: const pw.FlexColumnWidth(1.05),
-    };
+    final line = pw.BorderSide(color: PdfColor.fromHex('#EFE6E8'), width: 0.6);
 
-    pw.Widget cell(
-      String value, {
-      required bool isHeader,
-      required bool isValue,
-      required bool middleLeft,
-      bool odd = false,
-    }) {
+    pw.Widget cell(String label, String value, {required bool left}) {
       return pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: pw.BoxDecoration(
-          color: isHeader
-              ? PdfColor.fromHex(AppPalette.primaryHex)
-              : odd
-              ? PdfColor.fromHex(AppPalette.primaryPaleHex)
-              : PdfColors.white,
-          border: pw.Border(
-            right: middleLeft
-                ? pw.BorderSide(color: middleBorderColor, width: 1.2)
-                : pw.BorderSide(color: innerBorderColor),
-          ),
-        ),
-        child: pw.Text(
-          value,
-          textAlign: pw.TextAlign.left,
-          style: pw.TextStyle(
-            color: isHeader ? PdfColors.white : PdfColor.fromHex('#2B2B2B'),
-            fontWeight: isHeader
-                ? pw.FontWeight.bold
-                : isValue
-                ? pw.FontWeight.normal
-                : pw.FontWeight.normal,
-            fontSize: isHeader ? 9 : 8.8,
-          ),
+        padding: pw.EdgeInsets.fromLTRB(left ? 2 : 14, 7, left ? 14 : 2, 7),
+        decoration: pw.BoxDecoration(border: pw.Border(bottom: line)),
+        child: pw.Row(
+          children: [
+            pw.Expanded(
+              child: pw.Text(
+                label,
+                style: pw.TextStyle(fontSize: 8.5, color: _muted),
+              ),
+            ),
+            pw.Text(
+              value,
+              style: pw.TextStyle(
+                fontSize: 8.8,
+                fontWeight: pw.FontWeight.bold,
+                color: _ink,
+              ),
+            ),
+          ],
         ),
       );
     }
 
-    final rows = <pw.TableRow>[
-      pw.TableRow(
-        children: [
-          cell(
-            table.headers[0],
-            isHeader: true,
-            isValue: false,
-            middleLeft: false,
-          ),
-          cell(
-            table.headers[1],
-            isHeader: true,
-            isValue: true,
-            middleLeft: true,
-          ),
-          cell(
-            table.headers[2],
-            isHeader: true,
-            isValue: false,
-            middleLeft: false,
-          ),
-          cell(
-            table.headers[3],
-            isHeader: true,
-            isValue: true,
-            middleLeft: false,
-          ),
-        ],
-      ),
-      for (var i = 0; i < table.rows.length; i++)
-        pw.TableRow(
-          decoration: pw.BoxDecoration(
-            border: pw.Border(bottom: pw.BorderSide(color: innerBorderColor)),
-          ),
-          children: [
-            cell(
-              table.rows[i][0],
-              isHeader: false,
-              isValue: false,
-              middleLeft: false,
-              odd: i.isOdd,
-            ),
-            cell(
-              table.rows[i][1],
-              isHeader: false,
-              isValue: true,
-              middleLeft: true,
-              odd: i.isOdd,
-            ),
-            cell(
-              table.rows[i][2],
-              isHeader: false,
-              isValue: false,
-              middleLeft: false,
-              odd: i.isOdd,
-            ),
-            cell(
-              table.rows[i][3],
-              isHeader: false,
-              isValue: true,
-              middleLeft: false,
-              odd: i.isOdd,
-            ),
-          ],
-        ),
-    ];
-
     return pw.Table(
-      columnWidths: widths,
-      border: pw.TableBorder(
-        left: pw.BorderSide(color: borderColor),
-        right: pw.BorderSide(color: borderColor),
-        bottom: pw.BorderSide(color: borderColor),
-        horizontalInside: pw.BorderSide(color: innerBorderColor),
-      ),
-      children: rows,
+      columnWidths: const {0: pw.FlexColumnWidth(1), 1: pw.FlexColumnWidth(1)},
+      children: [
+        for (final r in table.rows)
+          pw.TableRow(
+            children: [
+              cell(r[0], r[1], left: true),
+              r[2].trim().isEmpty && r[3].trim().isEmpty
+                  ? pw.SizedBox()
+                  : cell(r[2], r[3], left: false),
+            ],
+          ),
+      ],
     );
   }
-
-  static pw.Widget _infoCard(String title, String value) {
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
-      decoration: pw.BoxDecoration(
-        color: PdfColor.fromHex(AppPalette.primaryAccentHex),
-        borderRadius: pw.BorderRadius.circular(14),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          _metaLabel(title),
-          pw.SizedBox(height: 4),
-          _metaValue(value),
-        ],
-      ),
-    );
-  }
-
-  static pw.Widget _metaLabel(String text) => pw.Text(
-    text,
-    style: pw.TextStyle(
-      fontSize: 8.5,
-      color: PdfColor.fromHex(AppPalette.primaryBorderHex),
-    ),
-  );
-
-  static pw.Widget _metaValue(String text) => pw.Text(
-    text,
-    style: pw.TextStyle(
-      fontSize: 10.5,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.white,
-    ),
-  );
 
   static bool _sameMetadataValue(String a, String b) {
     return _normalizeMetadataValue(a) == _normalizeMetadataValue(b);
@@ -1321,8 +1423,7 @@ class ReportExportBuilder {
       }
     }
 
-    writeSummaryRow(startRow, table.headers, true, false);
-    var row = startRow + 1;
+    var row = startRow;
     for (var i = 0; i < table.rows.length; i++) {
       writeSummaryRow(row, table.rows[i], false, i.isOdd);
       row++;

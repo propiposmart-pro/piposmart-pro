@@ -83,9 +83,9 @@ class DepositActivityCard extends StatelessWidget {
                         entry.customerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                        style: const TextStyle(
                           color: AppPalette.ink,
-                        fontSize: 15,
+                          fontSize: 15,
                           fontWeight: AppFont.w800,
                         ),
                       ),
@@ -146,9 +146,9 @@ class DepositActivityCard extends StatelessWidget {
                         Text(
                           saldoText,
                           maxLines: 1,
-                        style: const TextStyle(
+                          style: const TextStyle(
                             color: AppPalette.ink,
-                          fontSize: 14,
+                            fontSize: 14,
                             fontWeight: AppFont.w700,
                           ),
                         ),

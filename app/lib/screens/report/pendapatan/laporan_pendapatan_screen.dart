@@ -21,7 +21,7 @@ import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 import 'package:piposmart_pro/core/utils/payment_icon_helper.dart';
 import 'package:piposmart_pro/core/utils/payment_name_helper.dart';
-import 'widgets/total_pendapatan_card.dart';
+import 'widgets/pendapatan_hero_card.dart';
 import 'widgets/pendapatan_filter_sheet.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -35,7 +35,7 @@ class LaporanPendapatanScreen extends StatefulWidget {
 
 class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   static const Color kPrimary = AppPalette.primary; // Piposmart Pro Orange
-  static const Color kBg = Color(0xFFF8F9FA);
+  static const Color kBg = Color(0xFFF6F7FB);
 
   PendapatanFilter _activeFilter = PendapatanFilter(
     filterBerdasarkan: 'Minggu Ini',
@@ -163,11 +163,11 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   }
 
   Future<void> _showFilter() async {
-    final result = await showModalBottomSheet<PendapatanFilter>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => PendapatanFilterSheet(initialFilter: _activeFilter),
+    final result = await Navigator.push<PendapatanFilter>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PendapatanFilterSheet(initialFilter: _activeFilter),
+      ),
     );
 
     if (result != null) {
@@ -382,24 +382,24 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
     return AppScaffold(
       backgroundColor: kBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.black87,
-            size: 20,
+            Icons.arrow_back_rounded,
+            color: AppPalette.ink,
+            size: 22,
           ),
         ),
         title: const Text(
           'Laporan Pendapatan',
           style: TextStyle(
-            color: Colors.black87,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-            letterSpacing: -0.2,
+            color: AppPalette.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
           ),
         ),
         actions: [
@@ -407,15 +407,28 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
             onPressed: _isExporting ? null : _showExportSheet,
             icon: _isExporting
                 ? const ReportExportIconSkeleton()
-                : Image.asset(
-                    'assets/icons/ic_download.webp',
-                    width: 22,
-                    height: 22,
-                    fit: BoxFit.contain,
+                : const Icon(
+                    Icons.description_outlined,
+                    color: AppPalette.primary,
                   ),
           ),
+          const SizedBox(width: 4),
         ],
       ),
+      floatingActionButton: canRead
+          ? FloatingActionButton(
+              heroTag: 'pendapatan_filter_fab',
+              onPressed: _showFilter,
+              backgroundColor: AppPalette.primary,
+              foregroundColor: Colors.white,
+              child: Badge(
+                isLabelVisible: _isFilterActive,
+                backgroundColor: Colors.white,
+                smallSize: 9,
+                child: const Icon(Icons.tune_rounded),
+              ),
+            )
+          : null,
       body: !canRead
           ? const SafeArea(
               child: SingleChildScrollView(
@@ -437,41 +450,28 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _StickyHeaderDelegate(
-                      minHeight: 225,
-                      maxHeight: 225,
-                      child: (shrinkOffset) => Container(
-                        color: kBg,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TotalPendapatanCard(
-                              totalPendapatan: provider.totalIncome,
-                              percentageChange: 0,
-                              periodLabel: _periodLabel,
-                              totalTransaksi:
-                                  0, // Transaction count not available in model yet
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          PendapatanHeroCard(
+                            total: provider.totalIncome,
+                            periodLabel: _periodLabel,
+                            dayCount: incomeReport.length,
+                          ),
+                          const SizedBox(height: 22),
+                          const Text(
+                            'Detail Uang Masuk',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppPalette.ink,
                             ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                const Text(
-                                  'Detail Uang Masuk',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: AppFont.w900,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const Spacer(),
-                                _buildFilterButton(),
-                              ],
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ),
                     ),
                   ),
@@ -506,23 +506,20 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                           if (!isTodayMissing) return const SizedBox.shrink();
 
                           return Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
-                                vertical: 12,
+                                vertical: 14,
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                ),
-                                boxShadow: [
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: const [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.02),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
+                                    color: Color(0x0F1B2A4A),
+                                    blurRadius: 18,
+                                    offset: Offset(0, 6),
                                   ),
                                 ],
                               ),
@@ -576,7 +573,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     ),
 
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate((context, index) {
                           final report = incomeReport[index];
@@ -597,55 +594,11 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                         ),
                       )
                     else
-                      const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                      const SliverToBoxAdapter(child: SizedBox(height: 100)),
                   ],
                 ],
               ),
             ),
-    );
-  }
-
-  Widget _buildFilterButton() {
-    return GestureDetector(
-      onTap: _showFilter,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: _isFilterActive
-                ? kPrimary
-                : Colors.black.withValues(alpha: 0.08),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.tune_rounded,
-              size: 14,
-              color: _isFilterActive ? kPrimary : Colors.black54,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Filter',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: AppFont.w800,
-                color: _isFilterActive ? kPrimary : Colors.black87,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -657,15 +610,15 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: isToday
-            ? Border.all(color: kPrimary.withValues(alpha: 0.3), width: 1.5)
+            ? Border.all(color: kPrimary.withValues(alpha: 0.35), width: 1.5)
             : null,
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isToday ? 0.08 : 0.03),
-            blurRadius: isToday ? 15 : 8,
-            offset: const Offset(0, 4),
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
           ),
         ],
       ),
@@ -709,12 +662,24 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
               child: ExpansionTile(
                 tilePadding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
                 childrenPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: kPrimary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 16,
+                    color: kPrimary,
+                  ),
+                ),
                 title: Text(
                   _dayLabel(report.tanggal),
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w800,
-                    color: Colors.black87,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppPalette.ink,
                   ),
                 ),
                 trailing: Row(
@@ -732,7 +697,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     const Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20,
-                      color: Colors.black26,
+                      color: AppPalette.muted,
                     ),
                   ],
                 ),
@@ -879,34 +844,4 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
     }
     return path ?? PaymentAssetUtil.getCategoryImage(kategori);
   }
-}
-
-class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final double minHeight;
-  final double maxHeight;
-  final Widget Function(double shrinkOffset) child;
-
-  _StickyHeaderDelegate({
-    required this.minHeight,
-    required this.maxHeight,
-    required this.child,
-  });
-
-  @override
-  double get minExtent => minHeight;
-  @override
-  double get maxExtent => maxHeight;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => child(shrinkOffset);
-
-  @override
-  bool shouldRebuild(covariant _StickyHeaderDelegate oldDelegate) =>
-      oldDelegate.minHeight != minHeight ||
-      oldDelegate.maxHeight != maxHeight ||
-      oldDelegate.child != child;
 }
