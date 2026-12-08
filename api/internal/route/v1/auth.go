@@ -96,13 +96,13 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 			protected.POST("/logout", authCtrl.Logout)
 			protected.POST("/device-session", controller.DeviceSessionReport(db))
 			protected.POST("/device-session/end", controller.DeviceSessionEnd(db))
-			protected.POST("/refresh-token", authCtrl.RefreshToken)
+			protected.POST("/refresh-token", middleware.RateLimit("refresh-token", 30, time.Minute), authCtrl.RefreshToken)
 			protected.POST("/push-token", authCtrl.RegisterPushToken)
 			protected.GET("/push-token/status", authCtrl.PushTokenStatus)
 			protected.POST("/push-token/unregister", authCtrl.UnregisterPushToken)
 
 			// Keamanan Akun
-			protected.PUT("/change-password", authCtrl.ChangePassword)
+			protected.PUT("/change-password", middleware.RateLimit("change-password", 5, 10*time.Minute), authCtrl.ChangePassword)
 			protected.PUT("/profile", authCtrl.UpdateProfile)
 			protected.DELETE("/delete-account", authCtrl.DeleteAccount)
 		}

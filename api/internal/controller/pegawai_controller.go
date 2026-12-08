@@ -1,11 +1,11 @@
 package controller
 
 import (
+	"fmt"
+	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"fmt"
-	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -25,7 +25,7 @@ func (ctrl *PegawaiController) Create(c *gin.Context) {
 	var req struct {
 		Nama            string `json:"nama" binding:"required"`
 		Email           string `json:"email" binding:"required,email"`
-		Password        string `json:"password" binding:"required,min=6"`
+		Password        string `json:"password" binding:"required,min=8"`
 		RoleID          string `json:"role_id" binding:"required"`
 		NoHP            string `json:"nohp"`
 		TanggalLahir    string `json:"tanggal_lahir"`

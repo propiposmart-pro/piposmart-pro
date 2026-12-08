@@ -1,6 +1,8 @@
 package v1
 
 import (
+	"time"
+
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
@@ -39,7 +41,7 @@ func RegisterPengeluaranRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		exp.GET("/:id", middleware.AuthPermission("pengeluaran", "read"), pgCtrl.Detail)
 
 		// Gunakan AuthPermission untuk membatasi siapa yang boleh mencatat pengeluaran uang outlet
-		exp.POST("", middleware.AuthPermission("pengeluaran", "create"), pgCtrl.Create)
+		exp.POST("", middleware.RateLimit("expense-create", 60, time.Minute), middleware.AuthPermission("pengeluaran", "create"), pgCtrl.Create)
 		exp.PUT("/:id", middleware.AuthPermission("pengeluaran", "update"), pgCtrl.Update)
 		exp.DELETE("/:id", middleware.AuthPermission("pengeluaran", "delete"), pgCtrl.Delete)
 	}
