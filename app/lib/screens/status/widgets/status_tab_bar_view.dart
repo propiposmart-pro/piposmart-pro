@@ -28,7 +28,7 @@ class StatusTabBarView extends StatelessWidget {
     final prov = context.watch<StatusProvider>();
     final items = prov.getItemsByStatus(status);
 
-    if (prov.isLoading && items.isEmpty) {
+    if (prov.isLoading) {
       return const StatusListSkeleton();
     }
 

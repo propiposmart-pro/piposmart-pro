@@ -11,7 +11,6 @@ import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
-import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 
 class OmsetDetailPage extends StatefulWidget {
   final String dateLabel;
@@ -154,7 +153,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
       _query = text;
-      unawaited(runWithFilterLoadingToast(context, () async => _fetchData()));
+      unawaited(_fetchData());
     });
   }
 
@@ -167,10 +166,10 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     _fetchData();
   }
 
-  void _fetchData() {
+  Future<void> _fetchData() {
     final report = Provider.of<LaporanProvider>(context, listen: false);
     final range = _range();
-    report.fetchOmsetDetail(
+    return report.fetchOmsetDetail(
       widget.token,
       date: range.start,
       endDate: range.end,
@@ -207,7 +206,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
         _currentDate = result.date;
         _hasActiveFilter = _isFilterActive();
       });
-      await runWithFilterLoadingToast(context, () async => _fetchData());
+      await _fetchData();
     }
   }
 
@@ -307,7 +306,11 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
           ),
           Expanded(
             child: provider.isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? ListView.builder(
+                    padding: const EdgeInsets.only(top: 12),
+                    itemCount: 5,
+                    itemBuilder: (_, __) => const ReportLoadMoreTileSkeleton(),
+                  )
                 : provider.errorMessage != null
                 ? ReportErrorView(
                     message: provider.errorMessage!,

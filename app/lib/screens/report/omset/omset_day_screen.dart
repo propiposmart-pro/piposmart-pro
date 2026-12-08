@@ -18,7 +18,6 @@ import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.d
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 
 /// Ringkasan penjualan satu tanggal: tab Keuangan & Transaksi, lalu tombol ke
 /// Riwayat Transaksi.
@@ -56,6 +55,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   Map<String, dynamic>? _data;
   String? _error;
+  bool _isLoading = false;
   int _tab = 0;
   OmsetFilterResult? _filter;
 
@@ -97,13 +97,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
     );
     if (result == null || !mounted) return;
     setState(() => _filter = result);
-    final toast = showFilterLoadingToast(context);
-    final startedAt = DateTime.now();
     await _load();
-    final remaining = const Duration(milliseconds: 900) -
-        DateTime.now().difference(startedAt);
-    if (remaining > Duration.zero) await Future<void>.delayed(remaining);
-    toast.remove();
   }
 
   void _showExportSheet() {
@@ -187,7 +181,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _isLoading = true;
+    });
     try {
       final f = _filter;
       final statusBayar = f != null ? f.statusBayar : widget.statusPembayaran;
@@ -211,6 +208,8 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       if (mounted) setState(() => _data = data);
     } catch (_) {
       if (mounted) setState(() => _error = 'Ringkasan gagal dimuat');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -276,7 +275,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       ),
       body: _error != null
           ? ReportErrorView(message: _error!, onRetry: _load)
-          : _data == null
+          : _isLoading || _data == null
           ? const OmsetDaySkeleton()
           : RefreshIndicator(
               onRefresh: _load,

@@ -47,7 +47,7 @@ class StatusProvider extends ChangeNotifier {
         _resetAndFetchInitial();
       } else if (event is OrderStatusChanged) {
         // updateStatusBulk sudah refresh sebelum menyiarkan event untuk
-        // provider lain. Jangan request counts + aggregated dua kali.
+        // provider lain. Jangan request counts + daftar seluruh status dua kali.
         if (_isLoading) return;
         debugPrint(
           "🔔 StatusProvider: OrderStatusChanged detected, refreshing data...",
@@ -122,9 +122,20 @@ class StatusProvider extends ChangeNotifier {
       String queryParams = "?order=$_orderBy";
       if (_startDate != null) queryParams += "&start=$_startDate&end=$_endDate";
 
+      const requestTimeout = Duration(seconds: 5);
+      final initialStatus = statuses.isEmpty ? 'Antrian' : statuses.first;
+      final queueUrl =
+          '/status/queue?status=${Uri.encodeQueryComponent(initialStatus)}'
+          '&page=1&limit=20&order=$_orderBy'
+          '${_startDate != null ? '&start=$_startDate&end=$_endDate' : ''}';
+
       final results = await Future.wait([
-        ApiClient.getWithCache('/status/counts$queryParams', token: token),
-        ApiClient.getWithCache('/status/aggregated$queryParams', token: token),
+        ApiClient.getWithCache(
+          '/status/counts$queryParams',
+          token: token,
+          timeout: requestTimeout,
+        ),
+        ApiClient.getWithCache(queueUrl, token: token, timeout: requestTimeout),
       ]);
 
       if (results[0].statusCode == 200) {
@@ -132,15 +143,12 @@ class StatusProvider extends ChangeNotifier {
       }
 
       if (results[1].statusCode == 200) {
-        final Map<String, dynamic> body = jsonDecode(results[1].body)['data'];
-        for (var status in statuses) {
-          final List rawList = body[status] ?? [];
-          _queueData[status] = rawList
-              .map((e) => QueueItem.fromJson(e))
-              .toList();
-          _currentPage[status] = 2;
-          _hasMore[status] = rawList.length >= 20;
-        }
+        final List rawList = jsonDecode(results[1].body)['data'] ?? [];
+        _queueData[initialStatus] = rawList
+            .map((e) => QueueItem.fromJson(e))
+            .toList();
+        _currentPage[initialStatus] = 2;
+        _hasMore[initialStatus] = rawList.length >= 20;
       }
     } catch (e) {
       debugPrint("Error fetchInitialData: $e");
@@ -179,7 +187,11 @@ class StatusProvider extends ChangeNotifier {
           '/status/queue?status=$status&page=$page&limit=20&order=$_orderBy';
       if (_startDate != null) url += '&start=$_startDate&end=$_endDate';
 
-      final res = await ApiClient.getWithCache(url, token: token);
+      final res = await ApiClient.getWithCache(
+        url,
+        token: token,
+        timeout: const Duration(seconds: 5),
+      );
       if (res.statusCode == 200) {
         final List rawData = jsonDecode(res.body)['data'] ?? [];
         final List<QueueItem> newItems = rawData

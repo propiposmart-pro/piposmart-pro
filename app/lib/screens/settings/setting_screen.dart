@@ -34,11 +34,18 @@ class SettingScreen extends StatefulWidget {
 }
 
 class _SettingScreenState extends State<SettingScreen> {
+  bool _initialLoading = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Jangan menahan halaman sampai endpoint pelengkap selesai. Endpoint
+      // employees/app-settings bisa lambat; data akan masuk lewat notifyListeners
+      // setelah halaman sudah tampil.
       context.read<SettingProvider>().fetchSettingsData();
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      if (mounted) setState(() => _initialLoading = false);
     });
   }
 
@@ -112,7 +119,15 @@ class _SettingScreenState extends State<SettingScreen> {
   Widget build(BuildContext context) {
     final settingProv = context.watch<SettingProvider>();
     final authProv = context.watch<AuthProvider>();
-    final outlet = settingProv.outletData;
+    final appOutlet = context.watch<AppProvider>().outlet;
+    final outlet =
+        settingProv.outletData ??
+        (appOutlet == null
+            ? null
+            : <String, dynamic>{
+                'ot_nama': appOutlet.nama,
+                'ot_alamat': appOutlet.alamat,
+              });
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
@@ -136,7 +151,9 @@ class _SettingScreenState extends State<SettingScreen> {
           ],
         ),
       ),
-      body: settingProv.isLoading
+      // Pertahankan konten saat refresh background agar halaman tidak
+      // berkedip dari skeleton ke layout utama setiap kali provider refresh.
+      body: _initialLoading
           ? const SettingsHomeSkeleton()
           : ResponsiveCenter(
               child: SingleChildScrollView(

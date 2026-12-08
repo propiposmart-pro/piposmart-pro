@@ -1,10 +1,11 @@
 package controller
 
 import (
-	"piposmart/internal/service"
-	"piposmart/internal/utils"
 	"encoding/json"
 	"net/http"
+	"piposmart/internal/service"
+	"piposmart/internal/utils"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
@@ -87,9 +88,28 @@ func (ctrl *PayrollController) GetActive(c *gin.Context) {
 
 func (ctrl *PayrollController) GetHistory(c *gin.Context) {
 	outletID, _ := c.Get("outlet_id")
-	rows, err := ctrl.svc.ListHistory(outletID.(string))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "0"))
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if limit < 0 || limit > 100 {
+		limit = 0
+	}
+	if page < 1 {
+		page = 1
+	}
+	offset := 0
+	if limit > 0 {
+		offset = (page - 1) * limit
+	}
+	rows, total, err := ctrl.svc.ListHistory(outletID.(string), limit, offset)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if limit > 0 {
+		utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil riwayat payroll", gin.H{
+			"items": rows, "page": page, "limit": limit, "total": total,
+			"has_more": int64(offset+len(rows)) < total,
+		})
 		return
 	}
 	utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil riwayat payroll", rows)

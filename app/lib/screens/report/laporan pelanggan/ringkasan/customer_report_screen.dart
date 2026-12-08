@@ -15,7 +15,6 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
-import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
@@ -113,14 +112,14 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
     return ReportExportBuilder.formatRupiah(value);
   }
 
-  void _fetchData() {
+  Future<void> _fetchData() {
     final token = context.read<AuthProvider>().token ?? '';
     final now = DateTime.now();
     final startDate =
         _filterStartDate ?? DateTime.now().subtract(const Duration(days: 6));
     final endDate = _filterEndDate ?? now;
 
-    context.read<LaporanProvider>().fetchCustomerGrowthReport(
+    return context.read<LaporanProvider>().fetchCustomerGrowthReport(
       token,
       startDate: _formatDateParam(startDate),
       endDate: _formatDateParam(endDate),
@@ -150,7 +149,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
       _filterEndDate = result['endDate'] as DateTime?;
     });
 
-    await runWithFilterLoadingToast(context, () async => _fetchData());
+    await _fetchData();
   }
 
   Future<void> _showExportSheet(LaporanProvider provider) async {

@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AttendanceProvider extends ChangeNotifier {
+  static const _requestTimeout = Duration(seconds: 5);
   AttendanceConfiguration _configuration = AttendanceConfiguration.defaults();
   AttendanceConfiguration get configuration => _configuration;
 
@@ -369,7 +370,11 @@ class AttendanceProvider extends ChangeNotifier {
     }
     final path =
         '/attendance/records${query.isEmpty ? '' : '?${query.join('&')}'}';
-    final response = await ApiClient.get(path, token: token);
+    final response = await ApiClient.getWithCache(
+      path,
+      token: token,
+      timeout: _requestTimeout,
+    );
     if (response.statusCode != 200) return;
     final body = jsonDecode(response.body) as Map<String, dynamic>;
     final rawData = body['data'];
@@ -400,9 +405,10 @@ class AttendanceProvider extends ChangeNotifier {
         : month == null
         ? ''
         : '?month=$currentMonth';
-    final response = await ApiClient.get(
+    final response = await ApiClient.getWithCache(
       '/attendance/leave-requests$query',
       token: token,
+      timeout: _requestTimeout,
     );
     if (response.statusCode != 200) return;
     final rawData = (jsonDecode(response.body) as Map<String, dynamic>)['data'];
@@ -439,7 +445,11 @@ class AttendanceProvider extends ChangeNotifier {
   Future<void> loadHolidays() async {
     final token = AuthStorage.token;
     if (token == null || token.isEmpty) return;
-    final response = await ApiClient.get('/attendance/holidays', token: token);
+    final response = await ApiClient.getWithCache(
+      '/attendance/holidays',
+      token: token,
+      timeout: _requestTimeout,
+    );
     if (response.statusCode != 200) return;
     final data = (jsonDecode(response.body) as Map<String, dynamic>)['data'];
     if (data is List) {

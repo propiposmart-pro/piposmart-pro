@@ -51,6 +51,7 @@ class PayrollDetailViewData {
 }
 
 class PayrollProvider extends ChangeNotifier {
+  static const _requestTimeout = Duration(seconds: 5);
   bool _isLoading = false;
   String? _errorMessage;
   Map<String, dynamic>? _summary;
@@ -569,7 +570,11 @@ class PayrollProvider extends ChangeNotifier {
     }
     try {
       final token = AuthStorage.token;
-      final res = await ApiClient.get('/payroll/active', token: token);
+      final res = await ApiClient.getWithCache(
+        '/payroll/active',
+        token: token,
+        timeout: _requestTimeout,
+      );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['status'] == true) {
         _summary = Map<String, dynamic>.from(body['data'] ?? {});
@@ -645,9 +650,10 @@ class PayrollProvider extends ChangeNotifier {
   Future<void> fetchPendingEmployees({bool silent = false}) async {
     try {
       final token = AuthStorage.token;
-      final res = await ApiClient.get(
+      final res = await ApiClient.getWithCache(
         '/payroll/pending-employees',
         token: token,
+        timeout: _requestTimeout,
       );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['status'] == true) {
@@ -665,7 +671,11 @@ class PayrollProvider extends ChangeNotifier {
   Future<void> fetchConfigs({bool silent = false}) async {
     try {
       final token = AuthStorage.token;
-      final res = await ApiClient.get('/payroll/configs', token: token);
+      final res = await ApiClient.getWithCache(
+        '/payroll/configs',
+        token: token,
+        timeout: _requestTimeout,
+      );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['status'] == true) {
         _configs = List<Map<String, dynamic>>.from(
@@ -682,11 +692,19 @@ class PayrollProvider extends ChangeNotifier {
   Future<void> fetchHistory({bool silent = false}) async {
     try {
       final token = AuthStorage.token;
-      final res = await ApiClient.get('/payroll/history', token: token);
+      const page = 1;
+      const limit = 20;
+      final res = await ApiClient.getWithCache(
+        '/payroll/history?page=$page&limit=$limit',
+        token: token,
+        timeout: _requestTimeout,
+      );
       final body = jsonDecode(res.body);
       if (res.statusCode == 200 && body['status'] == true) {
+        final raw = body['data'];
+        final items = raw is Map ? raw['items'] : raw;
         _historyItems = List<Map<String, dynamic>>.from(
-          (body['data'] ?? const []).map((e) => Map<String, dynamic>.from(e)),
+          (items ?? const []).map((e) => Map<String, dynamic>.from(e)),
         );
         notifyListeners();
       }
