@@ -255,7 +255,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 	query.Select("DATE(tr_created) as tanggal, SUM(tr_total) as total_omset, COUNT(tr_id) as total_transaksi").Group("DATE(tr_created)").Order("DATE(tr_created) DESC").Limit(limit).Offset((page - 1) * limit).Scan(&list)
 
 	// Query metode pembayaran — mirip pola GetIncomeReport / GetProfitLossReport
-	metodeQuery := `SELECT mp.mp_id as id, mp.mp_nama_metode as nama, SUM(dp.dptr_jumlah_dp) as nominal
+	metodeQuery := `SELECT mp.mp_id as id, mp.mp_nama_metode as nama, SUM(dp.dptr_jumlah_dp) as nominal, 'transaksi' as sumber
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
@@ -756,7 +756,7 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 }
 
 func (s *FinanceService) GetProfitLossReport(outletID string, start, end string) (map[string]interface{}, error) {
-	cacheKey := fmt.Sprintf("finance:profit_loss:v5:%s:%s:%s", outletID, start, end)
+	cacheKey := fmt.Sprintf("finance:profit_loss:v6:%s:%s:%s", outletID, start, end)
 	var cachedRes map[string]interface{}
 	if database.GetCache(cacheKey, &cachedRes) {
 		return cachedRes, nil
@@ -876,7 +876,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		UNION ALL
 		SELECT COALESCE(mp2.mp_id, 'DEPOSIT_TOP_UP') as id,
 			COALESCE(mp2.mp_nama_metode, 'Top Up Deposit') as nama,
-			SUM(cdt.cdt_total_paid) as nominal
+			SUM(cdt.cdt_total_paid) as nominal, 'deposit' as sumber
 		FROM ac_customer_deposit_cash_events cdt
 		LEFT JOIN ac_metode_pembayaran mp2 ON cdt.cdt_payment_method = mp2.mp_id
 		WHERE cdt.cdt_outlet = ? AND cdt.cdt_created BETWEEN ? AND ?
