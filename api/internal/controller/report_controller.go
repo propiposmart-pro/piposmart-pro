@@ -44,6 +44,9 @@ func (ctrl *ReportController) GetTransactionReport(c *gin.Context) {
 	if limit < 1 {
 		limit = 20
 	}
+	if limit > 200 {
+		limit = 200
+	}
 
 	report, err := ctrl.svc.GetAllTransactionReport(outletID, start+" 00:00:00", end+" 23:59:59", status, statusPembayaran, search, customerID, page, limit)
 	if err != nil {
