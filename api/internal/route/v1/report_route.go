@@ -2,6 +2,7 @@ package v1
 
 import (
 	"piposmart/internal/controller"
+	"piposmart/internal/database"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
 
@@ -10,6 +11,9 @@ import (
 )
 
 func RegisterReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
+	if database.ReadDB != nil {
+		db = database.ReadDB
+	}
 	reportSvc := service.NewReportService(db)
 	ctrl := controller.NewReportController(reportSvc)
 

@@ -143,19 +143,18 @@ class SettingProvider extends ChangeNotifier {
       final token = AuthStorage.token;
       if (token == null) return;
 
-      // 1. Fetch Profile Outlet
-      final response = await ApiClient.get('/outlet/profile', token: token);
+      // Ketiganya independen. Jalankan paralel supaya menu Akun/Pusat Bantuan
+      // tidak menunggu profil selesai sebelum mulai mengambil data lain.
+      final responses = await Future.wait([
+        ApiClient.get('/outlet/profile', token: token),
+        ApiClient.get('/employees', token: token),
+        ApiClient.get('/app-settings', token: token),
+      ]);
+      final response = responses[0];
+      final empResponse = responses[1];
+      final appSettingsResponse = responses[2];
       final profileRes = jsonDecode(response.body);
-
-      // 2. Fetch List Pegawai buat dapet total riil (Nggak cuma limit)
-      final empResponse = await ApiClient.get('/employees', token: token);
       final empRes = jsonDecode(empResponse.body);
-
-      // 3. Fetch App Settings (Global)
-      final appSettingsResponse = await ApiClient.get(
-        '/app-settings',
-        token: token,
-      );
       final appSettingsRes = jsonDecode(appSettingsResponse.body);
 
       if (appSettingsResponse.statusCode == 200 &&

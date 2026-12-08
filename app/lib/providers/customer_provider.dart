@@ -14,26 +14,55 @@ class CustomerProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
   bool hasLoaded = false;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+  int _page = 0;
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
   String? errorMessage;
 
   String _searchQuery = '';
   String get searchQuery => _searchQuery;
 
   // 1. FETCH CUSTOMERS
-  Future<void> fetchCustomers() async {
+  Future<void> fetchCustomers({bool loadMore = false}) async {
+    if (loadMore) {
+      if (_isLoadingMore || !_hasMore) return;
+      _isLoadingMore = true;
+      notifyListeners();
+    } else {
+      if (_isLoading) return;
+      _page = 0;
+      _hasMore = true;
+      _setLoading(true);
+    }
     errorMessage = null;
-    _setLoading(true);
 
     try {
       final token = AuthStorage.token;
-      final response = await ApiClient.get("/pelanggan", token: token);
+      final nextPage = _page + 1;
+      final response = await ApiClient.get(
+        "/pelanggan?page=$nextPage&limit=50",
+        token: token,
+      );
 
       final body = jsonDecode(response.body);
 
       // Backend menggunakan key "status"
       if (response.statusCode == 200 && body['status'] == true) {
-        final List rawData = body['data'] ?? [];
-        _customers = rawData.map((e) => Customer.fromJson(e)).toList();
+        final payload = body['data'];
+        final List rawData = payload is Map
+            ? (payload['items'] ?? [])
+            : (payload ?? []);
+        final items = rawData.map((e) => Customer.fromJson(e)).toList();
+        if (loadMore) {
+          _customers.addAll(items);
+        } else {
+          _customers = items;
+        }
+        _page = payload is Map ? (payload['page'] as num?)?.toInt() ?? nextPage : nextPage;
+        final totalPages = payload is Map ? (payload['total_pages'] as num?)?.toInt() : null;
+        _hasMore = totalPages != null ? _page < totalPages : items.length >= 50;
 
         // DEFAULT SORT: Urutkan Alfabet A-Z
         _sortCustomers();
@@ -46,7 +75,12 @@ class CustomerProvider extends ChangeNotifier {
       errorMessage = userFriendlyError(e);
       debugPrint("Error fetching customers: $e");
     } finally {
-      _setLoading(false);
+      if (loadMore) {
+        _isLoadingMore = false;
+        notifyListeners();
+      } else {
+        _setLoading(false);
+      }
     }
   }
 

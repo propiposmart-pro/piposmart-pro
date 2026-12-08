@@ -164,7 +164,7 @@ export default function () {
 
   // 2. Daftar transaksi (dipanggil kasir setiap membuka layar status)
   group('daftar transaksi', () => {
-    const r = http.get(`${BASE}/transactions?limit=100`, { headers: headers(), tags: { name: 'list_transaksi' } });
+    const r = http.get(`${BASE}/transactions?page=1&limit=20`, { headers: headers(), tags: { name: 'list_transaksi' } });
     tList.add(r.timings.duration);
     if (r.status === 401) session = null;
     ok = check(r, { 'list 200': (x) => x.status === 200 }) && ok;

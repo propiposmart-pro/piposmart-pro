@@ -11,6 +11,7 @@ import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 
 class OmsetDetailPage extends StatefulWidget {
   final String dateLabel;
@@ -153,7 +154,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
     _debounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
       _query = text;
-      _fetchData();
+      unawaited(runWithFilterLoadingToast(context, () async => _fetchData()));
     });
   }
 
@@ -206,7 +207,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
         _currentDate = result.date;
         _hasActiveFilter = _isFilterActive();
       });
-      _fetchData();
+      await runWithFilterLoadingToast(context, () async => _fetchData());
     }
   }
 

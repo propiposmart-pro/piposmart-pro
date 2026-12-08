@@ -1,17 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import '../core/constants/api_endpoints.dart';
 import '../core/events/app_events.dart';
 import '../core/utils/api_client.dart';
 import '../core/utils/auth_storage.dart';
 import '../data/models/nobu_payment_model.dart';
 
-class NobuPaymentProvider extends ChangeNotifier {
+class NobuPaymentProvider extends ChangeNotifier with WidgetsBindingObserver {
   NobuPaymentModel? _payment;
   bool _isLoading = false;
   String? _errorMessage;
   Timer? _pollTimer;
+  String? _pollingOrderId;
+
+  NobuPaymentProvider() {
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   NobuPaymentModel? get payment => _payment;
   bool get isLoading => _isLoading;
@@ -79,6 +85,7 @@ class NobuPaymentProvider extends ChangeNotifier {
 
   void startPolling(String orderId) {
     stopPolling();
+    _pollingOrderId = orderId;
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
       final result = await refreshStatus(orderId);
       // Berhenti polling begitu status final tercapai. `null` berarti error
@@ -90,6 +97,22 @@ class NobuPaymentProvider extends ChangeNotifier {
   void stopPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;
+    _pollingOrderId = null;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_pollingOrderId == null) return;
+    if (state == AppLifecycleState.resumed && _pollTimer == null) {
+      final orderId = _pollingOrderId!;
+      _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
+        final result = await refreshStatus(orderId);
+        if (result != null && !result.isWaiting) stopPolling();
+      });
+    } else if (state != AppLifecycleState.resumed) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
   }
 
   void clear() {
@@ -106,6 +129,7 @@ class NobuPaymentProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     stopPolling();
     super.dispose();
   }

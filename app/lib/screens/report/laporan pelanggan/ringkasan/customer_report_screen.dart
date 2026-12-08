@@ -15,6 +15,7 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
+import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
@@ -149,7 +150,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
       _filterEndDate = result['endDate'] as DateTime?;
     });
 
-    _fetchData();
+    await runWithFilterLoadingToast(context, () async => _fetchData());
   }
 
   Future<void> _showExportSheet(LaporanProvider provider) async {

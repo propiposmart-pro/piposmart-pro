@@ -32,7 +32,6 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
       final provider = context.read<ReportProvider>();
-      provider.fetchOutletProfile();
       if (auth.canReadDailyReportSummary || auth.canReadAnyReport) {
         provider.fetchSummary(isDashboard: true);
       }

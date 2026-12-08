@@ -15,6 +15,9 @@ import (
 	"gorm.io/gorm"
 )
 
+// ReadDB is optional and used only by read-heavy report routes.
+var ReadDB *gorm.DB
+
 // withSessionTimeZone menambahkan time_zone WIB (+07:00) ke DSN supaya berlaku
 // di SEMUA koneksi pool. DSN sengaja tidak di-parse lalu ditulis ulang: itu
 // mengubah loc=Local menjadi loc=WIB (nama zona buatan di main) yang tidak
@@ -207,6 +210,30 @@ func InitDB(dsn string) (*gorm.DB, error) {
 	return db, nil
 }
 
+// InitReadDB opens an optional read-only pool. It deliberately skips
+// migrations; schema changes must always be applied to the primary first.
+func InitReadDB(dsn string) (*gorm.DB, error) {
+	if strings.TrimSpace(dsn) == "" {
+		return nil, nil
+	}
+	db, err := gorm.Open(mysql.Open(withSessionTimeZone(dsn)), &gorm.Config{
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	sqlDB.SetMaxOpenConns(envInt("READ_DB_MAX_OPEN_CONNS", 30))
+	sqlDB.SetMaxIdleConns(envInt("READ_DB_MAX_IDLE_CONNS", 10))
+	sqlDB.SetConnMaxLifetime(30 * time.Minute)
+	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
+	ReadDB = db
+	return db, nil
+}
+
 const normalizeRolePermissionsMigration = "20261009_normalize_role_permissions_v2"
 const normalizeRolePermissionsChecksum = "sha256:role-permission-read-and-no-delete-v2"
 const depositUsageReversalMigration = "20261009_deposit_usage_reversal_v1"
@@ -215,6 +242,10 @@ const depositCashEventsViewMigration = "20261009_deposit_cash_events_view_v1"
 const depositCashEventsViewChecksum = "sha256:deposit-cash-events-view-v1"
 const payrollIDWidthMigration = "20261009_payroll_id_width_v1"
 const payrollIDWidthChecksum = "sha256:payroll-id-width-36-v1"
+const reportIndexesMigration = "20261208_report_indexes_v1"
+const reportIndexesChecksum = "sha256:report-indexes-v1"
+const listIndexesMigration = "20261208_list_indexes_v1"
+const listIndexesChecksum = "sha256:list-indexes-v1"
 
 type migrationResult struct {
 	RowsAffected int64
@@ -236,10 +267,86 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedSchemaMigration(db, payrollIDWidthMigration, payrollIDWidthChecksum, widenPayrollIDs); err != nil {
 		return err
 	}
+	if err := applyTrackedSchemaMigration(db, reportIndexesMigration, reportIndexesChecksum, createReportIndexes); err != nil {
+		return err
+	}
+	if err := applyTrackedSchemaMigration(db, listIndexesMigration, listIndexesChecksum, createListIndexes); err != nil {
+		return err
+	}
 	if err := applyTrackedMigration(db, subscriptionPlanSeedMigration, subscriptionPlanSeedChecksum, seedSubscriptionPlans); err != nil {
 		return err
 	}
 	return applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2)
+}
+
+// createReportIndexes adds the access paths used by the report dashboard.
+// These tables predate the tracked migration system, so indexes are created
+// conditionally to keep startup safe for existing installations.
+func createReportIndexes(db *gorm.DB) (migrationResult, error) {
+	indexes := []struct {
+		table   string
+		name    string
+		columns string
+	}{
+		{"ac_transaksi", "idx_report_transaksi_outlet_created_status", "tr_outlet, tr_created, tr_status_order"},
+		{"ac_dp_transaksi", "idx_report_dp_transaksi_created_outlet", "dptr_tanggal_dp, dptr_transaksi, dptr_metode_pembayaran"},
+		{"ac_pengeluaran", "idx_report_pengeluaran_outlet_tanggal", "pg_outlet, pg_tanggal"},
+		{"ac_customer_deposit_topups", "idx_report_deposit_topups_outlet_created", "cdt_outlet, cdt_created"},
+		{"ac_customer_deposit_adjustments", "idx_report_deposit_adjustments_outlet_created", "caj_outlet, caj_created"},
+	}
+
+	var created int64
+	for _, index := range indexes {
+		var count int64
+		if err := db.Raw(`
+			SELECT COUNT(*)
+			FROM information_schema.statistics
+			WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?`,
+			index.table, index.name).Scan(&count).Error; err != nil {
+			return migrationResult{}, err
+		}
+		if count > 0 {
+			continue
+		}
+		statement := fmt.Sprintf("CREATE INDEX %s ON %s (%s)", index.name, index.table, index.columns)
+		if err := db.Exec(statement).Error; err != nil {
+			return migrationResult{}, err
+		}
+		created++
+	}
+	return migrationResult{RowsAffected: created}, nil
+}
+
+func createListIndexes(db *gorm.DB) (migrationResult, error) {
+	indexes := []struct {
+		table   string
+		name    string
+		columns string
+	}{
+		{"ac_transaksi", "idx_transaction_list_outlet_customer_created", "tr_outlet, tr_pelanggan, tr_created"},
+		{"ac_pelanggan", "idx_customer_list_outlet_name", "pl_outlet, pl_nama"},
+	}
+
+	var created int64
+	for _, index := range indexes {
+		var count int64
+		if err := db.Raw(`
+			SELECT COUNT(*)
+			FROM information_schema.statistics
+			WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?`,
+			index.table, index.name).Scan(&count).Error; err != nil {
+			return migrationResult{}, err
+		}
+		if count > 0 {
+			continue
+		}
+		statement := fmt.Sprintf("CREATE INDEX %s ON %s (%s)", index.name, index.table, index.columns)
+		if err := db.Exec(statement).Error; err != nil {
+			return migrationResult{}, err
+		}
+		created++
+	}
+	return migrationResult{RowsAffected: created}, nil
 }
 
 func applyTrackedMigration(db *gorm.DB, key, checksum string, run func(*gorm.DB) (migrationResult, error)) error {

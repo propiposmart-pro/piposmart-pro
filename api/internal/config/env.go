@@ -10,6 +10,8 @@ import (
 
 type Config struct {
 	DB_DSN        string
+	ReadDB_DSN    string
+	ServiceMode   string
 	AppPort       string
 	RedisAddr     string
 	RedisUsername string
@@ -34,6 +36,8 @@ func LoadConfig() *Config {
 
 	return &Config{
 		DB_DSN:        dsn,
+		ReadDB_DSN:    GetEnv("READ_DB_DSN", ""),
+		ServiceMode:   GetEnv("SERVICE_MODE", "all"),
 		AppPort:       GetEnv("APP_PORT", "8080"),
 		RedisAddr:     GetEnv("REDIS_ADDR", "Redis-Server:6379"),
 		RedisUsername: GetEnv("REDIS_USERNAME", ""),

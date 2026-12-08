@@ -1,9 +1,9 @@
 package service
 
 import (
+	"errors"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
-	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +24,14 @@ type PelangganListItem struct {
 	LastTransactionID *string    `gorm:"column:last_transaction_id" json:"last_transaction_id"`
 	DepositRupiah     float64    `gorm:"column:deposit_rupiah" json:"deposit_rupiah"`
 	DepositKg         float64    `gorm:"column:deposit_kg" json:"deposit_kg"`
+}
+
+type PaginatedPelangganResult struct {
+	Items      []PelangganListItem `json:"items"`
+	Page       int                 `json:"page"`
+	Limit      int                 `json:"limit"`
+	Total      int64               `json:"total"`
+	TotalPages int                 `json:"total_pages"`
 }
 
 type BulkImportCustomerInput struct {
@@ -115,6 +123,34 @@ func (s *PelangganService) List(outletID string) ([]PelangganListItem, error) {
 		Order("p.pl_nama ASC").
 		Scan(&pelanggan).Error
 	return pelanggan, err
+}
+
+func (s *PelangganService) ListPaginated(outletID string, page, limit int) (PaginatedPelangganResult, error) {
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+	var total int64
+	base := s.db.Table("ac_pelanggan AS p").Where("p.pl_outlet = ?", outletID)
+	if err := base.Count(&total).Error; err != nil {
+		return PaginatedPelangganResult{}, err
+	}
+	var items []PelangganListItem
+	err := base.Select(`p.*, t.last_trx AS last_transaction_at, t.last_id AS last_transaction_id,
+		COALESCE(d.cda_balance_rupiah, 0) AS deposit_rupiah,
+		COALESCE(d.cda_balance_kg, 0) AS deposit_kg`).
+		Joins(`LEFT JOIN (SELECT tr_pelanggan, MAX(tr_created) AS last_trx,
+		SUBSTRING_INDEX(GROUP_CONCAT(tr_id ORDER BY tr_created DESC), ',', 1) AS last_id
+		FROM ac_transaksi WHERE tr_outlet = ? AND tr_status_order <> 'Batal' GROUP BY tr_pelanggan) t ON t.tr_pelanggan = p.pl_id`, outletID).
+		Joins("LEFT JOIN ac_customer_deposit_accounts d ON d.cda_customer = p.pl_id AND d.cda_outlet = p.pl_outlet").
+		Order("p.pl_nama ASC").Limit(limit).Offset((page - 1) * limit).Scan(&items).Error
+	if err != nil {
+		return PaginatedPelangganResult{}, err
+	}
+	pages := int((total + int64(limit) - 1) / int64(limit))
+	return PaginatedPelangganResult{Items: items, Page: page, Limit: limit, Total: total, TotalPages: pages}, nil
 }
 
 func (s *PelangganService) GetByID(id string, outletID string) (model.Pelanggan, error) {

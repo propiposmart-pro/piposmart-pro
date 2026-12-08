@@ -32,6 +32,7 @@ class CustomerListScreen extends StatefulWidget {
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   String _searchQuery = "";
   bool _selectionMode = false;
   final Set<String> _selectedCustomerIds = <String>{};
@@ -118,6 +119,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Dua avatar didekode sekali di awal; tiap baris lalu memakai cache ini.
@@ -135,6 +137,20 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         context.read<CustomerProvider>().fetchCustomers();
       }
     });
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels <
+        _scrollController.position.maxScrollExtent - 500) return;
+    context.read<CustomerProvider>().fetchCustomers(loadMore: true);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _showCustomerPreview(dynamic customer, CustomerProvider provider) {
@@ -1083,9 +1099,16 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     CustomerProvider provider,
   ) {
     return ListView.builder(
+      controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 184),
-      itemCount: filteredCustomers.length,
+      itemCount: filteredCustomers.length + (provider.isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
+        if (index >= filteredCustomers.length) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
         final customer = filteredCustomers[index];
         final selected = _selectedCustomerIds.contains(customer.id);
         final birthdayDays = _daysUntilBirthday(customer);
