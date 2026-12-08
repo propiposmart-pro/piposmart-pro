@@ -123,9 +123,9 @@ class SettingProvider extends ChangeNotifier {
     }
   }
 
-  /// Load Full Settings (Kini hanya perlu hit profile outlet karena data addon ada di sana)
-  // Update fungsi fetchSettingsData
+  /// Load profil utama dan data pelengkap halaman Akun.
   Future<void> fetchSettingsData({bool silent = false}) async {
+    if (_isLoading) return;
     // Baca outlet ID terbaru jika sudah ada. Pada first login nilainya bisa
     // belum tertulis, jadi profile response tetap dipakai sebagai source of truth.
     final outletId = await _storage.read(key: 'current_outlet_id');
@@ -134,7 +134,7 @@ class SettingProvider extends ChangeNotifier {
       _currentOutletId = outletId;
     }
 
-    if (!silent) {
+    if (!silent && _outletData == null) {
       _isLoading = true;
       notifyListeners();
     }
@@ -143,24 +143,26 @@ class SettingProvider extends ChangeNotifier {
       final token = AuthStorage.token;
       if (token == null) return;
 
-      // Ketiganya independen. Jalankan paralel supaya menu Akun/Pusat Bantuan
-      // tidak menunggu profil selesai sebelum mulai mengambil data lain.
-      final responses = await Future.wait([
-        ApiClient.get('/outlet/profile', token: token),
-        ApiClient.get('/employees', token: token),
-        ApiClient.get('/app-settings', token: token),
-      ]);
-      final response = responses[0];
-      final empResponse = responses[1];
-      final appSettingsResponse = responses[2];
-      final profileRes = jsonDecode(response.body);
-      final empRes = jsonDecode(empResponse.body);
-      final appSettingsRes = jsonDecode(appSettingsResponse.body);
+      // Request dimulai paralel, tetapi profil dipublikasikan lebih dahulu
+      // karena menjadi data utama halaman Akun.
+      const requestTimeout = Duration(seconds: 5);
+      final profileFuture = ApiClient.get(
+        '/outlet/profile',
+        token: token,
+      ).timeout(requestTimeout);
+      final employeesFuture = ApiClient.get(
+        '/employees',
+        token: token,
+      ).timeout(requestTimeout);
+      final appSettingsFuture = ApiClient.get(
+        '/app-settings',
+        token: token,
+      ).timeout(requestTimeout);
 
-      if (appSettingsResponse.statusCode == 200 &&
-          appSettingsRes['status'] == true) {
-        _appSettings = appSettingsRes['data'];
-      }
+      // Profil adalah data utama halaman Akun. Proses dan publish segera
+      // setelah selesai, tanpa menunggu endpoint pelengkap yang lebih lambat.
+      final response = await profileFuture;
+      final profileRes = jsonDecode(response.body);
 
       if (response.statusCode == 200 && profileRes['status'] == true) {
         final responseOutletId = profileRes['data']?['ot_id']?.toString();
@@ -188,6 +190,19 @@ class SettingProvider extends ChangeNotifier {
         debugPrint(
           "✅ SettingProvider: Settings loaded for outlet ${responseOutletId ?? outletId}",
         );
+        notifyListeners();
+      }
+
+      // Data pelengkap tetap berjalan paralel di belakang.
+      final responses = await Future.wait([employeesFuture, appSettingsFuture]);
+      final empResponse = responses[0];
+      final appSettingsResponse = responses[1];
+      final empRes = jsonDecode(empResponse.body);
+      final appSettingsRes = jsonDecode(appSettingsResponse.body);
+
+      if (appSettingsResponse.statusCode == 200 &&
+          appSettingsRes['status'] == true) {
+        _appSettings = appSettingsRes['data'];
       }
 
       if (empResponse.statusCode == 200 && empRes['status'] == true) {

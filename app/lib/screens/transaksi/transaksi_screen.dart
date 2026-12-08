@@ -13,6 +13,7 @@ import '../../core/utils/auth_storage.dart';
 import '../../providers/app_provider.dart';
 import '../../shared/widgets/currency_formatter.dart';
 import '../../shared/widgets/custom_toast.dart';
+import '../../shared/widgets/app_shimmer.dart';
 import '../status/detail/detail_orderan_sereen.dart';
 import '../status/status_pesanan_screen.dart' show statusScanRequest;
 
@@ -260,8 +261,16 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     try {
       final token = AuthStorage.token;
       final results = await Future.wait([
-        ApiClient.get('/status/orders?${_query(_tab, 1)}', token: token),
-        ApiClient.get('/status/orders/counts?${_query(_tab, 1)}', token: token),
+        ApiClient.getWithCache(
+          '/status/orders?${_query(_tab, 1)}',
+          token: token,
+          timeout: const Duration(seconds: 5),
+        ),
+        ApiClient.getWithCache(
+          '/status/orders/counts?${_query(_tab, 1)}',
+          token: token,
+          timeout: const Duration(seconds: 5),
+        ),
       ]);
       if (!mounted || id != _requestId) return;
       final list = jsonDecode(results[0].body)['data'] as List? ?? const [];
@@ -295,9 +304,10 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     final id = _requestId;
     setState(() => _loadingMore = true);
     try {
-      final res = await ApiClient.get(
+      final res = await ApiClient.getWithCache(
         '/status/orders?${_query(_tab, _page + 1)}',
         token: AuthStorage.token,
+        timeout: const Duration(seconds: 5),
       );
       if (!mounted || id != _requestId) return;
       final list = jsonDecode(res.body)['data'] as List? ?? const [];
@@ -1158,14 +1168,8 @@ class _CardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget bone(double w, double h) => Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE6E9EE),
-        borderRadius: BorderRadius.circular(6),
-      ),
-    );
+    Widget bone(double w, double h) =>
+        AppSkeletonBox(width: w, height: h, radius: 6);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),

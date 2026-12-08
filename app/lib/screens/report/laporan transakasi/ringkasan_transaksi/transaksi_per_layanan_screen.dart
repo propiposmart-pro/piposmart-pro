@@ -6,7 +6,6 @@ import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
-import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -139,13 +138,13 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       _endDate = end;
     });
 
-    await runWithFilterLoadingToast(context, () async {
+    await (() async {
       await context.read<LaporanProvider>().fetchTransaksiPerLayanan(
         token,
         startDate: fmt.format(start),
         endDate: fmt.format(end),
       );
-    });
+    })();
   }
 
   String get _dateLabel {

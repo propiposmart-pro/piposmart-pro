@@ -14,7 +14,6 @@ import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
-import 'package:piposmart_pro/shared/widgets/filter_loading_toast.dart';
 import 'package:flutter/material.dart';
 
 import 'package:intl/intl.dart';
@@ -214,7 +213,7 @@ class _AllTransactionsScreenState extends State<AllTransactionsScreen> {
       _endDate = end;
     });
 
-    await runWithFilterLoadingToast(context, _fetchTransactions);
+    await _fetchTransactions();
   }
 
   List<OmsetDetail> _filterTransactionsForSummary(

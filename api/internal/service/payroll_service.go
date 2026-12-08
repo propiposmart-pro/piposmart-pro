@@ -1,13 +1,13 @@
 package service
 
 import (
-	"piposmart/internal/database"
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"piposmart/internal/database"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"sort"
 	"strings"
 	"time"
@@ -1253,9 +1253,9 @@ func (s *PayrollService) SaveConfig(outletID string, pegawaiID string, payload m
 	return s.upsertSalaryConfig(cfg)
 }
 
-func (s *PayrollService) ListHistory(outletID string) ([]map[string]any, error) {
+func (s *PayrollService) ListHistory(outletID string, limit, offset int) ([]map[string]any, int64, error) {
 	var rows []map[string]any
-	err := s.db.Table("ac_payroll_item pi").
+	query := s.db.Table("ac_payroll_item pi").
 		Select(`
 			pi.pi_id as id,
 			pi.pi_pegawai as pegawai_id,
@@ -1289,9 +1289,19 @@ func (s *PayrollService) ListHistory(outletID string) ([]map[string]any, error) 
 		Joins("LEFT JOIN ac_payroll_item_snapshot ps ON ps.pis_item = pi.pi_id").
 		Joins("LEFT JOIN ac_salary_config sc ON sc.spc_outlet = pi.pi_outlet AND sc.spc_pegawai = pi.pi_pegawai AND sc.spc_is_active = 1").
 		Where("pi.pi_outlet = ? AND pi.pi_status <> ?", outletID, "deleted").
-		Order("COALESCE(pi.pi_paid_at, pi.pi_due_date) DESC, COALESCE(ps.pis_pegawai_nama, pg.pg_nama) ASC, pi.pi_created DESC").
-		Scan(&rows).Error
-	return rows, err
+		Order("COALESCE(pi.pi_paid_at, pi.pi_due_date) DESC, COALESCE(ps.pis_pegawai_nama, pg.pg_nama) ASC, pi.pi_created DESC")
+	var total int64
+	if err := query.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if limit > 0 {
+		query = query.Limit(limit)
+	}
+	if offset > 0 {
+		query = query.Offset(offset)
+	}
+	err := query.Scan(&rows).Error
+	return rows, total, err
 }
 
 func (s *PayrollService) GetItemDetail(outletID, itemID string) (map[string]any, error) {

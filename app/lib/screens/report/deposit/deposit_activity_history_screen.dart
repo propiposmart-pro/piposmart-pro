@@ -20,7 +20,6 @@ import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/report_download_sheet.dart';
 import '../../../shared/widgets/empty_state_widget.dart';
-import '../../../shared/widgets/filter_loading_toast.dart';
 import '../widgets/report_error_view.dart';
 import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_period_filter_sheet.dart';
@@ -770,91 +769,6 @@ class _CustomerPickerState extends State<_CustomerPicker> {
   );
 }
 
-class _FilterLoadingDialog extends StatefulWidget {
-  const _FilterLoadingDialog();
-
-  @override
-  State<_FilterLoadingDialog> createState() => _FilterLoadingDialogState();
-}
-
-class _FilterLoadingDialogState extends State<_FilterLoadingDialog>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _scanController;
-
-  @override
-  void initState() {
-    super.initState();
-    _scanController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _scanController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.transparent,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 112,
-            height: 104,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
-                  width: 78,
-                  height: 78,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(height: 5),
-                AnimatedBuilder(
-                  animation: _scanController,
-                  builder: (context, _) => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: List.generate(3, (index) {
-                      final phase = (_scanController.value * 3 - index).abs();
-                      final opacity = (1 - phase.clamp(0.0, 1.0) * .65);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Opacity(
-                          opacity: opacity,
-                          child: const CircleAvatar(
-                            radius: 3,
-                            backgroundColor: AppPalette.primary,
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Mencari data...',
-            style: TextStyle(
-              color: AppPalette.ink,
-              fontSize: 13,
-              fontWeight: AppFont.w800,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 class _DepositActivityHistoryScreenState
     extends State<DepositActivityHistoryScreen> {
   final _searchController = TextEditingController();
@@ -963,7 +877,7 @@ class _DepositActivityHistoryScreenState
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (provider.isLoading && !provider.hasLoaded)
+                if (provider.isLoading)
                   const _DepositLedgerListSkeleton()
                 else if (provider.errorMessage != null && !provider.hasLoaded)
                   ReportErrorView(
@@ -999,10 +913,7 @@ class _DepositActivityHistoryScreenState
         foregroundColor: Colors.white,
         elevation: 5,
         icon: const Icon(Icons.tune_rounded, size: 19),
-        label: const Text(
-          'Filter',
-          style: TextStyle(fontWeight: AppFont.w800),
-        ),
+        label: const Text('Filter', style: TextStyle(fontWeight: AppFont.w800)),
       ),
     );
   }
@@ -1033,7 +944,11 @@ class _DepositActivityHistoryScreenState
               borderRadius: BorderRadius.circular(20),
               child: const Padding(
                 padding: EdgeInsets.all(4),
-                child: Icon(Icons.insights_rounded, color: Colors.white, size: 20),
+                child: Icon(
+                  Icons.insights_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
             ),
           ],
@@ -1051,9 +966,17 @@ class _DepositActivityHistoryScreenState
         const SizedBox(height: 16),
         Row(
           children: [
-            _overviewMetric('Top up', _money.format(header.totalTopUpRupiah), const Color(0xFF7BE0B2)),
+            _overviewMetric(
+              'Top up',
+              _money.format(header.totalTopUpRupiah),
+              const Color(0xFF7BE0B2),
+            ),
             const SizedBox(width: 24),
-            _overviewMetric('Terpakai', _money.format(header.totalUsageRupiah), const Color(0xFFFFB4A9)),
+            _overviewMetric(
+              'Terpakai',
+              _money.format(header.totalUsageRupiah),
+              const Color(0xFFFFB4A9),
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -1065,11 +988,19 @@ class _DepositActivityHistoryScreenState
           ),
           child: Row(
             children: [
-              const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 16),
+              const Icon(
+                Icons.calendar_month_rounded,
+                color: Colors.white,
+                size: 16,
+              ),
               const SizedBox(width: 8),
               Text(
                 '${_dateFormat.format(_start)} – ${_dateFormat.format(_end)}',
-                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: AppFont.w700),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: AppFont.w700,
+                ),
               ),
             ],
           ),
@@ -1082,9 +1013,21 @@ class _DepositActivityHistoryScreenState
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 11),
+        ),
         const SizedBox(height: 3),
-        Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 15, fontWeight: AppFont.w800)),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: color,
+            fontSize: 15,
+            fontWeight: AppFont.w800,
+          ),
+        ),
       ],
     ),
   );
@@ -1796,14 +1739,7 @@ class _DepositActivityHistoryScreenState
       _end = result.period.end;
     });
     if (!mounted) return;
-    final loadingToast = showFilterLoadingToast(context);
-    final loadingStartedAt = DateTime.now();
     await _load();
-    final elapsed = DateTime.now().difference(loadingStartedAt);
-    const minimumLoadingDuration = Duration(milliseconds: 900);
-    final remaining = minimumLoadingDuration - elapsed;
-    if (remaining > Duration.zero) await Future<void>.delayed(remaining);
-    loadingToast.remove();
   }
 
   Widget _buildTabs() {
