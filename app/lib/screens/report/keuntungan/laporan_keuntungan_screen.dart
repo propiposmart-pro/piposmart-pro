@@ -1,0 +1,468 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/report_export_builder.dart';
+import 'package:piposmart_pro/core/utils/report_export_service.dart';
+import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_common.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_ring_painter.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_ring_card.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_mini_tile.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_hero.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_hero_trend.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_row.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_section.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filter_sheet.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_report_skeleton.dart';
+
+class LaporanKeuntunganScreen extends StatefulWidget {
+  final String token;
+  const LaporanKeuntunganScreen({super.key, required this.token});
+
+  @override
+  State<LaporanKeuntunganScreen> createState() =>
+      _LaporanKeuntunganScreenState();
+}
+
+class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
+  KeuntunganPeriode _periode = KeuntunganPeriode.bulanan;
+  late DateTime _start;
+  late DateTime _end;
+  KeuntunganData? _data;
+  double? _prevNet;
+  bool _loading = true;
+  bool _exporting = false;
+  String? _error;
+  int _seq = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _applyPeriode(KeuntunganPeriode.bulanan);
+    _load();
+  }
+
+  void _applyPeriode(KeuntunganPeriode p) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    _periode = p;
+    switch (p) {
+      case KeuntunganPeriode.harian:
+        _start = today;
+        _end = today;
+      case KeuntunganPeriode.mingguan:
+        _start = today.subtract(Duration(days: today.weekday - 1));
+        _end = today;
+      case KeuntunganPeriode.bulanan:
+        _start = DateTime(today.year, today.month, 1);
+        _end = today;
+      case KeuntunganPeriode.kustom:
+        break;
+    }
+  }
+
+  Future<void> _load() async {
+    final seq = ++_seq;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final days = _end.difference(_start).inDays + 1;
+      final prevEnd = _start.subtract(const Duration(days: 1));
+      final prevStart = prevEnd.subtract(Duration(days: days - 1));
+      final results = await Future.wait([
+        loadKeuntungan(
+          token: widget.token,
+          start: keuntunganYmd.format(_start),
+          end: keuntunganYmd.format(_end),
+        ),
+        loadKeuntungan(
+          token: widget.token,
+          start: keuntunganYmd.format(prevStart),
+          end: keuntunganYmd.format(prevEnd),
+        ).then<KeuntunganData?>((v) => v).catchError((_) => null),
+      ]);
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _data = results[0];
+        _prevNet = results[1]?.pendapatanBersih;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || seq != _seq) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  String get _periodLabel => _start == _end
+      ? keuntunganDmy.format(_start)
+      : '${keuntunganDmy.format(_start)} - ${keuntunganDmy.format(_end)}';
+
+  Future<void> _openFilter() async {
+    final r =
+        await showModalBottomSheet<(KeuntunganPeriode, DateTime, DateTime)>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (_) => KeuntunganFilterSheet(
+            periode: _periode,
+            start: _start,
+            end: _end,
+          ),
+        );
+    if (r == null) return;
+    _periode = r.$1;
+    if (r.$1 == KeuntunganPeriode.kustom) {
+      _start = r.$2;
+      _end = r.$3;
+    } else {
+      _applyPeriode(r.$1);
+    }
+    _load();
+  }
+
+  Future<void> _showExport() async {
+    if (_data == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => ReportDownloadSheet(
+        isExporting: _exporting,
+        description: 'Download laporan keuntungan sesuai periode aktif.',
+        onExportPdf: () {
+          Navigator.of(ctx).pop();
+          _export(pdf: true);
+        },
+        onExportExcel: () {
+          Navigator.of(ctx).pop();
+          _export(pdf: false);
+        },
+      ),
+    );
+  }
+
+  ReportPdfDocument _buildDocument(Uint8List? logo) {
+    final d = _data!;
+    final outlet = context.read<AppProvider>().outlet;
+    String rp(num v) => ReportExportBuilder.formatRupiah(v);
+    final bersihNegatif = d.pendapatanBersih < 0;
+    return ReportPdfDocument(
+      title: 'Laporan Keuntungan',
+      subtitle: outlet?.nama ?? 'Outlet',
+      periodLabel: _periodLabel,
+      generatedAtLabel: DateFormat(
+        'd MMM yyyy HH:mm',
+        'id_ID',
+      ).format(DateTime.now()),
+      primaryValue: rp(d.pendapatanBersih),
+      primaryCaption: 'Pendapatan Bersih',
+      logoBytes: logo,
+      metrics: [
+        ReportPdfMetric(
+          title: 'Pendapatan Kotor',
+          value: rp(d.pendapatanKotor),
+          background: PdfColors.green50,
+          accent: PdfColors.green700,
+        ),
+        ReportPdfMetric(
+          title: 'Beban Operasional',
+          value: rp(d.bebanOperasional),
+          background: PdfColors.orange50,
+          accent: PdfColors.orange700,
+        ),
+        ReportPdfMetric(
+          title: 'Pembatalan',
+          value: rp(d.pembatalan),
+          background: PdfColors.red50,
+          accent: PdfColors.red700,
+        ),
+      ],
+      tables: [
+        ReportPdfTable(
+          title: 'Ringkasan',
+          headers: const ['Keterangan', 'Nilai'],
+          rows: [
+            ['Total Transaksi', '${d.totalTransaksi}'],
+            ['Transaksi Selesai', '${d.transaksiSelesai}'],
+            ['Transaksi Belum Lunas', '${d.transaksiBelumLunas}'],
+            ['Piutang DP', rp(d.piutangDp)],
+            ['Piutang Belum Lunas', rp(d.piutangBelumLunas)],
+            ['Total Piutang', rp(d.piutangTotal)],
+            ['Top Up Deposit', rp(d.topUpDeposit)],
+            ['Total Pendapatan Kotor', rp(d.pendapatanKotor)],
+            ['Total Beban Operasional', rp(d.bebanOperasional)],
+            ['Total Pembatalan Transaksi', rp(d.pembatalan)],
+            [
+              bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
+              rp(d.pendapatanBersih),
+            ],
+          ],
+        ),
+        ReportPdfTable(
+          title: 'Pendapatan Dari Penjualan',
+          subtitle: 'Per metode pembayaran',
+          headers: const ['Metode Pembayaran', 'Nominal'],
+          rows: d.metode.isEmpty
+              ? [
+                  ['-', '-'],
+                ]
+              : [
+                  for (final m in d.metode) [m.nama, rp(m.total)],
+                ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _export({required bool pdf}) async {
+    if (_exporting || _data == null) return;
+    setState(() => _exporting = true);
+    try {
+      final logo = await ReportExportService.loadLogoBytes();
+      final doc = _buildDocument(logo);
+      final name =
+          'laporan_keuntungan_${ReportExportBuilder.formatFileDate(keuntunganYmd.format(_start))}_sd_${ReportExportBuilder.formatFileDate(keuntunganYmd.format(_end))}';
+      if (!mounted) return;
+      if (pdf) {
+        await ReportExportService.exportPdf(
+          context: context,
+          document: doc,
+          fileName: '$name.pdf',
+          shareTitle: 'Laporan Keuntungan $_periodLabel',
+        );
+      } else {
+        await ReportExportService.exportExcel(
+          context: context,
+          document: doc,
+          fileName: '$name.xlsx',
+          shareTitle: 'Laporan Keuntungan $_periodLabel',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        CustomToast.show(
+          context,
+          message:
+              'Gagal export: ${e.toString().replaceFirst('Exception: ', '')}',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF6F7FB),
+        foregroundColor: AppPalette.ink,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'Laporan Keuntungan',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        actions: [
+          IconButton(
+            onPressed: _exporting || _data == null ? null : _showExport,
+            icon: const Icon(
+              Icons.description_outlined,
+              color: AppPalette.primary,
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'keuntungan_filter_fab',
+        backgroundColor: AppPalette.primary,
+        foregroundColor: Colors.white,
+        onPressed: _openFilter,
+        child: const Icon(Icons.tune_rounded),
+      ),
+      body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
+    );
+  }
+
+  Widget _buildBody() {
+    final d = _data;
+    if (d == null) {
+      if (_loading) {
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [KeuntunganReportSkeleton()],
+        );
+      }
+      return ListView(
+        children: [
+          const SizedBox(height: 120),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                children: [
+                  Text(_error ?? 'Tidak ada data', textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _load,
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    final prev = _prevNet;
+    double? pct;
+    if (prev != null && prev != 0) {
+      pct = (d.pendapatanBersih - prev) / prev.abs() * 100;
+    }
+    final kotor = d.pendapatanKotor;
+    final margin = kotor > 0
+        ? (d.pendapatanBersih / kotor).clamp(0.0, 1.0)
+        : 0.0;
+    final selesai = d.totalTransaksi > 0
+        ? d.transaksiSelesai / d.totalTransaksi
+        : 0.0;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+      children: [
+        KeuntunganHero(
+          value: d.pendapatanBersih,
+          data: d,
+          loading: _loading,
+          pct: pct,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: KeuntunganRingCard(
+                progress: selesai,
+                color: AppPalette.primary,
+                center: '${d.transaksiSelesai}',
+                label: 'Transaksi Selesai',
+                caption: 'dari ${d.totalTransaksi} transaksi',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: KeuntunganRingCard(
+                progress: margin.toDouble(),
+                color: const Color(0xFF7C4DFF),
+                center: '${(margin * 100).round()}%',
+                label: 'Margin Bersih',
+                caption: 'dari pendapatan kotor',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: KeuntunganMiniTile(
+                label: 'Pendapatan Kotor',
+                value: keuntunganRp.format(d.pendapatanKotor),
+                icon: Icons.south_west_rounded,
+                color: AppPalette.success,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: KeuntunganMiniTile(
+                label: 'Beban Operasional',
+                value: keuntunganRp.format(d.bebanOperasional),
+                icon: Icons.north_east_rounded,
+                color: const Color(0xFFFF8A1F),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        KeuntunganMiniTile(
+          label: 'Total Pembatalan Transaksi',
+          value: keuntunganRp.format(d.pembatalan),
+          icon: Icons.block_rounded,
+          color: AppPalette.danger,
+          wide: true,
+        ),
+        const SizedBox(height: 18),
+        KeuntunganSection(
+          title: 'Transaksi',
+          icon: Icons.receipt_long_rounded,
+          color: const Color(0xFF3B82F6),
+          rows: [
+            KeuntunganRow('Total Transaksi', '${d.totalTransaksi}'),
+            KeuntunganRow('Transaksi Selesai', '${d.transaksiSelesai}'),
+            KeuntunganRow('Transaksi Belum Lunas', '${d.transaksiBelumLunas}'),
+          ],
+        ),
+        KeuntunganSection(
+          title: 'Piutang Penjualan',
+          subtitle: 'Pendapatan belum diterima',
+          icon: Icons.hourglass_bottom_rounded,
+          color: const Color(0xFFFF8A1F),
+          rows: [
+            KeuntunganRow('Total Piutang DP', keuntunganRp.format(d.piutangDp)),
+            KeuntunganRow(
+              'Belum Lunas',
+              keuntunganRp.format(d.piutangBelumLunas),
+            ),
+            KeuntunganRow(
+              'Total',
+              keuntunganRp.format(d.piutangTotal),
+              bold: true,
+            ),
+          ],
+        ),
+        KeuntunganSection(
+          title: 'Top Up Deposit',
+          icon: Icons.account_balance_wallet_rounded,
+          color: const Color(0xFF7C4DFF),
+          rows: [
+            KeuntunganRow('Total Top Up', keuntunganRp.format(d.topUpDeposit)),
+          ],
+        ),
+        KeuntunganSection(
+          title: 'Pendapatan Dari Penjualan',
+          subtitle: 'Per metode pembayaran',
+          icon: Icons.payments_rounded,
+          color: AppPalette.success,
+          rows: d.metode.isEmpty
+              ? [const KeuntunganRow('Belum ada pembayaran', '-')]
+              : [
+                  for (final m in d.metode)
+                    KeuntunganRow(m.nama, keuntunganRp.format(m.total)),
+                ],
+        ),
+      ],
+    );
+  }
+}
+
+BoxDecoration _cardDeco() => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(22),
+  boxShadow: const [
+    BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
+  ],
+);

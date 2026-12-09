@@ -274,36 +274,49 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
         : transactions.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6F9),
+      backgroundColor: const Color(0xFFF6F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF6F7FB),
+        foregroundColor: AppPalette.ink,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'Riwayat Transaksi',
+          style: TextStyle(
+            color: AppPalette.ink,
+            fontSize: 17,
+            fontWeight: AppFont.w800,
+          ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'omset_history_filter_fab',
+        onPressed: _openFilter,
+        backgroundColor: AppPalette.primary,
+        foregroundColor: Colors.white,
+        child: Badge(
+          isLabelVisible: _hasActiveFilter,
+          backgroundColor: Colors.white,
+          smallSize: 9,
+          child: const Icon(Icons.tune_rounded),
+        ),
+      ),
       body: Column(
         children: [
-          _Hero(
-            dateLabel: displayDate,
-            total: total,
-            onBack: () => Navigator.pop(context),
-            onFilter: _openFilter,
-            hasActiveFilter: _hasActiveFilter,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: _Hero(
+              dateLabel: displayDate,
+              total: total,
+              count: totalTransaksi,
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: _SearchField(controller: _searchController),
           ),
           _StatusChips(selected: _currentStatus, onSelected: _setStatus),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            child: Row(
-              children: [
-                Text(
-                  '$totalTransaksi nota',
-                  style: const TextStyle(
-                    color: AppPalette.muted,
-                    fontSize: 12,
-                    fontWeight: AppFont.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
           Expanded(
             child: provider.isLoading
                 ? ListView.builder(
@@ -320,7 +333,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
                 ? const _EmptyHistory()
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(0, 12, 0, 32),
+                    padding: const EdgeInsets.fromLTRB(0, 8, 0, 100),
                     itemCount: rows.length + (provider.isLoadingMore ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index >= rows.length) {
@@ -346,16 +359,12 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
 class _Hero extends StatelessWidget {
   final String dateLabel;
   final double total;
-  final VoidCallback onBack;
-  final VoidCallback onFilter;
-  final bool hasActiveFilter;
+  final int count;
 
   const _Hero({
     required this.dateLabel,
     required this.total,
-    required this.onBack,
-    required this.onFilter,
-    required this.hasActiveFilter,
+    required this.count,
   });
 
   static final _money = NumberFormat.currency(
@@ -368,60 +377,90 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: AppPalette.heroGradient,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          colors: [AppPalette.primaryDeep, AppPalette.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x40C91C39),
+            blurRadius: 20,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 8, 20),
-          child: Column(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: onBack,
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const Expanded(
-                    child: Text(
-                      'Riwayat Transaksi',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: AppFont.w800,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 48),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                dateLabel,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _money.format(total),
-                style: const TextStyle(
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.receipt_long_rounded,
                   color: Colors.white,
-                  fontSize: 28,
-                  fontWeight: AppFont.w800,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Total Transaksi',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$count nota',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _money.format(total),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            dateLabel,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
       ),
     );
   }
@@ -575,18 +614,18 @@ class _SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 50,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F0F172A),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
           ),
         ],
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [

@@ -19,6 +19,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'widgets/pendapatan_income_search_field.dart';
+import 'widgets/pendapatan_income_chip.dart';
+import 'widgets/pendapatan_payment_method_chip.dart';
+import 'widgets/pendapatan_income_info_line.dart';
+import 'widgets/pendapatan_sticky_header_delegate.dart';
 
 class LaporanPendapatanDetailScreen extends StatefulWidget {
   final String metodeNama;
@@ -187,7 +192,7 @@ class _LaporanPendapatanDetailScreenState
           slivers: [
             SliverPersistentHeader(
               pinned: true,
-              delegate: _StickyHeaderDelegate(
+              delegate: PendapatanStickyHeaderDelegate(
                 minHeight: 174,
                 maxHeight: 174,
                 child: (shrinkOffset) => Container(
@@ -207,7 +212,7 @@ class _LaporanPendapatanDetailScreenState
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: _IncomeSearchField(
+                  child: PendapatanIncomeSearchField(
                     controller: _searchController,
                     onChanged: (value) {
                       setState(() => _searchQuery = value);
@@ -403,13 +408,13 @@ class _LaporanPendapatanDetailScreenState
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _IncomeChip(
+                    PendapatanIncomeChip(
                       label: tx.paymentType.toUpperCase(),
                       color: typeColor,
                       bgColor: typeBgColor,
                     ),
                     const SizedBox(width: 6),
-                    _PaymentMethodChip(
+                    PendapatanPaymentMethodChip(
                       label: tx.metodeNama,
                       assetPath: assetPath,
                     ),
@@ -419,7 +424,7 @@ class _LaporanPendapatanDetailScreenState
                 Row(
                   children: [
                     Expanded(
-                      child: _IncomeInfoLine(
+                      child: PendapatanIncomeInfoLine(
                         icon: Icons.calendar_today_rounded,
                         text: isDeposit
                             ? '$activityLabel $paymentDate'
@@ -428,7 +433,7 @@ class _LaporanPendapatanDetailScreenState
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _IncomeInfoLine(
+                      child: PendapatanIncomeInfoLine(
                         icon: Icons.receipt_long_rounded,
                         text: isDeposit
                             ? 'Deposit ${tx.depositType.toUpperCase() == 'KG' ? 'Kiloan' : 'Rupiah'}'
@@ -650,159 +655,4 @@ class _LaporanPendapatanDetailScreenState
     }
     return path ?? PaymentAssetUtil.getCategoryImage(kategori);
   }
-}
-
-class _IncomeSearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  const _IncomeSearchField({required this.controller, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) => AppSearchField(
-    controller: controller,
-    onChanged: onChanged,
-    onClear: () {
-      controller.clear();
-      onChanged('');
-    },
-    hintText: 'Cari nota atau pelanggan',
-    height: 48,
-  );
-}
-
-class _IncomeChip extends StatelessWidget {
-  final String label;
-  final Color color;
-  final Color bgColor;
-
-  const _IncomeChip({
-    required this.label,
-    required this.color,
-    required this.bgColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.14)),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        style: TextStyle(fontSize: 9.2, fontWeight: AppFont.w900, color: color),
-      ),
-    );
-  }
-}
-
-class _PaymentMethodChip extends StatelessWidget {
-  final String label;
-  final String assetPath;
-
-  const _PaymentMethodChip({required this.label, required this.assetPath});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 150),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFFECEFF2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(
-            assetPath,
-            width: 12,
-            height: 12,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const Icon(
-              Icons.payment_rounded,
-              size: 11,
-              color: Color(0xFF9AA1AA),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: AppFont.w800,
-                color: Color(0xFF6D747D),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IncomeInfoLine extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _IncomeInfoLine({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(icon, size: 12, color: const Color(0xFFB9AEA9)),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: Color(0xFF8E817B),
-              fontWeight: AppFont.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final double minHeight;
-  final double maxHeight;
-  final Widget Function(double shrinkOffset) child;
-
-  _StickyHeaderDelegate({
-    required this.minHeight,
-    required this.maxHeight,
-    required this.child,
-  });
-
-  @override
-  double get minExtent => minHeight;
-  @override
-  double get maxExtent => maxHeight;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => child(shrinkOffset);
-
-  @override
-  bool shouldRebuild(covariant _StickyHeaderDelegate oldDelegate) =>
-      oldDelegate.minHeight != minHeight ||
-      oldDelegate.maxHeight != maxHeight ||
-      oldDelegate.child != child;
 }

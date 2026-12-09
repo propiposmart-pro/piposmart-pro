@@ -1,0 +1,83 @@
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/report_export_builder.dart';
+import 'package:piposmart_pro/core/utils/report_export_service.dart';
+import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_common.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_ring_painter.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_ring_card.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_hero.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_hero_trend.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_row.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_section.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filter_sheet.dart';
+
+class KeuntunganMiniTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final bool wide;
+  const KeuntunganMiniTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    this.wide = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final iconBox = Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 18, color: color),
+    );
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11.5, color: AppPalette.muted),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppPalette.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: keuntunganCardDecoration(),
+      child: Row(
+        children: [
+          iconBox,
+          const SizedBox(width: 10),
+          Expanded(child: texts),
+        ],
+      ),
+    );
+  }
+}

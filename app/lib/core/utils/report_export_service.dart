@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:provider/provider.dart';
+import '../../providers/app_provider.dart';
 import 'report_export_builder.dart';
 import '../../shared/widgets/custom_toast.dart';
 
@@ -21,13 +23,40 @@ class ReportExportService {
     }
   }
 
+  /// Melengkapi dokumen dengan identitas outlet aktif (kartu merah laporan).
+  static ReportPdfDocument _withOutlet(
+    BuildContext context,
+    ReportPdfDocument document,
+  ) {
+    try {
+      final outlet = context.read<AppProvider>().outlet;
+      if (outlet == null) return document;
+      final parts = <String>[
+        if ((outlet.alamat ?? '').trim().isNotEmpty) outlet.alamat!.trim(),
+        if ((outlet.kecamatan ?? '').trim().isNotEmpty)
+          outlet.kecamatan!.trim(),
+        if ((outlet.kota ?? '').trim().isNotEmpty) outlet.kota!.trim(),
+        if ((outlet.provinsi ?? '').trim().isNotEmpty) outlet.provinsi!.trim(),
+      ];
+      return document.withOutlet(
+        name: outlet.nama,
+        phone: outlet.noHp,
+        address: parts.join(', '),
+      );
+    } catch (_) {
+      return document;
+    }
+  }
+
   static Future<void> exportPdf({
     required BuildContext context,
     required ReportPdfDocument document,
     required String fileName,
     required String shareTitle,
   }) async {
-    final bytes = await ReportExportBuilder.buildPdf(document);
+    final bytes = await ReportExportBuilder.buildPdf(
+      _withOutlet(context, document),
+    );
     if (!context.mounted) return;
     await exportPdfBytes(
       context: context,
@@ -90,7 +119,9 @@ class ReportExportService {
     required String fileName,
     required String shareTitle,
   }) async {
-    final bytes = ReportExportBuilder.buildExcel(document);
+    final bytes = ReportExportBuilder.buildExcel(
+      _withOutlet(context, document),
+    );
     final directory = await _resolveExportDirectory();
     final file = File('${directory.path}/$fileName');
     await file.writeAsBytes(bytes, flush: true);

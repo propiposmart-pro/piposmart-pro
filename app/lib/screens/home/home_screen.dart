@@ -49,12 +49,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _onHomeScroll() {
     final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached || !mounted) return;
-    // Header di posisi awal berada tepat di bawah status bar + 12. Saat
-    // posisi itu terlewati, versi kunci mengambil alih di titik yang sama
-    // sehingga perpindahannya tidak melompat.
     final topY = box.localToGlobal(Offset.zero).dy;
     final pinnedY = MediaQuery.of(context).padding.top + 12;
-    // Hanya terkunci setelah benar-benar di-scroll (bukan saat posisi awal).
     final pinned = topY < pinnedY - 1;
     if (pinned != _headerPinned) setState(() => _headerPinned = pinned);
   }

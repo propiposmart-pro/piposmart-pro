@@ -1,5 +1,7 @@
 // lib/screens/home/widgets/home_header.dart
 
+import 'dart:math' as math;
+
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -77,23 +79,59 @@ class HomeHeader extends StatelessWidget {
   }
 }
 
-class _NotificationBell extends StatelessWidget {
+class _NotificationBell extends StatefulWidget {
+  @override
+  State<_NotificationBell> createState() => _NotificationBellState();
+}
+
+class _NotificationBellState extends State<_NotificationBell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ring = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+  int? _lastUnread;
+
+  @override
+  void dispose() {
+    _ring.dispose();
+    super.dispose();
+  }
+
+  void _ringIfNew(int unread) {
+    if (unread > 0 && unread != _lastUnread) _ring.forward(from: 0);
+    _lastUnread = unread;
+  }
+
+  double _swing(double t) => math.sin(t * math.pi * 6) * 0.22 * (1 - t);
+
   @override
   Widget build(BuildContext context) {
     return Consumer<NotificationProvider>(
       builder: (context, notifProv, _) {
+        final unread = notifProv.unreadCount;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _ringIfNew(unread);
+        });
         return Stack(
           clipBehavior: Clip.none,
           children: [
             IconButton(
               onPressed: () => Navigator.pushNamed(context, '/notifications'),
-              icon: const Icon(
-                Icons.notifications_none_rounded,
-                color: Colors.white,
-                size: 26,
+              icon: AnimatedBuilder(
+                animation: _ring,
+                builder: (context, child) => Transform.rotate(
+                  angle: _ring.isAnimating ? _swing(_ring.value) : 0,
+                  child: child,
+                ),
+                child: const Icon(
+                  Icons.notifications_none_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
               ),
             ),
-            if (notifProv.unreadCount > 0)
+            if (unread > 0)
               Positioned(
                 top: 6,
                 right: 6,
@@ -109,9 +147,7 @@ class _NotificationBell extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    notifProv.unreadCount > 9
-                        ? '9+'
-                        : '${notifProv.unreadCount}',
+                    unread > 9 ? '9+' : '$unread',
                     style: const TextStyle(
                       color: AppPalette.primary,
                       fontSize: 10,

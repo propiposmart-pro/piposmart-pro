@@ -221,9 +221,7 @@ class ApiClient {
     stopwatch.stop();
     _logResponse(response);
     if (kDebugMode) {
-      debugPrint(
-        '⏱️ [LATENCY] GET ${stopwatch.elapsedMilliseconds}ms $uri',
-      );
+      debugPrint('⏱️ [LATENCY] GET ${stopwatch.elapsedMilliseconds}ms $uri');
     }
     _handleResponse(response, token);
     return response;

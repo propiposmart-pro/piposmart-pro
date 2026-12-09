@@ -255,7 +255,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 	query.Select("DATE(tr_created) as tanggal, SUM(tr_total) as total_omset, COUNT(tr_id) as total_transaksi").Group("DATE(tr_created)").Order("DATE(tr_created) DESC").Limit(limit).Offset((page - 1) * limit).Scan(&list)
 
 	// Query metode pembayaran — mirip pola GetIncomeReport / GetProfitLossReport
-	metodeQuery := `SELECT mp.mp_id as id, mp.mp_nama_metode as nama, SUM(dp.dptr_jumlah_dp) as nominal, 'transaksi' as sumber
+	metodeQuery := `SELECT mp.mp_id as id, mp.mp_nama_metode as nama, SUM(dp.dptr_jumlah_dp) as nominal
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
@@ -865,7 +865,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 	}
 
 	var listMetode []map[string]interface{}
-	s.db.Raw(`SELECT mp.mp_id as id, mp.mp_nama_metode as nama, SUM(dp.dptr_jumlah_dp) as nominal
+	s.db.Raw(`SELECT mp.mp_id as id, mp.mp_nama_metode as nama, SUM(dp.dptr_jumlah_dp) as nominal, 'transaksi' as sumber
 		FROM ac_dp_transaksi dp
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id

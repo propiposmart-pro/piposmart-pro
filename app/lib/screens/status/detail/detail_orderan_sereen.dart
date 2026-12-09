@@ -25,6 +25,7 @@ import 'package:piposmart_pro/screens/status/detail/widgets/status_stepper_widge
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -889,15 +890,21 @@ class _CustomerSectionState extends State<_CustomerSection> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.person_outline_rounded,
-                color: AppColors.primary,
-                size: 24,
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                customerAvatarAsset(customer.gender.toUpperCase()),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => const Icon(
+                  Icons.person_outline_rounded,
+                  color: AppColors.primary,
+                  size: 24,
+                ),
               ),
             ),
             const SizedBox(width: 16),

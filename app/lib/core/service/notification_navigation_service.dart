@@ -285,7 +285,7 @@ class NotificationNavigationService {
         return '/membership';
       case 'transaction_list':
       case 'transaction_detail':
-        return '/all-transactions';
+        return '/laporan';
       case 'customer_list':
       case 'customer_detail':
       case 'customer_deposit':

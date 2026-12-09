@@ -1,4 +1,3 @@
-import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -49,6 +48,7 @@ class LaporanRugiFilter {
       endDate != null;
 }
 
+/// Halaman filter Laporan Laba & Rugi (layar penuh, gaya sama dengan laporan lain).
 class LabaRugiFilterSheet extends StatefulWidget {
   final LaporanRugiFilter initialFilter;
 
@@ -59,630 +59,426 @@ class LabaRugiFilterSheet extends StatefulWidget {
 }
 
 class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
-  static const Color kPrimary = AppPalette.primary;
-
-  late String _periodMode;
-  late int _bulan;
-  late int _tahun;
-  DateTime? _tanggalMulai;
-  DateTime? _tanggalSelesai;
-
-  final _dateFormat = DateFormat('d MMMM yyyy', 'id_ID');
-  final List<String> _namaBulan = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
+  static const Color _border = Color(0xFFE8EBF2);
+  static final DateFormat _dateFmt = DateFormat('dd MMM yyyy', 'id_ID');
+  static const List<String> _modes = [
+    'Minggu Ini',
+    'Bulanan',
+    'Tahunan',
+    'Custom',
+  ];
+  static const List<String> _bulanShort = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
     'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    _periodMode = widget.initialFilter.filterBerdasarkan;
-    _bulan = widget.initialFilter.bulan ?? DateTime.now().month;
-    _tahun = widget.initialFilter.tahun ?? DateTime.now().year;
-    _tanggalMulai = widget.initialFilter.startDate;
-    _tanggalSelesai = widget.initialFilter.endDate;
+  late String _mode = widget.initialFilter.filterBerdasarkan;
+  late int _bulan = widget.initialFilter.bulan ?? DateTime.now().month;
+  late int _tahun = widget.initialFilter.tahun ?? DateTime.now().year;
+  late DateTime _start =
+      widget.initialFilter.startDate ??
+      DateTime.now().subtract(const Duration(days: 6));
+  late DateTime _end = widget.initialFilter.endDate ?? DateTime.now();
+
+  DateTime get _today {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
   }
 
-  void _reset() {
+  void _reset() => setState(() {
+    _mode = 'Minggu Ini';
+    _bulan = DateTime.now().month;
+    _tahun = DateTime.now().year;
+    _start = _today.subtract(const Duration(days: 6));
+    _end = _today;
+  });
+
+  Future<void> _pickDate(bool isStart) async {
+    final r = await showDatePicker(
+      context: context,
+      initialDate: isStart ? _start : _end,
+      firstDate: DateTime(2020),
+      lastDate: _today,
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppPalette.primary,
+            onPrimary: Colors.white,
+            surface: Colors.white,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (r == null) return;
     setState(() {
-      _periodMode = 'Minggu Ini';
-      _bulan = DateTime.now().month;
-      _tahun = DateTime.now().year;
-      _tanggalMulai = null;
-      _tanggalSelesai = null;
+      if (isStart) {
+        _start = r;
+        if (_end.isBefore(_start)) _end = _start;
+      } else {
+        _end = r;
+        if (_start.isAfter(_end)) _start = _end;
+      }
     });
-  }
-
-  DateTimeRange get _activeRange {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    switch (_periodMode) {
-      case 'Bulanan':
-        final monthStart = DateTime(_tahun, _bulan, 1);
-        final monthEnd = DateTime(_tahun, _bulan + 1, 0);
-        return DateTimeRange(
-          start: monthStart,
-          end: monthEnd.isAfter(today) ? today : monthEnd,
-        );
-      case 'Tahunan':
-        final yearStart = DateTime(_tahun, 1, 1);
-        final yearEnd = DateTime(_tahun, 12, 31);
-        return DateTimeRange(
-          start: yearStart,
-          end: yearEnd.isAfter(today) ? today : yearEnd,
-        );
-      case 'Custom':
-        return DateTimeRange(
-          start: _tanggalMulai ?? today.subtract(const Duration(days: 6)),
-          end: _tanggalSelesai ?? today,
-        );
-      default:
-        return DateTimeRange(
-          start: today.subtract(const Duration(days: 6)),
-          end: today,
-        );
-    }
   }
 
   void _apply() {
     DateTime? start;
     DateTime? end;
-
-    if (_periodMode == 'Bulanan') {
+    if (_mode == 'Bulanan') {
       start = DateTime(_tahun, _bulan, 1);
       end = DateTime(_tahun, _bulan + 1, 0);
-    } else if (_periodMode == 'Tahunan') {
+    } else if (_mode == 'Tahunan') {
       start = DateTime(_tahun, 1, 1);
       end = DateTime(_tahun, 12, 31);
-    } else if (_periodMode == 'Minggu Ini') {
-      start = DateTime.now().subtract(const Duration(days: 6));
-      end = DateTime.now();
+    } else if (_mode == 'Minggu Ini') {
+      start = _today.subtract(const Duration(days: 6));
+      end = _today;
     } else {
-      start = _tanggalMulai;
-      end = _tanggalSelesai;
+      start = _start;
+      end = _end;
     }
-
     Navigator.pop(
       context,
       LaporanRugiFilter(
-        filterBerdasarkan: _periodMode,
-        bulan: _periodMode == 'Bulanan' ? _bulan : null,
-        tahun: (_periodMode == 'Bulanan' || _periodMode == 'Tahunan')
-            ? _tahun
-            : null,
+        filterBerdasarkan: _mode,
+        bulan: _mode == 'Bulanan' ? _bulan : null,
+        tahun: (_mode == 'Bulanan' || _mode == 'Tahunan') ? _tahun : null,
         startDate: start,
         endDate: end,
       ),
     );
   }
 
+  Widget _card(String title, IconData icon, Widget child) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 14),
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0F1B2A4A),
+          blurRadius: 18,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppPalette.primarySoft,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, size: 16, color: AppPalette.primary),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: AppPalette.ink,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        child,
+      ],
+    ),
+  );
+
+  Widget _pill(String label, bool selected, VoidCallback onTap, {double? w}) =>
+      GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: w,
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppPalette.primarySoft : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppPalette.primary : _border,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                const Icon(
+                  Icons.check_rounded,
+                  size: 14,
+                  color: AppPalette.primary,
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: selected
+                      ? AppPalette.primary
+                      : const Color(0xFF4B5563),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _dateBox(String label, DateTime d, VoidCallback onTap) =>
+      GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 11, color: AppPalette.muted),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _dateFmt.format(d),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 15,
+                    color: AppPalette.primary,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _yearStepper() => Row(
+    children: [
+      IconButton(
+        onPressed: () => setState(() => _tahun--),
+        icon: const Icon(Icons.chevron_left_rounded),
+        color: AppPalette.primary,
+      ),
+      Expanded(
+        child: Center(
+          child: Text(
+            '$_tahun',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppPalette.ink,
+            ),
+          ),
+        ),
+      ),
+      IconButton(
+        onPressed: _tahun >= DateTime.now().year
+            ? null
+            : () => setState(() => _tahun++),
+        icon: const Icon(Icons.chevron_right_rounded),
+        color: AppPalette.primary,
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(2),
-            ),
+    final bottomInset = MediaQuery.of(context).padding.bottom;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF6F7FB),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: AppPalette.ink),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Filter Laba & Rugi',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: AppPalette.ink,
           ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 12, 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Filter Laporan',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: AppFont.w900,
-                    color: Colors.black87,
-                  ),
-                ),
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: _reset,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        backgroundColor: kPrimary.withValues(alpha: 0.08),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      child: const Text(
-                        'Reset',
-                        style: TextStyle(
-                          color: kPrimary,
-                          fontSize: 12,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF5F5F5),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.close_rounded,
-                          size: 20,
-                          color: Colors.black45,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 14),
-                    child: Text(
-                      'Periode Laporan',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w900,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  _buildPeriodToggle(),
-
-                  const SizedBox(height: 16),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder:
-                        (Widget child, Animation<double> animation) {
-                          return SizeTransition(
-                            sizeFactor: animation,
-                            axisAlignment: -1.0,
-                            child: FadeTransition(
-                              opacity: animation,
-                              child: child,
-                            ),
-                          );
-                        },
-                    child: _periodMode == 'Bulanan'
-                        ? KeyedSubtree(
-                            key: const ValueKey('Bulanan'),
-                            child: _buildPeriodFields(),
-                          )
-                        : _periodMode == 'Tahunan'
-                        ? KeyedSubtree(
-                            key: const ValueKey('Tahunan'),
-                            child: _buildPeriodFields(),
-                          )
-                        : KeyedSubtree(
-                            key: ValueKey(_periodMode),
-                            child: _buildPeriodFields(),
-                          ),
-                  ),
-
-                  const SizedBox(height: 32),
-                  _buildApplyButton(),
-                  SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
-                ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _reset,
+            child: const Text(
+              'Reset',
+              style: TextStyle(
+                color: AppPalette.primary,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildPeriodToggle() {
-    return Container(
-      height: 54,
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F5),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final double segmentWidth = constraints.maxWidth / 4;
-          int activeIndex = 0;
-          if (_periodMode == 'Bulanan') activeIndex = 1;
-          if (_periodMode == 'Tahunan') activeIndex = 2;
-          if (_periodMode == 'Custom') activeIndex = 3;
-
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
-                left: activeIndex * segmentWidth,
-                top: 0,
-                bottom: 0,
-                width: segmentWidth,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  _toggleLabel('Minggu Ini', activeIndex == 0),
-                  _toggleLabel('Bulanan', activeIndex == 1),
-                  _toggleLabel('Tahunan', activeIndex == 2),
-                  _toggleLabel('Custom', activeIndex == 3),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _toggleLabel(String label, bool isActive) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _periodMode = label),
-        behavior: HitTestBehavior.opaque,
-        child: Center(
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 200),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: AppFont.w900,
-              color: isActive ? kPrimary : const Color(0xFF999999),
-            ),
-            child: Text(label, textAlign: TextAlign.center),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBulananPicker() {
-    final years = List.generate(3, (i) => DateTime.now().year - i);
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: DropdownButtonFormField<int>(
-            value: _bulan,
-            isExpanded: true,
-            decoration: _dropdownDecoration(),
-            dropdownColor: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            items: List.generate(
-              12,
-              (i) => DropdownMenuItem(
-                value: i + 1,
-                child: Text(
-                  _namaBulan[i],
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: AppFont.w700,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-            ),
-            onChanged: (val) => setState(() => _bulan = val ?? _bulan),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: DropdownButtonFormField<int>(
-            value: _tahun,
-            isExpanded: true,
-            decoration: _dropdownDecoration(),
-            dropdownColor: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            items: years
-                .map(
-                  (y) => DropdownMenuItem(
-                    value: y,
-                    child: Text(
-                      '$y',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w700,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: (val) => setState(() => _tahun = val ?? _tahun),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTahunanPicker() {
-    final years = List.generate(3, (i) => DateTime.now().year - i);
-    return DropdownButtonFormField<int>(
-      value: _tahun,
-      isExpanded: true,
-      decoration: _dropdownDecoration(),
-      dropdownColor: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      items: years
-          .map(
-            (y) => DropdownMenuItem(
-              value: y,
-              child: Text(
-                '$y',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: AppFont.w700,
-                  color: Colors.black87,
-                ),
-              ),
-            ),
-          )
-          .toList(),
-      onChanged: (val) => setState(() => _tahun = val ?? _tahun),
-    );
-  }
-
-  Widget _buildPeriodFields() {
-    Widget? selector;
-    if (_periodMode == 'Bulanan') {
-      selector = _buildBulananPicker();
-    } else if (_periodMode == 'Tahunan') {
-      selector = _buildTahunanPicker();
-    }
-
-    return Column(
-      children: [
-        if (selector != null) ...[selector, const SizedBox(height: 12)],
-        _buildDateRangePicker(),
-      ],
-    );
-  }
-
-  Widget _buildDateRangePicker() {
-    final range = _activeRange;
-    return Row(
-      children: [
-        Expanded(
-          child: _dateField(
-            label: 'Tanggal Mulai',
-            value: range.start,
-            onTap: () async {
-              setState(() => _periodMode = 'Custom');
-              final picked = await _showStyledDatePicker(_tanggalMulai);
-              if (picked == null) return;
-              setState(() {
-                _tanggalMulai = picked;
-                if (_tanggalSelesai != null &&
-                    _tanggalSelesai!.isBefore(picked)) {
-                  _tanggalSelesai = picked;
-                }
-              });
-            },
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _dateField(
-            label: 'Tanggal Selesai',
-            value: range.end,
-            onTap: () async {
-              setState(() => _periodMode = 'Custom');
-              final picked = await _showStyledDatePicker(
-                _tanggalSelesai,
-                initialDate: _tanggalMulai,
-              );
-              if (picked == null) return;
-              setState(() {
-                _tanggalSelesai = picked;
-                if (_tanggalMulai != null && _tanggalMulai!.isAfter(picked)) {
-                  _tanggalMulai = picked;
-                }
-              });
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _dateField({
-    required String label,
-    required DateTime? value,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: value != null
-                ? kPrimary.withValues(alpha: 0.3)
-                : Colors.black.withValues(alpha: 0.08),
-          ),
-        ),
-        child: Row(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
           children: [
-            const Icon(Icons.calendar_month_rounded, size: 18, color: kPrimary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            _card(
+              'Periode',
+              Icons.date_range_rounded,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: AppFont.w700,
-                      color: Color(0xFF9B8E88),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value != null
-                          ? _dateFormat.format(value)
-                          : 'Pilih tanggal',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w800,
-                        color: value != null ? Colors.black87 : Colors.black26,
-                      ),
-                    ),
-                  ),
+                  for (final m in _modes)
+                    _pill(m, _mode == m, () => setState(() => _mode = m)),
                 ],
               ),
             ),
+            if (_mode == 'Bulanan')
+              _card(
+                'Bulan & Tahun',
+                Icons.calendar_view_month_rounded,
+                Column(
+                  children: [
+                    _yearStepper(),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (var i = 0; i < 12; i++)
+                          _pill(
+                            _bulanShort[i],
+                            _bulan == i + 1,
+                            () => setState(() => _bulan = i + 1),
+                            w: 72,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            if (_mode == 'Tahunan')
+              _card('Tahun', Icons.calendar_today_rounded, _yearStepper()),
+            if (_mode == 'Custom')
+              _card(
+                'Rentang Tanggal',
+                Icons.calendar_month_rounded,
+                Row(
+                  children: [
+                    Expanded(
+                      child: _dateBox(
+                        'Tanggal Mulai',
+                        _start,
+                        () => _pickDate(true),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _dateBox(
+                        'Tanggal Akhir',
+                        _end,
+                        () => _pickDate(false),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
-    );
-  }
-
-  DateTime _clampDate(DateTime date, DateTime firstDate, DateTime lastDate) {
-    if (date.isBefore(firstDate)) return firstDate;
-    if (date.isAfter(lastDate)) return lastDate;
-    return date;
-  }
-
-  Future<DateTime?> _showStyledDatePicker(
-    DateTime? initial, {
-    DateTime? initialDate,
-  }) async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final firstDate = DateTime(now.year - 2, 1, 1);
-    final requestedInitial = initial ?? initialDate ?? today;
-
-    return await showDatePicker(
-      context: context,
-      initialDate: _clampDate(requestedInitial, firstDate, today),
-      firstDate: firstDate,
-      lastDate: today,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: kPrimary,
-            onPrimary: Colors.white,
-            onSurface: Colors.black87,
-          ),
-          textButtonTheme: TextButtonThemeData(
-            style: TextButton.styleFrom(foregroundColor: kPrimary),
-          ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 18,
+              offset: const Offset(0, -4),
+            ),
+          ],
         ),
-        child: child!,
-      ),
-    );
-  }
-
-  InputDecoration _dropdownDecoration() {
-    return InputDecoration(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      filled: true,
-      fillColor: Colors.white,
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.08)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: kPrimary, width: 1.5),
-      ),
-    );
-  }
-
-  Widget _buildApplyButton() {
-    final canApply =
-        _periodMode != 'Custom' ||
-        (_tanggalMulai != null && _tanggalSelesai != null);
-    return Container(
-      width: double.infinity,
-      height: 52,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: canApply
-            ? [
-                BoxShadow(
-                  color: kPrimary.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  side: const BorderSide(color: _border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
-              ]
-            : [],
-      ),
-      child: ElevatedButton(
-        onPressed: canApply ? _apply : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: kPrimary,
-          disabledBackgroundColor: Colors.black12,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        child: const Text(
-          'TERAPKAN FILTER',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: AppFont.w900,
-            color: Colors.white,
-            letterSpacing: 0.8,
-          ),
+                child: const Text(
+                  'Kembali',
+                  style: TextStyle(
+                    color: AppPalette.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: ElevatedButton(
+                onPressed: _apply,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 52),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Terapkan Filter',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

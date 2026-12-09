@@ -15,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
+import 'widgets/inventory_analytics_skeleton.dart';
+import 'widgets/inventory_analytics_period_card.dart';
 
 enum _InventoryAnalyticsPeriod { all, today, week, month, year, custom }
 
@@ -136,7 +138,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
       body: SafeArea(
         top: false,
         child: _loading && _data.isEmpty
-            ? const _AnalyticsSkeleton()
+            ? const InventoryAnalyticsSkeleton()
             : _error != null && _data.isEmpty
             ? _errorState()
             : RefreshIndicator(
@@ -160,7 +162,10 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                     ],
                     _summaryCards(),
                     const SizedBox(height: 12),
-                    _periodCard(),
+                    InventoryAnalyticsPeriodCard(
+                      label: _periodLabel,
+                      onChange: _showPeriodPicker,
+                    ),
                     const SizedBox(height: 18),
                     _ownerInsights(),
                     const SizedBox(height: 26),
@@ -183,63 +188,6 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
       ),
     );
   }
-
-  Widget _periodCard() => Container(
-    padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFEDEFF3)),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: AppPalette.primarySoft,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(
-            Icons.calendar_month_rounded,
-            size: 21,
-            color: AppPalette.primary,
-          ),
-        ),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'PERIODE ANALITIK',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppPalette.primary,
-                  fontWeight: AppFont.w800,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                _periodLabel,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: AppPalette.ink,
-                  fontWeight: AppFont.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        TextButton.icon(
-          onPressed: _showPeriodPicker,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-          iconAlignment: IconAlignment.end,
-          label: const Text('Ubah'),
-        ),
-      ],
-    ),
-  );
 
   Widget _summaryCards() {
     final summary = Map<String, dynamic>.from(_data['summary'] ?? const {});
@@ -1117,32 +1065,4 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
     );
     if (selected != null && mounted) await _applyPeriod(selected);
   }
-}
-
-class _AnalyticsSkeleton extends StatelessWidget {
-  const _AnalyticsSkeleton();
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: const [
-      AppShimmer(child: AppSkeletonBox(height: 72, radius: 15)),
-      SizedBox(height: 16),
-      Row(
-        children: [
-          Expanded(child: AppShimmer(child: AppSkeletonBox(height: 110))),
-          SizedBox(width: 8),
-          Expanded(child: AppShimmer(child: AppSkeletonBox(height: 110))),
-          SizedBox(width: 8),
-          Expanded(child: AppShimmer(child: AppSkeletonBox(height: 110))),
-        ],
-      ),
-      SizedBox(height: 24),
-      AppShimmer(child: AppSkeletonBox(width: 210, height: 18)),
-      SizedBox(height: 12),
-      AppShimmer(child: AppSkeletonBox(height: 132, radius: 15)),
-      SizedBox(height: 9),
-      AppShimmer(child: AppSkeletonBox(height: 132, radius: 15)),
-    ],
-  );
 }

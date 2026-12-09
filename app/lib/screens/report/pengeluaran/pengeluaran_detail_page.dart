@@ -13,7 +13,7 @@ class PengeluaranDetailPage extends StatelessWidget {
 
   const PengeluaranDetailPage({super.key, required this.item});
 
-  static const Color _kBg = Color(0xFFFBFBFB);
+  static const Color _kBg = Color(0xFFF6F7FB);
 
   static final NumberFormat _currency = NumberFormat.currency(
     locale: 'id_ID',
@@ -89,65 +89,179 @@ class PengeluaranDetailPage extends StatelessWidget {
     return AppScaffold(
       backgroundColor: _kBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: _kBg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.black87,
-            size: 20,
+            Icons.arrow_back_rounded,
+            color: AppPalette.ink,
+            size: 22,
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'Detail Pengeluaran',
           style: TextStyle(
-            color: Colors.black87,
-            fontSize: 16,
-            letterSpacing: -0.5,
+            color: AppPalette.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppPalette.primaryDeep, AppPalette.primary],
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x40C91C39),
+                    blurRadius: 20,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.shopping_bag_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Jumlah Pengeluaran',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            item.kategoriNama.isEmpty
+                                ? 'Umum'
+                                : item.kategoriNama,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '-${_currency.format(item.jumlah)}',
+                      style: const TextStyle(
+                        fontSize: 36,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.nama.isEmpty ? '-' : item.nama,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.event_rounded,
+                        size: 14,
+                        color: Colors.white70,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        waktuLabel,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
               decoration: _cardDecoration(),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Jumlah Pengeluaran',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppPalette.muted,
-                      fontWeight: AppFont.w600,
-                    ),
+                  const _CardTitle(
+                    icon: Icons.description_rounded,
+                    title: 'Rincian Pengeluaran',
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    '-${_currency.format(item.jumlah)}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      color: AppPalette.danger,
-                      fontWeight: AppFont.w900,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Divider(height: 1, color: Color(0xFFEDEFF3)),
-                  const SizedBox(height: 8),
-                  _DetailRow(label: 'No Ref', value: item.id),
                   _DetailRow(
+                    icon: Icons.tag_rounded,
+                    label: 'No Ref',
+                    value: item.id,
+                  ),
+                  _DetailRow(
+                    icon: Icons.edit_note_rounded,
                     label: 'Nama Pengeluaran',
                     value: item.nama.isEmpty ? '-' : item.nama,
                   ),
-                  _DetailRow(label: 'Tanggal dan Waktu', value: waktuLabel),
                   _DetailRow(
+                    icon: Icons.schedule_rounded,
+                    label: 'Tanggal dan Waktu',
+                    value: waktuLabel,
+                  ),
+                  _DetailRow(
+                    icon: Icons.category_rounded,
                     label: 'Kategori',
                     valueWidget: _CategoryChip(
                       label: item.kategoriNama.isEmpty
@@ -156,27 +270,32 @@ class PengeluaranDetailPage extends StatelessWidget {
                     ),
                   ),
                   if (showKeterangan)
-                    _DetailRow(label: 'Keterangan', value: keterangan),
-                  _DetailRow(label: 'Diinput Oleh', value: item.penginputLabel),
+                    _DetailRow(
+                      icon: Icons.notes_rounded,
+                      label: 'Keterangan',
+                      value: keterangan,
+                    ),
+                  _DetailRow(
+                    icon: Icons.person_rounded,
+                    label: 'Diinput Oleh',
+                    value: item.penginputLabel,
+                    last: true,
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: _cardDecoration(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Foto Pengeluaran',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppPalette.ink,
-                      fontWeight: AppFont.w800,
-                    ),
+                  const _CardTitle(
+                    icon: Icons.photo_camera_rounded,
+                    title: 'Foto Pengeluaran',
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   if (item.bukti.isEmpty)
                     const _NoPhoto()
                   else
@@ -195,60 +314,101 @@ class PengeluaranDetailPage extends StatelessWidget {
 
   static BoxDecoration _cardDecoration() => BoxDecoration(
     color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: Colors.black.withValues(alpha: 0.04)),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.02),
-        blurRadius: 10,
-        offset: const Offset(0, 4),
+    borderRadius: BorderRadius.circular(22),
+    boxShadow: const [
+      BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
+    ],
+  );
+}
+
+class _CardTitle extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  const _CardTitle({required this.icon, required this.title});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+          color: AppPalette.primary.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 18, color: AppPalette.primary),
+      ),
+      const SizedBox(width: 10),
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 14.5,
+          color: AppPalette.ink,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     ],
   );
 }
 
 class _DetailRow extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String? value;
   final Widget? valueWidget;
+  final bool last;
 
-  const _DetailRow({required this.label, this.value, this.valueWidget})
-    : assert(value != null || valueWidget != null);
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.valueWidget,
+    this.last = false,
+  }) : assert(value != null || valueWidget != null);
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: AppPalette.muted),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child:
-                  valueWidget ??
-                  Text(
-                    value!,
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppPalette.ink,
-                      fontWeight: AppFont.w700,
-                    ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: AppPalette.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppPalette.muted,
                   ),
-            ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child:
+                      valueWidget ??
+                      Text(
+                        value!,
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppPalette.ink,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        if (!last) const Divider(height: 1, color: Color(0xFFF1F2F6)),
+      ],
     );
   }
 }
@@ -338,8 +498,8 @@ class _NoPhoto extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 28),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
+        color: const Color(0xFFF6F7FB),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: const Column(
         children: [

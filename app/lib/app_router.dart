@@ -31,7 +31,7 @@ import 'package:piposmart_pro/screens/settings/tentangKami/tutorial_screen.dart'
 import 'package:piposmart_pro/screens/report/report_screen.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/customer_detail_report_screen.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/customer_report_screen.dart';
-import 'package:piposmart_pro/screens/report/laporan%20transakasi/data_transaksi/all_transactions_screen.dart';
+import 'package:piposmart_pro/screens/report/laporan%20pelanggan/loyalitas/loyalty_report_screen.dart';
 import 'package:piposmart_pro/screens/report/laporan%20transakasi/ringkasan_transaksi/transaksi_per_layanan_screen.dart';
 
 class AppRouter {
@@ -72,10 +72,10 @@ class AppRouter {
     '/aktivasi-akun': (context) => const MembershipScreen(),
     '/coin-management': (context) => const MembershipScreen(),
     '/addon-purchases': (context) => const MembershipScreen(),
-    '/all-transactions': (context) => const AllTransactionsScreen(),
     '/service-report': (context) => const TransaksiPerLayananScreen(),
     '/customer-summary': (context) => const CustomerReportScreen(),
     '/customer-growth': (context) => const CustomerDetailReportScreen(),
+    '/loyalty-report': (context) => const LoyaltyReportScreen(),
     '/outlet-list': (context) => const OutletListScreen(),
     '/settings': (context) => const SettingScreen(),
   };

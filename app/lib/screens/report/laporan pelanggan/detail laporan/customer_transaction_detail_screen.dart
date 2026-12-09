@@ -1,7 +1,5 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'dart:typed_data';
 
-import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +16,10 @@ import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/data/models/customer_model.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_common.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_row.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_section.dart';
 
 class CustomerTransactionDetailScreen extends StatefulWidget {
   final TopCustomerItem customer;
@@ -93,24 +95,6 @@ class _CustomerTransactionDetailScreenState
     }
   }
 
-  String _getInitials(String name) {
-    final parts = name.trim().split(' ');
-    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    if (parts.isNotEmpty && parts[0].isNotEmpty) {
-      return parts[0][0].toUpperCase();
-    }
-    return '?';
-  }
-
-  String _formatRupiah(double amount) {
-    return amount
-        .toStringAsFixed(0)
-        .replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
-  }
-
   bool _isCancelled(String status) {
     return status.trim().toLowerCase() == 'batal';
   }
@@ -124,18 +108,6 @@ class _CustomerTransactionDetailScreenState
         return AppPalette.primary;
       default:
         return AppPalette.warning;
-    }
-  }
-
-  Color _statusBgColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'lunas':
-        return const Color(0xFFE8F5E9);
-      case 'belum lunas':
-      case 'belum_lunas':
-        return const Color(0xFFFFF0EB);
-      default:
-        return const Color(0xFFFFF3E0);
     }
   }
 
@@ -320,27 +292,17 @@ class _CustomerTransactionDetailScreenState
         ? _transactions.fold<double>(0, (sum, trx) => sum + trx.totalHarga)
         : customer.totalNominal;
 
-    return AppScaffold(
-      backgroundColor: AppPalette.primarySoft,
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF6F7FB),
+        foregroundColor: AppPalette.ink,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Text(
           'Transaksi Pelanggan',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: AppFont.w800,
-            fontSize: 17,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
         ),
         actions: [
           if (!_isLoading && _errorMessage == null && _transactions.isNotEmpty)
@@ -348,468 +310,198 @@ class _CustomerTransactionDetailScreenState
               onPressed: _isExporting ? null : _showExportSheet,
               icon: _isExporting
                   ? const ReportExportIconSkeleton()
-                  : Image.asset(
-                      'assets/icons/ic_download.webp',
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.download_rounded,
-                          size: 22,
-                          color: Colors.black87,
-                        );
-                      },
+                  : const Icon(
+                      Icons.description_outlined,
+                      color: AppPalette.primary,
                     ),
             ),
+          const SizedBox(width: 4),
         ],
       ),
-      body: Column(
+      body: _buildBody(customer, displayTotalOrder, displayTotalNominal),
+    );
+  }
+
+  Widget _buildBody(
+    TopCustomerItem customer,
+    int displayTotalOrder,
+    double displayTotalNominal,
+  ) {
+    if (_isLoading) return const ReportTransactionListSkeleton();
+    if (_errorMessage != null) {
+      return ReportErrorView(
+        message: _errorMessage!,
+        onRetry: _fetchTransactions,
+        color: AppPalette.primary,
+      );
+    }
+    return RefreshIndicator(
+      color: AppPalette.primary,
+      onRefresh: _fetchTransactions,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(
-                colors: [AppPalette.primary, AppPalette.primaryWarm],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          _buildProfileCard(customer, displayTotalOrder, displayTotalNominal),
+          const SizedBox(height: 18),
+          if (_transactions.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 40),
+              child: Center(
+                child: Text(
+                  'Belum ada transaksi',
+                  style: TextStyle(color: AppPalette.muted, fontSize: 13),
+                ),
+              ),
+            )
+          else ...[
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(
+                'Riwayat Transaksi',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14.5,
+                  color: AppPalette.ink,
+                ),
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
-                      child: Text(
-                        _getInitials(customer.nama),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: AppFont.w800,
-                          fontSize: 17,
-                        ),
-                      ),
+            for (final trx in _transactions)
+              _TransactionSection(
+                trx: trx,
+                statusColor: _statusColor(trx.statusPembayaran),
+                onTap: () {
+                  final transactionId = trx.id.trim().isNotEmpty
+                      ? trx.id
+                      : trx.nomorNota;
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          DetailPesananScreen(transactionId: transactionId),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        customer.nama,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: AppFont.w800,
-                          fontSize: 16,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        customer.noHp.isNotEmpty ? customer.noHp : '-',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          fontWeight: AppFont.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 82,
-                    maxWidth: 104,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.16),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '$displayTotalOrder Order',
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: AppFont.w900,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          'Rp ${_formatRupiah(displayTotalNominal)}',
-                          maxLines: 1,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: AppFont.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                const Text(
-                  'Riwayat Transaksi',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: AppFont.w800,
-                    color: Color(0xFF333333),
-                  ),
-                ),
-                const Spacer(),
-                if (!_isLoading && _transactions.isNotEmpty)
-                  Text(
-                    '${_transactions.length} transaksi',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF999999),
-                      fontWeight: AppFont.w700,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Expanded(
-            child: _isLoading
-                ? const ReportTransactionListSkeleton()
-                : _errorMessage != null
-                ? ReportErrorView(
-                    message: _errorMessage!,
-                    onRetry: _fetchTransactions,
-                    color: AppPalette.primary,
-                  )
-                : _transactions.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Belum ada transaksi',
-                      style: TextStyle(color: Color(0xFF999999), fontSize: 14),
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: AppPalette.primary,
-                    onRefresh: _fetchTransactions,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      itemCount: _transactions.length,
-                      itemBuilder: (context, index) {
-                        final trx = _transactions[index];
-                        return _TransactionCard(
-                          trx: trx,
-                          statusColor: _statusColor(trx.statusPembayaran),
-                          statusBgColor: _statusBgColor(trx.statusPembayaran),
-                          formatRupiah: _formatRupiah,
-                          onTap: () {
-                            final transactionId = trx.id.trim().isNotEmpty
-                                ? trx.id
-                                : trx.nomorNota;
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => DetailPesananScreen(
-                                  transactionId: transactionId,
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-          ),
+                  );
+                },
+              ),
+          ],
         ],
       ),
     );
   }
-}
 
-class _TransactionCard extends StatelessWidget {
-  final OmsetDetail trx;
-  final Color statusColor;
-  final Color statusBgColor;
-  final String Function(double) formatRupiah;
-  final VoidCallback onTap;
-
-  const _TransactionCard({
-    required this.trx,
-    required this.statusColor,
-    required this.statusBgColor,
-    required this.formatRupiah,
-    required this.onTap,
-  });
-
-  bool get _hasDownPayment {
-    return trx.statusPembayaran.toLowerCase() == 'belum lunas' &&
-        trx.dpAmount > 0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildProfileCard(
+    TopCustomerItem customer,
+    int displayTotalOrder,
+    double displayTotalNominal,
+  ) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF0E5E1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: keuntunganCardDecoration(),
+      child: Row(
+        children: [
+          ClipOval(
+            child: Image.asset(
+              customerAvatarAsset(customer.jenisKelamin),
+              width: 48,
+              height: 48,
+              fit: BoxFit.cover,
+            ),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        trx.namaPelanggan.isNotEmpty
-                            ? trx.namaPelanggan
-                            : 'Tanpa Nama',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: AppFont.w800,
-                          color: Color(0xFF263340),
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'Rp ${formatRupiah(trx.totalHarga)}',
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: AppFont.w800,
-                          color: AppPalette.primary,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  customer.nama,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: AppPalette.ink,
+                  ),
                 ),
-                const SizedBox(height: 9),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    if (trx.metodePembayaran != null &&
-                        trx.metodePembayaran!.trim().isNotEmpty)
-                      _SoftBadge(
-                        label: trx.metodePembayaran!.toUpperCase(),
-                        color: const Color(0xFF3B82F6),
-                        bgColor: const Color(0xFFEFF6FF),
-                      ),
-                    _SoftBadge(
-                      label: trx.statusPembayaran.toUpperCase(),
-                      color: statusColor,
-                      bgColor: statusBgColor,
-                    ),
-                    if (_hasDownPayment)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const _SoftBadge(
-                            label: 'DP',
-                            color: Color(0xFF8B5CF6),
-                            bgColor: Color(0xFFF3E8FF),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Rp ${formatRupiah(trx.dpAmount)}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: AppFont.w700,
-                              color: Color(0xFF8B5CF6),
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _InlineInfo(
-                        Icons.access_time_rounded,
-                        'Masuk: ${trx.tanggalMasuk}',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _InlineInfo(
-                        Icons.event_available_rounded,
-                        'Est: ${trx.tanggalSelesai}',
-                      ),
-                    ),
-                  ],
-                ),
-                if (trx.catatan.isNotEmpty) ...[
-                  const SizedBox(height: 9),
-                  _InlineInfo(Icons.notes_rounded, trx.catatan, maxLines: 2),
-                ],
-                const Divider(
-                  height: 24,
-                  thickness: 0.6,
-                  color: Color(0xFFF1E5E0),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        trx.nomorNota,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFFAAA09B),
-                          fontWeight: AppFont.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Text(
-                          'Lihat Detail',
-                          style: TextStyle(
-                            color: Color(0xFFAAA09B),
-                            fontSize: 12,
-                            fontWeight: AppFont.w800,
-                          ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 12,
-                          color: Color(0xFFAAA09B),
-                        ),
-                      ],
-                    ),
-                  ],
+                const SizedBox(height: 2),
+                Text(
+                  customer.noHp.isNotEmpty ? customer.noHp : '-',
+                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$displayTotalOrder order',
+                style: const TextStyle(fontSize: 11.5, color: AppPalette.muted),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  keuntunganRp.format(displayTotalNominal),
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: AppPalette.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-class _InlineInfo extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final int maxLines;
+class _TransactionSection extends StatelessWidget {
+  final OmsetDetail trx;
+  final Color statusColor;
+  final VoidCallback onTap;
 
-  const _InlineInfo(this.icon, this.text, {this.maxLines = 1});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: maxLines > 1
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      children: [
-        Icon(icon, size: 12, color: const Color(0xFFB9AEA9)),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            text,
-            maxLines: maxLines,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF8E817B),
-              fontWeight: AppFont.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SoftBadge extends StatelessWidget {
-  final String label;
-  final Color color;
-  final Color bgColor;
-
-  const _SoftBadge({
-    required this.label,
-    required this.color,
-    required this.bgColor,
+  const _TransactionSection({
+    required this.trx,
+    required this.statusColor,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        style: TextStyle(color: color, fontSize: 9.5, fontWeight: AppFont.w800),
+    final metode = (trx.metodePembayaran ?? '').trim();
+    final hasDp =
+        trx.statusPembayaran.toLowerCase() == 'belum lunas' && trx.dpAmount > 0;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: KeuntunganSection(
+          title: trx.nomorNota,
+          subtitle: trx.namaPelanggan.isNotEmpty
+              ? trx.namaPelanggan
+              : 'Tanpa Nama',
+          icon: Icons.receipt_long_rounded,
+          color: statusColor,
+          rows: [
+            KeuntunganRow(
+              'Total',
+              keuntunganRp.format(trx.totalHarga),
+              bold: true,
+            ),
+            KeuntunganRow('Status', trx.statusPembayaran),
+            KeuntunganRow('Metode', metode.isEmpty ? '-' : metode),
+            KeuntunganRow('Masuk', trx.tanggalMasuk),
+            KeuntunganRow('Est. selesai', trx.tanggalSelesai),
+            if (hasDp)
+              KeuntunganRow('Sudah DP', keuntunganRp.format(trx.dpAmount)),
+          ],
+        ),
       ),
     );
   }

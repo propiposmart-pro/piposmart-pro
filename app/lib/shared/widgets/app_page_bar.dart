@@ -59,7 +59,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : Image.asset(
-                          'assets/icons/ic_download.webp',
+                          'assets/icons/ic_download_red.webp',
                           width: 22,
                           height: 22,
                           fit: BoxFit.contain,
