@@ -1,6 +1,7 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class MenuReportTile extends StatefulWidget {
   final String title;
@@ -42,7 +43,10 @@ class _MenuReportTileState extends State<MenuReportTile> {
             child: InkWell(
               onTap: widget.isExpandable
                   ? () => setState(() => _isExpanded = !_isExpanded)
-                  : widget.onTap,
+                  : () {
+                      if (blockIfSubscriptionExpired(context)) return;
+                      widget.onTap?.call();
+                    },
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(

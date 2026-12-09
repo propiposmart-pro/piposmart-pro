@@ -118,6 +118,20 @@ func main() {
 	})
 	r.GET("/metrics", middleware.MetricsHandler)
 
+	middleware.OutletAccessChecker = func(outletID string) (bool, error) {
+		cacheKey := "outlet:access:" + outletID
+		var canAccess bool
+		if database.GetCache(cacheKey, &canAccess) {
+			return canAccess, nil
+		}
+		acc, err := service.NewSubscriptionService(db).AccessFor(outletID)
+		if err != nil {
+			return true, err
+		}
+		database.SetCache(cacheKey, acc.CanTransact, time.Minute)
+		return acc.CanTransact, nil
+	}
+
 	// 4.1 Setup OutletStatusChecker Hook untuk JWTAuth Middleware
 	middleware.OutletStatusChecker = func(outletID string) (bool, error) {
 		cacheKey := "outlet:status:" + outletID

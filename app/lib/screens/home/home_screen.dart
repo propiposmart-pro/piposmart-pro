@@ -9,8 +9,10 @@ import 'package:piposmart_pro/core/service/lifecycle_event_service.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/app_image_cache.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/screens/home/widgets/home_header.dart';
+import 'package:piposmart_pro/screens/home/widgets/membership_expiry_banner.dart';
 import 'package:piposmart_pro/screens/home/widgets/promo_slider.dart';
 import 'package:piposmart_pro/screens/ringkasan/summary_screen.dart';
 import 'package:piposmart_pro/screens/ringkasan/ringkasan_screen.dart';
@@ -40,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _operationalKey = GlobalKey();
   final _fabKey = GlobalKey();
   final _navKey = GlobalKey();
+  static const _accountTabIndex = 3;
   int _currentIndex = 0;
   bool _showFirstTutorial = false;
   bool _didWarmSecondaryAssets = false;
@@ -201,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Scan QR nota lalu buka tab Status dengan pesanan yang dipindai.
   Future<void> _scanQr() async {
+    if (blockIfSubscriptionExpired(context)) return;
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) => const QrScannerScreen()),
@@ -258,6 +262,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: CustomBottomNav(
               currentIndex: _currentIndex,
               onTap: (index) {
+                if (index != _accountTabIndex &&
+                    blockIfSubscriptionExpired(context)) {
+                  return;
+                }
                 setState(() => _currentIndex = index);
               },
             ),
@@ -346,6 +354,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 const SizedBox(height: 14),
                                 const HomeGreetingCard(),
                                 const SizedBox(height: 16),
+                                const MembershipExpiryBanner(),
+                                const SizedBox(height: 12),
                                 _HomeSection(
                                   child: Column(
                                     crossAxisAlignment:

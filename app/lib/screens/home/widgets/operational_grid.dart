@@ -2,6 +2,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 import '../../../shared/widgets/app_asset_image.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -238,6 +239,9 @@ class _MenuTile extends StatelessWidget {
         message: 'Akses ${menu.label} belum diberikan untuk akun ini.',
         isError: true,
       );
+      return;
+    }
+    if (menu.route != '/membership' && blockIfSubscriptionExpired(context)) {
       return;
     }
     beforeNavigate?.call();

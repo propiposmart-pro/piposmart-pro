@@ -69,6 +69,9 @@ class ForceLogoutRequested extends AppEvent {
   ForceLogoutRequested({required this.employeeId, required this.reason});
 }
 
+/// Dikirim saat API menolak permintaan karena langganan outlet sudah habis.
+class SubscriptionExpiredDetected extends AppEvent {}
+
 /// Fallback otoritatif dari API ketika sesi sudah dicabut di server. Tidak
 /// bergantung pada koneksi WebSocket.
 class SessionForceLogoutRequested extends AppEvent {

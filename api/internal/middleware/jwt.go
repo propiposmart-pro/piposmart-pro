@@ -17,6 +17,12 @@ import (
 // OutletStatusChecker is a hook that can be set by the main package to check if an outlet is active
 var OutletStatusChecker func(outletID string) (bool, error)
 
+// OutletAccessChecker mengembalikan false bila langganan outlet sudah habis.
+// Rute langganan & autentikasi tetap bisa diakses agar pengguna bisa perpanjang.
+var OutletAccessChecker func(outletID string) (bool, error)
+
+var subscriptionExemptPrefixes = []string{"/api/v1/subscriptions", "/api/v1/auth", "/api/v1/ws", "/api/v1/notifications"}
+
 type PegawaiSessionState struct {
 	TokenVersion    int
 	Status          int
@@ -154,6 +160,18 @@ func JWTAuth() gin.HandlerFunc {
 			}
 		}
 
+		if claims.OutletID != "" && OutletAccessChecker != nil && !isSubscriptionExempt(c.Request.URL.Path) {
+			canAccess, err := OutletAccessChecker(claims.OutletID)
+			if err == nil && !canAccess {
+				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+					"status":  false,
+					"code":    "SUBSCRIPTION_EXPIRED",
+					"message": "Masa langganan outlet sudah habis. Perpanjang paket untuk melanjutkan.",
+				})
+				return
+			}
+		}
+
 		if claims.ActorType == "pegawai" && PegawaiSessionStateChecker != nil {
 			state, err := PegawaiSessionStateChecker(claims.ActorID)
 			if err != nil || state.Status != 1 || state.Deleted {
@@ -254,4 +272,13 @@ func describeJWTError(err error, token *jwt.Token) string {
 	default:
 		return "unknown"
 	}
+}
+
+func isSubscriptionExempt(path string) bool {
+	for _, prefix := range subscriptionExemptPrefixes {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
 }

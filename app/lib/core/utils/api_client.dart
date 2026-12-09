@@ -182,6 +182,18 @@ class ApiClient {
 
   static void _handleResponse(http.Response response, String? token) {
     _handleForcedLogout(response, token);
+    _handleSubscriptionExpired(response);
+  }
+
+  static void _handleSubscriptionExpired(http.Response response) {
+    if (response.statusCode != 403) return;
+    try {
+      final body =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      if (body['code'] == 'SUBSCRIPTION_EXPIRED') {
+        appEventBus.add(SubscriptionExpiredDetected());
+      }
+    } catch (_) {}
   }
 
   static String _truncateForLog(String value) {
