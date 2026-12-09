@@ -4,6 +4,7 @@ import (
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
+	adminSvc "piposmart/internal/service/admin"
 	"log"
 
 	"github.com/gin-gonic/gin"
@@ -25,6 +26,8 @@ func SetupOutletRoutes(r *gin.RouterGroup, db *gorm.DB) {
 	// Suntikkan ke OutletService
 	svc := service.NewOutletService(db, roleSvc, parfumSvc, layananSvc, katExpSvc, paySvc, itemSvc)
 	ctrl := controller.NewOutletController(svc)
+	resetSvc := adminSvc.NewResetDataService(db, roleSvc, parfumSvc, layananSvc, katExpSvc, paySvc, itemSvc)
+	resetCtrl := controller.NewOutletResetController(resetSvc, service.NewAuthService(db))
 
 	outlet := r.Group("/outlet", middleware.JWTAuth())
 	{
@@ -34,5 +37,7 @@ func SetupOutletRoutes(r *gin.RouterGroup, db *gorm.DB) {
 
 		outlet.GET("/profile", ctrl.GetProfile)
 		outlet.PUT("/profile", ctrl.UpdateProfile)
+
+		outlet.POST("/reset-data", resetCtrl.ResetData) // Reset data outlet (khusus owner, wajib kata sandi)
 	}
 }

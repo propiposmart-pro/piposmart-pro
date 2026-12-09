@@ -15,6 +15,7 @@ import (
 
 type ResetDataService interface {
 	ResetOutletData(outletID, resetType, reason, actorID string) (*model.ResetBackup, error)
+	ResetOutletDataAs(outletID, resetType, reason, actorID, actorType string) (*model.ResetBackup, error)
 	GetResetHistory(outletID string, limit int) ([]model.ResetBackup, error)
 	GetResetDetail(resetID string) (*model.ResetBackup, error)
 }
@@ -54,6 +55,12 @@ func NewResetDataService(
 // transactions_only => only transaction trees
 // customers_only    => only customers
 func (s *resetDataService) ResetOutletData(outletID, resetType, reason, actorID string) (*model.ResetBackup, error) {
+	return s.ResetOutletDataAs(outletID, resetType, reason, actorID, "admin")
+}
+
+// ResetOutletDataAs sama seperti ResetOutletData, tetapi mencatat jenis aktor
+// (misalnya "admin" atau "user" untuk owner) pada riwayat reset.
+func (s *resetDataService) ResetOutletDataAs(outletID, resetType, reason, actorID, actorType string) (*model.ResetBackup, error) {
 	var outlet model.Outlet
 	if err := s.db.First(&outlet, "ot_id = ?", outletID).Error; err != nil {
 		return nil, fmt.Errorf("outlet not found: %w", err)
@@ -66,7 +73,7 @@ func (s *resetDataService) ResetOutletData(outletID, resetType, reason, actorID 
 		ResetType:    resetType,
 		Reason:       reason,
 		ActorID:      actorID,
-		ActorType:    "admin",
+		ActorType:    actorType,
 		DeletedStats: model.DeletedStats{},
 	}
 

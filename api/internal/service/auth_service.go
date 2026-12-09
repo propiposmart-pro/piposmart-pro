@@ -958,6 +958,18 @@ func (s *AuthService) ChangePassword(userID string, oldPass, newPass string) err
 	return s.db.Model(&user).Update("usr_password", hashed).Error
 }
 
+// VerifyUserPassword memastikan kata sandi akun user (owner) benar.
+func (s *AuthService) VerifyUserPassword(userID, password string) error {
+	var user model.User
+	if err := s.db.Where("usr_id = ?", userID).First(&user).Error; err != nil {
+		return errors.New("user tidak ditemukan")
+	}
+	if user.Password == nil || !utils.CheckPasswordHash(password, *user.Password) {
+		return errors.New("kata sandi yang Anda masukkan salah")
+	}
+	return nil
+}
+
 func (s *AuthService) GetMe(actorID string, actorType string) (interface{}, error) {
 	if actorType == "user" {
 		var user model.User
