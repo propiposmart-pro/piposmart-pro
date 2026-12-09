@@ -8,6 +8,7 @@ Future<Set<String>?> showAssignEmployeesDialog(
   required String shiftName,
   required List<Pegawai> available,
   required Set<String> initialSelected,
+  String emptyMessage = 'Belum ada karyawan aktif yang tersedia.',
 }) {
   return showDialog<Set<String>>(
     context: context,
@@ -22,7 +23,7 @@ Future<Set<String>?> showAssignEmployeesDialog(
             child: SizedBox(
               width: double.maxFinite,
               child: available.isEmpty
-                  ? const Text('Belum ada karyawan aktif yang tersedia.')
+                  ? Text(emptyMessage)
                   : ListView.builder(
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,

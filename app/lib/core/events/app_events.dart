@@ -34,6 +34,12 @@ class InventoryDataChanged extends AppEvent {}
 // --- EVENT DEVICE & SETTING ---
 class OutletProfileUpdated extends AppEvent {}
 
+/// Data outlet direset (tidak memicu reload penuh seperti OutletSwitched).
+class OutletReset extends AppEvent {
+  final String resetType;
+  OutletReset(this.resetType);
+}
+
 class PrintSettingChanged extends AppEvent {}
 
 // --- EVENT SISTEM & REAL-TIME ---

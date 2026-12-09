@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:piposmart_pro/core/service/socket_service.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/service/fcm_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -81,6 +82,15 @@ class AppProvider extends ChangeNotifier {
           event is ExpenseChanged ||
           event is DepositChanged) {
         fetchDashboardSummary(forceRefresh: true);
+      } else if (event is OutletReset) {
+        fetchOutletProfile(force: true);
+        fetchDashboardSummary(forceRefresh: true);
+        if (_context != null) {
+          CustomToast.show(
+            _context!,
+            message: 'Data outlet baru saja direset oleh owner.',
+          );
+        }
       } else if (event is MembershipChanged) {
         fetchAppData(force: true);
         if (_context != null) {

@@ -8,7 +8,6 @@ import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
-import 'package:piposmart_pro/shared/widgets/customer_deposit_balance_panel.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/customer_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -633,217 +632,290 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
 
-    return AppScaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Text(
-          _selectionMode
-              ? "${_selectedCustomerIds.length} dipilih"
-              : 'Pelanggan',
-          style: const TextStyle(
-            color: AppPalette.ink,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-          ),
-        ),
-        leading: IconButton(
-          icon: Icon(
-            _selectionMode ? Icons.close_rounded : Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
-          onPressed: () => _selectionMode
-              ? _toggleSelectionMode(false)
-              : Navigator.pop(context),
-        ),
-        actions: [
-          if (_selectionMode) ...[
-            IconButton(
-              icon: const Icon(
-                Icons.select_all_rounded,
-                color: AppPalette.primary,
+    final totalDeposit = filteredCustomers.fold<num>(
+      0,
+      (sum, c) => sum + c.depositRupiah,
+    );
+    final rupiah = NumberFormat.decimalPattern('id_ID');
+
+    Widget roundButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback? onTap,
+      Color color = AppPalette.ink,
+      bool badge = false,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.white,
+          shape: const CircleBorder(side: BorderSide(color: Color(0xFFEEF0F4))),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 42,
+              height: 42,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, color: color, size: 20),
+                  if (badge)
+                    Positioned(
+                      right: 9,
+                      top: 9,
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: AppPalette.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              tooltip: "Pilih Semua",
-              onPressed: filteredCustomers.isEmpty
+            ),
+          ),
+        ),
+      );
+    }
+
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          roundButton(
+            icon: _selectionMode
+                ? Icons.close_rounded
+                : Icons.arrow_back_ios_new_rounded,
+            tooltip: _selectionMode ? 'Batal' : 'Kembali',
+            onTap: () => _selectionMode
+                ? _toggleSelectionMode(false)
+                : Navigator.pop(context),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _selectionMode
+                      ? '${_selectedCustomerIds.length} dipilih'
+                      : 'Pelanggan',
+                  style: const TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 20,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+                Text(
+                  '${filteredCustomers.length} pelanggan',
+                  style: const TextStyle(color: AppPalette.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          if (_selectionMode) ...[
+            roundButton(
+              icon: Icons.select_all_rounded,
+              tooltip: 'Pilih semua',
+              color: AppPalette.primary,
+              onTap: filteredCustomers.isEmpty
                   ? null
                   : () {
                       setState(() {
                         final allSelected = filteredCustomers.every(
-                          (customer) =>
-                              _selectedCustomerIds.contains(customer.id),
+                          (c) => _selectedCustomerIds.contains(c.id),
                         );
                         if (allSelected) {
                           _selectedCustomerIds.clear();
                         } else {
                           _selectedCustomerIds
                             ..clear()
-                            ..addAll(
-                              filteredCustomers.map((customer) => customer.id),
-                            );
+                            ..addAll(filteredCustomers.map((c) => c.id));
                         }
                       });
                     },
             ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-              tooltip: "Hapus Terpilih",
-              onPressed: _selectedCustomerIds.isEmpty
+            const SizedBox(width: 8),
+            roundButton(
+              icon: Icons.delete_outline_rounded,
+              tooltip: 'Hapus terpilih',
+              color: Colors.red,
+              onTap: _selectedCustomerIds.isEmpty
                   ? null
                   : () => _confirmBulkDelete(filteredCustomers, provider),
             ),
-          ] else if (canDelete) ...[
-            IconButton(
-              icon: Badge(
-                isLabelVisible: _hasBirthdayFilter,
-                smallSize: 7,
-                backgroundColor: AppPalette.primary,
-                child: Icon(
-                  Icons.tune_rounded,
-                  color: _hasBirthdayFilter
-                      ? AppPalette.primary
-                      : AppPalette.ink,
-                ),
-              ),
-              tooltip: 'Filter Ulang Tahun',
-              onPressed: _openBirthdayFilter,
-            ),
-            IconButton(
-              icon: const Icon(
-                Icons.checklist_rounded,
-                color: AppPalette.primary,
-              ),
-              tooltip: "Pilih Pelanggan",
-              onPressed: () => _toggleSelectionMode(true),
-            ),
           ] else ...[
-            IconButton(
-              icon: Badge(
-                isLabelVisible: _hasBirthdayFilter,
-                smallSize: 7,
-                backgroundColor: AppPalette.primary,
-                child: Icon(
-                  Icons.tune_rounded,
-                  color: _hasBirthdayFilter
-                      ? AppPalette.primary
-                      : AppPalette.ink,
-                ),
-              ),
-              tooltip: 'Filter Ulang Tahun',
-              onPressed: _openBirthdayFilter,
+            roundButton(
+              icon: Icons.tune_rounded,
+              tooltip: 'Filter ulang tahun',
+              color: _hasBirthdayFilter ? AppPalette.primary : AppPalette.ink,
+              badge: _hasBirthdayFilter,
+              onTap: _openBirthdayFilter,
             ),
+            if (canDelete) ...[
+              const SizedBox(width: 8),
+              roundButton(
+                icon: Icons.checklist_rounded,
+                tooltip: 'Pilih pelanggan',
+                color: AppPalette.primary,
+                onTap: () => _toggleSelectionMode(true),
+              ),
+            ],
           ],
         ],
-        backgroundColor: Colors.white,
-        elevation: 0,
       ),
-      body: Column(
-        children: [
-          // SEARCH BAR
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: AppSearchField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val),
-              hintText: "Cari nama / No. WA / kode pelanggan",
-            ),
-          ),
-          if (_hasBirthdayFilter)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Row(
+    );
+
+    final summary = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEEF0F4)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppPalette.primarySoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: [
-                          const Text('🎂', style: TextStyle(fontSize: 14)),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Text(
-                              '$_birthdayFilterLabel • ${filteredCustomers.length} pelanggan',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppPalette.primary,
-                                fontSize: 11.5,
-                                fontWeight: AppFont.w700,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => setState(
-                              () => _birthdayFilter = _BirthdayFilter.all,
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              color: AppPalette.primary,
-                              size: 18,
-                            ),
-                          ),
-                        ],
-                      ),
+                  const Text(
+                    'Total saldo deposit',
+                    style: TextStyle(color: AppPalette.muted, fontSize: 11),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Rp ${rupiah.format(totalDeposit)}',
+                    style: const TextStyle(
+                      color: AppPalette.primary,
+                      fontSize: 18,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ],
               ),
             ),
-
-          Expanded(
-            child: provider.isLoading
-                ? const CustomerListSkeleton()
-                : filteredCustomers.isEmpty
-                ? EmptyStateWidget.pelanggan(
-                    message: _hasBirthdayFilter
-                        ? 'Tidak ada pelanggan pada periode ulang tahun ini'
-                        : 'Tidak ada data pelanggan',
-                  )
-                : _buildList(filteredCustomers, provider),
-          ),
-        ],
+            Container(width: 1, height: 36, color: const Color(0xFFEEF0F4)),
+            const SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pelanggan',
+                  style: TextStyle(color: AppPalette.muted, fontSize: 11),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${filteredCustomers.length}',
+                  style: const TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 18,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: _selectionMode
-          ? null
-          : !canCreate
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 30),
-                child: SizedBox(
-                  width: MediaQuery.of(context).size.width * 0.68,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: _showAddCustomerActions,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                      elevation: 10,
-                      shadowColor: AppPalette.primary.withValues(alpha: 0.4),
+    );
+
+    final search = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+      child: AppSearchField(
+        controller: _searchController,
+        onChanged: (val) => setState(() => _searchQuery = val),
+        hintText: 'Cari nama, No. WA, atau kode',
+      ),
+    );
+
+    final birthdayChip = !_hasBirthdayFilter
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Row(
+              children: [
+                const Text('🎂', style: TextStyle(fontSize: 13)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '$_birthdayFilterLabel • ${filteredCustomers.length} pelanggan',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppPalette.primary,
+                      fontSize: 12,
+                      fontWeight: AppFont.w700,
                     ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.person_add_alt_1_rounded, size: 20),
-                        SizedBox(width: 10),
-                        Text(
-                          "TAMBAH PELANGGAN",
-                          style: TextStyle(fontSize: 14, letterSpacing: 0.5),
-                        ),
-                      ],
+                  ),
+                ),
+                InkWell(
+                  onTap: () =>
+                      setState(() => _birthdayFilter = _BirthdayFilter.all),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    color: AppPalette.primary,
+                    size: 18,
+                  ),
+                ),
+              ],
+            ),
+          );
+
+    final body = provider.isLoading
+        ? const CustomerListSkeleton()
+        : filteredCustomers.isEmpty
+        ? EmptyStateWidget.pelanggan(
+            message: _hasBirthdayFilter
+                ? 'Tidak ada pelanggan pada periode ulang tahun ini'
+                : 'Tidak ada data pelanggan',
+          )
+        : _buildList(filteredCustomers, provider);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F6FA),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const SizedBox(height: 4),
+            header,
+            if (!_selectionMode) summary,
+            search,
+            ?birthdayChip,
+            const SizedBox(height: 18),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: _selectionMode || !canCreate
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width * 0.72,
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: _showAddCustomerActions,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppPalette.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(26),
                     ),
+                    elevation: 6,
+                    shadowColor: AppPalette.primary.withValues(alpha: 0.35),
+                  ),
+                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
+                  label: const Text(
+                    'Tambah pelanggan',
+                    style: TextStyle(fontWeight: AppFont.w700, fontSize: 14),
                   ),
                 ),
               ),

@@ -78,14 +78,14 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
   Widget build(BuildContext context) {
     if (done) return _success();
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F6F7),
+      backgroundColor: const Color(0xFFF5F6FA),
       appBar: const AppPageBar(title: 'Top Up Deposit'),
       body: _form(),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          color: const Color(0xFFF5F6F7),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          color: const Color(0xFFF5F6FA),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: SizedBox(
             height: 48,
             width: double.infinity,
@@ -140,94 +140,236 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
   }
 
   Widget _form() => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
     children: [
-      _sectionLabel('Jenis Deposit'),
-      const SizedBox(height: 8),
-      _depositTypeSelector(),
-      const SizedBox(height: 16),
-      _sectionLabel(kind == 'KG' ? 'Jumlah Kilo' : 'Nominal Deposit'),
-      const SizedBox(height: 8),
-      _inputField(
-        controller: amount,
-        hintText: kind == 'KG' ? '10 Kg' : '300.000',
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        prefixText: kind == 'KG' ? null : 'Rp ',
-        inputFormatters: kind == 'KG'
-            ? [const _DecimalLimitInputFormatter(_maxKg)]
-            : [const _RupiahInputFormatter(maxValue: _maxRupiah)],
-        onChanged: (_) => setState(() {}),
+      _heroCard(),
+      const SizedBox(height: 14),
+      _formCard(
+        icon: Icons.tune_rounded,
+        title: 'Jenis deposit',
+        child: _depositTypeSelector(),
       ),
-      if (showValidation && value <= 0) _fieldError('Masukkan nilai deposit.'),
-      if (showValidation && value > maxDepositValue)
-        _fieldError(
-          kind == 'KG'
-              ? 'Maksimal deposit 999.999 kg.'
-              : 'Maksimal deposit Rp999.999.999.',
+      const SizedBox(height: 12),
+      _formCard(
+        icon: Icons.payments_outlined,
+        title: kind == 'KG' ? 'Jumlah kilo' : 'Nominal deposit',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _inputField(
+              controller: amount,
+              hintText: kind == 'KG' ? '10 Kg' : '300.000',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              prefixText: kind == 'KG' ? null : 'Rp ',
+              inputFormatters: kind == 'KG'
+                  ? [const _DecimalLimitInputFormatter(_maxKg)]
+                  : [const _RupiahInputFormatter(maxValue: _maxRupiah)],
+              onChanged: (_) => setState(() {}),
+            ),
+            if (showValidation && value <= 0)
+              _fieldError('Masukkan nilai deposit.'),
+            if (showValidation && value > maxDepositValue)
+              _fieldError(
+                kind == 'KG'
+                    ? 'Maksimal deposit 999.999 kg.'
+                    : 'Maksimal deposit Rp999.999.999.',
+              ),
+          ],
         ),
-      const SizedBox(height: 14),
-      _sectionLabel('Kas Diterima'),
-      const SizedBox(height: 8),
-      _inputField(
-        controller: paid,
-        hintText: kind == 'KG' ? '70.000' : '270.000',
-        keyboardType: TextInputType.number,
-        prefixText: 'Rp ',
-        inputFormatters: const [_RupiahInputFormatter(maxValue: _maxRupiah)],
-        onChanged: (_) => setState(() {}),
       ),
-      if (showValidation && paidValue <= 0)
-        _fieldError('Masukkan kas yang diterima.'),
-      if (showValidation && paidValue > _maxRupiah)
-        _fieldError('Maksimal kas diterima Rp999.999.999.'),
-      if (showValidation &&
-          paidValue <= _maxRupiah &&
-          !isCashWithinDepositLimit)
-        _fieldError('Kas diterima tidak boleh melebihi nominal deposit.'),
-      const SizedBox(height: 14),
-      _sectionLabel('Diskon Deposit (Opsional)'),
-      const SizedBox(height: 8),
-      _inputField(
-        controller: discount,
-        hintText: '0',
-        keyboardType: TextInputType.number,
-        prefixText: 'Rp ',
-        inputFormatters: const [_RupiahInputFormatter(maxValue: _maxRupiah)],
-        onChanged: (_) => setState(() {}),
+      const SizedBox(height: 12),
+      _formCard(
+        icon: Icons.account_balance_wallet_outlined,
+        title: 'Kas diterima & diskon',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _miniLabel('Kas diterima'),
+            const SizedBox(height: 6),
+            _inputField(
+              controller: paid,
+              hintText: kind == 'KG' ? '70.000' : '270.000',
+              keyboardType: TextInputType.number,
+              prefixText: 'Rp ',
+              inputFormatters: const [
+                _RupiahInputFormatter(maxValue: _maxRupiah),
+              ],
+              onChanged: (_) => setState(() {}),
+            ),
+            if (showValidation && paidValue <= 0)
+              _fieldError('Masukkan kas yang diterima.'),
+            if (showValidation && paidValue > _maxRupiah)
+              _fieldError('Maksimal kas diterima Rp999.999.999.'),
+            if (showValidation &&
+                paidValue <= _maxRupiah &&
+                !isCashWithinDepositLimit)
+              _fieldError('Kas diterima tidak boleh melebihi nominal deposit.'),
+            const SizedBox(height: 12),
+            _miniLabel('Diskon (opsional)'),
+            const SizedBox(height: 6),
+            _inputField(
+              controller: discount,
+              hintText: '0',
+              keyboardType: TextInputType.number,
+              prefixText: 'Rp ',
+              inputFormatters: const [
+                _RupiahInputFormatter(maxValue: _maxRupiah),
+              ],
+              onChanged: (_) => setState(() {}),
+            ),
+            if (showValidation && discountValue > _maxRupiah)
+              _fieldError('Maksimal diskon Rp999.999.999.'),
+            if (showValidation &&
+                kind == 'RUPIAH' &&
+                paidValue > 0 &&
+                !isRupiahBreakdownValid)
+              _fieldError(
+                'Kas diterima + diskon harus sama dengan nominal deposit.',
+              ),
+            const SizedBox(height: 10),
+            _depositHint(),
+          ],
+        ),
       ),
-      if (showValidation && discountValue > _maxRupiah)
-        _fieldError('Maksimal diskon Rp999.999.999.'),
-      if (showValidation &&
-          kind == 'RUPIAH' &&
-          paidValue > 0 &&
-          !isRupiahBreakdownValid)
-        _fieldError('Kas diterima + diskon harus sama dengan nominal deposit.'),
-      const SizedBox(height: 10),
-      _depositHint(),
-      const SizedBox(height: 16),
-      _sectionLabel('Metode Pembayaran'),
-      const SizedBox(height: 8),
-      _paymentField(),
-      if (showValidation && paymentMethodId == null)
-        _fieldError('Pilih metode pembayaran.'),
-      const SizedBox(height: 16),
-      _sectionLabel('Catatan (Opsional)'),
-      const SizedBox(height: 8),
-      _inputField(
-        controller: note,
-        hintText: 'Tambahkan Catatan',
-        maxLines: 3,
-        alignTop: true,
+      const SizedBox(height: 12),
+      _formCard(
+        icon: Icons.credit_card_rounded,
+        title: 'Metode pembayaran',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _paymentField(),
+            if (showValidation && paymentMethodId == null)
+              _fieldError('Pilih metode pembayaran.'),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      _formCard(
+        icon: Icons.edit_note_rounded,
+        title: 'Catatan (opsional)',
+        child: _inputField(
+          controller: note,
+          hintText: 'Tambahkan catatan',
+          maxLines: 3,
+          alignTop: true,
+        ),
       ),
     ],
   );
 
-  Widget _sectionLabel(String text) => Text(
+  Widget _heroCard() {
+    final nominal = kind == 'KG'
+        ? '${amount.text.isEmpty ? '0' : amount.text} kg'
+        : 'Rp ${amount.text.isEmpty ? '0' : amount.text}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: AppPalette.heroGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Top up untuk ${widget.customer.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  nominal,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              kind == 'KG' ? Icons.scale_rounded : Icons.savings_rounded,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _formCard({
+    required IconData icon,
+    required String title,
+    required Widget child,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEEF0F4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 16, color: AppPalette.primary),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 14,
+                  fontWeight: AppFont.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _miniLabel(String text) => Text(
     text,
     style: const TextStyle(
-      color: AppPalette.ink,
-      fontSize: 14,
-      fontWeight: AppFont.w400,
+      color: AppPalette.muted,
+      fontSize: 12,
+      fontWeight: AppFont.w600,
     ),
   );
 
@@ -251,10 +393,10 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
 
   Widget _depositTypeSelector() {
     return Container(
-      height: 46,
+      height: 50,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFFF1F3F7),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Stack(
@@ -299,8 +441,8 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
             label,
             style: TextStyle(
               color: selected ? Colors.white : AppPalette.primary,
-              fontSize: 12,
-              fontWeight: AppFont.w500,
+              fontSize: 13,
+              fontWeight: AppFont.w700,
             ),
           ),
         ),
@@ -354,9 +496,9 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
           fontSize: 14,
           fontWeight: AppFont.w600,
         ),
-        fillColor: Colors.white,
-        contentPadding: EdgeInsets.fromLTRB(14, alignTop ? 15 : 0, 14, 0),
-        constraints: BoxConstraints(minHeight: maxLines > 1 ? 80 : 48),
+        fillColor: const Color(0xFFF8F9FB),
+        contentPadding: EdgeInsets.fromLTRB(14, alignTop ? 14 : 0, 14, 0),
+        constraints: BoxConstraints(minHeight: maxLines > 1 ? 96 : 52),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(9),
           borderSide: const BorderSide(color: Color(0xFFD9E0E6)),

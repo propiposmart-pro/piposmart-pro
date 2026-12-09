@@ -63,13 +63,6 @@ class OperationalGrid extends StatelessWidget {
       iconScale: 1.12,
     ),
     _HomeMenu(
-      label: 'Laporan Karyawan',
-      icon: '$_pp/icons/icon_employee_report.webp',
-      route: '/pegawai-log-kerja',
-      hasAccess: auth.isOwnerOrAdmin || auth.canAccess('pegawai', 'read'),
-      iconScale: 1.08,
-    ),
-    _HomeMenu(
       label: 'Absensi & Payroll',
       icon: '$_pp/icons/ic3d_team.webp',
       route: '/pegawai-list',

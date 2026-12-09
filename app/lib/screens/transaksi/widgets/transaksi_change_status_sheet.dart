@@ -196,7 +196,13 @@ class _StatusOption extends StatelessWidget {
                     color: style.bg,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(style.icon, size: 20, color: style.color),
+                  child: Padding(
+                    padding: const EdgeInsets.all(7),
+                    child: Image.asset(
+                      _statusIconAsset(style.label),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -235,3 +241,11 @@ class _StatusOption extends StatelessWidget {
     );
   }
 }
+
+String _statusIconAsset(String label) => switch (label) {
+  'Diproses' => AppImages.icProses,
+  'Siap Diambil' => AppImages.icSiapAmbil,
+  'Selesai' => AppImages.icSelesai,
+  'Dibatalkan' => AppImages.icBatal,
+  _ => AppImages.icAntrian,
+};

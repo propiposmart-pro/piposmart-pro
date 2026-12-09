@@ -6,6 +6,7 @@ import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/screens/settings/outlet/metode_pembayaran/list_metode_pembayaran.dart';
 import 'package:piposmart_pro/screens/settings/outlet/edit_profile_outlet_screen.dart'; // Import Screen Baru
 import 'package:piposmart_pro/screens/settings/outlet/widgets/modal_pengaturan_outlet.dart';
+import 'package:piposmart_pro/screens/settings/outlet/reset_data_outlet_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -97,6 +98,7 @@ class _KonfigurasiProfilOutletPageState
   @override
   Widget build(BuildContext context) {
     final canEditOutlet = context.watch<AuthProvider>().isOwnerOrAdmin;
+    final isOwner = context.watch<AuthProvider>().actorType == 'user';
 
     return AppScaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -150,6 +152,21 @@ class _KonfigurasiProfilOutletPageState
               subtitle: 'Kelola QRIS, Tunai, dan Bank Transfer',
               onTap: navigateToPaymentMethod,
             ),
+            if (isOwner) ...[
+              const SizedBox(height: 12),
+              _buildSettingCard(
+                context,
+                title: 'Reset Data Outlet',
+                subtitle:
+                    'Hapus transaksi, pelanggan, atau seluruh data outlet',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ResetDataOutletScreen(),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

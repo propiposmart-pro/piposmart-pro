@@ -145,6 +145,10 @@ class SocketService {
           appEventBus.add(OutletSwitched());
           break;
 
+        case 'OUTLET_RESET':
+          appEventBus.add(OutletReset(payload['reset_type']?.toString() ?? ''));
+          break;
+
         case 'FORCE_LOGOUT':
           final employeeId = payload['employee_id']?.toString().trim() ?? '';
           if (employeeId.isNotEmpty) {

@@ -9,8 +9,11 @@ import '../../core/events/app_events.dart';
 import '../../core/theme/app_font.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/utils/api_client.dart';
+import '../../core/utils/assets_utils.dart';
 import '../../core/utils/auth_storage.dart';
+import '../../data/models/customer_model.dart';
 import '../../providers/app_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../shared/widgets/currency_formatter.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_shimmer.dart';
@@ -539,24 +542,15 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       );
     }
     final outlet = context.watch<AppProvider>().outlet?.nama ?? '';
+    final userName = context.watch<AuthProvider>().userName ?? '';
     return Scaffold(
-      backgroundColor: AppPalette.surface,
+      backgroundColor: const Color(0xFFF6F7FB),
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            const SizedBox(height: 12),
-            Text(
-              'Transaksi${outlet.isEmpty ? '' : ' $outlet'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: AppFont.w700,
-                color: AppPalette.ink,
-              ),
-            ),
-            const SizedBox(height: 14),
+            _buildHero(outlet, userName),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
@@ -593,13 +587,13 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                           vertical: 12,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
                             color: Color(0xFFE5E8EC),
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
                             color: Color(0xFFE5E8EC),
                           ),
@@ -646,6 +640,29 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
               ),
             ),
             const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: Row(
+                children: [
+                  const Text(
+                    'Daftar pesanan',
+                    style: TextStyle(
+                      color: AppPalette.ink,
+                      fontSize: 15,
+                      fontWeight: AppFont.w800,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${_orders.length} pesanan',
+                    style: const TextStyle(
+                      color: AppPalette.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             Expanded(child: _buildList()),
           ],
         ),
@@ -653,6 +670,125 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       bottomNavigationBar: _selecting ? _buildSelectBar() : null,
     );
   }
+
+  Widget _buildHero(String outlet, String userName) {
+    final total = _counts[_semua] ?? _orders.length;
+    final antrian = _counts['Antrian'] ?? 0;
+    final selesai = _counts['Selesai'] ?? 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Image.asset(
+                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
+                height: 44,
+                fit: BoxFit.contain,
+                alignment: Alignment.centerLeft,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: AppPalette.heroGradient,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x33C8102E),
+                  blurRadius: 20,
+                  offset: Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Total pesanan',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$total',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    height: 1,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _bannerStat(
+                      Icons.hourglass_top_rounded,
+                      'Antrian',
+                      '$antrian',
+                    ),
+                    const SizedBox(width: 10),
+                    _bannerStat(
+                      Icons.check_circle_outline_rounded,
+                      'Selesai',
+                      '$selesai',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bannerStat(IconData icon, String label, String value) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: Colors.white),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 11,
+                ),
+              ),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  height: 1.1,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _buildList() {
     if (_loading && _orders.isEmpty) {

@@ -50,11 +50,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _headerPinned = false;
 
   void _onHomeScroll() {
-    final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached || !mounted) return;
-    final topY = box.localToGlobal(Offset.zero).dy;
-    final pinnedY = MediaQuery.of(context).padding.top + 12;
-    final pinned = topY < pinnedY - 1;
+    if (!mounted || !_scrollController.hasClients) return;
+    final pinned = _scrollController.offset > 48;
     if (pinned != _headerPinned) setState(() => _headerPinned = pinned);
   }
 
@@ -449,7 +446,7 @@ class _LazyIndexedPageState extends State<_LazyIndexedPage> {
   @override
   void didUpdateWidget(covariant _LazyIndexedPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && _loadedChild == null) {
+    if (widget.active || _loadedChild != null) {
       _loadedChild = widget.child;
     }
   }

@@ -40,8 +40,46 @@ class PegawaiProvider extends ChangeNotifier {
       return 'Data tersebut sudah pernah terdaftar.';
     }
 
+    final fieldError = _translateFieldValidation(message);
+    if (fieldError != null) return fieldError;
+
     if (message.isEmpty) return 'Terjadi kesalahan. Coba lagi.';
     return message;
+  }
+
+  /// Menerjemahkan error validasi backend (gin binding), contoh:
+  /// "Format data tidak valid: Key: 'Password' Error:Field validation for
+  /// 'Password' failed on the 'min' tag"
+  String? _translateFieldValidation(String message) {
+    final fieldMatch = RegExp(r"Key: '(\w+)'").firstMatch(message);
+    final tagMatch = RegExp(r"failed on the '(\w+)' tag").firstMatch(message);
+    if (fieldMatch == null || tagMatch == null) return null;
+
+    const fieldNames = {
+      'Nama': 'Nama pegawai',
+      'Email': 'Email login',
+      'Password': 'Password',
+      'RoleID': 'Jabatan',
+      'NoHP': 'Nomor HP',
+      'TanggalLahir': 'Tanggal lahir',
+    };
+    final field = fieldNames[fieldMatch.group(1)] ?? fieldMatch.group(1)!;
+    final tag = tagMatch.group(1)!;
+
+    switch (tag) {
+      case 'required':
+        return '$field wajib diisi.';
+      case 'email':
+        return 'Format $field tidak valid.';
+      case 'min':
+        return field == 'Password'
+            ? 'Password minimal 8 karakter.'
+            : '$field terlalu pendek.';
+      case 'max':
+        return '$field terlalu panjang.';
+      default:
+        return '$field tidak valid.';
+    }
   }
 
   // 1. Fetch List Pegawai

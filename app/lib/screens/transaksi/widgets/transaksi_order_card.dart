@@ -19,7 +19,37 @@ class _OrderCard extends StatelessWidget {
     required this.onDetail,
   });
 
-  static final _fmt = DateFormat('EEEE, dd-MM-yy HH:mm', 'id_ID');
+  static final _fmt = DateFormat('dd MMM, HH:mm', 'id_ID');
+
+  Widget _timeCell(IconData icon, String label, DateTime? v) => Expanded(
+    child: Row(
+      children: [
+        Icon(icon, size: 16, color: AppPalette.muted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 10, color: AppPalette.muted),
+              ),
+              Text(
+                v == null ? '-' : _fmt.format(v),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w700,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -30,198 +60,233 @@ class _OrderCard extends StatelessWidget {
       'DP' => (const Color(0xFFE07A00), const Color(0xFFFFEEDB)),
       _ => (AppPalette.danger, const Color(0xFFFDE8E8)),
     };
-    final female = order.gender.toUpperCase().startsWith('P');
 
-    Widget row(String label, DateTime? v) => Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 10,
-                letterSpacing: 0.3,
-                color: AppPalette.muted,
-              ),
-            ),
-          ),
-          Text(
-            v == null ? '-' : _fmt.format(v),
-            style: const TextStyle(fontSize: 11, color: AppPalette.ink),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: selected ? AppPalette.primary : const Color(0xFFEEF0F4),
+          width: selected ? 1.6 : 1,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
       ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: selected ? AppPalette.primary : const Color(0xFFEDEFF3),
-                width: selected ? 1.6 : 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    if (selecting) ...[
-                      Icon(
-                        selected
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        size: 20,
-                        color: selected
-                            ? AppPalette.primary
-                            : canChange
-                            ? AppPalette.muted
-                            : const Color(0xFFDDE2E8),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      child: Text(
-                        order.id,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: AppFont.w700,
-                          color: AppPalette.ink,
-                        ),
-                      ),
-                    ),
-                    if (s != null)
-                      _Badge(
-                        s.label.toUpperCase(),
-                        s.color,
-                        s.bg,
-                        icon: s.icon,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: female
-                          ? const Color(0xFFFDE8EE)
-                          : const Color(0xFFE6F0FD),
-                      child: Icon(
-                        female ? Icons.face_3_rounded : Icons.face_rounded,
-                        size: 22,
-                        color: female
-                            ? const Color(0xFFD6336C)
-                            : const Color(0xFF1E6FD9),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            order.nama,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: AppFont.w700,
-                              color: AppPalette.ink,
+                          // Baris 1: ID + badge status.
+                          Row(
+                            children: [
+                              if (selecting) ...[
+                                Icon(
+                                  selected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.radio_button_unchecked_rounded,
+                                  size: 20,
+                                  color: selected
+                                      ? AppPalette.primary
+                                      : canChange
+                                      ? AppPalette.muted
+                                      : const Color(0xFFDDE2E8),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  order.id,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: AppFont.w600,
+                                    letterSpacing: 0.2,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                              ),
+                              if (s != null)
+                                _Badge(
+                                  s.label.toUpperCase(),
+                                  s.color,
+                                  s.bg,
+                                  icon: s.icon,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          // Baris 2: pelanggan + total.
+                          Row(
+                            children: [
+                              ClipOval(
+                                child: Image.asset(
+                                  customerAvatarAsset(order.gender),
+                                  width: 46,
+                                  height: 46,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      order.nama,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: AppFont.w800,
+                                        color: AppPalette.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${order.layanan} layanan',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppPalette.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      CurrencyFormatter.formatToRupiah(
+                                        order.total,
+                                      ),
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: AppFont.w800,
+                                        color: AppPalette.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  _Badge(pay, payColor, payBg),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          // Baris 3: waktu.
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6F7FB),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                _timeCell(
+                                  Icons.inbox_rounded,
+                                  'Diterima',
+                                  order.masuk,
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 28,
+                                  color: const Color(0xFFE3E6EC),
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                ),
+                                _timeCell(
+                                  Icons.event_available_rounded,
+                                  'Estimasi',
+                                  order.estimasi,
+                                ),
+                              ],
                             ),
                           ),
-                          Text(
-                            '${order.layanan} Layanan',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppPalette.muted,
-                            ),
+                          const SizedBox(height: 12),
+                          // Baris 4: aksi.
+                          Row(
+                            children: [
+                              if (canChange && !selecting)
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: onChange,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppPalette.ink,
+                                      side: const BorderSide(
+                                        color: Color(0xFFE3E6EC),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: AppFont.w700,
+                                      ),
+                                    ),
+                                    child: const Text('Ganti status'),
+                                  ),
+                                ),
+                              if (canChange && !selecting)
+                                const SizedBox(width: 10),
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: onDetail,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppPalette.primary,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: AppFont.w700,
+                                    ),
+                                  ),
+                                  child: const Text('Lihat detail'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _Badge(pay, payColor, payBg),
-                        const SizedBox(height: 4),
-                        Text(
-                          CurrencyFormatter.formatToRupiah(order.total),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w800,
-                            color: AppPalette.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 10),
-                row('WAKTU DITERIMA', order.masuk),
-                row('ESTIMASI DIAMBIL', order.estimasi),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    if (canChange && !selecting)
-                      InkWell(
-                        onTap: onChange,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppPalette.surface,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text(
-                            'GANTI STATUS',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: AppFont.w700,
-                              color: AppPalette.ink,
-                            ),
-                          ),
-                        ),
-                      ),
-                    const Spacer(),
-                    InkWell(
-                      onTap: onDetail,
-                      borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 7,
-                        ),
-                        child: Text(
-                          'LIHAT DETAIL →',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: AppFont.w700,
-                            color: AppPalette.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

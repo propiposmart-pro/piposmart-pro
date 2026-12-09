@@ -225,9 +225,7 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
     final shiftName = _selectedShiftName;
     if (shiftName == null) return;
     final employeesProvider = context.read<PegawaiProvider>();
-    if (employeesProvider.employees.isEmpty) {
-      await employeesProvider.fetchEmployees();
-    }
+    await employeesProvider.fetchEmployees();
     if (!mounted) return;
     final shift = _shifts.firstWhere(
       (item) => item.name == shiftName,
@@ -239,6 +237,9 @@ class _AttendanceSettingsScreenState extends State<AttendanceSettingsScreen> {
       available: employeesProvider.employees
           .where(PegawaiProvider.isActiveEmployee)
           .toList(),
+      emptyMessage: employeesProvider.employees.isEmpty
+          ? 'Belum ada data karyawan.'
+          : 'Karyawan ada, tapi belum ada yang berstatus aktif.',
       initialSelected: shift.employeeIds.toSet(),
     );
     if (selected == null || !mounted) return;

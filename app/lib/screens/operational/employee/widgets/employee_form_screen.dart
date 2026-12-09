@@ -354,7 +354,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
         }
       },
       child: AppScaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFF5F6FA),
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
@@ -384,7 +384,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
         body: Form(
           key: _formKey,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
             physics: const BouncingScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,91 +513,140 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          "Informasi Pegawai",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: AppFont.w800,
-            color: Color(0xFF2C3E50),
-          ),
+        _formSectionCard(
+          icon: Icons.badge_outlined,
+          title: 'Identitas',
+          children: [
+            CustomTextField(
+              controller: _namaController,
+              labelText: "NAMA PEGAWAI",
+              hintText: "Contoh: Budi Santoso",
+              isRequired: true,
+              textCapitalization: TextCapitalization.words,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Nama pegawai wajib diisi'
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              controller: _emailController,
+              labelText: "EMAIL LOGIN",
+              hintText: "budi@mail.com",
+              keyboardType: TextInputType.emailAddress,
+              isRequired: true,
+              readOnly: _isEditingSelf,
+              validator: (v) {
+                final t = v?.trim() ?? '';
+                if (t.isEmpty) return 'Email login wajib diisi';
+                if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
+                  return 'Format email tidak valid';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              controller: _nohpController,
+              labelText: "NOMOR HP",
+              hintText: "0812...",
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+            const SizedBox(height: 16),
+            _buildTanggalLahirField(),
+          ],
         ),
-        const SizedBox(height: 4),
-        const Text(
-          "Lengkapi data utama pegawai terlebih dahulu.",
-          style: TextStyle(fontSize: 12, color: AppPalette.muted),
+        const SizedBox(height: 14),
+        _formSectionCard(
+          icon: Icons.admin_panel_settings_outlined,
+          title: 'Peran & akses',
+          children: [
+            _buildRoleSection(roles, isLoading, auth),
+            if (auth.actorType == 'user') ...[
+              const SizedBox(height: 16),
+              _buildAllOutletAccessToggle(),
+            ],
+          ],
         ),
-        const SizedBox(height: 18),
-        CustomTextField(
-          controller: _namaController,
-          labelText: "NAMA PEGAWAI",
-          hintText: "Contoh: Budi Santoso",
-          isRequired: true,
-          textCapitalization: TextCapitalization.words,
-          validator: (v) => (v == null || v.trim().isEmpty)
-              ? 'Nama pegawai wajib diisi'
-              : null,
+        const SizedBox(height: 14),
+        _formSectionCard(
+          icon: Icons.lock_outline_rounded,
+          title: 'Keamanan',
+          children: [
+            CustomTextField(
+              controller: _passwordController,
+              labelText: "PASSWORD BARU",
+              hintText: widget.existing != null
+                  ? "Kosongkan jika tidak diganti"
+                  : "Minimal 8 karakter",
+              isPassword: true,
+              isPasswordVisible: _isPasswordVisible,
+              onTogglePassword: () =>
+                  setState(() => _isPasswordVisible = !_isPasswordVisible),
+              isRequired: widget.existing == null,
+              validator: (v) {
+                final t = v ?? '';
+                if (widget.existing == null) {
+                  if (t.isEmpty) return 'Password wajib diisi';
+                  if (t.length < 8) return 'Password minimal 8 karakter';
+                } else if (t.isNotEmpty && t.length < 8) {
+                  return 'Password minimal 8 karakter';
+                }
+                return null;
+              },
+            ),
+            if (widget.existing != null) ...[
+              const SizedBox(height: 16),
+              _buildStatusToggle(auth),
+            ],
+          ],
         ),
-        const SizedBox(height: 18),
-        CustomTextField(
-          controller: _emailController,
-          labelText: "EMAIL LOGIN",
-          hintText: "budi@mail.com",
-          keyboardType: TextInputType.emailAddress,
-          isRequired: true,
-          readOnly: _isEditingSelf,
-          validator: (v) {
-            final t = v?.trim() ?? '';
-            if (t.isEmpty) return 'Email login wajib diisi';
-            if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
-              return 'Format email tidak valid';
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 18),
-        CustomTextField(
-          controller: _nohpController,
-          labelText: "NOMOR HP",
-          hintText: "0812...",
-          keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        ),
-        const SizedBox(height: 18),
-        _buildTanggalLahirField(),
-        const SizedBox(height: 22),
-        _buildRoleSection(roles, isLoading, auth),
-        if (auth.actorType == 'user') ...[
-          const SizedBox(height: 18),
-          _buildAllOutletAccessToggle(),
-        ],
-        const SizedBox(height: 22),
-        CustomTextField(
-          controller: _passwordController,
-          labelText: "PASSWORD BARU",
-          hintText: widget.existing != null
-              ? "Kosongkan jika tidak diganti"
-              : "Minimal 6 karakter",
-          isPassword: true,
-          isPasswordVisible: _isPasswordVisible,
-          onTogglePassword: () =>
-              setState(() => _isPasswordVisible = !_isPasswordVisible),
-          isRequired: widget.existing == null,
-          validator: (v) {
-            final t = v ?? '';
-            if (widget.existing == null) {
-              if (t.isEmpty) return 'Password wajib diisi';
-              if (t.length < 6) return 'Password minimal 6 karakter';
-            } else if (t.isNotEmpty && t.length < 6) {
-              return 'Password minimal 6 karakter';
-            }
-            return null;
-          },
-        ),
-        if (widget.existing != null) ...[
-          const SizedBox(height: 22),
-          _buildStatusToggle(auth),
-        ],
       ],
+    );
+  }
+
+  Widget _formSectionCard({
+    required IconData icon,
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFEEF0F4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 17, color: AppPalette.primary),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 15,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ...children,
+        ],
+      ),
     );
   }
 
