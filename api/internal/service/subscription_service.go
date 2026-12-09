@@ -301,6 +301,7 @@ func (s *SubscriptionService) grant(outletID string, p *model.SubscriptionPurcha
 		return err
 	}
 	database.InvalidateCache(fmt.Sprintf("outlet:profile:%s", outletID))
+	database.InvalidateCache("outlet:access:" + outletID)
 	s.notifyMembership(outletID, p)
 	if utils.AppHub != nil {
 		utils.AppHub.BroadcastToOutlet(outletID, map[string]interface{}{"type": "SUBSCRIPTION_UPDATED"})

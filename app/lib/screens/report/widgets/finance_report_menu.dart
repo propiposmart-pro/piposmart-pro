@@ -2,6 +2,7 @@ import 'package:piposmart_pro/screens/report/keuntungan/laporan_keuntungan_scree
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/laporan_laba_rugi_screen.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_day_screen.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +25,7 @@ class FinanceReportMenu extends StatefulWidget {
 
 class _FinanceReportMenuState extends State<FinanceReportMenu> {
   Future<void> _navigateTo(Widget Function(String token) builder) async {
+    if (blockIfSubscriptionExpired(context)) return;
     final token =
         await const FlutterSecureStorage().read(key: 'access_token') ?? '';
     if (!mounted) return;

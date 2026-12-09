@@ -19,6 +19,7 @@ import 'package:piposmart_pro/core/service/notification_navigation_service.dart'
 import 'package:piposmart_pro/core/utils/app_image_cache.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/app_providers.dart';
 import 'package:piposmart_pro/app_router.dart';
 import 'package:piposmart_pro/app_links_handler.dart';
@@ -115,9 +116,39 @@ class _MyAppState extends State<MyApp> {
     super.dispose();
   }
 
+  bool _subscriptionRedirecting = false;
+
+  Future<void> _handleSubscriptionExpired(NavigatorState navigator) async {
+    if (_subscriptionRedirecting) return;
+    _subscriptionRedirecting = true;
+    try {
+      await navigator.context.read<SubscriptionProvider>().loadStatus();
+      if (!navigator.mounted) return;
+      final current = ModalRoute.of(navigator.context)?.settings.name;
+      if (current != '/membership') {
+        navigator.pushNamed('/membership');
+      }
+      final context = _navigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        CustomToast.show(
+          context,
+          message:
+              'Masa langganan outlet sudah habis. Perpanjang untuk melanjutkan.',
+          isError: true,
+        );
+      }
+    } finally {
+      _subscriptionRedirecting = false;
+    }
+  }
+
   Future<void> _handleAppEvent(AppEvent event) async {
     final navigator = _navigatorKey.currentState;
     if (navigator == null || !navigator.mounted) return;
+    if (event is SubscriptionExpiredDetected) {
+      await _handleSubscriptionExpired(navigator);
+      return;
+    }
     final auth = navigator.context.read<AuthProvider>();
 
     late final String reason;
