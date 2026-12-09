@@ -144,7 +144,7 @@ class ApiClient {
 
   // --- LOGGER HELPERS ---
   static void _logRequest(String method, Uri uri, dynamic body) {
-    if (!kDebugMode) return;
+    if (!kDebugMode || uri.pathSegments.contains('support-chat')) return;
     debugPrint('--------------------------');
     debugPrint('🚀 [$method] URL: $uri');
     if (body != null) {
@@ -155,7 +155,10 @@ class ApiClient {
   }
 
   static void _logResponse(http.Response response) {
-    if (!kDebugMode) return;
+    if (!kDebugMode ||
+        response.request?.url.pathSegments.contains('support-chat') == true) {
+      return;
+    }
     debugPrint('✅ [RESPONSE] Status: ${response.statusCode}');
     debugPrint('📑 Body: ${_truncateForLog(response.body)}');
     debugPrint('--------------------------');

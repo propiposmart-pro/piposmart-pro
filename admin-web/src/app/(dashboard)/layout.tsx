@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "@/components/shared/sidebar";
 import Header from "@/components/shared/header";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/store/use-auth-store";
 
 export default function DashboardLayout({
   children,
@@ -14,6 +15,32 @@ export default function DashboardLayout({
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const canReadSupport = useAuthStore((state) => state.hasPermission("support-chat", "read"));
+
+  useEffect(() => {
+    if (!canReadSupport) return;
+    let unsubscribe: (() => void) | undefined;
+    let generation = 0;
+    async function refreshPushListener() {
+      const current = ++generation;
+      unsubscribe?.();
+      try {
+        const { listenForSupportPush } = await import("@/lib/support-web-push");
+        const listener = await listenForSupportPush();
+        if (current === generation) unsubscribe = listener;
+        else listener?.();
+      } catch {
+        // Inbox updates also arrive through WebSocket or polling.
+      }
+    }
+    void refreshPushListener();
+    window.addEventListener("support-push-preference", refreshPushListener);
+    return () => {
+      generation++;
+      unsubscribe?.();
+      window.removeEventListener("support-push-preference", refreshPushListener);
+    };
+  }, [canReadSupport]);
 
   return (
     <div className="flex min-h-screen overflow-hidden bg-[#F4F7FB]">

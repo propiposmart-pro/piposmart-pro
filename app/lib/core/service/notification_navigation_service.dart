@@ -13,6 +13,7 @@ import '../../shared/widgets/custom_toast.dart';
 import '../utils/auth_storage.dart';
 import '../utils/api_client.dart';
 import '../../screens/status/detail/detail_orderan_sereen.dart';
+import '../../screens/settings/support_chat_screen.dart';
 import '../../data/models/customer_model.dart';
 import '../../screens/operational/customer/customer_deposit_screen.dart';
 import '../../screens/operational/customer/customer_deposit_history_screen.dart';
@@ -101,6 +102,17 @@ class NotificationNavigationService {
         '⏸️ Deeplink notifikasi ditahan sampai aplikasi siap: $currentRoute',
       );
       return false;
+    }
+
+    if (payload['type'] == 'support_chat') {
+      final id = int.tryParse(payload['conversation_id']?.toString() ?? '');
+      _pendingPayload = null;
+      if (id == null) return false;
+      navigator.push(MaterialPageRoute<void>(
+        builder: (_) => SupportChatScreen(conversationId: id),
+        settings: RouteSettings(name: '/support-chat/$id'),
+      ));
+      return true;
     }
 
     final navigationKey = [

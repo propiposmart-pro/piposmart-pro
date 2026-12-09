@@ -15,6 +15,7 @@ import (
 )
 
 func SetupRoutes(r *gin.Engine, db *gorm.DB) {
+	startSupportEventRelay()
 	mode := strings.ToLower(strings.TrimSpace(os.Getenv("SERVICE_MODE")))
 	if mode == "" {
 		mode = "all"
@@ -131,6 +132,8 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		r.POST("/v1.0/qr/qr-mpm-notify/", nobuCtrl.Notify)
 		r.POST("/v2.0/access-token/b2b/", nobuCtrl.AccessTokenB2B)
 		v1.GET("/ws", middleware.JWTAuth(), controller.HandleWS)
+		registerSupportAccountRoutes(v1, db)
+		v1.GET("/support-chat/staff-live", supportChat{db: db, staff: true}.staffLive)
 
 		// --- REGISTER ALL MODULES ---
 		SetupAuthRoutes(v1, db)

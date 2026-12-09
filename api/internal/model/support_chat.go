@@ -1,0 +1,28 @@
+package model
+
+import "time"
+
+type SupportConversation struct {
+	ID            uint64    `json:"id" gorm:"primaryKey"`
+	AccountID     string    `json:"account_id" gorm:"size:64;not null;index"`
+	Closed        bool      `json:"closed" gorm:"not null;default:false"`
+	AccountUnread uint      `json:"account_unread"`
+	SupportUnread uint      `json:"support_unread"`
+	LastMessageID uint64    `json:"last_message_id"`
+	UpdatedAt     time.Time `json:"updated_at" gorm:"index"`
+}
+
+type SupportMessage struct {
+	ID             uint64    `json:"id" gorm:"primaryKey"`
+	ConversationID uint64    `json:"conversation_id" gorm:"index;not null"`
+	SenderID       string    `json:"-" gorm:"size:64;not null;uniqueIndex:idx_support_sender_retry"`
+	FromSupport    bool      `json:"from_support" gorm:"uniqueIndex:idx_support_sender_retry"`
+	ClientID       *string   `json:"-" gorm:"size:36;uniqueIndex:idx_support_sender_retry"`
+	Body           string    `json:"body" gorm:"type:text;not null"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
+type SupportWebToken struct {
+	Token   string `gorm:"primaryKey;size:384"`
+	AdminID string `gorm:"size:64;not null;index"`
+}

@@ -25,6 +25,14 @@ export const useAuthStore = create<AuthState>()(
       setAuth: (admin, permissions = null) => set({ admin, permissions }),
       clearAuth: () => set({ admin: null, permissions: null }),
       logout: async () => {
+        if (typeof window !== "undefined" && localStorage.getItem("support-chat-push-token")) {
+          try {
+            const { disableSupportPush } = await import("@/lib/support-web-push");
+            await disableSupportPush();
+          } catch {
+            // Still sign out if the API or browser push service is unavailable.
+          }
+        }
         await logoutAdmin();
         set({ admin: null, permissions: null });
         if (typeof window !== "undefined") {

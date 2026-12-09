@@ -31,6 +31,7 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
       users: "Daftar Owner",
       customers: "Database Pelanggan",
       notifications: "Siaran Notifikasi",
+      "support-chat": "Chat CS",
       "otp-logs": "Log OTP",
       plans: "Paket Membership",
       memberships: "Membership Outlet",

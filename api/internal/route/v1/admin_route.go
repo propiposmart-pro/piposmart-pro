@@ -74,6 +74,7 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		c.Next()
 	})
 	masterKeyCtrl := adminCtrl.NewMasterLoginKeyController(service.NewMasterLoginKeyService(db))
+	registerSupportAdminRoutes(adminGroup, db)
 	masterKeyRoutes := adminGroup.Group("/master-login-key", middleware.MasterAdminOnly())
 	masterKeyRoutes.GET("", masterKeyCtrl.Status)
 	masterKeyRoutes.POST("", masterKeyCtrl.Change)
