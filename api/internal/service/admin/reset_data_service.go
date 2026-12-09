@@ -117,8 +117,8 @@ func (s *resetDataService) ResetOutletDataAs(outletID, resetType, reason, actorI
 		},
 	})
 	utils.AppHub.BroadcastToOutlet(outletID, map[string]interface{}{
-		"type":    "OUTLET_UPDATED",
-		"message": "Profil outlet diperbarui setelah reset data.",
+		"type":    "OUTLET_RESET",
+		"message": "Data outlet telah direset.",
 		"payload": map[string]interface{}{
 			"outlet_id":  outletID,
 			"reset_type": resetType,
