@@ -1,4 +1,6 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/report/laporan%20transakasi/data_transaksi/widgets/filter_transaksi_page.dart';
 import 'package:piposmart_pro/screens/report/laporan%20transakasi/ringkasan_transaksi/transaksi_per_layanan_skeleton.dart';
@@ -16,11 +18,9 @@ import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'dart:typed_data';
-import 'widgets/layanan_summary_header.dart';
-import 'widgets/layanan_table_header.dart';
-import 'widgets/layanan_table_row.dart';
-import 'widgets/layanan_insight_card.dart';
 import 'widgets/layanan_empty_state.dart';
+import 'widgets/layanan_period_filter_sheet.dart';
+import 'widgets/layanan_overview_widgets.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -97,7 +97,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _LayananPeriodFilterSheet(initialFilter: _filter),
+      builder: (_) => LayananPeriodFilterSheet(initialFilter: _filter),
     );
 
     if (result != null) {
@@ -424,6 +424,443 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     }
   }
 
+  static const Color _kBg = Color(0xFFF6F7FB);
+  static const Color _kGreen = Color(0xFF16A34A);
+  static const List<BoxShadow> _shadow = [
+    BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
+  ];
+
+  BoxDecoration get _card => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(22),
+    boxShadow: _shadow,
+  );
+
+  Widget _iconChip(IconData icon, {Color color = AppPalette.primary}) =>
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Icon(icon, size: 16, color: color),
+      );
+
+  Widget _sectionHeader(IconData icon, String title) => Row(
+    children: [
+      _iconChip(icon),
+      const SizedBox(width: 10),
+      Text(
+        title,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+          color: AppPalette.ink,
+        ),
+      ),
+    ],
+  );
+
+  // ---------------------------------------------------------- service row
+  Widget _serviceCard(TransaksiLayananItem item, int rank, double share) {
+    final isTop = rank == 1;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: _card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isTop ? AppPalette.primary : AppPalette.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$rank',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: isTop ? Colors.white : AppPalette.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.namaLayanan,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                    if (item.subLabel.isNotEmpty)
+                      Text(
+                        item.subLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Pendapatan',
+                    style: TextStyle(fontSize: 10, color: AppPalette.muted),
+                  ),
+                  Text(
+                    ReportExportBuilder.formatRupiah(item.totalHarga),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppPalette.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Dari total pendapatan',
+                  style: TextStyle(fontSize: 11, color: AppPalette.muted),
+                ),
+              ),
+              Text(
+                '${(share * 100).toStringAsFixed(0)}%',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppPalette.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: share.clamp(0.0, 1.0),
+              minHeight: 6,
+              backgroundColor: const Color(0xFFF1F2F6),
+              valueColor: const AlwaysStoppedAnimation(AppPalette.primary),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: _kBg,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _miniStat('Jumlah pesanan', '${item.totalPesanan}'),
+                ),
+                _miniDivider(),
+                Expanded(
+                  child: _miniStat('Total barang', item.totalQty, end: true),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniStat(String label, String value, {bool end = false}) {
+    return Column(
+      crossAxisAlignment: end
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10.5, color: AppPalette.muted),
+        ),
+        const SizedBox(height: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: end ? Alignment.centerRight : Alignment.centerLeft,
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: AppPalette.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _miniDivider() => Container(
+    width: 1,
+    height: 28,
+    margin: const EdgeInsets.symmetric(horizontal: 10),
+    color: const Color(0xFFE5E7EB),
+  );
+
+  Widget _insightCard(String text) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppPalette.primarySoft,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.lightbulb_outline_rounded,
+            size: 18,
+            color: AppPalette.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: AppPalette.ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _shareCard(List<TransaksiLayananItem> items, double total) {
+    const palette = [
+      AppPalette.primary,
+      Color(0xFF2563EB),
+      Color(0xFF16A34A),
+      Color(0xFFEA580C),
+      Color(0xFFF59E0B),
+      Color(0xFF9CA3AF),
+    ];
+    final parts = <MapEntry<String, double>>[
+      for (final e in items.take(5)) MapEntry(e.namaLayanan, e.totalHarga),
+    ];
+    final rest = items.skip(5).fold<double>(0, (s, e) => s + e.totalHarga);
+    if (rest > 0) parts.add(MapEntry('Lainnya', rest));
+
+    final sections = [
+      for (var i = 0; i < parts.length; i++)
+        PieChartSectionData(
+          value: parts[i].value <= 0 ? 0.0001 : parts[i].value,
+          color: palette[i],
+          radius: 16,
+          showTitle: false,
+        ),
+    ];
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 124,
+          height: 124,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PieChart(
+                PieChartData(
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 38,
+                  sections: sections,
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${items.length}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  const Text(
+                    'layanan',
+                    style: TextStyle(fontSize: 10.5, color: AppPalette.muted),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < parts.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: palette[i],
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          parts[i].key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        total > 0
+                            ? '${(parts[i].value / total * 100).toStringAsFixed(0)}%'
+                            : '0%',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _analysisCard(
+    List<TransaksiLayananItem> items,
+    TransaksiPerLayananHeader header,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      decoration: _card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _shareCard(items, header.totalHarga),
+          const Divider(height: 24, color: Color(0xFFF1F2F6)),
+          _quickMetrics(items, header),
+        ],
+      ),
+    );
+  }
+
+  Widget _metricRow(IconData icon, Color color, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          _iconChip(icon, color: color),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, color: AppPalette.muted),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                maxLines: 1,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quickMetrics(
+    List<TransaksiLayananItem> items,
+    TransaksiPerLayananHeader header,
+  ) {
+    final avg = header.totalPesanan > 0
+        ? header.totalHarga / header.totalPesanan
+        : 0.0;
+    final topOrder = items.reduce(
+      (a, b) => a.totalPesanan >= b.totalPesanan ? a : b,
+    );
+    final topRevenue = items.first;
+    final share = header.totalHarga > 0
+        ? topRevenue.totalHarga / header.totalHarga * 100
+        : 0.0;
+
+    return Column(
+      children: [
+        _metricRow(
+          Icons.payments_rounded,
+          AppPalette.primary,
+          'Rata-rata per pesanan',
+          ReportExportBuilder.formatRupiah(avg),
+        ),
+        const Divider(height: 1, color: Color(0xFFF1F2F6)),
+        _metricRow(
+          Icons.local_fire_department_rounded,
+          const Color(0xFFEA580C),
+          'Paling sering dipesan',
+          '${topOrder.namaLayanan} (${topOrder.totalPesanan})',
+        ),
+        const Divider(height: 1, color: Color(0xFFF1F2F6)),
+        _metricRow(
+          Icons.workspace_premium_rounded,
+          _kGreen,
+          'Kontributor utama',
+          '${topRevenue.namaLayanan} · ${share.toStringAsFixed(0)}%',
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final canRead = context.watch<AuthProvider>().canReadReportAction(
@@ -435,8 +872,15 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         final header = _buildHeader(provider, rankedItems);
 
         return AppScaffold(
-          backgroundColor: const Color(0xFFF8F9FA),
+          backgroundColor: _kBg,
           appBar: _buildAppBar(),
+          floatingActionButton: canRead
+              ? ReportFilterFab(
+                  heroTag: 'layanan_filter_fab',
+                  onPressed: _openFilter,
+                  active: _filter.filterBerdasarkan != 'Minggu Ini',
+                )
+              : null,
           body: !canRead
               ? const SafeArea(
                   child: SingleChildScrollView(
@@ -459,23 +903,25 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: _kBg,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
         icon: const Icon(
           Icons.arrow_back_ios_new_rounded,
           size: 20,
-          color: Colors.black87,
+          color: AppPalette.ink,
         ),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(
         'Transaksi Per Layanan',
         style: TextStyle(
-          color: Color(0xFF1A1A1A),
-          fontWeight: AppFont.w800,
-          fontSize: 17,
+          color: AppPalette.ink,
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
         ),
       ),
       actions: [
@@ -489,23 +935,11 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   ? null
                   : () => _showExportSheet(items, header),
               icon: _isExporting
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: ReportExportIconSkeleton(),
-                    )
-                  : Image.asset(
-                      'assets/icons/ic_download.webp',
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.download_rounded,
-                          size: 22,
-                          color: Colors.black87,
-                        );
-                      },
+                  ? const ReportExportIconSkeleton()
+                  : const Icon(
+                      Icons.description_outlined,
+                      size: 24,
+                      color: AppPalette.primary,
                     ),
             );
           },
@@ -526,105 +960,67 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       return _ErrorState(message: provider.errorMessage!, onRetry: _fetchData);
     }
 
+    final totalHarga = header.totalHarga;
+
     return RefreshIndicator(
       color: AppPalette.primary,
       onRefresh: _fetchData,
       child: SingleChildScrollView(
         controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          96 + MediaQuery.of(context).padding.bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayananSummaryHeader(
-              header: header,
-              dateLabel: _dateLabel,
-              filterLabel: _filter.filterBerdasarkan,
-              isCustomPeriod: _filter.filterBerdasarkan != 'Bulanan',
-              onPeriodTap: _openFilter,
-            ),
-            const SizedBox(height: 4),
+            LayananHeroCard(header: header, loading: false, dateLabel: _dateLabel),
+            const SizedBox(height: 14),
+            LayananSummaryCard(header: header),
+            if (items.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              _sectionHeader(Icons.insights_rounded, 'Analisis'),
+              const SizedBox(height: 12),
+              _analysisCard(items, header),
+            ],
+            const SizedBox(height: 22),
             if (items.isEmpty)
               const LayananEmptyState()
             else ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Tabel Layanan',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: AppFont.w900,
-                            color: Color(0xFF211816),
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Urut dari kontribusi penjualan terbesar.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF8D807A),
-                            fontWeight: AppFont.w600,
-                          ),
-                        ),
-                      ],
+              Row(
+                children: [
+                  Expanded(
+                    child: _sectionHeader(
+                      Icons.leaderboard_rounded,
+                      'Rincian Layanan',
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF2EC),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${header.totalLayanan} layanan',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: AppFont.w800,
-                          color: AppPalette.primary,
-                        ),
-                      ),
+                  ),
+                  Text(
+                    'Urut kontribusi',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppPalette.muted,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 14,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              for (var i = 0; i < items.length; i++)
+                _serviceCard(
+                  items[i],
+                  i + 1,
+                  totalHarga > 0 ? items[i].totalHarga / totalHarga : 0,
                 ),
-                child: Column(
-                  children: [
-                    const LayananTableHeader(),
-                    ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: items.length,
-                      itemBuilder: (context, i) =>
-                          LayananTableRow(item: items[i], isEven: i.isEven),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              LayananInsightCard(insightText: _buildInsightText(items, header)),
+              const SizedBox(height: 4),
+              _insightCard(_buildInsightText(items, header)),
               if (provider.isLoadingMore)
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.only(top: 8),
                   child: Column(
                     children: [
                       ReportLoadMoreTileSkeleton(),
@@ -633,7 +1029,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   ),
                 ),
             ],
-            const SizedBox(height: 32),
           ],
         ),
       ),
@@ -650,413 +1045,6 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ReportErrorView(message: message, onRetry: onRetry);
-  }
-}
-
-class _LayananPeriodFilterSheet extends StatefulWidget {
-  final TransaksiFilter initialFilter;
-
-  const _LayananPeriodFilterSheet({required this.initialFilter});
-
-  @override
-  State<_LayananPeriodFilterSheet> createState() =>
-      _LayananPeriodFilterSheetState();
-}
-
-class _LayananPeriodFilterSheetState extends State<_LayananPeriodFilterSheet> {
-  static const Color kPrimary = AppPalette.primary;
-
-  late String _filterBerdasarkan;
-  int? _bulan;
-  int? _tahun;
-  DateTime? _startDate;
-  DateTime? _endDate;
-
-  final List<String> _filterOptions = const [
-    'Minggu Ini',
-    'Bulanan',
-    'Tahunan',
-    'Custom',
-  ];
-  final List<String> _bulanNames = const [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-  ];
-
-  List<int> get _yearOptions {
-    final currentYear = DateTime.now().year;
-    return List.generate(3, (index) => currentYear - index);
-  }
-
-  int _safeYear(int? year) {
-    final years = _yearOptions;
-    return years.contains(year) ? year! : years.first;
-  }
-
-  DateTime _clampDate(DateTime date, DateTime firstDate, DateTime lastDate) {
-    if (date.isBefore(firstDate)) return firstDate;
-    if (date.isAfter(lastDate)) return lastDate;
-    return date;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _filterBerdasarkan = widget.initialFilter.filterBerdasarkan;
-    _bulan = widget.initialFilter.bulan ?? DateTime.now().month;
-    _tahun = _safeYear(widget.initialFilter.tahun);
-    _startDate = widget.initialFilter.startDate;
-    _endDate = widget.initialFilter.endDate;
-  }
-
-  bool get _canApply =>
-      _filterBerdasarkan != 'Custom' ||
-      (_startDate != null && _endDate != null);
-
-  void _reset() {
-    setState(() {
-      _filterBerdasarkan = 'Bulanan';
-      _bulan = DateTime.now().month;
-      _tahun = _safeYear(null);
-      _startDate = null;
-      _endDate = null;
-    });
-  }
-
-  void _apply() {
-    Navigator.pop(
-      context,
-      TransaksiFilter(
-        filterBerdasarkan: _filterBerdasarkan,
-        bulan: _bulan,
-        tahun: _tahun,
-        startDate: _startDate,
-        endDate: _endDate,
-      ),
-    );
-  }
-
-  Future<void> _pickDate({required bool isStart}) async {
-    final now = DateTime.now();
-    final firstDate = DateTime(now.year - 2, 1, 1);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _clampDate(
-        isStart ? (_startDate ?? now) : (_endDate ?? _startDate ?? now),
-        isStart ? firstDate : (_startDate ?? firstDate),
-        now,
-      ),
-      firstDate: isStart ? firstDate : (_startDate ?? firstDate),
-      lastDate: now,
-    );
-    if (picked == null) return;
-
-    setState(() {
-      if (isStart) {
-        _startDate = picked;
-        if (_endDate != null && _endDate!.isBefore(picked)) {
-          _endDate = picked;
-        }
-      } else {
-        _endDate = picked;
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8D7D1),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Pilih Periode',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: AppFont.w900,
-                              color: Color(0xFF221816),
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Atur rentang waktu untuk analisa layanan.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF8D807A),
-                              fontWeight: AppFont.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: _reset,
-                      child: const Text(
-                        'Reset',
-                        style: TextStyle(
-                          color: kPrimary,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                _buildModeSelector(),
-                const SizedBox(height: 18),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: _filterBerdasarkan == 'Bulanan'
-                      ? _buildBulananPicker()
-                      : _filterBerdasarkan == 'Tahunan'
-                      ? _buildTahunanPicker()
-                      : _buildCustomPicker(),
-                ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _canApply ? _apply : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kPrimary,
-                      disabledBackgroundColor: const Color(0xFFF2D2CA),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    child: Text(
-                      _filterBerdasarkan == 'Custom' && !_canApply
-                          ? 'Lengkapi rentang tanggal'
-                          : 'Terapkan Periode',
-                      style: const TextStyle(fontWeight: AppFont.w800),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildModeSelector() {
-    final activeIndex = _filterOptions
-        .indexOf(_filterBerdasarkan)
-        .clamp(0, _filterOptions.length - 1);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final segmentWidth = (constraints.maxWidth - 8) / _filterOptions.length;
-
-        return Container(
-          height: 52,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF7F2EF),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                left: activeIndex * segmentWidth,
-                top: 0,
-                width: segmentWidth,
-                height: 44,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: _filterOptions.map((option) {
-                  final isActive = _filterBerdasarkan == option;
-                  return Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _filterBerdasarkan = option),
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 180),
-                          curve: Curves.easeOut,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: AppFont.w800,
-                            color: isActive
-                                ? kPrimary
-                                : const Color(0xFF7F736E),
-                          ),
-                          child: Text(option),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildBulananPicker() {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildDropdown<int>(
-            value: _bulan,
-            hint: 'Bulan',
-            items: List.generate(
-              12,
-              (i) =>
-                  DropdownMenuItem(value: i + 1, child: Text(_bulanNames[i])),
-            ),
-            onChanged: (val) => setState(() => _bulan = val),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildDropdown<int>(
-            value: _tahun,
-            hint: 'Tahun',
-            items: _yearOptions
-                .map(
-                  (year) => DropdownMenuItem(
-                    value: year,
-                    child: Text(year.toString()),
-                  ),
-                )
-                .toList(),
-            onChanged: (val) => setState(() => _tahun = val),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTahunanPicker() {
-    return _buildDropdown<int>(
-      value: _tahun,
-      hint: 'Tahun',
-      items: _yearOptions
-          .map(
-            (year) =>
-                DropdownMenuItem(value: year, child: Text(year.toString())),
-          )
-          .toList(),
-      onChanged: (val) => setState(() => _tahun = val),
-    );
-  }
-
-  Widget _buildCustomPicker() {
-    return Row(
-      children: [
-        Expanded(
-          child: _DateTile(
-            label: 'Tanggal Mulai',
-            value: _startDate,
-            onTap: () => _pickDate(isStart: true),
-            onClear: null,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _DateTile(
-            label: 'Tanggal Selesai',
-            value: _endDate,
-            onTap: () => _pickDate(isStart: false),
-            onClear: null,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDropdown<T>({
-    required T? value,
-    required String hint,
-    required List<DropdownMenuItem<T>> items,
-    required void Function(T?) onChanged,
-  }) {
-    return DropdownButtonFormField<T>(
-      initialValue: value,
-      items: items,
-      onChanged: onChanged,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded),
-      decoration: InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: const Color(0xFFFFFBF8),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFF0E3DD)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFFF0E3DD)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: kPrimary),
-        ),
-      ),
-    );
   }
 }
 

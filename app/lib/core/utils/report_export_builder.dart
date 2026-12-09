@@ -329,7 +329,7 @@ class ReportExportBuilder {
       0,
       row,
       lastColumnIndex,
-      '${documentData.appName.replaceAll(' Pro', '')}  |  ${documentData.title}',
+      '${documentData.appName}  |  ${documentData.title}',
       titleStyle.copyWith(backgroundColorHexVal: deepRed),
     );
     sheet.setRowHeight(row, 30);
@@ -407,8 +407,9 @@ class ReportExportBuilder {
         ),
       ),
     ];
-    for (var i = 0; i < tiles.length; i += 3) {
-      final chunk = tiles.skip(i).take(3).toList();
+    final tilesPerRow = tiles.length >= 4 ? 4 : 3;
+    for (var i = 0; i < tiles.length; i += tilesPerRow) {
+      final chunk = tiles.skip(i).take(tilesPerRow).toList();
       row = _writeMetricGridRow(
         sheet,
         row,
@@ -416,6 +417,7 @@ class ReportExportBuilder {
         totalColumns,
         headerStyle,
         bodyStyle,
+        metricsPerRow: tilesPerRow,
       );
       row++;
     }
@@ -599,25 +601,19 @@ class ReportExportBuilder {
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
         pw.Container(
-          width: 30,
-          height: 30,
-          padding: const pw.EdgeInsets.all(4),
-          decoration: pw.BoxDecoration(
-            color: PdfColor.fromHex(AppPalette.primaryPaleHex),
-            borderRadius: pw.BorderRadius.circular(8),
-            border: pw.Border.all(color: PdfColor.fromHex('#F3C9D0')),
-          ),
+          width: 44,
+          height: 44,
           child: logo != null
               ? pw.Image(logo, fit: pw.BoxFit.contain)
               : pw.SizedBox(),
         ),
-        pw.SizedBox(width: 9),
+        pw.SizedBox(width: 12),
         pw.Expanded(
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                doc.appName.replaceAll(' Pro', ''),
+                doc.appName,
                 style: pw.TextStyle(
                   fontSize: 13,
                   fontWeight: pw.FontWeight.bold,
@@ -1299,13 +1295,14 @@ class ReportExportBuilder {
     List<ReportPdfMetric> metrics,
     int totalColumns,
     CellStyle headerStyle,
-    CellStyle bodyStyle,
-  ) {
-    final columnsPerMetric = totalColumns ~/ 3;
-    final remainder = totalColumns % 3;
+    CellStyle bodyStyle, {
+    int metricsPerRow = 3,
+  }) {
+    final columnsPerMetric = totalColumns ~/ metricsPerRow;
+    final remainder = totalColumns % metricsPerRow;
     var currentColumn = 0;
 
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < metricsPerRow; i++) {
       final span = columnsPerMetric + (i < remainder ? 1 : 0);
       final endColumn = currentColumn + span - 1;
       if (i < metrics.length) {

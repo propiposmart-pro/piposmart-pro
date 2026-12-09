@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +14,7 @@ import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -344,20 +344,11 @@ class _CustomerDetailReportScreenState
     return AppScaffold(
       backgroundColor: crPageBg,
       appBar: _buildAppBar(canRead),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: canRead
-          ? FloatingActionButton(
+          ? ReportFilterFab(
               heroTag: 'customer_report_filter_fab',
               onPressed: _openFilter,
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              elevation: 4,
-              child: Badge(
-                isLabelVisible: _customer != null,
-                smallSize: 9,
-                backgroundColor: Colors.white,
-                child: const Icon(Icons.tune_rounded),
-              ),
+              active: _customer != null,
             )
           : null,
       body: !canRead
@@ -384,16 +375,15 @@ class _CustomerDetailReportScreenState
 
   PreferredSizeWidget _buildAppBar(bool canRead) {
     return AppBar(
-      backgroundColor: AppPalette.primaryDeep,
-      surfaceTintColor: AppPalette.primaryDeep,
-      foregroundColor: Colors.white,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      backgroundColor: crPageBg,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
         icon: const Icon(
-          Icons.arrow_back_ios_new,
-          color: Colors.white,
+          Icons.arrow_back_ios_new_rounded,
+          color: AppPalette.ink,
           size: 20,
         ),
         onPressed: () => Navigator.pop(context),
@@ -401,9 +391,9 @@ class _CustomerDetailReportScreenState
       title: const Text(
         'Laporan Pelanggan',
         style: TextStyle(
-          color: Colors.white,
-          fontSize: 17,
-          fontWeight: AppFont.w700,
+          color: AppPalette.ink,
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
         ),
       ),
       actions: canRead
@@ -415,11 +405,10 @@ class _CustomerDetailReportScreenState
                     ? const ReportExportIconSkeleton()
                     : const Icon(
                         Icons.description_outlined,
-                        color: Colors.white,
-                        size: 22,
+                        size: 24,
+                        color: AppPalette.primary,
                       ),
               ),
-              const SizedBox(width: 4),
             ]
           : null,
     );
@@ -482,13 +471,26 @@ class _CustomerDetailReportScreenState
               const SizedBox(height: 22),
               Row(
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primarySoft,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.receipt_long_rounded,
+                      size: 16,
+                      color: AppPalette.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
                       'Transaksi Pelanggan',
                       style: TextStyle(
-                        color: crInk,
+                        color: AppPalette.ink,
                         fontSize: 16,
-                        fontWeight: AppFont.w800,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),

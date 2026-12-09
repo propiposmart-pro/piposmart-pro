@@ -22,7 +22,11 @@ import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 import 'package:piposmart_pro/core/utils/payment_icon_helper.dart';
 import 'package:piposmart_pro/core/utils/payment_name_helper.dart';
 import 'widgets/pendapatan_hero_card.dart';
+import 'widgets/pendapatan_common.dart';
+import 'widgets/pendapatan_day_tile.dart';
+import 'widgets/pendapatan_breakdown_item.dart';
 import 'widgets/pendapatan_filter_sheet.dart';
+import 'widgets/pendapatan_filter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class LaporanPendapatanScreen extends StatefulWidget {
@@ -45,12 +49,6 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   DateTime _selectedMonth = DateTime.now().subtract(const Duration(days: 6));
   final ScrollController _scrollController = ScrollController();
   bool _isExporting = false;
-
-  final _fmt = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
 
   @override
   void initState() {
@@ -270,7 +268,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
             'Total Harian',
           ],
           rows: provider.incomeReport.expand((report) {
-            final formattedDate = _dayLabel(report.tanggal);
+            final formattedDate = pendapatanDayLabel(report.tanggal);
             if (report.breakdown.isEmpty) {
               return [
                 [
@@ -359,16 +357,6 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
 
   Future<void> _loadAllIncomePages(LaporanProvider provider) async {
     await provider.completeExportPages('pendapatan');
-  }
-
-  String _dayLabel(String tanggal) {
-    try {
-      final dt = parseReportDate(tanggal);
-      if (dt == null) return tanggal;
-      return DateFormat('EEE, dd MMM yyyy', 'id_ID').format(dt);
-    } catch (_) {
-      return tanggal;
-    }
   }
 
   @override
@@ -577,7 +565,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate((context, index) {
                           final report = incomeReport[index];
-                          return _buildDayTile(report);
+                          return PendapatanDayTile(report);
                         }, childCount: incomeReport.length),
                       ),
                     ),
@@ -600,248 +588,5 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
               ),
             ),
     );
-  }
-
-  Widget _buildDayTile(IncomeReport report) {
-    final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final bool isToday = report.tanggal.startsWith(todayStr);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: isToday
-            ? Border.all(color: kPrimary.withValues(alpha: 0.35), width: 1.5)
-            : null,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F1B2A4A),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          if (isToday)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: const BoxDecoration(
-                  color: kPrimary,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'HARI INI',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: AppFont.w900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-          // Material di dalam DecoratedBox (background putih) agar ListTile
-          // menggambar ink/splash di atasnya, bukan tersembunyi di bawah.
-          Material(
-            color: Colors.transparent,
-            child: Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-                childrenPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: kPrimary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 16,
-                    color: kPrimary,
-                  ),
-                ),
-                title: Text(
-                  _dayLabel(report.tanggal),
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _fmt.format(report.totalHarian),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFont.w900,
-                        color: kPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 20,
-                      color: AppPalette.muted,
-                    ),
-                  ],
-                ),
-                children: [
-                  const Divider(height: 1, color: Color(0xFFF1F1F1)),
-                  ...report.breakdown.map((item) {
-                    final isLast = item == report.breakdown.last;
-                    return _buildBreakdownItem(report.tanggal, item, isLast);
-                  }),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBreakdownItem(
-    String dateStr,
-    IncomeBreakdown item,
-    bool isLast,
-  ) {
-    final kategori = _detectKategori(item.nama);
-    final displayName = _resolveDisplayName(item.nama, kategori);
-    final assetPath = _resolveAsset(item.nama, kategori);
-
-    // Parse the date part (yyyy-MM-dd)
-    final datePart = dateStr.length >= 10 ? dateStr.substring(0, 10) : dateStr;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          final token = context.read<AuthProvider>().token ?? '';
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => LaporanPendapatanDetailScreen(
-                metodeNama: item.nama,
-                startDate: datePart,
-                endDate: datePart,
-                token: token,
-              ),
-            ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FA),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        assetPath,
-                        width: 32,
-                        height: 32,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(
-                          PaymentIconHelper.getFallbackIcon(kategori),
-                          size: 16,
-                          color: Colors.black26,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      displayName,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w700,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    _fmt.format(item.nominal),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: AppFont.w800,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-              if (!isLast)
-                const Padding(
-                  padding: EdgeInsets.only(top: 14),
-                  child: Divider(height: 1, color: Color(0xFFF8F8F8)),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _detectKategori(String nama) {
-    final n = nama.toLowerCase();
-    if (n.contains('qris')) {
-      return 'QRIS';
-    }
-    if (n.contains('transfer') ||
-        n.contains('bank') ||
-        n.contains('bca') ||
-        n.contains('bni') ||
-        n.contains('bri')) {
-      return 'Transfer';
-    }
-    if (n.contains('gopay') || n.contains('ovo') || n.contains('dana')) {
-      return 'E-Wallet';
-    }
-    return 'Cash';
-  }
-
-  String _resolveDisplayName(String nama, String kategori) {
-    switch (kategori) {
-      case 'Transfer':
-        return PaymentNameHelper.getBankDisplayName(nama);
-      case 'E-Wallet':
-        return PaymentNameHelper.getEwalletDisplayName(nama);
-      default:
-        return PaymentNameHelper.getCategoryDisplayName(nama);
-    }
-  }
-
-  String _resolveAsset(String nama, String kategori) {
-    String? path;
-    if (kategori == 'Transfer') {
-      path = PaymentAssetUtil.getBankLogo(nama);
-    } else if (kategori == 'E-Wallet') {
-      path = PaymentAssetUtil.getEwalletLogo(nama);
-    }
-    return path ?? PaymentAssetUtil.getCategoryImage(kategori);
   }
 }

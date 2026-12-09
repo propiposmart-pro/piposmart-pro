@@ -19,6 +19,12 @@ import 'package:provider/provider.dart';
 import 'dart:typed_data';
 import 'widgets/piutang_card.dart';
 import 'widgets/piutang_filter_page.dart';
+import 'widgets/piutang_common.dart';
+import 'widgets/piutang_period_bar.dart';
+import 'widgets/piutang_section_title.dart';
+import 'widgets/piutang_empty_state.dart';
+import 'widgets/piutang_hero_card.dart';
+import 'widgets/piutang_rincian_card.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class LaporanPiutangScreen extends StatefulWidget {
@@ -408,15 +414,9 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     }
   }
 
-  static final NumberFormat _rp = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
+  static final NumberFormat _rp = piutangRp;
   static const Color _bg = Color(0xFFF6F7FB);
-  static const List<BoxShadow> _shadow = [
-    BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
-  ];
+  static const List<BoxShadow> _shadow = piutangShadow;
 
   String get _periodLabel {
     final f = DateFormat('dd-MM-yy');
@@ -536,22 +536,22 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _hero(
+                              PiutangHeroCard(
                                 tempoTotal,
                                 belumTotal,
                                 tempoCount + belumCount,
                               ),
                               const SizedBox(height: 12),
-                              _periodBar(),
+                              const PiutangPeriodBar(),
                               const SizedBox(height: 14),
-                              _rincian(
+                              PiutangRincianCard(
                                 tempoTotal,
                                 belumTotal,
                                 tempoCount,
                                 belumCount,
                               ),
                               const SizedBox(height: 20),
-                              _sectionTitle(),
+                              const PiutangSectionTitle(),
                               const SizedBox(height: 12),
                               _searchField(),
                               const SizedBox(height: 12),
@@ -571,7 +571,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
                           padding: EdgeInsets.fromLTRB(16, 0, 16, 96),
                         )
                       else if (items.isEmpty)
-                        SliverToBoxAdapter(child: _buildEmpty())
+                        SliverToBoxAdapter(child: const PiutangEmptyState())
                       else
                         SliverPadding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
@@ -626,411 +626,9 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     );
   }
 
-  Widget _periodBar() => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: _shadow,
-    ),
-    child: Row(
-      children: [
-        const Icon(
-          Icons.calendar_month_rounded,
-          size: 18,
-          color: AppPalette.primary,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(
-                  text: 'Periode : ',
-                  style: TextStyle(color: AppPalette.muted),
-                ),
-                TextSpan(
-                  text: _periodLabel,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-              ],
-            ),
-            style: const TextStyle(fontSize: 12.5),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    ),
-  );
 
-  Widget _hero(double tempo, double belum, int pelanggan) {
-    final total = tempo + belum;
-    final tempoFlex = total <= 0 ? 1 : (tempo / total * 1000).round();
-    final belumFlex = total <= 0 ? 1 : 1000 - tempoFlex;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppPalette.primaryDeep, AppPalette.primary],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppPalette.primary.withValues(alpha: 0.28),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet_rounded,
-                  size: 20,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Total Piutang Pelanggan',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '$pelanggan Pelanggan',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: total),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                _rp.format(v),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(Icons.update_rounded, size: 13, color: Colors.white70),
-              const SizedBox(width: 5),
-              Text(
-                'Data diperbarui hari ini',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              height: 8,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: tempoFlex,
-                    child: Container(color: Colors.white),
-                  ),
-                  Expanded(
-                    flex: belumFlex,
-                    child: Container(
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _legend('Jatuh Tempo', tempo, Colors.white),
-              const SizedBox(width: 16),
-              _legend(
-                'Belum Jatuh Tempo',
-                belum,
-                Colors.white.withValues(alpha: 0.5),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _legend(String label, double value, Color dot) => Expanded(
-    child: Row(
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 10.5,
-                ),
-              ),
-              Text(
-                _rp.format(value),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 
-  Widget _rincian(double tempo, double belum, int tempoCount, int belumCount) {
-    final total = tempo + belum;
-    final pTempo = total <= 0 ? 0.0 : tempo / total;
-    final pBelum = total <= 0 ? 0.0 : belum / total;
-    const orange = Color(0xFFFF8A1F);
-
-    Widget ring(double p, Color c, String label, int n) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: _shadow,
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              width: 92,
-              height: 92,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: p),
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => CustomPaint(
-                  painter: _RingPainter(v, c),
-                  child: Center(
-                    child: Text(
-                      '${(v * 100).round()}%',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: AppPalette.ink,
-              ),
-            ),
-            Text(
-              '$n pelanggan',
-              style: const TextStyle(fontSize: 11, color: AppPalette.muted),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    Widget tile(String label, String value, IconData icon, Color c) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: _shadow,
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: c.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 18, color: c),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppPalette.primarySoft,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: const Icon(
-                Icons.pie_chart_rounded,
-                size: 16,
-                color: AppPalette.primary,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'Rincian',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppPalette.ink,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            ring(pTempo, AppPalette.danger, 'Jatuh Tempo', tempoCount),
-            const SizedBox(width: 12),
-            ring(pBelum, orange, 'Belum Jatuh Tempo', belumCount),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            tile(
-              'Jatuh Tempo',
-              _rp.format(tempo),
-              Icons.warning_amber_rounded,
-              AppPalette.danger,
-            ),
-            const SizedBox(width: 12),
-            tile(
-              'Belum Jatuh Tempo',
-              _rp.format(belum),
-              Icons.schedule_rounded,
-              orange,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _sectionTitle() => const Row(
-    children: [
-      Expanded(
-        child: Text(
-          'Piutang Terbaru',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: AppPalette.ink,
-          ),
-        ),
-      ),
-    ],
-  );
 
   Widget _searchField() => Container(
     decoration: BoxDecoration(
@@ -1142,50 +740,4 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     ),
   );
 
-  Widget _buildEmpty() => const Padding(
-    padding: EdgeInsets.only(top: 24, bottom: 96),
-    child: EmptyStateWidget.laporan(
-      imagePath: EmptyArt.wallet,
-      title: 'Tidak ada data piutang',
-      message: 'Coba ubah tanggal atau filter',
-      imageWidth: 170,
-    ),
-  );
-}
-
-class _RingPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  _RingPainter(this.progress, this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const w = 9.0;
-    final rect = Rect.fromLTWH(w / 2, w / 2, size.width - w, size.height - w);
-    canvas.drawArc(
-      rect,
-      0,
-      6.2832,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w
-        ..color = color.withValues(alpha: 0.14),
-    );
-    canvas.drawArc(
-      rect,
-      -1.5708,
-      6.2832 * progress,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w
-        ..strokeCap = StrokeCap.round
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter o) =>
-      o.progress != progress || o.color != color;
 }

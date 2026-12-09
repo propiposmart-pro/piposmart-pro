@@ -24,6 +24,14 @@ import 'package:piposmart_pro/core/utils/payment_colors.dart';
 import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 import 'widgets/metode_pembayaran_tile.dart';
 import 'widgets/pengeluaran_kategori_tile.dart';
+import 'widgets/laba_rugi_common.dart';
+import 'widgets/laba_rugi_tabs.dart';
+import 'widgets/laba_rugi_hero_card.dart';
+import 'widgets/laba_rugi_day_card.dart';
+import 'widgets/laba_rugi_daily_chart.dart';
+import 'widgets/laba_rugi_payment_section.dart';
+import 'widgets/laba_rugi_expense_section.dart';
+import 'laba_rugi_export_data.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class LaporanLabaRugiScreen extends StatefulWidget {
@@ -48,36 +56,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   bool _isExporting = false;
   bool _lastCanRead = false;
 
-  String _fmt(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
 
-  String _resolveCategory(String nama) {
-    final lower = nama.toLowerCase();
-
-    if (lower.contains('cash')) return 'Cash';
-    if (lower.contains('qris')) return 'QRIS';
-
-    if (lower.contains('transfer') ||
-        lower.contains('bank') ||
-        lower.contains('bca') ||
-        lower.contains('bni') ||
-        lower.contains('bri') ||
-        lower.contains('mandiri') ||
-        lower.contains('bsi') ||
-        lower.contains('cimb')) {
-      return 'Transfer';
-    }
-
-    if (lower.contains('wallet') ||
-        lower.contains('gopay') ||
-        lower.contains('ovo') ||
-        lower.contains('dana') ||
-        lower.contains('shopee') ||
-        lower.contains('linkaja')) {
-      return 'E-Wallet';
-    }
-
-    return 'Cash';
-  }
 
   @override
   void initState() {
@@ -114,8 +93,8 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     final provider = context.read<LaporanProvider>();
     await provider.fetchAllLabaRugiData(
       widget.token,
-      startDate: _fmt(_startDate),
-      endDate: _fmt(_endDate),
+      startDate: labaRugiFmt(_startDate),
+      endDate: labaRugiFmt(_endDate),
     );
   }
 
@@ -220,124 +199,6 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     );
   }
 
-  List<ReportPdfTable> _buildExportTables(
-    LaporanProvider provider,
-    ProfitLossReport report,
-  ) {
-    final metodeList =
-        (provider.profitLossDetailMetode.isNotEmpty
-                ? provider.profitLossDetailMetode
-                : (report.detailMetode).whereType<Map>().map(
-                    (e) => ProfitLossDetailMetode.fromJson(
-                      Map<String, dynamic>.from(e),
-                    ),
-                  ))
-            .toList();
-    final pengeluaranList =
-        (provider.profitLossDetailPengeluaran.isNotEmpty
-                ? provider.profitLossDetailPengeluaran
-                : (report.detailPengeluaran).whereType<Map>().map(
-                    (e) => ProfitLossDetailPengeluaran.fromJson(
-                      Map<String, dynamic>.from(e),
-                    ),
-                  ))
-            .toList();
-
-    return switch (_selectedTab) {
-      0 => [
-        ReportPdfTable(
-          title: 'Ringkasan Laba Rugi Harian',
-          subtitle: 'Pendapatan, pengeluaran, dan laba rugi per tanggal.',
-          headers: const ['Tanggal', 'Pendapatan', 'Pengeluaran', 'Laba/Rugi'],
-          rows: report.detailHarian
-              .map<List<String>>(
-                (row) => [
-                  ReportExportBuilder.formatTableDate(row['date']),
-                  ReportExportBuilder.formatRupiah((row['income'] ?? 0) as num),
-                  ReportExportBuilder.formatRupiah(
-                    (row['expense'] ?? 0) as num,
-                  ),
-                  ReportExportBuilder.formatRupiah(
-                    (row['laba_rugi'] ?? 0) as num,
-                  ),
-                ],
-              )
-              .toList(),
-        ),
-      ],
-      1 => [
-        ReportPdfTable(
-          title: 'Metode Pembayaran',
-          subtitle: 'Penerimaan kas laundry dan top up deposit per metode.',
-          headers: const ['Metode', 'Nominal'],
-          rows: metodeList
-              .map(
-                (item) => [
-                  item.metodeNama,
-                  ReportExportBuilder.formatRupiah(item.total),
-                ],
-              )
-              .toList(),
-        ),
-      ],
-      _ => [
-        ReportPdfTable(
-          title: 'Kategori Pengeluaran',
-          subtitle: 'Kontribusi pengeluaran berdasarkan kategori.',
-          headers: const ['Kategori', 'Nominal'],
-          rows: pengeluaranList
-              .map(
-                (item) => [
-                  item.kategoriNama,
-                  ReportExportBuilder.formatRupiah(item.total),
-                ],
-              )
-              .toList(),
-        ),
-      ],
-    };
-  }
-
-  ReportPdfDocument _buildExportDocument(
-    LaporanProvider provider,
-    ProfitLossReport report,
-    Uint8List? logoBytes,
-  ) {
-    return ReportPdfDocument(
-      title: 'Laporan Laba & Rugi',
-      subtitle:
-          'Ringkasan performa keuangan berdasarkan pendapatan, pengeluaran, dan laba rugi pada periode aktif.',
-      periodLabel: _exportPeriodLabel,
-      rangeLabel: ReportExportBuilder.formatDateRange(_startDate, _endDate),
-      filterLabel: _tabLabel,
-      generatedAtLabel: ReportExportBuilder.formatGeneratedAt(),
-      primaryValue: ReportExportBuilder.formatRupiah(report.labaRugi),
-      primaryCaption: 'Laba atau rugi bersih periode ini',
-      metrics: [
-        ReportPdfMetric(
-          title: 'Pendapatan',
-          value: ReportExportBuilder.formatRupiah(report.totalPendapatan),
-          background: PdfColor.fromHex('#F3FBF6'),
-          accent: PdfColor.fromHex('#10B981'),
-        ),
-        ReportPdfMetric(
-          title: 'Pengeluaran',
-          value: ReportExportBuilder.formatRupiah(report.totalPengeluaran),
-          background: PdfColor.fromHex(AppPalette.primaryPaleHex),
-          accent: PdfColor.fromHex(AppPalette.primaryHex),
-        ),
-        ReportPdfMetric(
-          title: 'Total Transaksi',
-          value: '${report.totalTransaksi} transaksi',
-          background: PdfColor.fromHex('#F5F8FF'),
-          accent: PdfColor.fromHex('#3B82F6'),
-        ),
-      ],
-      tables: _buildExportTables(provider, report),
-      logoBytes: logoBytes,
-    );
-  }
-
   Future<void> _exportPdf(LaporanProvider provider) async {
     if (_isExporting) return;
     final report = provider.profitLossReport;
@@ -346,7 +207,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     setState(() => _isExporting = true);
     try {
       final logoBytes = await ReportExportService.loadLogoBytes();
-      final document = _buildExportDocument(provider, report, logoBytes);
+      final document = labaRugiExportDocument(provider, report, logoBytes, tab: _selectedTab, tabLabel: _tabLabel, exportPeriodLabel: _exportPeriodLabel, startDate: _startDate, endDate: _endDate);
       if (!mounted) return;
       await ReportExportService.exportPdf(
         context: context,
@@ -375,7 +236,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
       if (report == null) {
         throw Exception('Data laba rugi belum tersedia');
       }
-      final document = _buildExportDocument(provider, report, null);
+      final document = labaRugiExportDocument(provider, report, null, tab: _selectedTab, tabLabel: _tabLabel, exportPeriodLabel: _exportPeriodLabel, startDate: _startDate, endDate: _endDate);
       if (!mounted) return;
       await ReportExportService.exportExcel(
         context: context,
@@ -396,603 +257,24 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     }
   }
 
-  static final NumberFormat _rp = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-  static const List<BoxShadow> _shadow = [
-    BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
-  ];
-  static const Color _green = Color(0xFF16A34A);
-
-  BoxDecoration get _card => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(22),
-    boxShadow: _shadow,
-  );
-
-  Widget _iconChip(IconData icon) => Container(
-    padding: const EdgeInsets.all(8),
-    decoration: BoxDecoration(
-      color: AppPalette.primarySoft,
-      borderRadius: BorderRadius.circular(11),
-    ),
-    child: Icon(icon, size: 16, color: AppPalette.primary),
-  );
-
-  Widget _sectionHeader(IconData icon, String title) => Row(
-    children: [
-      _iconChip(icon),
-      const SizedBox(width: 10),
-      Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-          color: AppPalette.ink,
-        ),
-      ),
-    ],
-  );
 
   // ---------------------------------------------------------------- tabs
-  Widget _tabs() {
-    const labels = ['Pendapatan', 'Pembayaran', 'Pengeluaran'];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: _shadow,
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedTab = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: _selectedTab == i
-                        ? AppPalette.primary
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Text(
-                    labels[i],
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: _selectedTab == i
-                          ? Colors.white
-                          : AppPalette.muted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 
   // ---------------------------------------------------------------- hero
-  Widget _hero(ProfitLossReport? report) {
-    final pendapatan = report?.totalPendapatan ?? 0.0;
-    final pengeluaran = report?.totalPengeluaran ?? 0.0;
-    final laba = report?.labaRugi ?? 0.0;
-    final untung = laba >= 0;
-    final sum = pendapatan + pengeluaran;
-    final inFlex = sum <= 0
-        ? 1
-        : (pendapatan / sum * 1000).round().clamp(0, 1000);
-    final outFlex = sum <= 0 ? 1 : 1000 - inFlex;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppPalette.primaryDeep, AppPalette.primary],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppPalette.primary.withValues(alpha: 0.28),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.account_balance_rounded,
-                  size: 20,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Laba / Rugi Bersih',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      untung
-                          ? Icons.trending_up_rounded
-                          : Icons.trending_down_rounded,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      untung ? 'Laba' : 'Rugi',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: laba),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '${v < 0 ? '- ' : ''}${_rp.format(v.abs())}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_rounded,
-                size: 13,
-                color: Colors.white70,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  _periodLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-              Text(
-                '${report?.totalTransaksi ?? 0} transaksi',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 11.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              height: 8,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: inFlex,
-                    child: Container(color: Colors.white),
-                  ),
-                  Expanded(
-                    flex: outFlex,
-                    child: Container(
-                      color: Colors.white.withValues(alpha: 0.35),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _legend(
-                'Pendapatan',
-                pendapatan,
-                Icons.trending_up_rounded,
-                Colors.white,
-              ),
-              const SizedBox(width: 16),
-              _legend(
-                'Pengeluaran',
-                pengeluaran,
-                Icons.trending_down_rounded,
-                Colors.white.withValues(alpha: 0.5),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _legend(String label, double value, IconData icon, Color dot) =>
-      Expanded(
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 16, color: Colors.white),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      fontSize: 10.5,
-                    ),
-                  ),
-                  Text(
-                    _rp.format(value),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
 
   // ----------------------------------------------------------- tab content
   Widget _buildTabContent(LaporanProvider provider) => switch (_selectedTab) {
     0 => _buildDetailPendapatan(provider),
-    1 => _buildMetodePembayaran(provider),
-    _ => _buildDetailPengeluaran(provider),
+    1 => LabaRugiPaymentSection(report: provider.profitLossReport, token: widget.token, startDate: _startDate, endDate: _endDate),
+    _ => LabaRugiExpenseSection(report: provider.profitLossReport, token: widget.token, startDate: _startDate, endDate: _endDate),
   };
 
-  Widget _dayCard(Map<String, dynamic> row) {
-    final date = row['date']?.toString() ?? '';
-    final income = (row['income'] ?? 0).toDouble();
-    final expense = (row['expense'] ?? 0).toDouble();
-    final laba = (row['laba_rugi'] ?? 0).toDouble();
-    String label = date;
-    try {
-      label = DateFormat(
-        'EEEE, dd MMM yyyy',
-        'id_ID',
-      ).format(DateTime.parse(date.split('T').first));
-    } catch (_) {}
-    final untung = laba >= 0;
 
-    Widget col(
-      String t,
-      String v,
-      Color c, {
-      CrossAxisAlignment a = CrossAxisAlignment.start,
-    }) => Expanded(
-      child: Column(
-        crossAxisAlignment: a,
-        children: [
-          Text(
-            t,
-            style: const TextStyle(fontSize: 10.5, color: AppPalette.muted),
-          ),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              v,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: c,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    return GestureDetector(
-      onTap: date.isEmpty
-          ? null
-          : () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => LaporanPendapatanDetailScreen(
-                  metodeNama: '',
-                  startDate: date.split('T').first,
-                  endDate: date.split('T').first,
-                  token: widget.token,
-                ),
-              ),
-            ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: _card,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _iconChip(Icons.event_rounded),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: AppPalette.ink,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: (untung ? _green : AppPalette.danger).withValues(
-                      alpha: 0.12,
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    untung ? 'Laba' : 'Rugi',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: untung ? _green : AppPalette.danger,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF6F7FB),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  col('Pendapatan', _rp.format(income), _green),
-                  col(
-                    'Pengeluaran',
-                    _rp.format(expense),
-                    AppPalette.danger,
-                    a: CrossAxisAlignment.center,
-                  ),
-                  col(
-                    'Laba/Rugi',
-                    '${untung ? '' : '- '}${_rp.format(laba.abs())}',
-                    untung ? _green : AppPalette.danger,
-                    a: CrossAxisAlignment.end,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Grafik batang Pendapatan vs Pengeluaran per hari (maks. 14 hari terakhir).
-  Widget _dailyChart(List<Map<String, dynamic>> rows) {
-    final data = rows.reversed.toList();
-    final shown = data.length > 14 ? data.sublist(data.length - 14) : data;
-    double maxY = 0;
-    for (final r in shown) {
-      final i = (r['income'] ?? 0).toDouble();
-      final e = (r['expense'] ?? 0).toDouble();
-      if (i > maxY) maxY = i;
-      if (e > maxY) maxY = e;
-    }
-    if (maxY <= 0) maxY = 1;
-    final compact = NumberFormat.compact(locale: 'id_ID');
-
-    String dayLabel(int i) {
-      try {
-        final d = DateTime.parse(shown[i]['date'].toString().split('T').first);
-        return DateFormat('dd/MM').format(d);
-      } catch (_) {
-        return '';
-      }
-    }
-
-    Widget dot(Color c, String t) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 9,
-          height: 9,
-          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(t, style: const TextStyle(fontSize: 11, color: AppPalette.muted)),
-      ],
-    );
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: _card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _sectionHeader(Icons.show_chart_rounded, 'Tren Harian'),
-              ),
-              dot(_green, 'Pendapatan'),
-              const SizedBox(width: 10),
-              dot(AppPalette.danger, 'Pengeluaran'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 170,
-            child: BarChart(
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              BarChartData(
-                maxY: maxY * 1.15,
-                alignment: BarChartAlignment.spaceAround,
-                borderData: FlBorderData(show: false),
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  horizontalInterval: maxY * 1.15 / 4,
-                  getDrawingHorizontalLine: (_) =>
-                      const FlLine(color: Color(0xFFF1F2F6), strokeWidth: 1),
-                ),
-                barTouchData: BarTouchData(enabled: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(),
-                  rightTitles: const AxisTitles(),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 38,
-                      interval: maxY * 1.15 / 4,
-                      getTitlesWidget: (v, meta) => Text(
-                        v == 0 ? '0' : compact.format(v),
-                        style: const TextStyle(
-                          fontSize: 9.5,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 22,
-                      getTitlesWidget: (v, meta) {
-                        final i = v.toInt();
-                        if (i < 0 || i >= shown.length) {
-                          return const SizedBox.shrink();
-                        }
-                        // Jarangkan label bila hari terlalu banyak.
-                        if (shown.length > 7 && i.isOdd) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            dayLabel(i),
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              color: AppPalette.muted,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                barGroups: [
-                  for (var i = 0; i < shown.length; i++)
-                    BarChartGroupData(
-                      x: i,
-                      barsSpace: 3,
-                      barRods: [
-                        BarChartRodData(
-                          toY: (shown[i]['income'] ?? 0).toDouble(),
-                          color: _green,
-                          width: shown.length > 7 ? 5 : 9,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
-                          ),
-                        ),
-                        BarChartRodData(
-                          toY: (shown[i]['expense'] ?? 0).toDouble(),
-                          color: AppPalette.danger,
-                          width: shown.length > 7 ? 5 : 9,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildDetailPendapatan(LaporanProvider provider) {
     final report = provider.profitLossReport;
     if (report == null || report.detailHarian.isEmpty) {
-      return const _EmptyCard(
+      return const LabaRugiEmptyCard(
         title: 'Belum ada pendapatan',
         message: 'Belum ada pemasukan pada periode ini. Coba ubah periode.',
       );
@@ -1000,199 +282,10 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     final rows = report.detailHarian
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
-    return Column(children: [for (final row in rows) _dayCard(row)]);
+    return Column(children: [for (final row in rows) LabaRugiDayCard(row: row, token: widget.token)]);
   }
 
-  Widget _buildMetodePembayaran(LaporanProvider provider) {
-    final report = provider.profitLossReport;
-    final rawMetodeList = (report?.detailMetode ?? [])
-        .map((e) => ProfitLossDetailMetode.fromJson(e as Map<String, dynamic>))
-        .toList();
-    if (rawMetodeList.isEmpty)
-      return const _EmptyCard(
-        title: 'Belum ada pembayaran',
-        message:
-            'Belum ada pembayaran masuk pada periode ini. Coba ubah periode.',
-      );
 
-    Widget methodCard(String title, IconData icon, String sumber) {
-      final Map<String, Map<String, dynamic>> grouped = {};
-      for (final item in rawMetodeList.where((e) => e.sumber == sumber)) {
-        final category = _resolveCategory(item.metodeNama);
-        final displayNama = category == 'Transfer'
-            ? PaymentNameHelper.getBankDisplayName(item.metodeNama)
-            : category == 'E-Wallet'
-            ? PaymentNameHelper.getEwalletDisplayName(item.metodeNama)
-            : (category == 'Cash'
-                  ? 'Tunai / Cash'
-                  : PaymentNameHelper.getCategoryDisplayName(item.metodeNama));
-        if (grouped.containsKey(displayNama)) {
-          grouped[displayNama]!['total'] += item.total;
-        } else {
-          grouped[displayNama] = {
-            'total': item.total,
-            'category': category,
-            'raw': item.metodeNama,
-          };
-        }
-      }
-      final entries = grouped.entries.toList();
-      final sectionTotal = entries.fold<double>(
-        0,
-        (sum, e) => sum + (e.value['total'] as double),
-      );
-
-      return Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-        decoration: _card,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: _sectionHeader(icon, title)),
-                Text(
-                  _rp.format(sectionTotal),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppPalette.primary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            if (entries.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text(
-                  'Belum ada pembayaran pada periode ini',
-                  style: TextStyle(fontSize: 12, color: AppPalette.muted),
-                ),
-              ),
-            ...entries.asMap().entries.map((mapEntry) {
-              final isLast = mapEntry.key == entries.length - 1;
-              final data = mapEntry.value.value;
-              final category = data['category'] as String;
-              final raw = data['raw'] as String;
-              final String? logoAsset = category == 'Transfer'
-                  ? PaymentAssetUtil.getBankLogo(raw)
-                  : category == 'E-Wallet'
-                  ? PaymentAssetUtil.getEwalletLogo(raw)
-                  : PaymentAssetUtil.getCategoryImage(category);
-
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => LaporanPendapatanDetailScreen(
-                      metodeNama: raw,
-                      startDate: _fmt(_startDate),
-                      endDate: _fmt(_endDate),
-                      token: widget.token,
-                    ),
-                  ),
-                ),
-                child: MetodePembayaranTile(
-                  nama: mapEntry.value.key,
-                  total: data['total'] as double,
-                  logoAsset: logoAsset,
-                  bgColor: PaymentColors.getBackgroundColor(category),
-                  showDivider: !isLast,
-                ),
-              );
-            }),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        methodCard(
-          'Pembayaran Transaksi',
-          Icons.receipt_long_rounded,
-          'transaksi',
-        ),
-        methodCard(
-          'Top Up Deposit',
-          Icons.account_balance_wallet_rounded,
-          'deposit',
-        ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppPalette.primarySoft,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                size: 18,
-                color: AppPalette.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Hanya pembayaran yang sudah diterima yang dihitung sebagai pendapatan. Nota yang belum lunas (piutang) belum masuk. Pendapatan ${_rp.format(report?.totalKasMasuk ?? 0)} sudah termasuk top up deposit ${_rp.format(report?.totalTopUpDeposit ?? 0)}; pemakaian saldo deposit tidak dihitung lagi.',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: AppPalette.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDetailPengeluaran(LaporanProvider provider) {
-    final report = provider.profitLossReport;
-    final pengeluaranList = (report?.detailPengeluaran ?? [])
-        .map(
-          (e) =>
-              ProfitLossDetailPengeluaran.fromJson(e as Map<String, dynamic>),
-        )
-        .toList();
-    if (pengeluaranList.isEmpty)
-      return const _EmptyCard(
-        title: 'Belum ada pengeluaran',
-        message:
-            'Belum ada pengeluaran tercatat pada periode ini. Coba ubah periode.',
-      );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-      decoration: _card,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionHeader(Icons.receipt_long_rounded, 'Kategori Pengeluaran'),
-          const SizedBox(height: 4),
-          ...pengeluaranList.asMap().entries.map((entry) {
-            final item = entry.value;
-            return PengeluaranKategoriTile(
-              token: widget.token,
-              startDate: _fmt(_startDate),
-              endDate: _fmt(_endDate),
-              kategoriId: item.kategoriId,
-              kategori: item.kategoriNama,
-              total: item.total,
-              showDivider: entry.key < pengeluaranList.length - 1,
-            );
-          }),
-        ],
-      ),
-    );
-  }
 
   // ----------------------------------------------------------------- build
   @override
@@ -1289,10 +382,10 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _hero(report),
+            LabaRugiHeroCard(report: report, periodLabel: _periodLabel),
             if (report != null && report.detailHarian.isNotEmpty) ...[
               const SizedBox(height: 14),
-              _dailyChart(
+              LabaRugiDailyChart(rows: 
                 report.detailHarian
                     .map((e) => Map<String, dynamic>.from(e as Map))
                     .toList(),
@@ -1300,9 +393,9 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
             ] else
               const SizedBox(height: 6),
             const SizedBox(height: 14),
-            _sectionHeader(Icons.bar_chart_rounded, 'Ringkasan Laba & Rugi'),
+            labaRugiSectionHeader(Icons.bar_chart_rounded, 'Ringkasan Laba & Rugi'),
             const SizedBox(height: 12),
-            _tabs(),
+            LabaRugiTabs(selected: _selectedTab, onChanged: (i) => setState(() => _selectedTab = i)),
             const SizedBox(height: 14),
             _buildTabContent(provider),
           ],
@@ -1327,23 +420,3 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   }
 }
 
-class _EmptyCard extends StatelessWidget {
-  final String title;
-  final String message;
-  const _EmptyCard({
-    this.title = 'Belum ada data',
-    this.message = 'Data belum tersedia pada periode ini',
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 24),
-      child: EmptyStateWidget.laporan(
-        title: title,
-        message: message,
-        imageWidth: 160,
-      ),
-    );
-  }
-}

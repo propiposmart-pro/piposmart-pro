@@ -4,48 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-
-class PendapatanFilter {
-  final String? metodePembayaran;
-  final String filterBerdasarkan;
-  final int? bulan;
-  final int? tahun;
-  final DateTime? startDate;
-  final DateTime? endDate;
-
-  const PendapatanFilter({
-    this.metodePembayaran,
-    this.filterBerdasarkan = 'Bulanan',
-    this.bulan,
-    this.tahun,
-    this.startDate,
-    this.endDate,
-  });
-
-  static const Object _sentinel = Object();
-
-  PendapatanFilter copyWith({
-    Object? metodePembayaran = _sentinel,
-    String? filterBerdasarkan,
-    int? bulan,
-    int? tahun,
-    Object? startDate = _sentinel,
-    Object? endDate = _sentinel,
-  }) {
-    return PendapatanFilter(
-      metodePembayaran: metodePembayaran == _sentinel
-          ? this.metodePembayaran
-          : metodePembayaran as String?,
-      filterBerdasarkan: filterBerdasarkan ?? this.filterBerdasarkan,
-      bulan: bulan ?? this.bulan,
-      tahun: tahun ?? this.tahun,
-      startDate: startDate == _sentinel
-          ? this.startDate
-          : startDate as DateTime?,
-      endDate: endDate == _sentinel ? this.endDate : endDate as DateTime?,
-    );
-  }
-}
+import 'pendapatan_filter.dart';
+import 'pendapatan_filter_common.dart';
 
 class PendapatanFilterSheet extends StatefulWidget {
   final PendapatanFilter initialFilter;
@@ -261,12 +221,12 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _card(
+            pendapatanFilterCard(
               title: 'Metode Pembayaran',
               icon: Icons.account_balance_wallet_rounded,
               child: _buildMetodeSelector(metodeList),
             ),
-            _card(
+            pendapatanFilterCard(
               title: 'Periode Laporan',
               icon: Icons.calendar_month_rounded,
               child: Column(
@@ -531,7 +491,7 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
           child: DropdownButtonFormField<int>(
             value: _bulan,
             isExpanded: true,
-            decoration: _dropdownDecoration(),
+            decoration: pendapatanFilterDropdownDecoration(),
             dropdownColor: Colors.white,
             borderRadius: BorderRadius.circular(16),
             items: List.generate(
@@ -556,7 +516,7 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
           child: DropdownButtonFormField<int>(
             value: _tahun,
             isExpanded: true,
-            decoration: _dropdownDecoration(),
+            decoration: pendapatanFilterDropdownDecoration(),
             dropdownColor: Colors.white,
             borderRadius: BorderRadius.circular(16),
             items: years
@@ -586,7 +546,7 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
     return DropdownButtonFormField<int>(
       value: _tahun,
       isExpanded: true,
-      decoration: _dropdownDecoration(),
+      decoration: pendapatanFilterDropdownDecoration(),
       dropdownColor: Colors.white,
       borderRadius: BorderRadius.circular(16),
       items: years
@@ -629,9 +589,10 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
     return Row(
       children: [
         Expanded(
-          child: _dateField(
+          child: pendapatanDateField(
             label: 'Tanggal Mulai',
             value: range.start,
+            dateFormat: _dateFormat,
             onTap: () async {
               setState(() => _periodMode = 'Custom');
               final picked = await _showStyledDatePicker(_tanggalMulai);
@@ -648,9 +609,10 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _dateField(
+          child: pendapatanDateField(
             label: 'Tanggal Selesai',
             value: range.end,
+            dateFormat: _dateFormat,
             onTap: () async {
               setState(() => _periodMode = 'Custom');
               final picked = await _showStyledDatePicker(

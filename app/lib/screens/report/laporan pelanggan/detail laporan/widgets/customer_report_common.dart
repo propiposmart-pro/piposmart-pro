@@ -24,9 +24,9 @@ final crMoney = NumberFormat.currency(
 
 BoxDecoration crCardDecoration() => BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(20),
+  borderRadius: BorderRadius.circular(22),
   boxShadow: const [
-    BoxShadow(color: Color(0x0F000000), blurRadius: 20, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
   ],
 );
 
@@ -210,11 +210,18 @@ class CrSegmented extends StatelessWidget {
     final idx = selectedIndex < 0 ? 0 : selectedIndex;
     final x = n <= 1 ? 0.0 : -1.0 + 2.0 * idx / (n - 1);
     return Container(
-      height: 44,
+      height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFECEEF3),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+        ],
       ),
       child: Stack(
         children: [
@@ -227,15 +234,8 @@ class CrSegmented extends StatelessWidget {
               heightFactor: 1,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 8,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
+                  color: AppPalette.primary,
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
             ),
@@ -251,13 +251,11 @@ class CrSegmented extends StatelessWidget {
                       child: AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 200),
                         style: TextStyle(
-                          color: i == selectedIndex
-                              ? AppPalette.primary
-                              : crMuted,
+                          color: i == selectedIndex ? Colors.white : crMuted,
                           fontSize: 12.5,
                           fontWeight: i == selectedIndex
-                              ? AppFont.w700
-                              : AppFont.w500,
+                              ? AppFont.w800
+                              : AppFont.w600,
                         ),
                         child: Text(labels[i], maxLines: 1),
                       ),

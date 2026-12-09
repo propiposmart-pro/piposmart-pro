@@ -141,7 +141,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
           title: "Laporan Keuntungan",
           subtitle: "Pendapatan bersih setelah beban dan pembatalan",
           image: Image.asset(
-            'assets/laporan/ic_laba_rugi.webp',
+            'assets/laporan/ic_laporan_transaksi.webp',
             width: 40,
             height: 40,
           ),

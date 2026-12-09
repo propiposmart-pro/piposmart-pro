@@ -15,6 +15,7 @@ import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_skeleton.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
+import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_sections.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -326,13 +327,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   static const _pageBg = Color(0xFFF6F7FB);
 
-  static BoxDecoration _cardDeco() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(22),
-    boxShadow: const [
-      BoxShadow(color: Color(0x0F1B2A4A), blurRadius: 18, offset: Offset(0, 6)),
-    ],
-  );
+  static BoxDecoration _cardDeco() => omsetDayCardDecoration();
 
   Widget _hero() {
     final total = _num('keuangan', 'total_penjualan').toDouble();
@@ -524,7 +519,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   Widget _tabs() => Container(
     padding: const EdgeInsets.all(5),
-    decoration: _cardDeco(),
+    decoration: omsetDayCardDecoration(),
     child: Row(
       children: [
         for (final (index, label) in ['Keuangan', 'Transaksi'].indexed)
@@ -559,25 +554,33 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   List<Widget> _finance() {
     String money(String key) => _money.format(_num('keuangan', key));
     return [
-      _section('Pemasukan', Icons.south_west_rounded, AppPalette.success, [
-        _row('Total Penjualan', money('total_penjualan')),
-        _row('Total Deposit', money('total_deposit')),
-        _row('Total DP', money('total_dp')),
-      ]),
-      _section(
-        'Potongan & Pembatalan',
-        Icons.block_rounded,
-        AppPalette.danger,
-        [
-          _row('Total Diskon', money('total_diskon')),
-          _row('Total Batal', money('total_batal')),
-          _row('Total Batal Lunas (Refund)', money('total_batal_lunas')),
-          _row('Total Batal Belum Lunas', money('total_batal_belum_lunas')),
+      omsetDaySection(
+        title: 'Pemasukan',
+        icon: Icons.south_west_rounded,
+        color: AppPalette.success,
+        rows: [
+          omsetDayRow('Total Penjualan', money('total_penjualan')),
+          omsetDayRow('Total Deposit', money('total_deposit')),
+          omsetDayRow('Total DP', money('total_dp')),
+        ],
+      ),
+      omsetDaySection(
+        title: 'Potongan & Pembatalan',
+        icon: Icons.block_rounded,
+        color: AppPalette.danger,
+        rows: [
+          omsetDayRow('Total Diskon', money('total_diskon')),
+          omsetDayRow('Total Batal', money('total_batal')),
+          omsetDayRow('Total Batal Lunas (Refund)', money('total_batal_lunas')),
+          omsetDayRow(
+            'Total Batal Belum Lunas',
+            money('total_batal_belum_lunas'),
+          ),
         ],
       ),
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: _cardDeco(),
+        decoration: omsetDayCardDecoration(),
         child: Row(
           children: [
             Container(

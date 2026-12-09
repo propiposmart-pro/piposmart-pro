@@ -973,7 +973,7 @@ class _PelangganPickerSheetState extends State<_PelangganPickerSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: Color(0xFFF6F7FB),
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
@@ -988,23 +988,58 @@ class _PelangganPickerSheetState extends State<_PelangganPickerSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+            padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Pilih Pelanggan',
-                  style: TextStyle(fontSize: 18, color: Colors.black87),
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: AppPalette.primarySoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.person_search_rounded,
+                    size: 18,
+                    color: kPrimary,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pilih Pelanggan',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Filter transaksi berdasarkan pelanggan',
+                        style: TextStyle(fontSize: 11, color: AppPalette.muted),
+                      ),
+                    ],
+                  ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Colors.black26),
+                  style: IconButton.styleFrom(
+                    backgroundColor: const Color(0xFFF4F4F4),
+                  ),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Color(0xFF9A9A9A),
+                    size: 18,
+                  ),
                 ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: AppSearchField(
               controller: _searchController,
               onChanged: _filter,
@@ -1016,36 +1051,92 @@ class _PelangganPickerSheetState extends State<_PelangganPickerSheet> {
               height: 44,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               itemCount: _filteredItems.length + 1,
               itemBuilder: (context, index) {
                 final customer = index == 0 ? null : _filteredItems[index - 1];
                 final isSelected = widget.initialValue == customer?.id;
-                return ListTile(
-                  onTap: () {
-                    widget.onSelected(customer?.id, customer?.name);
-                    Navigator.pop(context);
-                  },
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                final name = customer?.name ?? 'Semua Pelanggan';
+                final initial = (customer == null || name.isEmpty)
+                    ? ''
+                    : name[0].toUpperCase();
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: AppDecorations.card(
+                    radius: 16,
+                    shadow: AppShadows.card,
+                    border: isSelected
+                        ? Border.all(color: kPrimary, width: 1.2)
+                        : null,
                   ),
-                  title: Text(
-                    customer?.name ?? 'Semua Pelanggan',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isSelected ? kPrimary : Colors.black87,
+                  clipBehavior: Clip.antiAlias,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        widget.onSelected(customer?.id, customer?.name);
+                        Navigator.pop(context);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? kPrimary
+                                    : AppPalette.primarySoft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: customer == null
+                                  ? Icon(
+                                      Icons.groups_rounded,
+                                      size: 20,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : kPrimary,
+                                    )
+                                  : Text(
+                                      initial,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : kPrimary,
+                                      ),
+                                    ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected ? kPrimary : AppPalette.ink,
+                                ),
+                              ),
+                            ),
+                            if (isSelected)
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                color: kPrimary,
+                                size: 20,
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  trailing: isSelected
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: kPrimary,
-                          size: 20,
-                        )
-                      : null,
                 );
               },
             ),
