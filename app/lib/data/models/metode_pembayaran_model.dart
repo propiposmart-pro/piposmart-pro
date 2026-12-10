@@ -10,6 +10,7 @@ class PaymentMethod {
   final String? bankName;
   final String? ewalletProvider;
   final String? phoneNumber;
+  final String? qrisImage;
   final String? createdAt;
   final String? updatedAt;
   final String? userUpdate;
@@ -27,6 +28,7 @@ class PaymentMethod {
     this.bankName,
     this.ewalletProvider,
     this.phoneNumber,
+    this.qrisImage,
     this.createdAt,
     this.updatedAt,
     this.userUpdate,
@@ -55,6 +57,7 @@ class PaymentMethod {
       bankName: json['NamaBank'] ?? json['bank_name'],
       ewalletProvider: json['EwalletProvider'] ?? json['ewallet_provider'],
       phoneNumber: json['NomorHP'] ?? json['phone_number'],
+      qrisImage: json['QrisImage'] ?? json['qris_image'],
       createdAt: json['CreatedAt'] ?? json['created_at'],
       updatedAt: json['UpdatedAt'] ?? json['updated_at'],
       userUpdate: json['UserUpdate'] ?? json['user_update'],
@@ -75,6 +78,7 @@ class PaymentMethod {
       'bank_name': bankName,
       'ewallet_provider': ewalletProvider,
       'phone_number': phoneNumber,
+      'qris_image': qrisImage,
       'created_at': createdAt,
       'updated_at': updatedAt,
       'user_update': userUpdate,

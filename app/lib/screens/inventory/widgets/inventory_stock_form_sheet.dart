@@ -1,0 +1,617 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/providers/inventory_provider.dart';
+import 'package:piposmart_pro/providers/kategori_pengeluaran_provider.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+
+/// Sheet "Tambah Stok" (type `in`) / "Kurangi Stok" (type `out`).
+/// Mengembalikan true bila stok tersimpan.
+class InventoryStockFormSheet extends StatefulWidget {
+  const InventoryStockFormSheet({
+    super.key,
+    required this.type,
+    this.initialItemID,
+  });
+
+  final String type;
+  final String? initialItemID;
+
+  static Future<bool> show(
+    BuildContext context, {
+    required String type,
+    String? initialItemID,
+  }) async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          InventoryStockFormSheet(type: type, initialItemID: initialItemID),
+    );
+    return saved == true;
+  }
+
+  @override
+  State<InventoryStockFormSheet> createState() =>
+      _InventoryStockFormSheetState();
+}
+
+class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
+  final _qty = TextEditingController();
+  final _price = TextEditingController();
+  final _supplier = TextEditingController();
+  final _note = TextEditingController();
+  String? _itemID;
+  String? _unit;
+  DateTime _date = DateTime.now();
+  bool _asExpense = false;
+  String? _expenseCategoryID;
+  bool _saving = false;
+
+  bool get _isIn => widget.type == 'in';
+
+  @override
+  void initState() {
+    super.initState();
+    final items = context.read<InventoryProvider>().items;
+    if (widget.initialItemID != null &&
+        items.any((i) => i['id']?.toString() == widget.initialItemID)) {
+      _selectItem(widget.initialItemID);
+    }
+    if (_isIn) {
+      final kp = context.read<KategoriPengeluaranProvider>();
+      if (kp.kategoriList.isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => kp.fetchKategoriPengeluaran(),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _price.dispose();
+    _supplier.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Map<String, dynamic>? get _item {
+    for (final i in context.read<InventoryProvider>().items) {
+      if (i['id']?.toString() == _itemID) return i;
+    }
+    return null;
+  }
+
+  List<String> get _units {
+    final item = _item;
+    if (item == null) return const [];
+    final base = item['unit']?.toString() ?? '';
+    final usage = item['usage_unit']?.toString() ?? '';
+    return [
+      if (base.isNotEmpty) base,
+      if (usage.isNotEmpty && usage != base) usage,
+    ];
+  }
+
+  void _selectItem(String? id) {
+    _itemID = id;
+    final units = _units;
+    _unit = units.isEmpty ? null : units.first;
+  }
+
+  double? _parseQty(String raw) =>
+      double.tryParse(raw.replaceAll(',', '.').trim());
+  double? _parsePrice(String raw) =>
+      double.tryParse(raw.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _save() async {
+    String? err;
+    final qty = _parseQty(_qty.text);
+    final price = _parsePrice(_price.text);
+    if (_itemID == null) {
+      err = 'Pilih item terlebih dahulu';
+    } else if (qty == null || qty <= 0) {
+      err = 'Isi kuantitas dengan benar';
+    } else if (_isIn && (price == null || price <= 0)) {
+      err = 'Isi harga beli';
+    } else if (_isIn && _asExpense && _expenseCategoryID == null) {
+      err = 'Pilih kategori pengeluaran';
+    } else if (!_isIn && _note.text.trim().isEmpty) {
+      err = 'Isi alasan stok keluar';
+    }
+    if (err != null) {
+      CustomToast.show(context, message: err, isError: true);
+      return;
+    }
+    setState(() => _saving = true);
+    final provider = context.read<InventoryProvider>();
+    final result = await provider.batchUpdateStock([
+      {
+        'item_id': _itemID,
+        'type': widget.type,
+        'quantity': qty,
+        'unit': _unit ?? '',
+        'note': _note.text.trim(),
+        'date': DateFormat('yyyy-MM-dd').format(_date),
+        if (_isIn) 'purchase_total': price,
+        if (_isIn) 'supplier': _supplier.text.trim(),
+        if (_isIn && _asExpense) 'expense_category_id': _expenseCategoryID,
+      },
+    ]);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (result == null) {
+      CustomToast.show(
+        context,
+        message: provider.error ?? 'Stok gagal disimpan',
+        isError: true,
+      );
+      return;
+    }
+    await provider.fetchOverview();
+    if (!mounted) return;
+    Navigator.pop(context, true);
+    CustomToast.show(
+      context,
+      message: _isIn ? 'Stok berhasil ditambahkan' : 'Stok berhasil dikurangi',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = context.watch<InventoryProvider>().items;
+    final media = MediaQuery.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Container(
+        constraints: BoxConstraints(maxHeight: media.size.height * .92),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFDDE1E6),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isIn ? 'Tambah Stok' : 'Kurangi Stok',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: AppFont.w700,
+                                  color: AppPalette.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Pilih item dan masukkan jumlah stok',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppPalette.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => Navigator.pop(context),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE9ECEF),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: AppPalette.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _itemPicker(items),
+                    _label(Icons.inventory_2_outlined, 'Kuantitas', true),
+                    _input(
+                      _qty,
+                      'Masukkan Jumlah Stok',
+                      number: true,
+                      suffix: _unitSuffix(),
+                    ),
+                    _label(
+                      Icons.calendar_month_outlined,
+                      _isIn ? 'Tanggal Stok Masuk' : 'Tanggal Stok Keluar',
+                      true,
+                    ),
+                    _dateField(),
+                    if (_isIn) ...[
+                      _label(Icons.payments_outlined, 'Harga Beli', true),
+                      _input(
+                        _price,
+                        'Harga',
+                        number: true,
+                        prefix: 'Rp ',
+                        thousands: true,
+                      ),
+                      const SizedBox(height: 14),
+                      _expenseToggle(),
+                      _label(
+                        Icons.storefront_outlined,
+                        'Supplier (Opsional)',
+                        false,
+                      ),
+                      _input(_supplier, 'Masukkan Nama supplier'),
+                      _label(
+                        Icons.notes_rounded,
+                        'Keterangan (Opsional)',
+                        false,
+                      ),
+                      _input(_note, 'Tambahkan keterangan'),
+                    ] else ...[
+                      _label(Icons.notes_rounded, 'Alasan Stok Keluar', true),
+                      _input(_note, 'Masukkan Alasan'),
+                    ],
+                    const SizedBox(height: 18),
+                  ],
+                ),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          foregroundColor: AppPalette.ink,
+                          side: const BorderSide(color: Color(0xFFD5DAE0)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'Batal',
+                          style: TextStyle(fontWeight: AppFont.w600),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          backgroundColor: AppPalette.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text(
+                                'Simpan',
+                                style: TextStyle(fontWeight: AppFont.w700),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _itemPicker(List<Map<String, dynamic>> items) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(
+      color: AppPalette.primarySoft,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppPalette.primaryBorder),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: _itemID,
+        isExpanded: true,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppPalette.primary,
+        ),
+        hint: const Row(
+          children: [
+            Icon(Icons.grid_view_rounded, size: 18, color: AppPalette.primary),
+            SizedBox(width: 10),
+            Text(
+              'Pilih Item',
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: AppFont.w600,
+                color: AppPalette.primary,
+              ),
+            ),
+          ],
+        ),
+        items: items.map((i) {
+          final stock = (i['stock'] as num?)?.toDouble() ?? 0;
+          return DropdownMenuItem(
+            value: i['id']?.toString(),
+            child: Text(
+              '${i['name']}  ·  ${_fmt(stock)} ${i['unit'] ?? ''}',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: AppFont.w600,
+                color: AppPalette.ink,
+              ),
+            ),
+          );
+        }).toList(),
+        onChanged: (v) => setState(() => _selectItem(v)),
+      ),
+    ),
+  );
+
+  Widget? _unitSuffix() {
+    final units = _units;
+    if (units.isEmpty) return null;
+    if (units.length == 1) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Text(
+          units.first,
+          style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+        ),
+      );
+    }
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: _unit,
+        style: const TextStyle(fontSize: 13, color: AppPalette.ink),
+        items: units
+            .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+            .toList(),
+        onChanged: (v) => setState(() => _unit = v),
+      ),
+    );
+  }
+
+  Widget _label(IconData icon, String text, bool required) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 6),
+    child: Row(
+      children: [
+        Icon(icon, size: 16, color: AppPalette.ink),
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: AppFont.w600,
+            color: AppPalette.ink,
+          ),
+        ),
+        if (required)
+          const Text(
+            '*',
+            style: TextStyle(fontSize: 13, color: AppPalette.danger),
+          ),
+      ],
+    ),
+  );
+
+  InputDecoration _decoration(String hint, {String? prefix, Widget? suffix}) {
+    OutlineInputBorder border(Color c) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: c),
+    );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFFADB5BD)),
+      prefixText: prefix,
+      suffixIcon: suffix,
+      suffixIconConstraints: const BoxConstraints(minHeight: 0, minWidth: 0),
+      isDense: true,
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      border: border(const Color(0xFFD5DAE0)),
+      enabledBorder: border(const Color(0xFFD5DAE0)),
+      focusedBorder: border(AppPalette.primary),
+    );
+  }
+
+  Widget _input(
+    TextEditingController c,
+    String hint, {
+    bool number = false,
+    String? prefix,
+    Widget? suffix,
+    bool thousands = false,
+  }) => TextField(
+    controller: c,
+    keyboardType: number
+        ? const TextInputType.numberWithOptions(decimal: true)
+        : TextInputType.text,
+    inputFormatters: thousands ? [_ThousandsFormatter()] : null,
+    style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
+    decoration: _decoration(hint, prefix: prefix, suffix: suffix),
+  );
+
+  Widget _dateField() => InkWell(
+    onTap: _pickDate,
+    borderRadius: BorderRadius.circular(8),
+    child: InputDecorator(
+      decoration: _decoration(
+        'dd/mm/yyyy',
+        suffix: const Padding(
+          padding: EdgeInsets.only(right: 12),
+          child: Icon(Icons.event_outlined, size: 18, color: AppPalette.muted),
+        ),
+      ),
+      child: Text(
+        DateFormat('dd/MM/yyyy').format(_date),
+        style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
+      ),
+    ),
+  );
+
+  Widget _expenseToggle() {
+    final kategori = context.watch<KategoriPengeluaranProvider>().kategoriList;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.edit_note_rounded,
+              size: 18,
+              color: AppPalette.ink,
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Dicatat Sebagai Pengeluaran',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w600,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  Text(
+                    'Aktifkan untuk mencatat pembelian ini sebagai pengeluaran',
+                    style: TextStyle(fontSize: 10.5, color: AppPalette.muted),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: _asExpense,
+              activeTrackColor: AppPalette.primary,
+              onChanged: (v) => setState(() => _asExpense = v),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        IgnorePointer(
+          ignoring: !_asExpense,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: _asExpense ? Colors.white : const Color(0xFFE9ECEF),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFD5DAE0)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _expenseCategoryID,
+                isExpanded: true,
+                hint: Text(
+                  kategori.isEmpty
+                      ? 'Belum ada kategori pengeluaran'
+                      : 'Pilih Pengeluaran',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFFADB5BD),
+                  ),
+                ),
+                items: kategori
+                    .map(
+                      (k) => DropdownMenuItem(
+                        value: k.id,
+                        child: Text(
+                          k.kategori,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _expenseCategoryID = v),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _fmt(double v) => v == v.roundToDouble()
+      ? v.toInt().toString()
+      : v.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+}
+
+/// Format angka ribuan "1.250.000" saat diketik.
+class _ThousandsFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue();
+    final text = NumberFormat.decimalPattern('id').format(int.parse(digits));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}

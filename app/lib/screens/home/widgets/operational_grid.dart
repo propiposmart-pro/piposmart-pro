@@ -44,6 +44,12 @@ class OperationalGrid extends StatelessWidget {
 
   List<_HomeMenu> _extraMenus(AuthProvider auth) => [
     _HomeMenu(
+      label: 'Inventory',
+      icon: '$_pp/icons/icon_inventory.webp',
+      route: '/item-list',
+      hasAccess: auth.isOwnerOrAdmin,
+    ),
+    _HomeMenu(
       label: 'Pusat Bantuan',
       icon: '$_pp/icons/icon_support_24_7.webp',
       route: '/settings',

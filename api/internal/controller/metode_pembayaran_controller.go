@@ -181,3 +181,52 @@ func (ctrl *MetodePembayaranController) Delete(c *gin.Context) {
 
 	utils.JSONResponse(c, http.StatusOK, "Metode pembayaran berhasil dihapus", nil)
 }
+
+// UploadQris menerima foto QRIS outlet (multipart: qris) untuk satu metode pembayaran.
+func (ctrl *MetodePembayaranController) UploadQris(c *gin.Context) {
+	id := c.Param("id")
+	outletID := c.MustGet("outlet_id").(string)
+	actorID := c.MustGet("actor_id").(string)
+	actorType := c.MustGet("actor_type").(string)
+
+	file, err := c.FormFile("qris")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "File QRIS wajib diunggah")
+		return
+	}
+
+	path, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
+		SubFolder: "metode_pembayaran",
+		Prefix:    "qris_" + outletID,
+		MaxWidth:  1000,
+		Quality:   85,
+	})
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	updated, err := ctrl.svc.SetQrisImage(id, outletID, &path, actorID, actorType)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusNotFound, "Metode pembayaran tidak ditemukan")
+		return
+	}
+	database.InvalidateCache(fmt.Sprintf("payment:list:v2:%s", outletID))
+	utils.JSONResponse(c, http.StatusOK, "QRIS berhasil diunggah", updated)
+}
+
+// DeleteQris menghapus foto QRIS dari metode pembayaran.
+func (ctrl *MetodePembayaranController) DeleteQris(c *gin.Context) {
+	id := c.Param("id")
+	outletID := c.MustGet("outlet_id").(string)
+	actorID := c.MustGet("actor_id").(string)
+	actorType := c.MustGet("actor_type").(string)
+
+	updated, err := ctrl.svc.SetQrisImage(id, outletID, nil, actorID, actorType)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusNotFound, "Metode pembayaran tidak ditemukan")
+		return
+	}
+	database.InvalidateCache(fmt.Sprintf("payment:list:v2:%s", outletID))
+	utils.JSONResponse(c, http.StatusOK, "QRIS berhasil dihapus", updated)
+}

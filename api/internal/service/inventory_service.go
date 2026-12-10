@@ -1,8 +1,9 @@
 package service
 
 import (
-	"piposmart/internal/model"
 	"fmt"
+	"piposmart/internal/database"
+	"piposmart/internal/model"
 	"strings"
 	"time"
 
@@ -20,6 +21,12 @@ type InventoryStockUpdateInput struct {
 	Unit          string   `json:"unit"`
 	Note          string   `json:"note"`
 	PurchaseTotal *float64 `json:"purchase_total" binding:"omitempty,gte=0"`
+	// Date: tanggal stok masuk/keluar (YYYY-MM-DD), kosong = sekarang.
+	Date     string `json:"date"`
+	Supplier string `json:"supplier"`
+	// ExpenseCategoryID: bila diisi (stok masuk berharga), pembelian juga
+	// dicatat sebagai pengeluaran dengan kategori ini.
+	ExpenseCategoryID string `json:"expense_category_id"`
 }
 
 type InventoryStockAdjustmentInput struct {
@@ -453,6 +460,7 @@ func (s *InventoryService) BatchUpdateStock(outletID string, inputs []InventoryS
 	}
 	reference := "INV-STK-" + time.Now().Format("20060102-150405") + "-" + strings.ToUpper(uuid.NewString()[:6])
 	results := make([]map[string]any, 0, len(inputs))
+	expenseCreated := false
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		seen := map[string]bool{}
 		for _, input := range inputs {
@@ -497,7 +505,22 @@ func (s *InventoryService) BatchUpdateStock(outletID string, inputs []InventoryS
 			if err := tx.Model(&item).Updates(updates).Error; err != nil {
 				return err
 			}
-			movement := model.InventoryStockMovement{ID: "ISM." + uuid.NewString(), OutletID: outletID, ItemID: item.ID, Type: input.Type, Quantity: baseQuantity, InputQuantity: input.Quantity, InputUnit: inputUnit, StockBefore: before, StockAfter: after, Note: strings.TrimSpace(input.Note), PurchaseTotal: input.PurchaseTotal, UnitCost: unitCost, ActorID: actorID, ActorType: actorType, Reference: reference, CreatedAt: time.Now()}
+			movedAt, err := inventoryMovementTime(input.Date)
+			if err != nil {
+				return err
+			}
+			movement := model.InventoryStockMovement{ID: "ISM." + uuid.NewString(), OutletID: outletID, ItemID: item.ID, Type: input.Type, Quantity: baseQuantity, InputQuantity: input.Quantity, InputUnit: inputUnit, StockBefore: before, StockAfter: after, Note: strings.TrimSpace(input.Note), Supplier: strings.TrimSpace(input.Supplier), PurchaseTotal: input.PurchaseTotal, UnitCost: unitCost, ActorID: actorID, ActorType: actorType, Reference: reference, CreatedAt: movedAt}
+			if input.Type == "in" && input.ExpenseCategoryID != "" {
+				if input.PurchaseTotal == nil || *input.PurchaseTotal <= 0 {
+					return fmt.Errorf("isi harga beli untuk mencatat pengeluaran")
+				}
+				expenseID, err := createInventoryExpense(tx, outletID, input.ExpenseCategoryID, item.Name, movement, actorID, actorType)
+				if err != nil {
+					return err
+				}
+				movement.ExpenseID = expenseID
+				expenseCreated = true
+			}
 			if err := tx.Create(&movement).Error; err != nil {
 				return err
 			}
@@ -507,6 +530,10 @@ func (s *InventoryService) BatchUpdateStock(outletID string, inputs []InventoryS
 	})
 	if err != nil {
 		return nil, err
+	}
+	if expenseCreated {
+		database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID))
+		database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID))
 	}
 	return ginMap("reference", reference, "actor_id", actorID, "actor_type", actorType, "created_at", time.Now(), "items", results), nil
 }
@@ -650,7 +677,7 @@ func (s *InventoryService) ListAllMovements(outletID, movementType, startDate, e
 		limit = 300
 	}
 	db := s.db.Table("ac_inventory_stock_movement ism").
-		Select("ism.ism_id AS id, ism.ism_item_id AS item_id, ism.ism_type AS type, ism.ism_quantity AS quantity, ism.ism_input_quantity AS input_quantity, ism.ism_input_unit AS input_unit, ism.ism_stock_before AS stock_before, ism.ism_stock_after AS stock_after, ism.ism_note AS note, ism.ism_purchase_total AS purchase_total, ism.ism_unit_cost AS unit_cost, ism.ism_actor_id AS actor_id, ism.ism_actor_type AS actor_type, COALESCE(u.usr_nama, pg.pg_nama, 'Sistem') AS actor_name, ism.ism_reference AS reference, ism.ism_created AS created_at, ii.ii_name AS item_name, ii.ii_unit AS item_unit, ii.ii_category_id AS category_id, ic.ic_name AS category_name").
+		Select("ism.ism_id AS id, ism.ism_item_id AS item_id, ism.ism_type AS type, ism.ism_quantity AS quantity, ism.ism_input_quantity AS input_quantity, ism.ism_input_unit AS input_unit, ism.ism_stock_before AS stock_before, ism.ism_stock_after AS stock_after, ism.ism_note AS note, ism.ism_purchase_total AS purchase_total, ism.ism_unit_cost AS unit_cost, ism.ism_actor_id AS actor_id, ism.ism_actor_type AS actor_type, COALESCE(u.usr_nama, pg.pg_nama, 'Sistem') AS actor_name, ism.ism_reference AS reference, ism.ism_supplier AS supplier, ism.ism_expense_id AS expense_id, ism.ism_created AS created_at, ii.ii_name AS item_name, ii.ii_unit AS item_unit, ii.ii_category_id AS category_id, ic.ic_name AS category_name").
 		Joins("JOIN ac_inventory_item ii ON ii.ii_id = ism.ism_item_id").
 		Joins("LEFT JOIN ac_inventory_category ic ON ic.ic_id = ii.ii_category_id").
 		Joins("LEFT JOIN ac_user u ON ism.ism_actor_type = 'user' AND BINARY ism.ism_actor_id = BINARY CAST(u.usr_id AS CHAR)").

@@ -8,116 +8,162 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
     final iconAsset = iconKey.isNotEmpty && iconKey != 'category_icon_22.webp'
         ? 'assets/icons/inventory/category_options/$iconKey'
         : icon.$1;
-    return InkWell(
-      onTap: () => _showItemDetail(item),
-      borderRadius: BorderRadius.circular(14),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: AppDecorations.card(radius: 14, shadow: const []),
-        child: Row(
-          children: [
-            SizedBox(width: 50, height: 50, child: Image.asset(iconAsset)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final updated = DateTime.tryParse(
+      item['updated_at']?.toString() ?? '',
+    )?.toLocal();
+    final (pillBg, pillFg) = switch (status.$1) {
+      'out' => (const Color(0xFFFFD9DE), AppPalette.danger),
+      'low' => (const Color(0xFFFFE8CC), const Color(0xFFD9480F)),
+      _ => (const Color(0xFFD3F9E0), const Color(0xFF1E9E4A)),
+    };
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: () => _showItemDetail(item),
+        onLongPress: () => _showItemMenu(item),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  Text(
-                    item['name']?.toString() ?? '-',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFont.w700,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      color: iconAsset == icon.$1 ? icon.$2 : null,
+                      padding: iconAsset == icon.$1
+                          ? const EdgeInsets.all(10)
+                          : EdgeInsets.zero,
+                      child: Image.asset(iconAsset, fit: BoxFit.cover),
                     ),
                   ),
-                  Text(
-                    item['category_name']?.toString() ?? '-',
-                    style: const TextStyle(
-                      fontSize: 11,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['name']?.toString() ?? '-',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: AppFont.w700,
+                            color: Color(0xFF1F2933),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          item['category_name']?.toString() ?? '-',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Menu barang',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _showItemMenu(item),
+                    icon: const Icon(
+                      Icons.chevron_right_rounded,
                       color: AppPalette.muted,
                     ),
                   ),
+                ],
+              ),
+              const Divider(height: 20, color: Color(0xFFEDEFF2)),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.update_rounded,
+                    size: 14,
+                    color: AppPalette.muted,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      updated == null
+                          ? '-'
+                          : 'Diperbarui ${DateFormat('dd/MM/yy, HH:mm').format(updated)}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppPalette.muted,
+                      ),
+                    ),
+                  ),
                   Container(
-                    margin: const EdgeInsets.only(top: 3),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
+                      horizontal: 10,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: status.$3.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(8),
+                      color: pillBg,
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      status.$2,
+                      'Stok ${_quantity(item['stock'])} ${item['unit'] ?? ''}',
                       style: TextStyle(
-                        fontSize: 9,
-                        color: status.$3,
+                        fontSize: 11,
                         fontWeight: AppFont.w700,
+                        color: pillFg,
                       ),
                     ),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showItemMenu(Map<String, dynamic> item) async {
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.visibility_outlined),
+              title: const Text('Lihat Detail'),
+              onTap: () => Navigator.pop(ctx, 'detail'),
             ),
-            Text(
-              '${_quantity(item['stock'])} ${item['unit'] ?? ''}',
-              style: const TextStyle(fontSize: 13, fontWeight: AppFont.w700),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Edit Barang'),
+              onTap: () => Navigator.pop(ctx, 'edit'),
             ),
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded, size: 18),
-              color: Colors.white,
-              surfaceTintColor: Colors.transparent,
-              elevation: 8,
-              shadowColor: Colors.black.withValues(alpha: .16),
-              onSelected: (value) async {
-                if (value == 'detail') await _showItemDetail(item);
-                if (value == 'edit') await _showEditItem(item);
-                if (value == 'delete') await _deleteItem(item);
-              },
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFFE8EBEF), width: 1),
+            ListTile(
+              leading: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppPalette.danger,
               ),
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: 'detail',
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.visibility_outlined, size: 19),
-                    title: Text('Lihat Detail'),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'edit',
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.edit_outlined, size: 19),
-                    title: Text('Edit Barang'),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.delete_outline_rounded,
-                      size: 19,
-                      color: AppPalette.danger,
-                    ),
-                    title: Text(
-                      'Hapus',
-                      style: TextStyle(color: AppPalette.danger),
-                    ),
-                  ),
-                ),
-              ],
+              title: const Text(
+                'Hapus',
+                style: TextStyle(color: AppPalette.danger),
+              ),
+              onTap: () => Navigator.pop(ctx, 'delete'),
             ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
     );
+    if (value == 'detail') await _showItemDetail(item);
+    if (value == 'edit') await _showEditItem(item);
+    if (value == 'delete') await _deleteItem(item);
   }
 
   String _quantity(dynamic raw) {

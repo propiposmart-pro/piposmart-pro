@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -65,27 +66,37 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
       _ensureActiveChipVisible();
     }
     return AppScaffold(
-      backgroundColor: AppPalette.surface,
+      backgroundColor: const Color(0xFFF1F2F4),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 12,
+                offset: Offset(0, -2),
+              ),
+            ],
+          ),
           child: SizedBox(
-            height: 50,
-            child: ElevatedButton(
+            height: 46,
+            child: FilledButton.icon(
               onPressed: provider.categories.isEmpty ? null : _showAddItem,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppPalette.primary,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF1E9E4A),
                 foregroundColor: Colors.white,
-                elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text(
-                'TAMBAH BARANG',
-                style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
+              icon: const Icon(Icons.grid_view_rounded, size: 18),
+              label: const Text(
+                'Tambah Item Baru',
+                style: TextStyle(fontSize: 14, fontWeight: AppFont.w700),
               ),
             ),
           ),
@@ -94,21 +105,13 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-              child: Column(
-                children: [
-                  _header(provider),
-                  const SizedBox(height: 14),
-                  _search(),
-                  const SizedBox(height: 10),
-                ],
-              ),
-            ),
-            _isCategoryScope
-                ? _availabilityChips(provider)
-                : _categoryChips(provider),
+            _header(provider),
             const SizedBox(height: 12),
+            _availabilityChips(provider),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              child: _search(),
+            ),
             Expanded(
               child: provider.isLoading && !provider.hasLoaded
                   ? const InventoryShimmer(itemCount: 6)
@@ -117,7 +120,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                   : RefreshIndicator(
                       onRefresh: provider.fetchOverview,
                       child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
                         itemCount: rows.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (_, index) => _itemRow(rows[index]),
@@ -141,68 +144,47 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
             )?['name']
             ?.toString() ??
         'Kategori Barang';
-    return Row(
-      children: [
-        InkWell(
-          onTap: () => Navigator.pop(context),
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            width: 42,
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFE9EAEC)),
-              shape: BoxShape.circle,
+    final filtered = _statuses.isNotEmpty || _categoryID != null;
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            color: AppPalette.ink,
+          ),
+          Expanded(
+            child: Text(
+              _isCategoryScope ? categoryName : 'Semua Item',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: AppFont.w700,
+                color: AppPalette.ink,
+              ),
             ),
-            child: const Icon(Icons.chevron_left_rounded, size: 26),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            _isCategoryScope ? categoryName : 'Semua Barang',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 20, fontWeight: AppFont.w800),
-          ),
-        ),
-        if (_isCategoryScope)
+          if (!_isCategoryScope)
+            IconButton(
+              tooltip: 'Filter',
+              onPressed: _showFilter,
+              icon: Badge(
+                isLabelVisible: filtered,
+                smallSize: 7,
+                backgroundColor: AppPalette.primary,
+                child: const Icon(Icons.tune_rounded, color: AppPalette.ink),
+              ),
+            ),
           IconButton(
             tooltip: 'Arti status stok',
             onPressed: _showStockStatusInfo,
-            style: IconButton.styleFrom(
-              backgroundColor: AppPalette.primarySoft,
-              foregroundColor: AppPalette.primary,
-              side: const BorderSide(color: AppPalette.primaryBorder),
-            ),
-            icon: const Icon(Icons.info_outline_rounded, size: 20),
-          )
-        else
-          IconButton(
-            onPressed: _showFilter,
-            style: IconButton.styleFrom(
-              backgroundColor: _statuses.isEmpty && _categoryID == null
-                  ? Colors.transparent
-                  : const Color(0xFFFFEEE8),
-              side: BorderSide(
-                color: _statuses.isEmpty && _categoryID == null
-                    ? const Color(0xFFE9EAEC)
-                    : AppPalette.primaryBorder,
-              ),
-            ),
-            icon: Badge(
-              isLabelVisible: _statuses.isNotEmpty || _categoryID != null,
-              smallSize: 7,
-              backgroundColor: AppPalette.primary,
-              child: Icon(
-                Icons.filter_list_rounded,
-                color: _statuses.isEmpty && _categoryID == null
-                    ? AppPalette.ink
-                    : AppPalette.primary,
-              ),
-            ),
+            icon: const Icon(Icons.info_outline_rounded, color: AppPalette.ink),
           ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -210,12 +192,13 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
     controller: _searchController,
     onChanged: (_) => setState(() {}),
     decoration: InputDecoration(
-      hintText: 'Cari barang...',
-      hintStyle: const TextStyle(fontSize: 14, color: AppPalette.muted),
-      prefixIcon: const Icon(Icons.search_rounded, size: 21),
+      hintText: 'Cari item',
+      hintStyle: const TextStyle(fontSize: 13, color: AppPalette.muted),
+      prefixIcon: const Icon(Icons.search_rounded, size: 19),
+      isDense: true,
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Color(0xFFE9EAEC)),
@@ -227,44 +210,24 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
     ),
   );
 
-  Widget _categoryChips(InventoryProvider provider) => SizedBox(
-    height: 42,
-    child: SingleChildScrollView(
-      controller: _categoryScrollController,
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Row(
-        children: [
-          _chip(null, 'Semua', provider.items.length),
-          ...provider.categories.map((category) {
-            final id = category['id']?.toString();
-            final count = provider.items
-                .where((item) => item['category_id']?.toString() == id)
-                .length;
-            return _chip(id, category['name']?.toString() ?? '-', count);
-          }),
-        ],
-      ),
-    ),
-  );
-
   Widget _availabilityChips(InventoryProvider provider) {
-    final scopedItems = provider.items
-        .where(
-          (item) => item['category_id']?.toString() == widget.initialCategoryID,
-        )
-        .toList();
+    final scopeID = _isCategoryScope ? widget.initialCategoryID : _categoryID;
+    final scopedItems = scopeID == null
+        ? provider.items
+        : provider.items
+              .where((item) => item['category_id']?.toString() == scopeID)
+              .toList();
     final options = <(String?, String)>[
       (null, 'Semua'),
-      ('safe', 'Aman'),
-      ('low', 'Menipis'),
       ('out', 'Habis'),
+      ('low', 'Hampir Habis'),
+      ('safe', 'Aman'),
     ];
     return SizedBox(
       height: 42,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Row(
           children: [
             ...options.map((option) {
@@ -285,38 +248,43 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                   }),
                   showCheckmark: false,
                   side: BorderSide.none,
+                  shape: const StadiumBorder(),
                   backgroundColor: Colors.white,
                   selectedColor: AppPalette.primary,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                  labelPadding: const EdgeInsets.only(left: 4),
                   label: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Text(option.$2),
+                      const SizedBox(width: 6),
                       Container(
-                        width: 22,
-                        height: 22,
+                        constraints: const BoxConstraints(minWidth: 20),
+                        height: 18,
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: selected
-                              ? Colors.white.withValues(alpha: .22)
-                              : AppPalette.primary,
-                          shape: BoxShape.circle,
+                              ? Colors.white
+                              : const Color(0xFFE9ECEF),
+                          borderRadius: BorderRadius.circular(9),
                         ),
                         child: Text(
-                          '$count',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          count > 99 ? '99+' : '$count',
+                          style: TextStyle(
+                            color: selected
+                                ? AppPalette.primary
+                                : AppPalette.muted,
                             fontSize: 10,
                             fontWeight: AppFont.w700,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 5),
-                      Text(option.$2),
                     ],
                   ),
                   labelStyle: TextStyle(
                     color: selected ? Colors.white : AppPalette.ink,
-                    fontSize: 11,
+                    fontSize: 12,
+                    fontWeight: selected ? AppFont.w700 : AppFont.w500,
                   ),
                 ),
               );
@@ -390,58 +358,6 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
       ),
     ),
   );
-
-  Widget _chip(String? id, String label, int count) {
-    final selected = _categoryID == id;
-    return Padding(
-      key: _chipKeys.putIfAbsent(id ?? '__all__', GlobalKey.new),
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        selected: selected,
-        onSelected: (_) => _selectCategory(id),
-        showCheckmark: false,
-        side: BorderSide.none,
-        backgroundColor: Colors.white,
-        selectedColor: AppPalette.primary,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected
-                    ? Colors.white.withValues(alpha: .22)
-                    : AppPalette.primary,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                '$count',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: AppFont.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text(label),
-          ],
-        ),
-        labelStyle: TextStyle(
-          color: selected ? Colors.white : AppPalette.ink,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
-
-  void _selectCategory(String? id) {
-    setState(() => _categoryID = id);
-    _ensureActiveChipVisible(force: true);
-  }
 
   void _ensureActiveChipVisible({bool force = false}) {
     final categoryID = _categoryID;

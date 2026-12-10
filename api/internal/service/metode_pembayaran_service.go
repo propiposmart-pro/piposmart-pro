@@ -218,3 +218,23 @@ func (s *MetodePembayaranService) Delete(id string, outletID string) error {
 
 	return s.db.Where("mp_id = ? AND mp_outlet = ?", id, outletID).Delete(&model.MetodePembayaran{}).Error
 }
+
+// SetQrisImage menyimpan (path != nil) atau menghapus (path == nil) foto QRIS
+// milik metode pembayaran di outlet ini.
+func (s *MetodePembayaranService) SetQrisImage(id, outletID string, path *string, actorID, actorType string) (model.MetodePembayaran, error) {
+	var existing model.MetodePembayaran
+	if err := s.db.Where("mp_id = ? AND mp_outlet = ?", id, outletID).First(&existing).Error; err != nil {
+		return model.MetodePembayaran{}, err
+	}
+	if err := s.db.Model(&model.MetodePembayaran{}).
+		Where("mp_id = ? AND mp_outlet = ?", id, outletID).
+		Updates(map[string]interface{}{
+			"mp_qris_image":      path,
+			"mp_userupdate":      actorID,
+			"mp_userupdate_type": actorType,
+		}).Error; err != nil {
+		return model.MetodePembayaran{}, err
+	}
+	existing.QrisImage = path
+	return existing, nil
+}
