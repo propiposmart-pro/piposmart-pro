@@ -47,6 +47,11 @@ void main() {
         expect(find.text('Pesan lama'), findsNothing);
 
         final reopen = find.widgetWithText(FilledButton, 'Buka kembali');
+        expect(
+          tester.getTopLeft(reopen).dy -
+              tester.getBottomLeft(find.text('Pesan terakhir')).dy,
+          lessThan(70),
+        );
         for (final inset in [24.0, 48.0]) {
           tester.view.padding = FakeViewPadding(bottom: inset);
           await tester.pumpAndSettle();
@@ -60,6 +65,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Pesan lama'), findsOneWidget);
         expect(tester.getCenter(find.text('Pesan lama')).dy, lessThan(250));
+        expect(tester.getBottomLeft(reopen).dy, lessThanOrEqualTo(844 - 48));
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
     },

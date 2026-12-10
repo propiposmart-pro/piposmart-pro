@@ -387,7 +387,9 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                               ),
                         ),
                         Text(
-                          closed ? 'Percakapan selesai' : 'Piposmart Pro',
+                          closed && !_showClosedPreview
+                              ? 'Percakapan selesai'
+                              : 'Piposmart Pro',
                           style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(color: colors.onSurfaceVariant),
                         ),
@@ -433,44 +435,24 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                         : _messageList(context),
                   ),
                 ),
-                SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.only(bottom: 12),
-                  child: closed
-                      ? Container(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(color: colors.outlineVariant),
+                if (!closed || !_showClosedPreview)
+                  SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.only(bottom: 12),
+                    child: closed
+                        ? Container(
+                            width: double.infinity,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: colors.outlineVariant),
+                              ),
                             ),
-                          ),
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 8,
-                            children: [
-                              FilledButton.icon(
-                                onPressed: _sending ? null : _reopen,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppPalette.primary,
-                                  foregroundColor: Colors.white,
-                                ),
-                                icon: const Icon(
-                                  Icons.lock_open_rounded,
-                                  size: 17,
-                                ),
-                                label: const Text('Buka kembali'),
-                              ),
-                              TextButton(
-                                onPressed: _sending
-                                    ? null
-                                    : () => _select(null, draft: true),
-                                child: const Text('Chat baru'),
-                              ),
-                            ],
-                          ),
-                        )
-                      : _composerBar(context),
-                ),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                            child: _closedActions(),
+                          )
+                        : _composerBar(context),
+                  ),
               ],
             )
           : ListView(
@@ -569,57 +551,90 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             RegExp(r'\s+'),
             ' ',
           );
-    return Align(
-      alignment: Alignment.topCenter,
+    return SafeArea(
+      top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 36, 20, 16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(
-            children: [
-              const SupportChatIcon(size: 52),
-              const SizedBox(height: 14),
-              Text(
-                'Ada yang bisa kami bantu?',
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Material(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: colors.outlineVariant),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'Lanjutkan chat sebelumnya atau mulai chat baru.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 22),
-              Material(
-                color: colors.surface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: colors.outlineVariant),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  leading: Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    color: colors.onSurfaceVariant,
-                    size: 20,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                    title: Text(
+                      'Percakapan terakhir',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      lastMessage?.isNotEmpty == true
+                          ? lastMessage!
+                          : 'Lihat riwayat pesan',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Selesai',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded, size: 19),
+                      ],
+                    ),
+                    onTap: () => setState(() => _showClosedPreview = false),
                   ),
-                  title: const Text('Percakapan terakhir'),
-                  subtitle: Text(
-                    lastMessage?.isNotEmpty == true ? lastMessage! : 'Selesai',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: colors.outlineVariant,
                   ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => setState(() => _showClosedPreview = false),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                    child: _closedActions(),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _closedActions() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        FilledButton(
+          onPressed: _sending ? null : _reopen,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppPalette.primary,
+            foregroundColor: Colors.white,
+          ),
+          child: const Text('Buka kembali'),
+        ),
+        TextButton(
+          onPressed: _sending ? null : () => _select(null, draft: true),
+          child: const Text('Chat baru'),
+        ),
+      ],
     );
   }
 
