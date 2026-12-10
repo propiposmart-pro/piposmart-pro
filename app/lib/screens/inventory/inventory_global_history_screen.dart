@@ -664,7 +664,7 @@ class _InventoryGlobalHistoryScreenState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            EmptyArt(),
+            EmptyArt(icon: Icons.history_rounded),
             const SizedBox(height: 14),
             Text(
               filtered

@@ -112,7 +112,7 @@ class _SummaryCardState extends State<SummaryCard> {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Expanded(
+                      Flexible(
                         child: _Amount(
                           value: sales,
                           hidden: _hidden,
@@ -121,6 +121,7 @@ class _SummaryCardState extends State<SummaryCard> {
                           fontSize: 26,
                         ),
                       ),
+                      const SizedBox(width: 4),
                       InkWell(
                         onTap: _toggleHidden,
                         borderRadius: BorderRadius.circular(20),
@@ -145,12 +146,12 @@ class _SummaryCardState extends State<SummaryCard> {
                 onTap: widget.onOpenSummary,
                 borderRadius: BorderRadius.circular(8),
                 child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  padding: EdgeInsets.only(left: 8, top: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Ringkasan Hari Ini',
+                        'Ringkasan',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: AppFont.w600,
@@ -190,7 +191,7 @@ class _SummaryCardState extends State<SummaryCard> {
               child: _MetricTile(
                 label: 'Pendapatan Kotor',
                 value: gross,
-                color: AppPalette.primary,
+                color: const Color(0xFF2F6FE4),
                 hidden: _hidden,
                 canRead: canRead,
                 onInfo: () => _explain(
@@ -247,7 +248,7 @@ class _MetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: AppPalette.surface,
         borderRadius: BorderRadius.circular(12),
@@ -258,14 +259,17 @@ class _MetricTile extends StatelessWidget {
           Row(
             children: [
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: AppFont.w500,
-                    color: AppPalette.ink,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w500,
+                      color: AppPalette.ink,
+                    ),
                   ),
                 ),
               ),

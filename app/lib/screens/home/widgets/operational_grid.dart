@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -137,23 +138,14 @@ class OperationalGrid extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Menu Utama',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: AppFont.w700,
-            color: AppPalette.ink,
-          ),
-        ),
-        const SizedBox(height: 14),
         GridView.count(
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 4,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 8,
-          childAspectRatio: 0.82,
+          mainAxisSpacing: 18,
+          crossAxisSpacing: 12,
+          mainAxisExtent: _menuTileExtent(context),
           children: menus.map((m) => _MenuTile(menu: m)).toList(),
         ),
       ],
@@ -199,9 +191,9 @@ class OperationalGrid extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 4,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.82,
+                mainAxisSpacing: 18,
+                crossAxisSpacing: 12,
+                mainAxisExtent: _menuTileExtent(context),
                 children: menus
                     .map(
                       (m) => _MenuTile(
@@ -306,20 +298,33 @@ class _MenuTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            menu.label,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              height: 1.15,
-              fontWeight: AppFont.w600,
-              color: AppPalette.ink,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              menu.label,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.15,
+                fontWeight: AppFont.w600,
+                color: AppPalette.ink,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Tinggi sel menu yang ikut membesar saat font user diperbesar,
+/// supaya ikon dan label dua baris tidak terpotong.
+double _menuTileExtent(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width - 40;
+  final cell = (width - 3 * 12) / 4;
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  final textNeed = 56 + 8 + scale * 12 * 1.15 * 2 + 6;
+  return math.max(cell / 0.82, textNeed);
 }

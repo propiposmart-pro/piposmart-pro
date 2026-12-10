@@ -177,6 +177,15 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
           color: AppPalette.ink,
           onPressed: () => Navigator.maybePop(context),
         ),
+        title: const Text(
+          'Ringkasan Penjualan',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: AppFont.w800,
+            color: AppPalette.ink,
+          ),
+        ),
+        titleSpacing: 0,
         actions: [
           IconButton(
             tooltip: 'Filter periode',
@@ -211,27 +220,7 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Ringkasan',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: AppFont.w800,
-                  color: AppPalette.ink,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Lihat ringkasan transaksi secara detail',
-                style: TextStyle(fontSize: 13, color: AppPalette.muted),
-              ),
-              const SizedBox(height: 14),
-              _PeriodBox(
-                preset: _presetLabel(_preset),
-                range: _rangeText,
-                loading: _loading,
-                onTap: _openFilter,
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               if (_error != null && !_loading)
                 _ErrorBox(message: _error!, onRetry: _load)
               else ...[

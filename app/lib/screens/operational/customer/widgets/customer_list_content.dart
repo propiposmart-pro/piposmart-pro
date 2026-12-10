@@ -88,7 +88,7 @@ extension _CustomerListContent on _CustomerListScreenState {
                                   style: TextStyle(fontSize: 11),
                                 ),
                                 const SizedBox(width: 4),
-                                Flexible(
+                                Expanded(
                                   child: Text(
                                     birthdayDays == 0
                                         ? 'Ulang tahun hari ini'
@@ -112,23 +112,32 @@ extension _CustomerListContent on _CustomerListScreenState {
                                     ),
                                   ),
                                 ),
-                                if (canSendGreeting) ...[
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () =>
-                                        _sendBirthdayGreeting(customer),
-                                    child: const Text(
-                                      'Kirim ucapan',
-                                      style: TextStyle(
-                                        color: Color(0xFF159447),
-                                        fontSize: 11,
-                                        fontWeight: AppFont.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
+                            if (canSendGreeting) ...[
+                              const SizedBox(height: 6),
+                              GestureDetector(
+                                onTap: () => _sendBirthdayGreeting(customer),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE8F7EF),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Text(
+                                    'Kirim ucapan',
+                                    style: TextStyle(
+                                      color: Color(0xFF159447),
+                                      fontSize: 11,
+                                      fontWeight: AppFont.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ],
                       ),

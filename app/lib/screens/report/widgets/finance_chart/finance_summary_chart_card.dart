@@ -309,7 +309,7 @@ class FinanceChartCard extends StatelessWidget {
   }
 
   Widget _buildEmptyState() {
-    return const EmptyStateWidget.laporan(
+    return const EmptyStateWidget.laporan(icon: Icons.show_chart_rounded, 
       title: 'Belum ada data',
       message: 'Belum ada data untuk ditampilkan',
       imageWidth: 140,

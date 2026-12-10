@@ -656,10 +656,10 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   Widget _shareCard(List<TransaksiLayananItem> items, double total) {
     const palette = [
       AppPalette.primary,
-      Color(0xFF2563EB),
-      Color(0xFF16A34A),
-      Color(0xFFEA580C),
-      Color(0xFFF59E0B),
+      Color(0xFF7F1D1D),
+      Color(0xFFF08A9B),
+      Color(0xFF6B7280),
+      Color(0xFFD1D5DB),
       Color(0xFF9CA3AF),
     ];
     final parts = <MapEntry<String, double>>[
@@ -842,7 +842,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         const Divider(height: 1, color: Color(0xFFF1F2F6)),
         _metricRow(
           Icons.local_fire_department_rounded,
-          const Color(0xFFEA580C),
+          AppPalette.primary,
           'Paling sering dipesan',
           '${topOrder.namaLayanan} (${topOrder.totalPesanan})',
         ),
@@ -975,7 +975,11 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayananHeroCard(header: header, loading: false, dateLabel: _dateLabel),
+            LayananHeroCard(
+              header: header,
+              loading: false,
+              dateLabel: _dateLabel,
+            ),
             const SizedBox(height: 14),
             LayananSummaryCard(header: header),
             if (items.isNotEmpty) ...[

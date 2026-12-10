@@ -123,7 +123,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                     .toList();
 
                 if (filteredList.isEmpty) {
-                  return EmptyStateWidget(
+                  return EmptyStateWidget(icon: Icons.notifications_none_rounded, 
                     title: _activeTab == 0
                         ? "Belum ada promo"
                         : "Belum ada info langganan",

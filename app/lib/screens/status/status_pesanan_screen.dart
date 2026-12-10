@@ -568,7 +568,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
 
   Widget _buildSearchResultsList(bool isSelectionModeActive) {
     if (_searchResults!.isEmpty) {
-      return EmptyStateWidget(
+      return EmptyStateWidget(icon: Icons.receipt_long_outlined, 
         title: "Tidak Ditemukan",
         message: "Tidak ada hasil untuk \"${_searchController.text}\"",
       );

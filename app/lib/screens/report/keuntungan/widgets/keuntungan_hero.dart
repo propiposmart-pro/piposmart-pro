@@ -61,6 +61,20 @@ class KeuntunganHero extends StatelessWidget {
         ),
         child: Stack(
           children: [
+            const Positioned(
+              right: -15,
+              bottom: -15,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.1,
+                  child: Icon(
+                    Icons.trending_up_rounded,
+                    size: 140,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(

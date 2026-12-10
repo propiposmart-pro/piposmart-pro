@@ -852,7 +852,7 @@ class _EmptyConfigListState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.tune_rounded),
           const SizedBox(height: 16),
           const Text(
             'Semua pegawai sudah diatur',

@@ -472,7 +472,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     const SliverFillRemaining(
                       child: Padding(
                         padding: EdgeInsets.only(top: 40),
-                        child: EmptyStateWidget.laporan(
+                        child: EmptyStateWidget.laporan(icon: Icons.trending_up_rounded, 
                           title: 'Belum ada data pendapatan',
                           message: 'Coba ubah periode atau filter',
                           imageWidth: 170,

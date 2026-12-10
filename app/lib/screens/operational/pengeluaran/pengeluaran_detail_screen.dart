@@ -145,7 +145,7 @@ class _PengeluaranDetailScreenState extends State<PengeluaranDetailScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          EmptyArt(asset: EmptyArt.wallet),
+          EmptyArt(icon: Icons.receipt_outlined, asset: EmptyArt.wallet),
           const SizedBox(height: 16),
           Text(
             "Data tidak ditemukan",
