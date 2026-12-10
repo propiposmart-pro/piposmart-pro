@@ -907,7 +907,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     final minimum = _valueOf(_minimumController) ?? 0;
     final isEmpty = stock <= 0;
     final isLow = !isEmpty && stock <= minimum;
-    final status = isEmpty ? 'HABIS' : (isLow ? 'MENIPIS' : 'AMAN');
+    final status = isEmpty ? 'HABIS' : (isLow ? 'HAMPIR HABIS' : 'AMAN');
     final statusColor = isEmpty
         ? AppPalette.danger
         : (isLow ? AppPalette.warning : AppPalette.success);
@@ -960,7 +960,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Peringatan stok menipis saat stok kurang dari atau sama dengan '
+            'Peringatan stok hampir habis saat stok kurang dari atau sama dengan '
             '${_quantity(minimum)} $_unitDisplay.',
             style: const TextStyle(fontSize: 12, color: AppPalette.muted),
           ),

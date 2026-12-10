@@ -79,11 +79,11 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
     final status = stock <= 0
         ? 'HABIS'
         : stock <= minimum
-        ? 'MENIPIS'
+        ? 'HAMPIR HABIS'
         : 'AMAN';
     final color = status == 'AMAN'
         ? const Color(0xFF22B573)
-        : status == 'MENIPIS'
+        : status == 'HAMPIR HABIS'
         ? AppPalette.warning
         : AppPalette.danger;
     final category = item['category_name']?.toString() ?? 'Tanpa kategori';

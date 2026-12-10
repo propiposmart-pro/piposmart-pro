@@ -686,7 +686,7 @@ class _InventoryUpdateStockScreenState
     final statusLabel = stock <= 0
         ? 'HABIS'
         : stock <= minimum
-        ? 'MENIPIS'
+        ? 'HAMPIR HABIS'
         : 'AMAN';
     final statusColor = stock <= 0
         ? AppPalette.danger

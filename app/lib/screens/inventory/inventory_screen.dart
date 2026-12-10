@@ -343,7 +343,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       final stock = (item['stock'] as num?)?.toDouble() ?? 0;
       final minimum = (item['minimum_stock'] as num?)?.toDouble() ?? 0;
       if (stock <= 0) return 'Habis';
-      if (stock <= minimum) return 'Menipis';
+      if (stock <= minimum) return 'Hampir Habis';
       return 'Aman';
     }
 
@@ -414,7 +414,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           accent: PdfColor.fromHex(AppPalette.primaryHex),
         ),
         ReportPdfMetric(
-          title: 'Stok Menipis',
+          title: 'Stok Hampir Habis',
           value: '${provider.lowStock}',
           background: PdfColor.fromHex('#FFF8E8'),
           accent: PdfColor.fromHex('#FFA12B'),

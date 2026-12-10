@@ -295,35 +295,43 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
     );
   }
 
-  Future<void> _showStockStatusInfo() => showDialog<void>(
+  Future<void> _showStockStatusInfo() => showModalBottomSheet<void>(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    useSafeArea: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
-              Icons.info_outline_rounded,
-              size: 34,
-              color: AppPalette.primary,
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDDE1E6),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             const Text(
               'Status Stok',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: AppFont.w700,
                 color: Color(0xFF1F2933),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             const Text(
               'Dihitung dari stok saat ini dan batas minimum barang.',
-              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: AppPalette.muted),
             ),
             const SizedBox(height: 16),
@@ -333,7 +341,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
               label: 'Aman',
               description: 'Stok masih di atas batas minimum.',
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             const _StockStatusExplanation(
               bg: Color(0xFFFFE8CC),
               color: Color(0xFFD9480F),
@@ -341,24 +349,12 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
               description:
                   'Stok masih ada, tetapi sudah mencapai atau di bawah batas minimum.',
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             const _StockStatusExplanation(
               bg: Color(0xFFFFD9DE),
               color: AppPalette.danger,
               label: 'Habis',
               description: 'Jumlah stok sudah 0 dan perlu diisi ulang.',
-            ),
-            const SizedBox(height: 18),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppPalette.primary,
-                minimumSize: const Size(120, 40),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: const Text('Selesai'),
             ),
           ],
         ),
@@ -490,7 +486,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
     final stock = (item['stock'] as num?)?.toDouble() ?? 0;
     final minimum = (item['minimum_stock'] as num?)?.toDouble() ?? 0;
     if (stock <= 0) return ('out', 'HABIS', const Color(0xFFF52F55));
-    if (stock <= minimum) return ('low', 'MENIPIS', AppPalette.warning);
+    if (stock <= minimum) return ('low', 'HAMPIR HABIS', AppPalette.warning);
     return ('safe', 'AMAN', const Color(0xFF22B573));
   }
 
