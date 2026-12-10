@@ -65,6 +65,9 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		"ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 	)
 	err = migrator.AutoMigrate(
+		&model.SupportConversation{},
+		&model.SupportMessage{},
+		&model.SupportWebToken{},
 		&model.MasterLoginKey{},
 		&model.MasterLoginAudit{},
 		&model.User{},

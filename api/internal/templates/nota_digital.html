@@ -12,9 +12,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root {
-            --red: #F4593B;
-            --red-light: #fef0ed;
-            --red-mid: #f47d63;
+            --red: #C91C39;
+            --red-light: #FFEEF1;
+            --red-mid: #E05D77;
             --dark: #1a1a1a;
             --gray: #6b7280;
             --gray-light: #f4f4f5;
@@ -45,7 +45,7 @@
         /* ── Header ── */
         .header-band {
             width: 100%;
-            background: var(--red);
+            background: linear-gradient(135deg, #90142E, #C91C39);
             padding: 28px 24px 60px;
             text-align: center;
             position: relative;
@@ -211,15 +211,15 @@
 
         @keyframes pulse-ring {
             0% {
-                box-shadow: 0 0 0 0px rgba(244, 89, 59, .3), 0 2px 8px rgba(244, 89, 59, .3);
+                box-shadow: 0 0 0 0px rgba(201, 28, 57, .3), 0 2px 8px rgba(201, 28, 57, .3);
             }
 
             70% {
-                box-shadow: 0 0 0 8px rgba(244, 89, 59, 0), 0 2px 8px rgba(244, 89, 59, .3);
+                box-shadow: 0 0 0 8px rgba(201, 28, 57, 0), 0 2px 8px rgba(201, 28, 57, .3);
             }
 
             100% {
-                box-shadow: 0 0 0 0px rgba(244, 89, 59, 0), 0 2px 8px rgba(244, 89, 59, .3);
+                box-shadow: 0 0 0 0px rgba(201, 28, 57, 0), 0 2px 8px rgba(201, 28, 57, .3);
             }
         }
 
@@ -305,7 +305,7 @@
             background: #fff;
             border-radius: 12px;
             padding: 12px;
-            box-shadow: 0 2px 12px rgba(244, 89, 59, .12);
+            box-shadow: 0 2px 12px rgba(201, 28, 57, .12);
             border: 1.5px solid var(--red-light);
             margin-bottom: 14px;
         }
@@ -779,7 +779,7 @@
         }
 
         .history-accordion-btn:hover {
-            background: #fde4dd;
+            background: #FFD7E0;
         }
 
         .history-accordion-btn .acc-title {
@@ -1112,7 +1112,7 @@
     <div class="powered">Powered by <span>Piposmart Pro POS</span></div>
 
     <script>
-        const API_BASE = 'https://api.piposmart.example/api/v1';
+        const API_BASE = window.location.origin + '/api/v1';
         const POLL_INTERVAL = 10000;
 
         const fmt = (n) => new Intl.NumberFormat('id-ID', {

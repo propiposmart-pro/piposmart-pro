@@ -51,6 +51,7 @@ export const adminMenus: MenuGroup[] = [
       { label: "Target Sales",       href: "/sales-targets", icon: Target,  module: "dashboard" },
       { label: "Riwayat Transaksi", href: "/transactions", icon: Receipt, module: "dashboard" },
       { label: "Request Fitur", href: "/feature-requests", icon: Lightbulb, module: "dashboard" },
+      { label: "Chat CS", href: "/support-chat", icon: MessageSquareWarning, module: "support-chat" },
     ],
   },
   {

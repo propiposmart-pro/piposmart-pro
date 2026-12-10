@@ -75,6 +75,12 @@ export interface AdminPermissionPreset {
 
 export const ADMIN_PERMISSIONS: AdminPermissionResource[] = [
   {
+    key: "support-chat",
+    label: "Chat CS",
+    description: "Baca, balas, dan selesaikan percakapan dukungan akun.",
+    actions: ["read", "update"],
+  },
+  {
     key: "dashboard",
     label: "Pusat Kontrol",
     description: "Ringkasan utama, KPI, dan pemantauan harian.",

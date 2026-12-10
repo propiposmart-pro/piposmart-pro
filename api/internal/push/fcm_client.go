@@ -275,6 +275,9 @@ func sendSingle(ctx context.Context, cfg serviceAccountConfig, accessToken, toke
 			},
 		},
 	}
+	if data["type"] == "support_chat" && data["audience"] == "support_web" {
+		payload["message"] = map[string]interface{}{"token": token, "data": data}
+	}
 
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {

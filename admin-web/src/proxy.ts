@@ -28,5 +28,5 @@ export function proxy(request: NextRequest) {
 
 // The config remains the same for filtering which paths the proxy hits
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|support-chat-sw\\.js$).*)"],
 };

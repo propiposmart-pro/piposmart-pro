@@ -1,6 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/screens/settings/tentangKami/tutorial_screen.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,6 @@ import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/app_version_text.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import '../../core/utils/api_client.dart';
 import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/setting_provider.dart';
@@ -25,6 +23,7 @@ import 'printer/nota_settings_page.dart';
 import 'printer/kelolah_permission.dart';
 import 'tentangKami/tentang_kami.dart';
 import 'feature_request/feature_request_screen.dart';
+import 'support_chat_screen.dart';
 
 class SettingScreen extends StatefulWidget {
   const SettingScreen({super.key});
@@ -139,7 +138,7 @@ class _SettingScreenState extends State<SettingScreen> {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            Container(
+            SizedBox(
               width: 184,
               height: 52,
               child: Image.asset(
@@ -288,9 +287,19 @@ class _SettingScreenState extends State<SettingScreen> {
                     ),
                     const SizedBox(height: 25),
                     _buildSectionTitle("Support"),
+                    if (authProv.actorType == 'user')
+                      _buildMenuItem(
+                        'assets/asset_piposmartPro/icons/ic3d_support.webp',
+                        'Chat Customer Support',
+                        'Hubungi tim Piposmart Pro',
+                        leadingIcon: const SupportChatIcon(size: 40),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SupportChatScreen()),
+                        ),
+                      ),
                     _buildMenuItem(
                       'assets/asset_piposmartPro/icons/ic3d_support.webp',
-                      "Customer Support",
+                      "WhatsApp Customer Support",
                       "Pusat bantuan Teman Cuci",
                       onTap: _openCustomerSupport,
                     ),
@@ -637,6 +646,7 @@ class _SettingScreenState extends State<SettingScreen> {
     String title,
     String sub, {
     required VoidCallback onTap,
+    Widget? leadingIcon,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -656,7 +666,7 @@ class _SettingScreenState extends State<SettingScreen> {
             horizontal: 16,
             vertical: 4,
           ),
-          leading: _buildLeadingIcon(iconPath),
+          leading: leadingIcon ?? _buildLeadingIcon(iconPath),
           title: Text(title, style: _menuTitleStyle(context)),
           subtitle: Text(sub, style: _menuSubtitleStyle(context)),
           trailing: const Icon(
