@@ -537,46 +537,70 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
   }
 
   Widget _movement(Map<String, dynamic> row, Map<String, dynamic> item) {
-    final before = (row['stock_before'] as num?)?.toDouble() ?? 0;
-    final after = (row['stock_after'] as num?)?.toDouble() ?? 0;
-    final delta = after - before;
     final type = row['type']?.toString() ?? '';
-    final title = type == 'initial'
-        ? 'Stok Awal'
-        : type == 'in'
-        ? 'Stok Masuk'
-        : type == 'out'
-        ? 'Stok Keluar'
-        : 'Sesuaikan Stok';
-    final isInitial = type == 'initial';
-    final isAdjustment = type != 'in' && type != 'initial' && type != 'out';
-    final color = isInitial
-        ? AppPalette.info
-        : isAdjustment
-        ? const Color(0xFF4385F5)
-        : delta >= 0
-        ? AppPalette.success
-        : AppPalette.danger;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    final isOut = type == 'out';
+    final isIn = type == 'in' || type == 'initial';
+    final color = isOut
+        ? AppPalette.danger
+        : isIn
+        ? const Color(0xFF1E9E4A)
+        : AppPalette.warning;
+    final title = switch (type) {
+      'initial' => 'Stok Awal',
+      'in' => 'Stok Masuk',
+      'out' => 'Stok Keluar',
+      _ => 'Penyesuaian Stok',
+    };
+    final note = row['note']?.toString().trim() ?? '';
+    final purchase = (row['purchase_total'] as num?)?.toDouble() ?? 0;
+    final reason = note.isNotEmpty
+        ? note
+        : purchase > 0
+        ? 'Pembelian ${_rupiah(purchase)}'
+        : switch (type) {
+            'in' => 'Pembelian barang baru',
+            'out' => 'Pemakaian operasional',
+            'initial' => 'Stok awal barang',
+            _ => 'Penyesuaian stok',
+          };
+    final created = DateTime.tryParse(
+      row['created_at']?.toString() ?? '',
+    )?.toLocal();
+    final now = DateTime.now();
+    final sameDay =
+        created != null &&
+        created.year == now.year &&
+        created.month == now.month &&
+        created.day == now.day;
+    final when = created == null
+        ? '-'
+        : DateFormat(
+            sameDay ? 'HH:mm' : 'dd MMM yy, HH:mm',
+            'id_ID',
+          ).format(created);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: .12),
+              color: color.withValues(alpha: .1),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isInitial
-                  ? Icons.inventory_2_outlined
-                  : isAdjustment
-                  ? Icons.sync_alt_rounded
-                  : delta >= 0
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
-              size: 20,
+              isOut
+                  ? Icons.north_rounded
+                  : isIn
+                  ? Icons.south_rounded
+                  : Icons.sync_alt_rounded,
+              size: 16,
               color: color,
             ),
           ),
@@ -587,35 +611,27 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: 13,
                     fontWeight: AppFont.w700,
+                    color: color,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _dateTime(row['created_at']),
-                  style: const TextStyle(fontSize: 11, color: AppPalette.muted),
-                ),
-                Text(
-                  'Oleh ${_actorName(row)}',
+                  reason,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: AppPalette.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$when · ${_actorName(row)}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5,
                     color: AppPalette.muted,
-                    fontWeight: AppFont.w600,
                   ),
                 ),
-                if (((row['purchase_total'] as num?)?.toDouble() ?? 0) > 0)
-                  Text(
-                    'Pembelian ${_rupiah((row['purchase_total'] as num).toDouble())}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppPalette.primary,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
               ],
             ),
           ),
@@ -625,11 +641,10 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
               row,
               fallbackUnit: item['unit']?.toString() ?? '',
             ),
-            textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: 13,
-              color: color,
               fontWeight: AppFont.w700,
+              color: color,
             ),
           ),
         ],

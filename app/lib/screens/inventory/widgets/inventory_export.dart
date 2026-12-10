@@ -168,32 +168,13 @@ ReportPdfDocument _buildInventoryExport(
     return 'Aman';
   }
 
-  String movementLabel(Map<String, dynamic> item) {
-    return switch (item['last_movement_type']?.toString()) {
-      'initial' => 'Stok Awal',
-      'in' => 'Penambahan',
-      'out' => 'Pengurangan',
-      'set' || 'opname' => 'Penyesuaian',
-      _ => '-',
-    };
-  }
-
-  String movementAmount(Map<String, dynamic> item) {
-    final inputQuantity =
-        (item['last_input_quantity'] as num?)?.toDouble() ?? 0;
-    final inputUnit = item['last_input_unit']?.toString() ?? '';
-    if (inputQuantity > 0 && inputUnit.isNotEmpty) {
-      final sign = item['last_movement_type']?.toString() == 'out' ? '-' : '+';
-      return '$sign${_formatQuantity(inputQuantity)} $inputUnit';
-    }
-    final before = (item['last_stock_before'] as num?)?.toDouble();
-    final after = (item['last_stock_after'] as num?)?.toDouble();
-    if (before == null || after == null) return '-';
-    final delta = after - before;
-    final prefix = delta > 0 ? '+' : '';
-    return '$prefix${_formatQuantity(delta)} ${item['unit'] ?? ''}';
-  }
-
+  final stockValue = provider.items.fold<double>(
+    0,
+    (sum, item) =>
+        sum +
+        ((item['stock'] as num?)?.toDouble() ?? 0) *
+            ((item['average_unit_cost'] as num?)?.toDouble() ?? 0),
+  );
   final rows = provider.items.asMap().entries.map((entry) {
     final item = entry.value;
     final stock = (item['stock'] as num?)?.toDouble() ?? 0;
@@ -204,15 +185,15 @@ ReportPdfDocument _buildInventoryExport(
       ReportExportBuilder.sanitizeText(
         item['category_name']?.toString() ?? 'Tanpa kategori',
       ),
+      ReportExportBuilder.sanitizeText(
+        (item['supplier']?.toString() ?? '').isEmpty
+            ? '-'
+            : item['supplier'].toString(),
+      ),
       _formatQuantity(stock),
       item['unit']?.toString() ?? '-',
       _formatQuantity(minimum),
       statusOf(item),
-      movementLabel(item),
-      movementAmount(item),
-      ReportExportBuilder.sanitizeText(
-        item['pic_name']?.toString() ?? 'Sistem',
-      ),
       ReportExportBuilder.formatTableDate(item['updated_at']),
     ];
   }).toList();
@@ -223,48 +204,65 @@ ReportPdfDocument _buildInventoryExport(
     periodLabel: 'Posisi Inventory',
     generatedAtLabel: ReportExportBuilder.formatGeneratedAt(),
     primaryValue: '${provider.totalItems} Barang',
-    primaryCaption: 'Total barang aktif',
+    primaryCaption: 'Total Stok',
     metrics: [
-      ReportPdfMetric(
-        title: 'Total Barang',
-        value: '${provider.totalItems}',
-        background: PdfColor.fromHex('#FFF1EC'),
-        accent: PdfColor.fromHex(AppPalette.primaryHex),
-      ),
-      ReportPdfMetric(
-        title: 'Stok Hampir Habis',
-        value: '${provider.lowStock}',
-        background: PdfColor.fromHex('#FFF8E8'),
-        accent: PdfColor.fromHex('#FFA12B'),
-      ),
       ReportPdfMetric(
         title: 'Stok Habis',
         value: '${provider.outOfStock}',
         background: PdfColor.fromHex('#FFF0F0'),
         accent: PdfColor.fromHex('#E03131'),
       ),
+      ReportPdfMetric(
+        title: 'Stok Sedikit',
+        value: '${provider.lowStock}',
+        background: PdfColor.fromHex('#FFF8E8'),
+        accent: PdfColor.fromHex('#FFA12B'),
+      ),
     ],
     tables: [
       ReportPdfTable(
-        title: 'Daftar Barang Aktif',
-        subtitle: '${rows.length} barang diexport',
+        title: 'Ringkasan',
+        headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+        rows: [
+          [
+            'Total Barang',
+            '${provider.totalItems}',
+            'Stok Aman',
+            '${provider.totalItems - provider.lowStock - provider.outOfStock}',
+          ],
+          [
+            'Stok Sedikit',
+            '${provider.lowStock}',
+            'Stok Habis',
+            '${provider.outOfStock}',
+          ],
+          [
+            'Kategori',
+            '${provider.categories.length}',
+            'Nilai Stok',
+            ReportExportBuilder.formatRupiah(stockValue),
+          ],
+        ],
+      ),
+      ReportPdfTable(
+        title: 'Daftar Barang',
+        subtitle: '${rows.length} barang',
         headers: const [
           'No',
           'Nama Barang',
           'Kategori',
+          'Supplier',
           'Stok',
           'Satuan',
-          'Batas Minimum',
+          'Min.',
           'Status',
-          'Aktivitas Terakhir',
-          'Perubahan',
-          'Petugas',
           'Diperbarui',
         ],
         rows: rows,
       ),
     ],
     logoBytes: logo,
-    landscape: true,
+    landscape: false,
+    filterLabel: 'Semua Barang',
   );
 }

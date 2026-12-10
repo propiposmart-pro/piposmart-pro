@@ -5,6 +5,8 @@ import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
+import 'package:piposmart_pro/providers/kategori_pengeluaran_provider.dart';
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -113,6 +115,11 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     text: widget.item?['note']?.toString() ?? '',
   );
   String? _photoPath;
+  final _inQtyController = TextEditingController();
+  final _inPriceController = TextEditingController();
+  DateTime _inDate = DateTime.now();
+  bool _inAsExpense = false;
+  String? _inExpenseCategoryID;
   late String _categoryID;
   bool _isSaving = false;
   String? _validationMessage;
@@ -176,6 +183,8 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     _purchaseController.dispose();
     _supplierController.dispose();
     _noteController.dispose();
+    _inQtyController.dispose();
+    _inPriceController.dispose();
     super.dispose();
   }
 
@@ -338,7 +347,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
                           Expanded(
                             child: Text(
                               _isEditing
-                                  ? 'Jumlah stok tidak diubah dari form ini. Gunakan menu Update Stok untuk mencatat perubahannya.'
+                                  ? 'Jumlah stok tidak diubah langsung. Untuk menambah stok, isi bagian Tambah Stok Masuk di bawah, atau pakai Sesuaikan Stok.'
                                   : 'Isi stok awal sesuai jumlah barang yang tersedia saat ini. Setelah barang dibuat, perubahan berikutnya dicatat melalui Update Stok.',
                               style: const TextStyle(
                                 fontSize: 11,
@@ -396,6 +405,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
                       _unitHint(_minimumController, label: 'Batas minimum'),
                     const SizedBox(height: 14),
                     _stockPreview(),
+                    if (_isEditing) ..._stockInSection(),
                     if (_validationMessage != null) ...[
                       const SizedBox(height: 12),
                       Container(
@@ -1085,6 +1095,118 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     }
   }
 
+  List<Widget> _stockInSection() {
+    final kategori = context.watch<KategoriPengeluaranProvider>().kategoriList;
+    return [
+      const SizedBox(height: 22),
+      _sectionLabel('TAMBAH STOK MASUK (OPSIONAL)'),
+      const SizedBox(height: 6),
+      const Text(
+        'Isi bila ada pembelian baru. Stok akan bertambah sesuai kuantitas.',
+        style: TextStyle(fontSize: 11, color: AppPalette.muted),
+      ),
+      const SizedBox(height: 12),
+      _fieldLabel('Kuantitas ($_unitDisplay)'),
+      const SizedBox(height: 7),
+      _numberField(
+        _inQtyController,
+        'Masukkan jumlah stok',
+        icon: Icons.add_box_outlined,
+        suffixText: _unitDisplay,
+      ),
+      const SizedBox(height: 14),
+      _fieldLabel('Tanggal Stok Masuk'),
+      const SizedBox(height: 7),
+      _selectorField(
+        value: DateFormat('dd/MM/yyyy').format(_inDate),
+        icon: Icons.calendar_month_outlined,
+        onTap: _isSaving
+            ? null
+            : () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _inDate,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now(),
+                );
+                if (picked != null) setState(() => _inDate = picked);
+              },
+      ),
+      const SizedBox(height: 14),
+      _fieldLabel('Harga Beli (total)'),
+      const SizedBox(height: 7),
+      _numberField(
+        _inPriceController,
+        '0',
+        icon: Icons.payments_outlined,
+        suffixText: 'Rp',
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Dicatat Sebagai Pengeluaran',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w600,
+                    color: AppPalette.ink,
+                  ),
+                ),
+                Text(
+                  'Aktifkan untuk mencatat pembelian ini sebagai pengeluaran',
+                  style: TextStyle(fontSize: 10.5, color: AppPalette.muted),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _inAsExpense,
+            activeTrackColor: AppPalette.primary,
+            onChanged: (v) {
+              setState(() => _inAsExpense = v);
+              if (v && kategori.isEmpty) {
+                context
+                    .read<KategoriPengeluaranProvider>()
+                    .fetchKategoriPengeluaran();
+              }
+            },
+          ),
+        ],
+      ),
+      if (_inAsExpense) ...[
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _inExpenseCategoryID,
+          isExpanded: true,
+          dropdownColor: Colors.white,
+          hint: const Text('Pilih Pengeluaran'),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: const Color(0xFFF8F9FB),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 13,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFFE4E7EB)),
+            ),
+          ),
+          items: [
+            for (final k in kategori)
+              DropdownMenuItem(value: k.id.toString(), child: Text(k.kategori)),
+          ],
+          onChanged: (v) => setState(() => _inExpenseCategoryID = v),
+        ),
+      ],
+    ];
+  }
+
   Future<void> _pickPhoto() async {
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -1221,6 +1343,25 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
       );
       return;
     }
+    final inQty = _isEditing
+        ? double.tryParse(_inQtyController.text.trim().replaceAll(',', '.'))
+        : null;
+    final inPrice = double.tryParse(
+      _inPriceController.text.trim().replaceAll('.', '').replaceAll(',', '.'),
+    );
+    if (inQty != null && inQty > 0 && _inAsExpense) {
+      if ((inPrice ?? 0) <= 0) {
+        setState(
+          () => _validationMessage =
+              'Isi harga beli untuk dicatat sebagai pengeluaran.',
+        );
+        return;
+      }
+      if (_inExpenseCategoryID == null) {
+        setState(() => _validationMessage = 'Pilih kategori pengeluaran.');
+        return;
+      }
+    }
     setState(() => _validationMessage = null);
     setState(() => _isSaving = true);
     final saved = await widget.onSave(
@@ -1236,6 +1377,31 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
       note: _noteController.text.trim(),
     );
     if (!mounted) return;
+    if (saved && inQty != null && inQty > 0) {
+      final provider = context.read<InventoryProvider>();
+      final result = await provider.batchUpdateStock([
+        {
+          'item_id': widget.item!['id'].toString(),
+          'type': 'in',
+          'quantity': inQty,
+          'unit': unit,
+          'note': '',
+          'date': DateFormat('yyyy-MM-dd').format(_inDate),
+          'purchase_total': inPrice ?? 0,
+          'supplier': _supplierController.text.trim(),
+          if (_inAsExpense) 'expense_category_id': _inExpenseCategoryID,
+        },
+      ]);
+      if (!mounted) return;
+      if (result == null) {
+        setState(() {
+          _isSaving = false;
+          _validationMessage =
+              'Data item tersimpan, tetapi stok masuk gagal: ${provider.error ?? 'coba lagi'}';
+        });
+        return;
+      }
+    }
     if (saved && _photoPath != null) {
       final provider = context.read<InventoryProvider>();
       final id = provider.lastSavedItemID;
