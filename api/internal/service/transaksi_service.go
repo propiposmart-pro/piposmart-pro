@@ -370,7 +370,11 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 		}
 		now := time.Now()
 
-		input.ID = utils.GenTransaksiID(tx, input.OutletID)
+		trxID, err := utils.GenTransaksiID(tx, input.OutletID)
+		if err != nil {
+			return err
+		}
+		input.ID = trxID
 		input.StatusOrder = "Antrian"
 
 		input.KasirNama = s.resolveActorName(tx, *input.UserUpdate, *input.UserUpdateType)

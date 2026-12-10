@@ -126,9 +126,18 @@ func orderWhere(outletID string, f OrderListFilter, includeStatus bool) (string,
 	}
 
 	if q := strings.TrimSpace(f.Query); q != "" {
-		like := "%" + q + "%"
-		where = append(where, "(p.pl_nama LIKE ? OR t.tr_id LIKE ? OR p.pl_nohp LIKE ?)")
-		args = append(args, like, like, like)
+		shortNo := strings.TrimPrefix(q, "#")
+		if isDigits(shortNo) {
+			// Nomor pendek kasir (mis. "2" / "#2") cocok persis ke TRX/{outlet}/2,
+			// bukan substring, supaya "2" tidak ikut menangkap "12", "22", dst.
+			like := "%" + q + "%"
+			where = append(where, "(p.pl_nama LIKE ? OR p.pl_nohp LIKE ? OR t.tr_id = ?)")
+			args = append(args, like, like, fmt.Sprintf("TRX/%s/%s", outletID, shortNo))
+		} else {
+			like := "%" + q + "%"
+			where = append(where, "(p.pl_nama LIKE ? OR t.tr_id LIKE ? OR p.pl_nohp LIKE ?)")
+			args = append(args, like, like, like)
+		}
 	}
 
 	if f.Start != "" && f.End != "" {
