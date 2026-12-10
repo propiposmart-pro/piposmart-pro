@@ -11,6 +11,7 @@ import '../../../../data/models/metode_pembayaran_model.dart';
 import '../../../../shared/widgets/custom_toast.dart';
 import './widgets/modal_add_metode_pembayaran.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/image_picker_helper.dart';
 
 class PaymentMethodPage extends StatefulWidget {
   final String outletId;
@@ -499,6 +500,16 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                   style: const TextStyle(color: _muted, fontSize: 11),
                 ),
                 const Spacer(),
+                if (item.category.toLowerCase() == 'qris') ...[
+                  _pillButton(
+                    icon: item.qrisImage == null
+                        ? Icons.add_photo_alternate_outlined
+                        : Icons.photo_library_outlined,
+                    label: item.qrisImage == null ? "Foto QRIS" : "Ganti QRIS",
+                    onTap: () => _pickQris(item),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 _pillButton(
                   icon: Icons.edit_outlined,
                   label: "Ubah",
@@ -516,6 +527,19 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
           ],
         ],
       ),
+    );
+  }
+
+  Future<void> _pickQris(PaymentMethod item) async {
+    final file = await ImagePickerHelper.pickImageFromGallery(context);
+    if (file == null || !mounted) return;
+    final result = await context.read<PaymentMethodProvider>().uploadQris(
+      item.id,
+      file,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result['message']?.toString() ?? '')),
     );
   }
 
@@ -563,7 +587,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       padding: EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          EmptyArt(asset: EmptyArt.wallet),
+          EmptyArt(icon: Icons.payments_outlined, asset: EmptyArt.wallet),
           SizedBox(height: 12),
           Text(
             "Tidak ada metode pembayaran",

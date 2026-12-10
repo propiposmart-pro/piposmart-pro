@@ -63,8 +63,6 @@ class TransactionProvider extends ChangeNotifier {
     final normalized = unit.trim().toLowerCase();
     return normalized == 'pcs' ||
         normalized == 'pcs.' ||
-        normalized == 'koin' ||
-        normalized == 'coin' ||
         normalized == 'piece' ||
         normalized == 'item';
   }

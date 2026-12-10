@@ -17,6 +17,7 @@ type MetodePembayaran struct {
 	NamaBank        *string `gorm:"column:mp_nama_bank"`
 	EwalletProvider *string `gorm:"column:mp_ewallet_provider"`
 	NomorHP         *string `gorm:"column:mp_nomor_hp"`
+	QrisImage       *string `gorm:"column:mp_qris_image;size:255"`
 
 	CreatedAt time.Time  `gorm:"column:mp_created;autoCreateTime"`
 	UpdatedAt *time.Time `gorm:"column:mp_lastupdate;autoUpdateTime"`

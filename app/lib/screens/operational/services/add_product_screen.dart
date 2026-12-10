@@ -95,8 +95,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
       case 'm2':
       case 'm²':
         return "Meter Persegi (m²)";
-      case 'koin':
-        return "Koin (koin)";
       default:
         return unit;
     }
@@ -321,7 +319,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     "Kilogram (kg)",
                     "Pieces (pcs)",
                     "Meter Persegi (m²)",
-                    "Koin (koin)",
                   ],
                   onSelected: (val) => _selectedUnit = val,
                 ),

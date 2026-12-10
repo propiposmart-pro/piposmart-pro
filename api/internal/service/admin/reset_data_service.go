@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type ResetDataService interface {
@@ -303,6 +304,11 @@ func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, reset
 }
 
 func (s *resetDataService) deleteTransactionTrees(tx *gorm.DB, outletID string) error {
+	// Saldo deposit yang dipakai transaksi harus dikembalikan dulu, sebelum transaksinya dihapus.
+	if err := refundDepositUsages(tx, outletID); err != nil {
+		return fmt.Errorf("failed to refund deposit usage: %w", err)
+	}
+
 	// Child records first, then transaction headers.
 	if err := tx.Exec(`
 		DELETE dt FROM ac_detail_transaksi dt
@@ -426,6 +432,59 @@ func deleteCustomerDeposits(tx *gorm.DB, outletID string) error {
 	for _, t := range tables {
 		if err := tx.Exec(fmt.Sprintf("DELETE FROM %s WHERE %s = ?", t.table, t.column), outletID).Error; err != nil {
 			return fmt.Errorf("failed to delete %s: %w", t.table, err)
+		}
+	}
+	return nil
+}
+
+// refundDepositUsages mengembalikan saldo deposit yang sudah dipakai oleh transaksi
+// outlet ini, lalu mencatatnya sebagai USAGE_REVERSAL. Idempoten: pemakaian yang
+// sudah pernah dikembalikan dilewati.
+func refundDepositUsages(tx *gorm.DB, outletID string) error {
+	var usages []model.CustomerDepositLedger
+	if err := tx.Where(
+		"cdl_outlet = ? AND cdl_entry_type = ? AND cdl_reference IN (SELECT tr_id FROM ac_transaksi WHERE tr_outlet = ?)",
+		outletID, "USAGE", outletID,
+	).Find(&usages).Error; err != nil {
+		return err
+	}
+	for _, usage := range usages {
+		var existing int64
+		if err := tx.Model(&model.CustomerDepositLedger{}).
+			Where("cdl_reference = ? AND cdl_entry_type = ? AND cdl_type = ?", usage.ReferenceID, "USAGE_REVERSAL", usage.DepositType).
+			Count(&existing).Error; err != nil {
+			return err
+		}
+		if existing > 0 {
+			continue
+		}
+
+		var account model.CustomerDepositAccount
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&account, "cda_id = ?", usage.AccountID).Error; err != nil {
+			return err
+		}
+		before := account.BalanceRupiah
+		if usage.DepositType == "KG" {
+			before = account.BalanceKg
+			account.BalanceKg += usage.Amount
+		} else {
+			account.BalanceRupiah += usage.Amount
+		}
+		if err := tx.Save(&account).Error; err != nil {
+			return err
+		}
+		balanceAfter := account.BalanceRupiah
+		if usage.DepositType == "KG" {
+			balanceAfter = account.BalanceKg
+		}
+		if err := tx.Create(&model.CustomerDepositLedger{
+			ID: uuid.New().String(), AccountID: account.ID, CustomerID: usage.CustomerID,
+			OutletID: usage.OutletID, EntryType: "USAGE_REVERSAL", DepositType: usage.DepositType,
+			Amount: usage.Amount, BalanceBefore: before, BalanceAfter: balanceAfter,
+			ReferenceID: usage.ReferenceID, Note: "Pengembalian deposit karena reset transaksi",
+			CreatedBy: "reset",
+		}).Error; err != nil {
+			return err
 		}
 	}
 	return nil
