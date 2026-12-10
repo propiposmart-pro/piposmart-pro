@@ -23,5 +23,9 @@ func RegisterMetodePembayaranRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		mp.POST("", middleware.AuthPermission("pembayaran", "create"), ctrl.Create)
 		mp.PUT("/:id", middleware.AuthPermission("pembayaran", "update"), ctrl.Update)
 		mp.DELETE("/:id", middleware.AuthPermission("pembayaran", "delete"), ctrl.Delete)
+
+		// Foto QRIS outlet: diunggah dan dihapus langsung dari aplikasi.
+		mp.POST("/:id/qris", middleware.AuthPermission("pembayaran", "update"), ctrl.UploadQris)
+		mp.DELETE("/:id/qris", middleware.AuthPermission("pembayaran", "update"), ctrl.DeleteQris)
 	}
 }

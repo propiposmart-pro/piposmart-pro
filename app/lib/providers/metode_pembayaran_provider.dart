@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:piposmart_pro/core/config/feature_flags.dart';
 import 'package:piposmart_pro/data/models/metode_pembayaran_model.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import '../core/utils/api_client.dart';
 import '../core/utils/auth_storage.dart';
 import '../core/constants/api_endpoints.dart';
@@ -46,6 +48,52 @@ class PaymentMethodProvider extends ChangeNotifier {
 
   Future<void> fetchMethods([String? outletId]) async {
     await fetchPaymentMethods(outletId);
+  }
+
+  /// Unggah foto QRIS outlet untuk satu metode pembayaran.
+  Future<Map<String, dynamic>> uploadQris(String id, File file) async {
+    final token = _getToken();
+    if (token == null || token.isEmpty) {
+      return {'success': false, 'message': 'Token tidak ditemukan.'};
+    }
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        ApiClient.buildUri('${ApiEndpoints.paymentMethods}/$id/qris'),
+      );
+      request.headers['Authorization'] = 'Bearer $token';
+      request.files.add(await http.MultipartFile.fromPath('qris', file.path));
+      final streamed = await request.send();
+      final response = await http.Response.fromStream(streamed);
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        await fetchPaymentMethods();
+        return {'success': true, 'message': body['message'] ?? 'QRIS diunggah'};
+      }
+      return {
+        'success': false,
+        'message': body is Map ? (body['message'] ?? 'Gagal mengunggah QRIS') : 'Gagal mengunggah QRIS',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Gagal mengunggah QRIS: $e'};
+    }
+  }
+
+  /// Hapus foto QRIS dari metode pembayaran.
+  Future<Map<String, dynamic>> deleteQris(String id) async {
+    final token = _getToken();
+    if (token == null || token.isEmpty) {
+      return {'success': false, 'message': 'Token tidak ditemukan.'};
+    }
+    final response = await ApiClient.delete(
+      '${ApiEndpoints.paymentMethods}/$id/qris',
+      token: token,
+    );
+    if (response.statusCode == 200) {
+      await fetchPaymentMethods();
+      return {'success': true, 'message': 'QRIS dihapus'};
+    }
+    return {'success': false, 'message': 'Gagal menghapus QRIS'};
   }
 
   Future<void> fetchPaymentMethods([String? outletId]) async {
