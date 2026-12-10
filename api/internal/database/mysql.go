@@ -68,6 +68,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.MasterLoginKey{},
 		&model.MasterLoginAudit{},
 		&model.User{},
+		&model.TransaksiSeq{},
 		&model.Outlet{},
 		&model.Plan{},
 		&model.PlanProduct{},
