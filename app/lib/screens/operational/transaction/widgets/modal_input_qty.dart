@@ -72,8 +72,6 @@ class _ModalInputQtyState extends State<ModalInputQty> {
     final unit = widget.unit.trim().toLowerCase();
     return unit == 'pcs' ||
         unit == 'pcs.' ||
-        unit == 'koin' ||
-        unit == 'coin' ||
         unit == 'piece' ||
         unit == 'item';
   }
