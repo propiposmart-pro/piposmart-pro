@@ -417,7 +417,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            EmptyArt(asset: EmptyArt.laundry),
+            EmptyArt(icon: Icons.checkroom_outlined, asset: EmptyArt.laundry),
             const SizedBox(height: 18),
             const Text(
               "Item tidak ditemukan",

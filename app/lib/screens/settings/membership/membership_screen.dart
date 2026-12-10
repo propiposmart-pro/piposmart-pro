@@ -18,8 +18,8 @@ const String membershipFeaturePegawai = 'PEGAWAI';
 /// Halaman membership outlet (paywall).
 ///
 /// Argumen rute opsional: kode fitur (mis. `REPORT_PROFIT_LOSS`) atau
-/// [membershipFeaturePegawai]. Jika diisi, judul menyebut fitur itu dan paket
-/// termurah yang membukanya langsung terpilih.
+/// [membershipFeaturePegawai]. Jika diisi, paket termurah yang membukanya
+/// langsung terpilih.
 class MembershipScreen extends StatefulWidget {
   const MembershipScreen({super.key});
 
@@ -33,6 +33,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
   String? _feature;
   bool _argsRead = false;
   final _dateFmt = DateFormat('d MMM yyyy', 'id_ID');
+  final _pageCtrl = PageController(viewportFraction: 0.94);
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   String? get _outletId => context.read<AppProvider>().outlet?.id;
 
@@ -140,15 +147,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return p == null ? null : sub.storeProduct(p.productId);
   }
 
-  /// Semua durasi dasar yang tersedia di salah satu paket, urut naik.
-  List<int> _durations(List<SubscriptionPlan> plans) {
-    final set = <int>{
-      for (final plan in plans)
-        for (final p in plan.products) p.durationMonths,
-    };
-    return set.toList()..sort();
-  }
-
   int _bonus(SubscriptionPlan? plan, int m) =>
       plan?.products
           .where((p) => p.durationMonths == m)
@@ -164,16 +162,36 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return i > 0 ? plans[i - 1] : null;
   }
 
+  /// Durasi yang dijual paket ini, urut naik.
+  List<int> _planDurations(SubscriptionPlan? plan) {
+    if (plan == null) return const [];
+    return plan.products.map((p) => p.durationMonths).toSet().toList()..sort();
+  }
+
+  /// Durasi dengan bonus terbesar, untuk badge "Paling hemat".
+  int? _bestDuration(SubscriptionPlan plan) {
+    final withBonus = plan.products.where((p) => p.bonusMonths > 0).toList()
+      ..sort((x, y) => y.bonusMonths.compareTo(x.bonusMonths));
+    return withBonus.isEmpty ? null : withBonus.first.durationMonths;
+  }
+
+  void _pickPlan(SubscriptionPlan plan) {
+    setState(() {
+      _selectedCode = plan.code;
+      final durations = _planDurations(plan);
+      if (durations.isNotEmpty && !durations.contains(_months)) {
+        _months = durations.first;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final sub = context.watch<SubscriptionProvider>();
     final outlet = context.watch<AppProvider>().outlet;
     final isOwner = context.watch<AuthProvider>().actorType == 'user';
     final allPlans = sub.plans;
-    // Hanya paket yang menjual durasi terpilih (mis. Basic tidak punya 1 bulan).
-    final plans = allPlans
-        .where((p) => p.products.any((pr) => pr.durationMonths == _months))
-        .toList();
+    final plans = allPlans.toList();
     final access = sub.access;
 
     final selectedCode =
@@ -190,6 +208,21 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final isCurrentPlan =
         access?.isActive == true && access?.planCode == selected?.code;
 
+    final selectedIndex = plans.indexWhere((p) => p.code == selectedCode);
+    if (selectedIndex >= 0 &&
+        _pageCtrl.hasClients &&
+        (_pageCtrl.page ?? 0).round() != selectedIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(selectedIndex);
+      });
+    }
+    final accentColor = _heroColors(selected?.code ?? '').first;
+    // Tinggi slide cukup untuk seluruh fitur, sehingga tidak perlu scroll.
+    final featureCount = featureLabels.keys
+        .where((f) => allPlans.any((p) => p.features.contains(f)))
+        .length;
+    final sliderHeight = 380.0 + featureCount * 40.0;
+
     final allFeatures = featureLabels.keys
         .where((f) => allPlans.any((p) => p.features.contains(f)))
         .toList();
@@ -201,12 +234,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
       ctaLabel = 'Pembayaran store belum aktif';
     } else if (selected == null) {
       ctaLabel = 'Pilih paket';
+    } else if (selectedProduct == null) {
+      ctaLabel = 'Pilih durasi yang tersedia';
     } else if (selectedStore == null) {
       ctaLabel = 'Belum tersedia di store';
     } else if (isCurrentPlan) {
       ctaLabel = 'Perpanjang ${selected.nama}';
     } else {
-      ctaLabel = 'Lanjutkan dengan ${selected.nama}';
+      ctaLabel = 'Berlangganan ${selected.nama}';
     }
     final canBuy =
         isOwner &&
@@ -221,6 +256,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
         title: const Text('Membership Outlet'),
         backgroundColor: AppPalette.surface,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
         actions: [
           if (isOwner && sub.storeAvailable)
             TextButton(
@@ -238,60 +274,89 @@ class _MembershipScreenState extends State<MembershipScreen> {
               label: ctaLabel,
               busy: sub.isPurchasing,
               onPressed: canBuy ? () => _buy(selected, selectedProduct) : null,
+              accent: accentColor,
             ),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            if (access == null && sub.isLoading)
-              const _Shimmer(child: _Bone(height: 176, radius: 22))
-            else
-              _HeroCard(
-                outletName: outlet?.nama ?? '-',
-                access: access,
-                dateFmt: _dateFmt,
-                feature: _feature,
-                unlockPlanName: _feature == null ? null : selected?.nama,
-              ),
-            const SizedBox(height: 20),
             if (sub.isLoading && allPlans.isEmpty)
               const _PaywallSkeleton()
             else if (allPlans.isEmpty)
               _InfoBox(text: sub.error ?? 'Paket belum tersedia.')
             else ...[
-              _DurationToggle(
-                options: _durations(allPlans),
-                months: _months,
-                onChanged: (m) => setState(() => _months = m),
-              ),
-              const SizedBox(height: 14),
-              ...plans.map(
-                (plan) => _PlanTile(
-                  plan: plan,
-                  store: _store(sub, plan, _months),
-                  priceLoading: sub.storeAvailable && sub.isLoading,
-                  months: _months,
-                  bonusMonths: _bonus(plan, _months),
-                  selected: plan.code == selectedCode,
-                  isCurrent:
-                      access?.isActive == true && access?.planCode == plan.code,
-                  isPopular: plan.code == 'BUSINESS',
-                  onTap: () => setState(() => _selectedCode = plan.code),
-                ),
-              ),
               if (selected != null) ...[
-                const SizedBox(height: 8),
-                _FeatureList(
-                  plan: selected,
-                  previous: _previousPlan(plans, selected),
-                  plans: plans,
-                  allFeatures: allFeatures,
-                  highlight: _feature,
+                SizedBox(
+                  height: sliderHeight,
+                  child: PageView.builder(
+                    controller: _pageCtrl,
+                    itemCount: plans.length,
+                    onPageChanged: (i) => _pickPlan(plans[i]),
+                    itemBuilder: (_, i) {
+                      final plan = plans[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8, bottom: 4),
+                        child: Column(
+                          children: [
+                            _PlanHero(
+                              plan: plan,
+                              isCurrent:
+                                  access?.isActive == true &&
+                                  access?.planCode == plan.code,
+                            ),
+                            const SizedBox(height: 14),
+                            Expanded(
+                              child: SingleChildScrollView(
+                                child: _FeatureCard(
+                                  plan: plan,
+                                  previous: _previousPlan(plans, plan),
+                                  plans: plans,
+                                  allFeatures: allFeatures,
+                                  highlight: _feature,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < plans.length; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == selectedIndex ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == selectedIndex
+                              ? accentColor
+                              : const Color(0xFFD1D5DB),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const _SectionLabel('Pilih durasi'),
+                for (final d in _planDurations(selected))
+                  _DurationOption(
+                    months: d,
+                    bonusMonths: _bonus(selected, d),
+                    store: _store(sub, selected, d),
+                    selected: d == _months,
+                    best: _bestDuration(selected) == d,
+                    accent: accentColor,
+                    onTap: () => setState(() => _months = d),
+                  ),
+                const SizedBox(height: 8),
+                const _TrustRow(),
               ],
-              const SizedBox(height: 16),
-              const _TrustRow(),
             ],
             if (sub.history.isNotEmpty) ...[
               const SizedBox(height: 16),
@@ -310,15 +375,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 }
 
+/// Ikon per fitur, satu gaya (outlined) dan makna yang sesuai dengan fiturnya.
 const Map<String, IconData> _featureIcons = {
-  'INVENTORY': Icons.inventory_2_rounded,
-  'ATTENDANCE': Icons.fact_check_rounded,
-  'REPORT_DEPOSIT': Icons.account_balance_wallet_rounded,
-  'REPORT_DEBT': Icons.request_quote_rounded,
-  'REPORT_CUSTOMER_GROWTH': Icons.groups_rounded,
-  'REPORT_SERVICE_SUMMARY': Icons.local_laundry_service_rounded,
-  'PAYROLL': Icons.payments_rounded,
-  'REPORT_PROFIT_LOSS': Icons.insights_rounded,
-  'KARYAWAN_PERFORMANCE': Icons.trending_up_rounded,
-  membershipFeaturePegawai: Icons.group_add_rounded,
+  'INVENTORY': Icons.inventory_2_outlined,
+  'ATTENDANCE': Icons.how_to_reg_outlined,
+  'REPORT_DEPOSIT': Icons.savings_outlined,
+  'REPORT_DEBT': Icons.receipt_long_outlined,
+  'REPORT_CUSTOMER_GROWTH': Icons.people_alt_outlined,
+  'REPORT_SERVICE_SUMMARY': Icons.local_laundry_service_outlined,
+  'PAYROLL': Icons.payments_outlined,
+  'REPORT_PROFIT_LOSS': Icons.query_stats_outlined,
+  'KARYAWAN_PERFORMANCE': Icons.emoji_events_outlined,
+  membershipFeaturePegawai: Icons.group_add_outlined,
 };

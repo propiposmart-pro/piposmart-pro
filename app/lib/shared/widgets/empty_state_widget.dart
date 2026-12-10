@@ -10,6 +10,7 @@ class EmptyStateWidget extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
   final ButtonStyle? actionButtonStyle;
+  final IconData? icon;
 
   const EmptyStateWidget({
     super.key,
@@ -20,6 +21,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionButtonStyle,
+    this.icon,
   });
 
   const EmptyStateWidget.status({
@@ -31,6 +33,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionButtonStyle,
+    this.icon,
   });
 
   const EmptyStateWidget.laporan({
@@ -42,6 +45,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionButtonStyle,
+    this.icon,
   });
 
   const EmptyStateWidget.pelanggan({
@@ -53,6 +57,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionButtonStyle,
+    this.icon,
   });
 
   const EmptyStateWidget.pengeluaran({
@@ -64,6 +69,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionButtonStyle,
+    this.icon,
   });
 
   const EmptyStateWidget.ringkasan({
@@ -75,6 +81,7 @@ class EmptyStateWidget extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.actionButtonStyle,
+    this.icon,
   });
 
   @override
@@ -92,13 +99,15 @@ class EmptyStateWidget extends StatelessWidget {
               child: Center(
                 child: SizedBox(
                   width: imageWidth,
-                  child: AppAssetImage(
-                    imagePath,
-                    width: imageWidth,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.center,
-                    filterQuality: FilterQuality.high,
-                  ),
+                  child: icon != null
+                      ? EmptyIcon(icon: icon!, size: imageWidth)
+                      : AppAssetImage(
+                          imagePath,
+                          width: imageWidth,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.center,
+                          filterQuality: FilterQuality.high,
+                        ),
                 ),
               ),
             ),
@@ -145,10 +154,37 @@ class EmptyArt extends StatelessWidget {
 
   final String asset;
   final double size;
+  final IconData? icon;
 
-  const EmptyArt({super.key, this.asset = box, this.size = 150});
+  const EmptyArt({super.key, this.asset = box, this.size = 150, this.icon});
 
   @override
-  Widget build(BuildContext context) =>
-      AppAssetImage(asset, width: size, height: size, fit: BoxFit.contain);
+  Widget build(BuildContext context) => icon != null
+      ? EmptyIcon(icon: icon!, size: size)
+      : AppAssetImage(asset, width: size, height: size, fit: BoxFit.contain);
+}
+
+/// Ikon per fitur untuk tampilan data kosong: lingkaran lembut + ikon merah.
+class EmptyIcon extends StatelessWidget {
+  final IconData icon;
+  final double size;
+
+  const EmptyIcon({super.key, required this.icon, this.size = 150});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFF0F1), Color(0xFFFFE3E6)],
+        ),
+      ),
+      child: Icon(icon, size: size * 0.42, color: const Color(0xFFC8193A)),
+    );
+  }
 }

@@ -253,198 +253,216 @@ class _DepositReportScreenState extends State<DepositReportScreen>
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.savings_rounded,
+          const Positioned(
+            right: -15,
+            bottom: -15,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.1,
+                child: Icon(
+                  Icons.account_balance_wallet_rounded,
+                  size: 140,
                   color: Colors.white,
-                  size: 16,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Total Topup Deposit',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: _openAnalytics,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.trending_up_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        'Analitik',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey(h.totalTopUpRupiah),
-              tween: Tween(begin: 0, end: h.totalTopUpRupiah),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, _) => Text(
-                _money.format(v),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          const Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.event_rounded, size: 13, color: Colors.white70),
-              SizedBox(width: 5),
-              Text(
-                'Data diperbarui hari ini',
-                style: TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const SizedBox(height: 18),
-          Builder(
-            builder: (_) {
-              final segs = <(String, double, Color)>[
-                ('Topup', h.totalTopUpRupiah, Colors.white),
-                ('Penggunaan', h.totalUsageRupiah, const Color(0xFFFFC857)),
-                ('Refund', h.totalRefundRupiah, const Color(0xFFFF9DB0)),
-              ];
-              final sum = segs.fold<double>(0, (a, e) => a + e.$2);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      height: 10,
-                      child: sum <= 0
-                          ? Container(color: Colors.white24)
-                          : TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: const Duration(milliseconds: 1100),
-                              curve: Curves.easeInOutCubic,
-                              builder: (_, t, _) => Align(
-                                alignment: Alignment.centerLeft,
-                                child: FractionallySizedBox(
-                                  widthFactor: t,
-                                  child: Row(
-                                    children: [
-                                      for (final e in segs)
-                                        if (e.$2 > 0)
-                                          Expanded(
-                                            flex: (e.$2 / sum * 1000)
-                                                .round()
-                                                .clamp(1, 1000),
-                                            child: Container(
-                                              margin: const EdgeInsets.only(
-                                                right: 2,
-                                              ),
-                                              color: e.$3,
-                                            ),
-                                          ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.savings_rounded,
+                      color: Colors.white,
+                      size: 16,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Total Topup Deposit',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: _openAnalytics,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.trending_up_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: 5),
+                          Text(
+                            'Analitik',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(h.totalTopUpRupiah),
+                  tween: Tween(begin: 0, end: h.totalTopUpRupiah),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => Text(
+                    _money.format(v),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 36,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Row(
+                children: [
+                  Icon(Icons.event_rounded, size: 13, color: Colors.white70),
+                  SizedBox(width: 5),
+                  Text(
+                    'Data diperbarui hari ini',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+              Builder(
+                builder: (_) {
+                  final segs = <(String, double, Color)>[
+                    ('Topup', h.totalTopUpRupiah, Colors.white),
+                    ('Penggunaan', h.totalUsageRupiah, const Color(0xFFFFC857)),
+                    ('Refund', h.totalRefundRupiah, const Color(0xFFFF9DB0)),
+                  ];
+                  final sum = segs.fold<double>(0, (a, e) => a + e.$2);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final e in segs)
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: e.$3,
-                                      shape: BoxShape.circle,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          height: 10,
+                          child: sum <= 0
+                              ? Container(color: Colors.white24)
+                              : TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 0, end: 1),
+                                  duration: const Duration(milliseconds: 1100),
+                                  curve: Curves.easeInOutCubic,
+                                  builder: (_, t, _) => Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: FractionallySizedBox(
+                                      widthFactor: t,
+                                      child: Row(
+                                        children: [
+                                          for (final e in segs)
+                                            if (e.$2 > 0)
+                                              Expanded(
+                                                flex: (e.$2 / sum * 1000)
+                                                    .round()
+                                                    .clamp(1, 1000),
+                                                child: Container(
+                                                  margin: const EdgeInsets.only(
+                                                    right: 2,
+                                                  ),
+                                                  color: e.$3,
+                                                ),
+                                              ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    e.$1,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 11.5,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          for (final e in segs)
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: e.$3,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        e.$1,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      _money.format(e.$2),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 3),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  _money.format(e.$2),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                            ),
+                        ],
+                      ),
                     ],
-                  ),
-                ],
-              );
-            },
+                  );
+                },
+              ),
+            ],
           ),
         ],
       ),

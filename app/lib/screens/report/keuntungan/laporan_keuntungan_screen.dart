@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
@@ -21,6 +22,7 @@ import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_row.d
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_section.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filter_sheet.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_report_skeleton.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_receipt_sheet.dart';
 
 class LaporanKeuntunganScreen extends StatefulWidget {
   final String token;
@@ -225,6 +227,116 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     );
   }
 
+  Future<void> _showReceipt() async {
+    if (_data == null) return;
+    final outletName = context.read<AppProvider>().outlet?.nama ?? 'Outlet';
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) => KeuntunganReceiptSheet(
+        title: 'Laporan Keuntungan',
+        subtitle: outletName,
+        periodLabel: _periodLabel,
+        lines: _receiptLines(),
+        onPrint: () {
+          Navigator.of(ctx).pop();
+          _printReport();
+        },
+        onWhatsApp: () {
+          Navigator.of(ctx).pop();
+          _sendWhatsApp(outletName);
+        },
+      ),
+    );
+  }
+
+  /// Baris struk monospace (lebar 32 kolom) untuk pratinjau dan WhatsApp.
+  List<String> _receiptLines() {
+    final d = _data!;
+    const width = 32;
+    final line = '-' * width;
+    String rp(num v) => ReportExportBuilder.formatRupiah(v);
+    String row(String label, String value) {
+      final space = width - label.length - value.length;
+      return space < 1 ? '$label $value' : '$label${' ' * space}$value';
+    }
+
+    final bersihNegatif = d.pendapatanBersih < 0;
+    return [
+      'RINGKASAN TRANSAKSI',
+      row('Total Transaksi', '${d.totalTransaksi}'),
+      row('Transaksi Selesai', '${d.transaksiSelesai}'),
+      row('Transaksi Belum Lunas', '${d.transaksiBelumLunas}'),
+      line,
+      'PIUTANG',
+      row('Total Piutang (Sisa DP)', rp(d.piutangDp)),
+      row('Total Piutang (Belum Lunas)', rp(d.piutangBelumLunas)),
+      row('Total Piutang', rp(d.piutangTotal)),
+      line,
+      'DEPOSIT',
+      row('Total Top Up Deposit', rp(d.topUpDeposit)),
+      '*Tidak termasuk pendapatan',
+      line,
+      'METODE PEMBAYARAN',
+      for (final m in d.metode) row(m.nama, rp(m.total)),
+      line,
+      'PENDAPATAN',
+      row('Total Pendapatan Kotor', rp(d.pendapatanKotor)),
+      row('Total Beban Operasional', rp(d.bebanOperasional)),
+      row('Total Pembatalan', rp(d.pembatalan)),
+      line,
+      row(
+        bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
+        rp(d.pendapatanBersih),
+      ),
+    ];
+  }
+
+  Future<void> _printReport() async {
+    if (_data == null) return;
+    try {
+      final logo = await ReportExportService.loadLogoBytes();
+      if (!mounted) return;
+      await ReportExportService.printPdf(
+        context: context,
+        document: _buildDocument(logo),
+        jobName: 'Laporan Keuntungan $_periodLabel',
+      );
+    } catch (e) {
+      if (mounted) {
+        CustomToast.show(
+          context,
+          message:
+              'Gagal cetak: ${e.toString().replaceFirst('Exception: ', '')}',
+          isError: true,
+        );
+      }
+    }
+  }
+
+  Future<void> _sendWhatsApp(String outletName) async {
+    final text = [
+      'Laporan Keuntungan',
+      outletName,
+      _periodLabel,
+      '',
+      ..._receiptLines(),
+    ].join('\n');
+    final uri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(text)}');
+    final opened = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    ).catchError((_) => false);
+    if (!opened && mounted) {
+      CustomToast.show(
+        context,
+        message: 'WhatsApp tidak tersedia di perangkat ini',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _export({required bool pdf}) async {
     if (_exporting || _data == null) return;
     setState(() => _exporting = true);
@@ -278,6 +390,14 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Cetak / Kirim WA',
+            onPressed: _data == null ? null : _showReceipt,
+            icon: const Icon(
+              Icons.receipt_long_outlined,
+              color: AppPalette.primary,
+            ),
+          ),
           IconButton(
             onPressed: _exporting || _data == null ? null : _showExport,
             icon: const Icon(

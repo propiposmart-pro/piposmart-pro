@@ -598,20 +598,27 @@ class _SettingScreenState extends State<SettingScreen> {
                         fontWeight: AppFont.w600,
                       ),
                     ),
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: AppFont.w800,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: AppFont.w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
+                  horizontal: 14,
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
@@ -620,6 +627,8 @@ class _SettingScreenState extends State<SettingScreen> {
                 ),
                 child: Text(
                   cta,
+                  maxLines: 1,
+                  softWrap: false,
                   style: const TextStyle(
                     fontSize: 12,
                     color: AppPalette.primary,

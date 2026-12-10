@@ -344,7 +344,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
       ),
       child: const Column(
         children: [
-          EmptyArt(size: 110),
+          EmptyArt(icon: Icons.receipt_outlined, size: 110),
           SizedBox(height: 10),
           Text(
             'Belum ada kategori',

@@ -71,6 +71,7 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
 
     return ManagementScaffold(
       title: 'Diskon',
+      light: true,
       subtitle: '${items.length} promo  •  $activeCount aktif',
       actionLabel: canCreate ? 'Tambah Diskon' : null,
       onAction: canCreate ? () => _showModalForm() : null,

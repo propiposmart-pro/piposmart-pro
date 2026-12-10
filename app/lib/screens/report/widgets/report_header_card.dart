@@ -23,14 +23,15 @@ class ReportHeaderCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: AppDecorations.card(radius: 16, shadow: AppShadows.card),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Gambar Outlet Dinamis
               Container(
-                width: 60,
-                height: 60,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   image: imageUrl != null
                       ? DecorationImage(
                           image: CachedNetworkImageProvider(
@@ -45,11 +46,11 @@ class ReportHeaderCard extends StatelessWidget {
                           image: AssetImage(
                             'assets/asset_piposmartPro/logos/Refined_Piposmart_Pro_red_monogram.png',
                           ),
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                         ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
 
               // Nama & Greeting
               Expanded(
@@ -58,28 +59,28 @@ class ReportHeaderCard extends StatelessWidget {
                   children: [
                     Text(
                       outletName.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: AppFont.w700,
-                        color: Colors.grey.shade800,
-                        letterSpacing: 0.5,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.ink,
+                        letterSpacing: 0.3,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
+                    const SizedBox(height: 3),
+                    const Text(
                       "Halo teman cuci, ini laporan harian Anda!",
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey.shade500,
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppPalette.muted),
                     ),
-                    const SizedBox(height: 2),
-                    // Tampilkan alamat di header sebagai pengganti badge lokasi
+                    const SizedBox(height: 6),
+                    // Alamat outlet: ikon dan teks sejajar di tengah
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         const Icon(
-                          Icons.location_on,
-                          size: 10,
+                          Icons.location_on_rounded,
+                          size: 13,
                           color: AppPalette.primary,
                         ),
                         const SizedBox(width: 4),
@@ -87,8 +88,8 @@ class ReportHeaderCard extends StatelessWidget {
                           child: Text(
                             outletAddress,
                             style: const TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey,
+                              fontSize: 11,
+                              color: AppPalette.muted,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

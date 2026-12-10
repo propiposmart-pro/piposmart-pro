@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_palette.dart';
@@ -21,7 +22,7 @@ class CustomBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BottomAppBar(
-      height: 72,
+      height: _navBarHeight(context),
       color: Colors.white,
       elevation: 0,
       padding: EdgeInsets.zero,
@@ -46,7 +47,7 @@ class CustomBottomNav extends StatelessWidget {
             ),
           ),
           _item(2, '$_navIconRoot/icon_nav_status.webp', 'Status'),
-          _item(3, '$_navIconRoot/icon_nav_account.webp', 'Akun'),
+          _item(3, '$_navIconRoot/icon_user_filled.webp', 'Akun'),
         ],
       ),
     );
@@ -71,15 +72,11 @@ class CustomBottomNav extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: label == 'Status'
-                  ? Icon(
-                      Icons.access_time_rounded,
-                      size: 26,
-                      color: color,
-                    )
+                  ? Icon(Icons.access_time_rounded, size: 26, color: color)
                   : AppAssetImage(
                       iconPath,
-                      width: 26,
-                      height: 26,
+                      width: label == 'Akun' ? 22 : 26,
+                      height: label == 'Akun' ? 22 : 26,
                       color: color,
                       colorBlendMode: BlendMode.srcIn,
                       filterQuality: FilterQuality.high,
@@ -101,4 +98,11 @@ class CustomBottomNav extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tinggi bar bawah yang ikut membesar saat font user diperbesar,
+/// supaya label menu tidak terpotong.
+double _navBarHeight(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return math.max(72, 46 + scale * 11 * 1.3 + 12);
 }

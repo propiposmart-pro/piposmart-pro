@@ -86,7 +86,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                     color: AppPalette.primary,
                   )
                 : filteredCustomers.isEmpty
-                ? const EmptyStateWidget(message: "Customer tidak ditemukan")
+                ? const EmptyStateWidget(icon: Icons.person_search_outlined, message: "Customer tidak ditemukan")
                 : Column(
                     children: [
                       if (customerProvider.isLoading)

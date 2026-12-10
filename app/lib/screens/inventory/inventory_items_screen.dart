@@ -401,7 +401,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            EmptyArt(),
+            EmptyArt(icon: Icons.inventory_2_outlined),
             const SizedBox(height: 18),
             Text(
               isFilteredEmpty

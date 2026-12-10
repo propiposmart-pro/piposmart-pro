@@ -283,6 +283,7 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
             ? Stack(
                 children: [
                   const EmptyStateWidget.pengeluaran(
+                    icon: Icons.receipt_outlined,
                     title: "Kosong",
                     message: "Belum ada catatan pengeluaran di outlet ini.",
                   ),

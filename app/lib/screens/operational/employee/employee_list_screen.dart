@@ -117,6 +117,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         children: [
                           const SizedBox(height: 60),
                           EmptyStateWidget(
+                            icon: Icons.groups_outlined,
                             title: "Belum ada pegawai",
                             message: "Silahkan tambahkan pegawai baru.",
                           ),

@@ -96,7 +96,7 @@ class _KategoriPengeluaranListScreenState
                       itemCount: 5,
                     )
                   else if (provider.kategoriList.isEmpty)
-                    const EmptyStateWidget(
+                    const EmptyStateWidget(icon: Icons.category_outlined, 
                       title: "Belum ada kategori",
                       message:
                           "Silahkan tambahkan kategori pengeluaran baru untuk memulai pencatatan",

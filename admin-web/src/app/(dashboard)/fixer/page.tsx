@@ -38,7 +38,7 @@ function TransactionFixerContent() {
     <Card className="gap-4 p-5 sm:p-6 shadow-none">
       <div className="flex items-start gap-3"><div className="rounded-xl bg-orange-50 p-3 text-primary"><Receipt className="h-5 w-5" /></div><div><h2 className="font-bold text-slate-900">Hapus transaksi nasabah</h2><p className="mt-1 text-sm text-slate-500">Cari menggunakan nomor invoice lengkap dari aplikasi. Periksa outlet dan pelanggan sebelum melanjutkan.</p></div></div>
       <form className="flex flex-col gap-3 sm:flex-row" onSubmit={event => { event.preventDefault(); const value = input.trim(); if (!/^TRX\/[^/]+\/[^/]+$/.test(value)) { setInvalid(true); return; } setInvalid(false); setInvoice(value); if (value === invoice) void mutate(); }}>
-        <Input aria-label="Nomor invoice lengkap" value={input} onChange={event => setInput(event.target.value)} placeholder="Contoh: TRX/565.001/202611180004" className="min-w-0 flex-1 font-mono text-sm" maxLength={60} autoComplete="off" />
+        <Input aria-label="Nomor invoice lengkap" value={input} onChange={event => setInput(event.target.value)} placeholder="Contoh: TRX/565.001/2" className="min-w-0 flex-1 font-mono text-sm" maxLength={60} autoComplete="off" />
         <Button type="submit" disabled={isLoading || !input.trim()}><Search className="h-4 w-4" />{isLoading ? "Memeriksa…" : "Cari transaksi"}</Button>
       </form>
       {invalid && <p role="alert" className="text-sm text-red-600">Masukkan invoice lengkap dengan format TRX/kode-outlet/nomor.</p>}

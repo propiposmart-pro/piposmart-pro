@@ -143,7 +143,8 @@ class _FilterSheetState extends State<KeuntunganFilterSheet> {
                       ),
                     ),
                   ),
-                  if (e.key != KeuntunganPeriode.bulanan) const SizedBox(width: 8),
+                  if (e.key != KeuntunganPeriode.bulanan)
+                    const SizedBox(width: 8),
                 ],
               ],
             ),

@@ -123,7 +123,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
               child: serviceProvider.isLoading
                   ? const ManagementListSkeleton(grouped: true)
                   : serviceProvider.categories.isEmpty
-                  ? const EmptyStateWidget(
+                  ? const EmptyStateWidget(icon: Icons.design_services_outlined, 
                       message: "Belum ada layanan yang tersedia",
                     )
                   : _buildServiceList(serviceProvider),
@@ -207,7 +207,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
     }).toList();
 
     if (filteredCategories.isEmpty && _searchQuery.isNotEmpty) {
-      return EmptyStateWidget(message: "Tidak ada layanan yang sesuai");
+      return EmptyStateWidget(icon: Icons.design_services_outlined, message: "Tidak ada layanan yang sesuai");
     }
 
     return ListView.builder(
