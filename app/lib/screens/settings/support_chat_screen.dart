@@ -55,6 +55,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   bool _draft = false;
   bool _showHistory = false;
   bool _showClosedPreview = false;
+  bool _closedPreviewExpanded = false;
   bool _loading = true;
   bool _sending = false;
   bool _moreThreads = false;
@@ -195,6 +196,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       _draft = draft;
       _showHistory = history;
       _showClosedPreview = previewClosed;
+      _closedPreviewExpanded = false;
       _thread = null;
       _messages = [];
       _loading = !draft;
@@ -352,154 +354,191 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     final inChat = !_showHistory;
     final colors = Theme.of(context).colorScheme;
     final closed = _thread?['closed'] == true;
-    return Scaffold(
-      backgroundColor: colors.surface,
-      resizeToAvoidBottomInset: true,
-      appBar: AppBar(
+    final isClosedSummary =
+        closed && _showClosedPreview && !_closedPreviewExpanded;
+    final canReturnToSummary =
+        closed && _showClosedPreview && _closedPreviewExpanded;
+    void returnToSummary() => setState(() => _closedPreviewExpanded = false);
+    return PopScope(
+      canPop: !canReturnToSummary,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && canReturnToSummary && !_sending) returnToSummary();
+      },
+      child: Scaffold(
         backgroundColor: colors.surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        titleSpacing: 0,
-        leading: BackButton(
-          onPressed: _showHistory ? () => _select(null) : null,
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: colors.outlineVariant),
-        ),
-        title: inChat
-            ? Row(
-                children: [
-                  const SupportChatIcon(),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Customer Support',
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(
-                                color: colors.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                        Text(
-                          closed && !_showClosedPreview
-                              ? 'Percakapan selesai'
-                              : 'Piposmart Pro',
-                          style: Theme.of(context).textTheme.labelMedium
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+        resizeToAvoidBottomInset: true,
+        floatingActionButton: isClosedSummary
+            ? FloatingActionButton(
+                onPressed: _sending ? null : () => _select(null, draft: true),
+                tooltip: 'Chat baru',
+                backgroundColor: AppPalette.primary,
+                foregroundColor: Colors.white,
+                child: const Icon(Icons.add_comment_rounded),
               )
-            : Text(
-                'Riwayat Chat',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-        actions: [
-          if (inChat)
-            IconButton(
-              onPressed: _sending ? null : () => _select(null, history: true),
-              tooltip: 'Riwayat percakapan',
-              icon: const Icon(Icons.history_rounded, size: 22),
-              color: colors.onSurfaceVariant,
-            ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null && _messages.isEmpty && _threads.isEmpty
-          ? Center(
-              child: TextButton(onPressed: _refresh, child: Text(_error!)),
-            )
-          : inChat
-          ? Column(
-              children: [
-                if (_error != null)
-                  TextButton(onPressed: _refresh, child: Text(_error!)),
-                Expanded(
-                  child: ColoredBox(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? colors.surfaceContainerLowest
-                        : AppPalette.surface,
-                    child: closed && _showClosedPreview
-                        ? _closedPreview(context)
-                        : _messages.isEmpty
-                        ? _emptyChat(context)
-                        : _messageList(context),
-                  ),
-                ),
-                if (!closed || !_showClosedPreview)
-                  SafeArea(
-                    top: false,
-                    minimum: const EdgeInsets.only(bottom: 12),
-                    child: closed
-                        ? Container(
-                            width: double.infinity,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              border: Border(
-                                top: BorderSide(color: colors.outlineVariant),
-                              ),
-                            ),
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-                            child: _closedActions(),
-                          )
-                        : _composerBar(context),
-                  ),
-              ],
-            )
-          : ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [
-                ListTile(
-                  leading: const SupportChatIcon(),
-                  title: const Text('Kembali ke chat'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => _select(null),
-                ),
-                if (_threads.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: Text('Belum ada riwayat percakapan.')),
-                  ),
-                for (final thread in _threads)
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: colors.surfaceContainerHighest,
-                      foregroundColor: colors.onSurfaceVariant,
-                      child: const Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 19,
+            : null,
+        appBar: AppBar(
+          backgroundColor: colors.surface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: false,
+          titleSpacing: 0,
+          leading: BackButton(
+            onPressed: _showHistory
+                ? () => _select(null)
+                : canReturnToSummary
+                ? () {
+                    if (!_sending) returnToSummary();
+                  }
+                : null,
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Divider(height: 1, color: colors.outlineVariant),
+          ),
+          title: inChat
+              ? Row(
+                  children: [
+                    const SupportChatIcon(),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Customer Support',
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: colors.onSurface,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          Text(
+                            closed && !isClosedSummary
+                                ? 'Percakapan selesai'
+                                : 'Piposmart Pro',
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
                       ),
                     ),
-                    title: Text('Percakapan #${thread['id']}'),
-                    subtitle: Text(
-                      thread['last_message']?.toString().trim().isNotEmpty ==
-                              true
-                          ? thread['last_message'].toString()
-                          : (thread['closed'] == true ? 'Selesai' : 'Terbuka'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  ],
+                )
+              : Text(
+                  'Riwayat Chat',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+          actions: [
+            if (inChat)
+              IconButton(
+                onPressed: _sending ? null : () => _select(null, history: true),
+                tooltip: 'Riwayat percakapan',
+                icon: const Icon(Icons.history_rounded, size: 22),
+                color: colors.onSurfaceVariant,
+              ),
+          ],
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null && _messages.isEmpty && _threads.isEmpty
+            ? Center(
+                child: TextButton(onPressed: _refresh, child: Text(_error!)),
+              )
+            : inChat
+            ? Column(
+                children: [
+                  if (_error != null)
+                    TextButton(onPressed: _refresh, child: Text(_error!)),
+                  Expanded(
+                    child: ColoredBox(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? colors.surfaceContainerLowest
+                          : AppPalette.surface,
+                      child: isClosedSummary
+                          ? _closedPreview(context)
+                          : _messages.isEmpty
+                          ? _emptyChat(context)
+                          : _messageList(context),
                     ),
-                    trailing: (thread['account_unread'] as int) > 0
-                        ? Badge(label: Text('${thread['account_unread']}'))
-                        : null,
-                    onTap: () => _select(thread['id'] as int),
                   ),
-                if (_moreThreads)
-                  TextButton(
-                    onPressed: _olderThreads,
-                    child: const Text('Muat percakapan lama'),
+                  if (!isClosedSummary)
+                    SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.only(bottom: 12),
+                      child: closed
+                          ? Container(
+                              width: double.infinity,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(color: colors.outlineVariant),
+                                ),
+                              ),
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+                              child: FilledButton(
+                                onPressed: _sending ? null : _reopen,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppPalette.primary,
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: const Text('Buka kembali'),
+                              ),
+                            )
+                          : _composerBar(context),
+                    ),
+                ],
+              )
+            : ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  ListTile(
+                    leading: const SupportChatIcon(),
+                    title: const Text('Kembali ke chat'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _select(null),
                   ),
-              ],
-            ),
+                  if (_threads.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text('Belum ada riwayat percakapan.'),
+                      ),
+                    ),
+                  for (final thread in _threads)
+                    ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: colors.surfaceContainerHighest,
+                        foregroundColor: colors.onSurfaceVariant,
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 19,
+                        ),
+                      ),
+                      title: Text('Percakapan #${thread['id']}'),
+                      subtitle: Text(
+                        thread['last_message']?.toString().trim().isNotEmpty ==
+                                true
+                            ? thread['last_message'].toString()
+                            : (thread['closed'] == true
+                                  ? 'Selesai'
+                                  : 'Terbuka'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: (thread['account_unread'] as int) > 0
+                          ? Badge(label: Text('${thread['account_unread']}'))
+                          : null,
+                      onTap: () => _select(thread['id'] as int),
+                    ),
+                  if (_moreThreads)
+                    TextButton(
+                      onPressed: _olderThreads,
+                      child: const Text('Muat percakapan lama'),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 
@@ -554,7 +593,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 88),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
@@ -565,76 +604,39 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 side: BorderSide(color: colors.outlineVariant),
               ),
               clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-                    title: Text(
-                      'Percakapan terakhir',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+              child: ListTile(
+                contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+                title: Text(
+                  'Percakapan terakhir',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  lastMessage?.isNotEmpty == true
+                      ? lastMessage!
+                      : 'Lihat riwayat pesan',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Selesai',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
-                    subtitle: Text(
-                      lastMessage?.isNotEmpty == true
-                          ? lastMessage!
-                          : 'Lihat riwayat pesan',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Selesai',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right_rounded, size: 19),
-                      ],
-                    ),
-                    onTap: () => setState(() => _showClosedPreview = false),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: colors.outlineVariant,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-                    child: _closedActions(),
-                  ),
-                ],
+                    const Icon(Icons.chevron_right_rounded, size: 19),
+                  ],
+                ),
+                onTap: () => setState(() => _closedPreviewExpanded = true),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _closedActions() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 2,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        FilledButton(
-          onPressed: _sending ? null : _reopen,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
-          ),
-          child: const Text('Buka kembali'),
-        ),
-        TextButton(
-          onPressed: _sending ? null : () => _select(null, draft: true),
-          child: const Text('Chat baru'),
-        ),
-      ],
     );
   }
 
