@@ -246,9 +246,15 @@ func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, reset
 	case "transactions_only":
 		return s.deleteTransactionTrees(tx, outlet.ID)
 	case "customers_only":
+		if err := deleteCustomerDeposits(tx, outlet.ID); err != nil {
+			return err
+		}
 		return tx.Where("pl_outlet = ?", outlet.ID).Delete(&model.Pelanggan{}).Error
 	case "full":
 		if err := s.deleteTransactionTrees(tx, outlet.ID); err != nil {
+			return err
+		}
+		if err := deleteCustomerDeposits(tx, outlet.ID); err != nil {
 			return err
 		}
 		if err := tx.Where("pl_outlet = ?", outlet.ID).Delete(&model.Pelanggan{}).Error; err != nil {
@@ -404,4 +410,21 @@ func (s *resetDataService) GetResetDetail(resetID string) (*model.ResetBackup, e
 	}
 
 	return &backup, nil
+}
+
+// deleteCustomerDeposits menghapus seluruh saldo deposit (Rupiah & Kg) beserta
+// riwayatnya untuk outlet. Urutan: ledger/adjustment/topup dulu, baru akun saldo.
+func deleteCustomerDeposits(tx *gorm.DB, outletID string) error {
+	tables := []struct{ table, column string }{
+		{"ac_customer_deposit_ledger", "cdl_outlet"},
+		{"ac_customer_deposit_adjustments", "caj_outlet"},
+		{"ac_customer_deposit_topups", "cdt_outlet"},
+		{"ac_customer_deposit_accounts", "cda_outlet"},
+	}
+	for _, t := range tables {
+		if err := tx.Exec(fmt.Sprintf("DELETE FROM %s WHERE %s = ?", t.table, t.column), outletID).Error; err != nil {
+			return fmt.Errorf("failed to delete %s: %w", t.table, err)
+		}
+	}
+	return nil
 }
