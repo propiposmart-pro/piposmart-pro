@@ -111,12 +111,24 @@ func supportID(c *gin.Context, key string) uint64 {
 }
 
 func (h supportChat) list(c *gin.Context) {
-	rows := make([]model.SupportConversation, 0)
-	q := h.scope(c, h.db.WithContext(c.Request.Context()))
+	type summary struct {
+		model.SupportConversation
+		AccountName string `json:"account_name"`
+		LastMessage string `json:"last_message"`
+	}
+	rows := make([]summary, 0)
+	q := h.scope(c, h.db.WithContext(c.Request.Context())).
+		Joins("LEFT JOIN support_messages sm ON sm.id = support_conversations.last_message_id AND sm.conversation_id = support_conversations.id")
+	if h.staff {
+		q = q.Select("support_conversations.*, COALESCE(u.usr_nama, '') AS account_name, COALESCE(LEFT(sm.body, 160), '') AS last_message").
+			Joins("LEFT JOIN ac_user u ON u.usr_id = support_conversations.account_id")
+	} else {
+		q = q.Select("support_conversations.*, COALESCE(LEFT(sm.body, 160), '') AS last_message")
+	}
 	if before, err := strconv.ParseUint(c.Query("before"), 10, 64); err == nil {
 		q = q.Where("last_message_id < ?", before)
 	}
-	if err := q.Order("last_message_id DESC").Limit(50).Find(&rows).Error; err != nil {
+	if err := q.Order("last_message_id DESC").Limit(50).Scan(&rows).Error; err != nil {
 		supportError(c, err)
 		return
 	}
