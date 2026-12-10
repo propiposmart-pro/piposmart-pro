@@ -105,10 +105,17 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
     String infoTitle,
     String infoBody,
   ) => Container(
-    padding: const EdgeInsets.fromLTRB(10, 10, 6, 12),
+    padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A000000),
+          blurRadius: 8,
+          offset: Offset(0, 2),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,18 +147,24 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Text(
           value,
           style: const TextStyle(
-            fontSize: 20,
-            fontWeight: AppFont.w700,
-            color: AppPalette.ink,
+            fontSize: 22,
+            height: 1.1,
+            fontWeight: AppFont.w800,
+            color: Color(0xFF1F2933),
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppPalette.muted),
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: AppFont.w500,
+            color: Color(0xFF5F6B7A),
+          ),
         ),
       ],
     ),
@@ -276,7 +289,12 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
           'Kelola Kategori',
           () => _push(const InventorySettingsScreen()),
         ),
-        const Divider(height: 1, indent: 14, endIndent: 14),
+        const Divider(
+          height: 1,
+          indent: 16,
+          endIndent: 16,
+          color: Color(0xFFEDEFF2),
+        ),
         _manageTile(
           Icons.sell_rounded,
           'Kelola Satuan',
@@ -291,7 +309,7 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
         onTap: onTap,
         dense: true,
         minLeadingWidth: 22,
-        leading: Icon(icon, size: 20, color: AppPalette.primary),
+        leading: Icon(icon, size: 19, color: const Color(0xFF1F2933)),
         title: Text(
           label,
           style: const TextStyle(
@@ -321,8 +339,8 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
               title,
               style: const TextStyle(
                 fontSize: 14,
-                fontWeight: AppFont.w700,
-                color: AppPalette.ink,
+                fontWeight: AppFont.w800,
+                color: Color(0xFF1F2933),
               ),
             ),
             if (subtitle != null)
@@ -330,10 +348,7 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppPalette.muted,
-                  ),
+                  style: const TextStyle(fontSize: 11, color: AppPalette.muted),
                 ),
               ),
           ],
@@ -347,7 +362,7 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
               Text(
                 'Lihat Semua',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: AppFont.w700,
                   color: AppPalette.primary,
                 ),
@@ -500,17 +515,25 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
         : row['item_unit']?.toString() ?? '';
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
-          Icon(
-            isOut ? Icons.north_rounded : Icons.south_rounded,
-            size: 18,
-            color: color,
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isOut ? Icons.north_rounded : Icons.south_rounded,
+              size: 16,
+              color: color,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -521,8 +544,8 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
                   row['item_name']?.toString() ?? '-',
                   style: const TextStyle(
                     fontSize: 13,
-                    fontWeight: AppFont.w600,
-                    color: AppPalette.ink,
+                    fontWeight: AppFont.w700,
+                    color: Color(0xFF1F2933),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -585,7 +608,7 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
     VoidCallback onTap,
   ) => SizedBox(
     width: double.infinity,
-    height: 46,
+    height: 44,
     child: FilledButton.icon(
       onPressed: onTap,
       style: FilledButton.styleFrom(
@@ -597,11 +620,7 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
       icon: Icon(icon, size: 20, color: fg),
       label: Text(
         label,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: AppFont.w600,
-          color: AppPalette.ink,
-        ),
+        style: TextStyle(fontSize: 14, fontWeight: AppFont.w700, color: fg),
       ),
     ),
   );
