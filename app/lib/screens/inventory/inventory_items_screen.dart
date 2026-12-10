@@ -295,65 +295,72 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
     );
   }
 
-  Future<void> _showStockStatusInfo() => showModalBottomSheet<void>(
+  Future<void> _showStockStatusInfo() => showDialog<void>(
     context: context,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: Material(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE4E7EB),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.info_outline_rounded,
+              size: 34,
+              color: AppPalette.primary,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Status Stok',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: AppFont.w700,
+                color: Color(0xFF1F2933),
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Dihitung dari stok saat ini dan batas minimum barang.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: AppPalette.muted),
+            ),
+            const SizedBox(height: 16),
+            const _StockStatusExplanation(
+              bg: Color(0xFFD3F9E0),
+              color: Color(0xFF1E9E4A),
+              label: 'Aman',
+              description: 'Stok masih di atas batas minimum.',
+            ),
+            const SizedBox(height: 10),
+            const _StockStatusExplanation(
+              bg: Color(0xFFFFE8CC),
+              color: Color(0xFFD9480F),
+              label: 'Hampir Habis',
+              description:
+                  'Stok masih ada, tetapi sudah mencapai atau di bawah batas minimum.',
+            ),
+            const SizedBox(height: 10),
+            const _StockStatusExplanation(
+              bg: Color(0xFFFFD9DE),
+              color: AppPalette.danger,
+              label: 'Habis',
+              description: 'Jumlah stok sudah 0 dan perlu diisi ulang.',
+            ),
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                minimumSize: const Size(120, 40),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              const SizedBox(height: 18),
-              const Text(
-                'Arti Status Stok',
-                style: TextStyle(fontSize: 18, fontWeight: AppFont.w800),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Status dihitung dari stok saat ini dan batas minimum barang.',
-                style: TextStyle(fontSize: 12, color: AppPalette.muted),
-              ),
-              const SizedBox(height: 18),
-              const _StockStatusExplanation(
-                color: Color(0xFF22B573),
-                icon: Icons.check_circle_outline_rounded,
-                label: 'Aman',
-                description: 'Stok masih di atas batas minimum.',
-              ),
-              const SizedBox(height: 12),
-              const _StockStatusExplanation(
-                color: AppPalette.warning,
-                icon: Icons.warning_amber_rounded,
-                label: 'Menipis',
-                description:
-                    'Stok masih ada, tetapi sudah mencapai atau di bawah batas minimum.',
-              ),
-              const SizedBox(height: 12),
-              const _StockStatusExplanation(
-                color: AppPalette.danger,
-                icon: Icons.error_outline_rounded,
-                label: 'Habis',
-                description: 'Jumlah stok sudah 0 atau kurang.',
-              ),
-            ],
-          ),
+              child: const Text('Selesai'),
+            ),
+          ],
         ),
       ),
     ),
@@ -674,7 +681,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                                 ),
                                 (
                                   'low',
-                                  'Menipis',
+                                  'Hampir Habis',
                                   Icons.warning_amber_rounded,
                                   AppPalette.warning,
                                 ),
@@ -734,23 +741,23 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                       child: const Column(
                         children: [
                           _StockStatusExplanation(
-                            color: Color(0xFF22B573),
-                            icon: Icons.check_circle_outline_rounded,
+                            bg: Color(0xFFD3F9E0),
+                            color: Color(0xFF1E9E4A),
                             label: 'Aman',
                             description: 'Stok masih di atas batas minimum.',
                           ),
                           SizedBox(height: 9),
                           _StockStatusExplanation(
-                            color: AppPalette.warning,
-                            icon: Icons.warning_amber_rounded,
-                            label: 'Menipis',
+                            bg: Color(0xFFFFE8CC),
+                            color: Color(0xFFD9480F),
+                            label: 'Hampir Habis',
                             description:
                                 'Stok masih ada, tetapi sudah mencapai atau di bawah batas minimum.',
                           ),
                           SizedBox(height: 9),
                           _StockStatusExplanation(
+                            bg: Color(0xFFFFD9DE),
                             color: AppPalette.danger,
-                            icon: Icons.error_outline_rounded,
                             label: 'Habis',
                             description: 'Jumlah stok sudah 0 atau kurang.',
                           ),
@@ -1121,51 +1128,46 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
 
 class _StockStatusExplanation extends StatelessWidget {
   const _StockStatusExplanation({
+    required this.bg,
     required this.color,
-    required this.icon,
     required this.label,
     required this.description,
   });
 
+  final Color bg;
   final Color color;
-  final IconData icon;
   final String label;
   final String description;
 
   @override
   Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Container(
-        width: 24,
-        height: 24,
+        width: 96,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: .1),
-          shape: BoxShape.circle,
+          color: bg,
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Icon(icon, size: 14, color: color),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: AppFont.w700,
+            color: color,
+          ),
+        ),
       ),
       const SizedBox(width: 10),
       Expanded(
-        child: Text.rich(
-          TextSpan(
-            style: const TextStyle(
-              fontSize: 11,
-              height: 1.4,
-              color: AppPalette.muted,
-            ),
-            children: [
-              TextSpan(
-                text: '$label — ',
-                style: TextStyle(color: color, fontWeight: AppFont.w700),
-              ),
-              TextSpan(text: description),
-            ],
-          ),
-          strutStyle: const StrutStyle(
-            fontSize: 11,
-            height: 1.4,
-            forceStrutHeight: true,
+        child: Text(
+          description,
+          style: const TextStyle(
+            fontSize: 11.5,
+            height: 1.35,
+            color: AppPalette.ink,
           ),
         ),
       ),
