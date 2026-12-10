@@ -41,6 +41,7 @@ func registerSupportAccountRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	r.GET("/:id/messages", h.messages)
 	r.POST("/:id/messages", h.send)
 	r.POST("/:id/read", h.read)
+	r.POST("/:id/reopen", h.reopen)
 	r.GET("/live", h.live)
 }
 
@@ -52,6 +53,7 @@ func registerSupportAdminRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	r.POST("/:id/read", h.read)
 	r.POST("/:id/messages", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.send)
 	r.POST("/:id/close", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.close)
+	r.POST("/:id/reopen", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.reopen)
 	r.POST("/live-ticket", h.ticket)
 	r.POST("/push-token", h.registerWebPush)
 	r.DELETE("/push-token", h.unregisterWebPush)
@@ -270,6 +272,55 @@ func (h supportChat) read(c *gin.Context) {
 		return
 	}
 	c.Status(204)
+}
+
+func (h supportChat) reopen(c *gin.Context) {
+	db := h.db.WithContext(c.Request.Context())
+	var thread model.SupportConversation
+	if err := h.scope(c, db).First(&thread, "id = ?", supportID(c, "id")).Error; err != nil {
+		supportError(c, err)
+		return
+	}
+
+	var activeID uint64
+	var changed bool
+	lock := clause.Locking{Strength: "UPDATE"}
+	err := db.Transaction(func(tx *gorm.DB) error {
+		// Starting and reopening conversations share the account lock.
+		var user model.User
+		if err := tx.Select("usr_id").Clauses(lock).First(&user, "usr_id = ?", thread.AccountID).Error; err != nil {
+			return err
+		}
+		if err := h.scope(c, tx).Clauses(lock).First(&thread, "id = ?", thread.ID).Error; err != nil {
+			return err
+		}
+		if !thread.Closed {
+			return nil
+		}
+		var active model.SupportConversation
+		err := tx.Clauses(lock).Select("id").First(&active, "account_id = ? AND closed = ?", thread.AccountID, false).Error
+		if err == nil {
+			activeID = active.ID
+			return nil
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		changed = true
+		return tx.Model(&thread).Update("closed", false).Error
+	})
+	if err != nil {
+		supportError(c, err)
+		return
+	}
+	if activeID != 0 {
+		c.JSON(http.StatusConflict, gin.H{"message": "Akun ini sudah memiliki percakapan aktif", "active_conversation_id": activeID})
+		return
+	}
+	if changed {
+		h.broadcast(thread)
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (h supportChat) close(c *gin.Context) {

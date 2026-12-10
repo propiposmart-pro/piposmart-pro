@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bell, BellOff, Check, MessagesSquare, Search, Send, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, BellOff, Check, LockOpen, MessagesSquare, Search, Send, UserRound } from "lucide-react";
+import { isAxiosError } from "axios";
+import { toast } from "sonner";
 import api from "@/lib/api-client";
 import { disableSupportPush, enableSupportPush, supportPushEnabled } from "@/lib/support-web-push";
 import PermissionGate from "@/components/shared/permission-gate";
@@ -169,6 +171,26 @@ function Inbox() {
     }
   }
 
+  async function reopen() {
+    if (!selected || busy) return;
+    setBusy(true);
+    try {
+      await api.post(`/support-chat/${selected}/reopen`);
+      await refresh();
+    } catch (error) {
+      const active = isAxiosError<{ active_conversation_id?: number }>(error) && error.response?.status === 409
+        ? error.response.data.active_conversation_id : undefined;
+      if (active) {
+        select(active);
+        toast.info("Membuka percakapan yang masih aktif.");
+      } else {
+        setError("Chat gagal dibuka kembali. Coba lagi.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function loadOlder() {
     const before = older.at(-1)?.id ?? detail?.messages.at(-1)?.id;
     if (!selected || !before) return;
@@ -314,7 +336,14 @@ function Inbox() {
               </div>
             </div>
             {detail.conversation.closed ? (
-              <p className="border-t border-slate-200 bg-white px-4 py-3 text-center text-sm text-slate-600">Percakapan selesai</p>
+              <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+                <span>Percakapan selesai</span>
+                <PermissionGate module="support-chat" action="update">
+                  <button type="button" onClick={reopen} disabled={busy} className="flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 font-medium text-orange-800 hover:bg-orange-50 disabled:opacity-50">
+                    <LockOpen size={15} aria-hidden="true" /> Buka kembali
+                  </button>
+                </PermissionGate>
+              </div>
             ) : (
               <PermissionGate module="support-chat" action="update">
                 <form className="flex shrink-0 items-end gap-2 border-t border-slate-200 bg-white px-3 py-2.5 sm:px-4" onSubmit={send}>

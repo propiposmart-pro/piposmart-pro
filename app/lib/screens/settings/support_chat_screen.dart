@@ -116,6 +116,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             return;
           }
         }
+        if (threads.isNotEmpty) {
+          _select(threads.first['id'] as int);
+          return;
+        }
         _select(null, draft: true);
         return;
       }
@@ -291,6 +295,42 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     super.dispose();
   }
 
+  Future<void> _reopen() async {
+    final id = _id;
+    if (id == null || _sending) return;
+    int? activeId;
+    setState(() => _sending = true);
+    try {
+      final response = await ApiClient.post(
+        '/support-chat/$id/reopen',
+        token: AuthStorage.token,
+      );
+      if (!mounted) return;
+      if (response.statusCode == 409) {
+        activeId = jsonDecode(response.body)['active_conversation_id'] as int?;
+        if (activeId == null) throw StateError('Active conversation missing');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Membuka percakapan yang masih aktif.')),
+        );
+      } else if (response.statusCode == 204) {
+        await _refresh();
+      } else {
+        throw StateError('Reopen failed');
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chat gagal dibuka kembali. Coba lagi.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+    if (mounted && activeId != null) _select(activeId);
+  }
+
   @override
   Widget build(BuildContext context) {
     final inChat = !_showHistory;
@@ -397,14 +437,26 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   top: false,
                   child: closed
                       ? Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: FilledButton.tonalIcon(
-                            onPressed: () => _select(null, draft: true),
-                            icon: const Icon(
-                              Icons.add_comment_rounded,
-                              size: 18,
-                            ),
-                            label: const Text('Mulai percakapan baru'),
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            children: [
+                              FilledButton.tonalIcon(
+                                onPressed: _sending ? null : _reopen,
+                                icon: const Icon(
+                                  Icons.lock_open_rounded,
+                                  size: 17,
+                                ),
+                                label: const Text('Buka kembali'),
+                              ),
+                              TextButton(
+                                onPressed: _sending
+                                    ? null
+                                    : () => _select(null, draft: true),
+                                child: const Text('Chat baru'),
+                              ),
+                            ],
                           ),
                         )
                       : _composerBar(context),
@@ -416,7 +468,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               children: [
                 ListTile(
                   leading: const SupportChatIcon(),
-                  title: const Text('Buka chat aktif'),
+                  title: const Text('Kembali ke chat'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _select(null),
                 ),
