@@ -9,7 +9,6 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/screens/report/deposit/deposit_period_filter_sheet.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -33,7 +32,8 @@ class _InventoryGlobalHistoryScreenState
     extends State<InventoryGlobalHistoryScreen> {
   List<Map<String, dynamic>> _rows = const [];
   final Map<String, List<Map<String, dynamic>>> _tabCache = {};
-  final Set<String> _collapsed = {};
+  bool _searching = false;
+  String _query = '';
   late String _type;
   DateTime? _startDate;
   DateTime? _endDate;
@@ -93,73 +93,88 @@ class _InventoryGlobalHistoryScreenState
   Widget build(BuildContext context) => Builder(builder: _buildContent);
 
   Widget _buildContent(BuildContext context) {
-    final groups = <String, List<Map<String, dynamic>>>{};
-    for (final row in _rows) {
-      final date = _parseDate(row['created_at']);
-      final key = date == null ? '-' : DateFormat('yyyy-MM-dd').format(date);
-      groups.putIfAbsent(key, () => []).add(row);
-    }
+    final q = _query.trim().toLowerCase();
+    final rows = q.isEmpty
+        ? _rows
+        : _rows
+              .where(
+                (r) =>
+                    (r['item_name']?.toString().toLowerCase() ?? '').contains(
+                      q,
+                    ) ||
+                    (r['note']?.toString().toLowerCase() ?? '').contains(q),
+              )
+              .toList();
     return AppScaffold(
-      backgroundColor: AppPalette.surface,
+      backgroundColor: const Color(0xFFF1F2F4),
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
               child: Row(
                 children: [
-                  _back(),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Riwayat',
-                      style: TextStyle(fontSize: 21, fontWeight: AppFont.w800),
-                    ),
-                  ),
                   IconButton(
-                    tooltip: 'Export riwayat',
-                    onPressed: _loading || _isExporting || _rows.isEmpty
-                        ? null
-                        : _showExportSheet,
-                    icon: _isExporting
-                        ? const ReportExportIconSkeleton()
-                        : Image.asset(
-                            'assets/icons/ic_download.webp',
-                            width: 22,
-                            height: 22,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.download_rounded,
-                              size: 22,
-                              color: Colors.black87,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 20,
+                    ),
+                    color: AppPalette.ink,
+                  ),
+                  Expanded(
+                    child: _searching
+                        ? TextField(
+                            autofocus: true,
+                            onChanged: (v) => setState(() => _query = v),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: AppPalette.ink,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Cari nama barang atau keterangan',
+                              hintStyle: TextStyle(
+                                fontSize: 14,
+                                color: AppPalette.muted,
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              isDense: true,
+                            ),
+                          )
+                        : const Text(
+                            'Riwayat Inventori',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: AppFont.w700,
+                              color: AppPalette.ink,
                             ),
                           ),
                   ),
                   IconButton(
-                    tooltip: 'Filter tanggal',
-                    onPressed: _showDateFilter,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(42, 42),
-                      side: BorderSide(
-                        color: _startDate == null
-                            ? const Color(0xFFE9EAEC)
-                            : AppPalette.primaryBorder,
-                      ),
-                      backgroundColor: _startDate == null
-                          ? Colors.white
-                          : const Color(0xFFFFEEE8),
-                      shape: const CircleBorder(),
+                    tooltip: _searching ? 'Tutup pencarian' : 'Cari',
+                    onPressed: () => setState(() {
+                      _searching = !_searching;
+                      if (!_searching) _query = '';
+                    }),
+                    icon: Icon(
+                      _searching ? Icons.close_rounded : Icons.search_rounded,
+                      color: AppPalette.ink,
                     ),
+                  ),
+                  IconButton(
+                    tooltip: 'Filter & export',
+                    onPressed: _showOptions,
                     icon: Badge(
                       isLabelVisible: _startDate != null,
                       smallSize: 7,
                       backgroundColor: AppPalette.primary,
-                      child: Icon(
-                        Icons.filter_list_rounded,
-                        size: 21,
-                        color: _startDate == null
-                            ? AppPalette.ink
-                            : AppPalette.primary,
+                      child: const Icon(
+                        Icons.tune_rounded,
+                        color: AppPalette.ink,
                       ),
                     ),
                   ),
@@ -168,15 +183,17 @@ class _InventoryGlobalHistoryScreenState
             ),
             Container(
               height: 44,
-              margin: const EdgeInsets.symmetric(horizontal: 18),
-              padding: const EdgeInsets.all(4),
-              decoration: AppDecorations.card(radius: 12, shadow: const []),
+              margin: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Row(
                 children: [
                   _tab('', 'Semua'),
                   _tab('in', 'Masuk'),
                   _tab('out', 'Keluar'),
-                  _tab('adjustment', 'Penyesuaian'),
                 ],
               ),
             ),
@@ -208,13 +225,16 @@ class _InventoryGlobalHistoryScreenState
                         ],
                       ),
                     )
-                  : groups.isEmpty
+                  : rows.isEmpty
                   ? _emptyState()
                   : RefreshIndicator(
+                      color: AppPalette.primary,
                       onRefresh: () => _load(force: true),
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-                        children: groups.entries.map(_dateGroup).toList(),
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
+                        itemCount: rows.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) => _movement(rows[i]),
                       ),
                     ),
             ),
@@ -224,47 +244,74 @@ class _InventoryGlobalHistoryScreenState
     );
   }
 
-  Widget _back() => InkWell(
-    onTap: () => Navigator.pop(context),
-    borderRadius: BorderRadius.circular(22),
-    child: Container(
-      width: 42,
-      height: 42,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE9EAEC)),
-        shape: BoxShape.circle,
+  Future<void> _showOptions() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      child: const Icon(Icons.chevron_left_rounded, size: 26),
-    ),
-  );
-
-  Widget _tab(String value, String label) => Expanded(
-    child: InkWell(
-      onTap: () {
-        setState(() => _type = value);
-        _load();
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: _type == value ? const Color(0xFFFFEEE8) : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(
+                Icons.date_range_outlined,
+                color: AppPalette.primary,
+              ),
+              title: const Text('Filter Tanggal'),
+              subtitle: Text(_rangeLabel),
+              onTap: () => Navigator.pop(ctx, 'date'),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.file_download_outlined,
+                color: AppPalette.primary,
+              ),
+              title: const Text('Export Riwayat'),
+              subtitle: const Text('PDF atau Excel, mengikuti filter aktif'),
+              enabled: _rows.isNotEmpty && !_isExporting,
+              onTap: () => Navigator.pop(ctx, 'export'),
+            ),
+            const SizedBox(height: 8),
+          ],
         ),
-        child: FittedBox(
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'date') await _showDateFilter();
+    if (choice == 'export') await _showExportSheet();
+  }
+
+  Widget _tab(String value, String label) {
+    final selected = _type == value;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() => _type = value);
+          _load();
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFFFFD9DE) : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: _type == value ? AppFont.w700 : AppFont.w500,
-              color: _type == value ? AppPalette.primary : AppPalette.muted,
+              fontSize: 13,
+              fontWeight: selected ? AppFont.w700 : AppFont.w500,
+              color: selected ? AppPalette.primary : AppPalette.muted,
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _activeDateFilter() => Container(
     margin: const EdgeInsets.fromLTRB(18, 10, 18, 0),
@@ -325,143 +372,102 @@ class _InventoryGlobalHistoryScreenState
     await _load(force: true);
   }
 
-  Widget _dateGroup(MapEntry<String, List<Map<String, dynamic>>> entry) {
-    final date = DateTime.tryParse(entry.key);
-    final collapsed = _collapsed.contains(entry.key);
-    return Column(
-      children: [
-        InkWell(
-          onTap: () => setState(() {
-            collapsed
-                ? _collapsed.remove(entry.key)
-                : _collapsed.add(entry.key);
-          }),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11),
-            child: Row(
+  Widget _movement(Map<String, dynamic> row) {
+    final type = row['type']?.toString() ?? '';
+    final isOut = type == 'out';
+    final isIn = type == 'in' || type == 'initial';
+    final color = isOut
+        ? AppPalette.danger
+        : isIn
+        ? const Color(0xFF1E9E4A)
+        : AppPalette.warning;
+    final note = row['note']?.toString().trim() ?? '';
+    final reason = note.isNotEmpty
+        ? note
+        : switch (type) {
+            'in' => 'Stok masuk',
+            'out' => 'Stok keluar',
+            'initial' => 'Stok awal',
+            _ => 'Penyesuaian stok',
+          };
+    final date = _parseDate(row['created_at']);
+    final now = DateTime.now();
+    final sameDay =
+        date != null &&
+        date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+    final when = date == null
+        ? '-'
+        : DateFormat(sameDay ? 'HH:mm' : 'dd/MM/yy, HH:mm').format(date);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isOut
+                  ? Icons.north_rounded
+                  : isIn
+                  ? Icons.south_rounded
+                  : Icons.sync_alt_rounded,
+              size: 16,
+              color: color,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  collapsed
-                      ? Icons.keyboard_arrow_right_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  size: 18,
-                ),
                 Text(
-                  date == null
-                      ? '-'
-                      : DateFormat('d MMMM yyyy', 'id_ID').format(date),
+                  row['item_name']?.toString() ?? '-',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: AppFont.w700,
+                    color: Color(0xFF1F2933),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(height: 2),
                 Text(
-                  '${entry.value.length} aktivitas',
-                  style: const TextStyle(fontSize: 11, color: AppPalette.muted),
+                  reason,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: AppPalette.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$when · ${_actorName(row)}',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppPalette.muted,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        if (!collapsed)
-          Container(
-            decoration: AppDecorations.card(radius: 14, shadow: const []),
-            child: Column(
-              children: entry.value.asMap().entries.map((row) {
-                return Column(
-                  children: [
-                    _movement(row.value),
-                    if (row.key != entry.value.length - 1)
-                      const Divider(
-                        height: 1,
-                        indent: 50,
-                        color: Color(0xFFEEF0F3),
-                      ),
-                  ],
-                );
-              }).toList(),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _movement(Map<String, dynamic> row) {
-    final type = row['type']?.toString() ?? '';
-    final isInitial = type == 'initial';
-    final isIn = type == 'in';
-    final isOut = type == 'out';
-    final color = isInitial
-        ? AppPalette.info
-        : isIn
-        ? const Color(0xFF22B573)
-        : isOut
-        ? AppPalette.danger
-        : const Color(0xFF4385F5);
-    final title = isInitial
-        ? 'Stok Awal'
-        : isIn
-        ? 'Stok Masuk'
-        : isOut
-        ? 'Stok Keluar'
-        : 'Sesuaikan Stok';
-    final date = _parseDate(row['created_at']);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundColor: color.withValues(alpha: .12),
-        child: Icon(
-          isInitial
-              ? Icons.inventory_2_outlined
-              : isIn
-              ? Icons.arrow_downward_rounded
-              : isOut
-              ? Icons.arrow_upward_rounded
-              : Icons.sync_alt_rounded,
-          size: 17,
-          color: color,
-        ),
-      ),
-      title: Text(
-        row['item_name']?.toString() ?? '-',
-        style: const TextStyle(fontSize: 14, fontWeight: AppFont.w700),
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
           Text(
-            '$title • ${date == null ? '-' : DateFormat('EEEE, HH:mm', 'id_ID').format(date)}',
-            style: const TextStyle(fontSize: 11, color: AppPalette.muted),
-          ),
-          Text(
-            'Oleh ${_actorName(row)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppPalette.muted,
-              fontWeight: AppFont.w600,
+            formatInventoryMovementAmount(
+              row,
+              fallbackUnit: row['item_unit']?.toString() ?? '',
+            ),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w700,
+              color: color,
             ),
           ),
-          if (((row['purchase_total'] as num?)?.toDouble() ?? 0) > 0)
-            Text(
-              'Pembelian ${_rupiah((row['purchase_total'] as num).toDouble())}',
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppPalette.primary,
-                fontWeight: AppFont.w600,
-              ),
-            ),
         ],
-      ),
-      trailing: Text(
-        formatInventoryMovementAmount(
-          row,
-          fallbackUnit: row['item_unit']?.toString() ?? '',
-        ),
-        style: TextStyle(fontSize: 12, fontWeight: AppFont.w800, color: color),
       ),
     );
   }
