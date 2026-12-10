@@ -1,9 +1,13 @@
 import 'package:intl/intl.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_editor_sheet.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_export.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_item_detail_screen.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -36,6 +40,8 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
   String? _categoryID;
   String? _lastEnsuredCategoryID;
   Set<String> _statuses = {};
+  String? _unitFilter;
+  InventoryDateRange _dateRange = const InventoryDateRange();
 
   bool get _isCategoryScope => widget.initialCategoryID != null;
 
@@ -144,7 +150,10 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
             )?['name']
             ?.toString() ??
         'Kategori Barang';
-    final filtered = _statuses.isNotEmpty || _categoryID != null;
+    final filtered =
+        (!_isCategoryScope && _categoryID != null) ||
+        _unitFilter != null ||
+        !_dateRange.isEmpty;
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
@@ -178,6 +187,14 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                 child: const Icon(Icons.tune_rounded, color: AppPalette.ink),
               ),
             ),
+          IconButton(
+            tooltip: 'Export laporan',
+            onPressed: () => showInventoryExportDialog(context),
+            icon: const Icon(
+              Icons.file_download_outlined,
+              color: AppPalette.ink,
+            ),
+          ),
           IconButton(
             tooltip: 'Arti status stok',
             onPressed: _showStockStatusInfo,
@@ -462,14 +479,26 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
   void _resetFilters() {
     _searchController.clear();
     setState(() {
-      _categoryID = null;
+      _categoryID = widget.initialCategoryID;
       _statuses.clear();
+      _unitFilter = null;
+      _dateRange = const InventoryDateRange();
     });
     _ensureActiveChipVisible(force: true);
   }
 
   bool _matchesFilters(Map<String, dynamic> item) {
     if (_categoryID != null && item['category_id']?.toString() != _categoryID) {
+      return false;
+    }
+    if (_unitFilter != null &&
+        item['unit']?.toString().toLowerCase() != _unitFilter!.toLowerCase()) {
+      return false;
+    }
+    if (!_dateRange.isEmpty &&
+        !_dateRange.contains(
+          DateTime.tryParse(item['updated_at']?.toString() ?? '')?.toLocal(),
+        )) {
       return false;
     }
     final query = _searchController.text.trim().toLowerCase();
@@ -491,557 +520,127 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
   }
 
   Future<void> _showFilter() async {
+    final provider = context.read<InventoryProvider>();
+    if (provider.units.isEmpty) provider.fetchUnits();
     var category = _categoryID;
-    var statuses = {..._statuses};
-    final categories = context.read<InventoryProvider>().categories;
-    await showModalBottomSheet<void>(
+    var unit = _unitFilter;
+    var range = _dateRange;
+    final applied = await showDialog<bool>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: StatefulBuilder(
-          builder: (context, setSheetState) {
-            final selectedCategory = category == null
-                ? 'Semua kategori'
-                : categories
-                      .firstWhere(
-                        (row) => row['id']?.toString() == category,
-                        orElse: () => const {'name': 'Semua kategori'},
-                      )['name']
-                      .toString();
-            final statusFilterCount = statuses.length == 3
-                ? 0
-                : statuses.length;
-            final activeCount = (category == null ? 0 : 1) + statusFilterCount;
-            return Material(
-              color: Colors.white,
-              clipBehavior: Clip.antiAlias,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final categories = ctx.watch<InventoryProvider>().categories;
+          final units = {
+            for (final u in ctx.watch<InventoryProvider>().units)
+              u['name'].toString(),
+            for (final i in ctx.watch<InventoryProvider>().items)
+              if ((i['unit']?.toString() ?? '').isNotEmpty)
+                i['unit'].toString(),
+          }.toList()..sort();
+          final hasFilter =
+              (!_isCategoryScope && category != null) ||
+              unit != null ||
+              !range.isEmpty;
+          InputDecoration deco() => InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFD5DAE0)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppPalette.primary),
+            ),
+          );
+          return Dialog(
+            alignment: Alignment.topCenter,
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.fromLTRB(14, 120, 14, 24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 38,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE4E7EB),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEEE8),
-                            borderRadius: BorderRadius.circular(13),
+                    if (!_isCategoryScope) ...[
+                      inventoryFilterLabel('Pilihan Kategori'),
+                      DropdownButtonFormField<String?>(
+                        initialValue: category,
+                        isExpanded: true,
+                        dropdownColor: Colors.white,
+                        decoration: deco(),
+                        items: [
+                          const DropdownMenuItem(
+                            value: null,
+                            child: Text('Semua'),
                           ),
-                          child: const Icon(
-                            Icons.tune_rounded,
-                            color: AppPalette.primary,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Filter Barang',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: AppFont.w800,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Tampilkan barang yang lebih spesifik.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppPalette.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: activeCount == 0
-                              ? null
-                              : () => setSheetState(() {
-                                  category = null;
-                                  statuses.clear();
-                                }),
-                          child: const Text('Reset'),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFFF5F6F8),
-                          ),
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'Kategori',
-                      style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Pilih satu kategori barang.',
-                      style: TextStyle(fontSize: 11, color: AppPalette.muted),
-                    ),
-                    const SizedBox(height: 7),
-                    InkWell(
-                      onTap: () async {
-                        final selected = await _showFilterCategoryPicker(
-                          sheetContext,
-                          categories,
-                          category,
-                        );
-                        if (selected.didSelect) {
-                          setSheetState(() => category = selected.id);
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: InputDecorator(
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(
-                            Icons.category_outlined,
-                            size: 20,
-                            color: AppPalette.muted,
-                          ),
-                          suffixIcon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFFAFBFC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 15,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE6EAF0),
+                          for (final c in categories)
+                            DropdownMenuItem(
+                              value: c['id']?.toString(),
+                              child: Text(c['name']?.toString() ?? '-'),
                             ),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          selectedCategory,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Status stok',
-                      style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
-                    ),
-                    const SizedBox(height: 3),
-                    const Text(
-                      'Pilih satu atau beberapa status.',
-                      style: TextStyle(fontSize: 11, color: AppPalette.muted),
-                    ),
-                    const SizedBox(height: 9),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children:
-                          [
-                                (
-                                  'safe',
-                                  'Aman',
-                                  Icons.check_circle_outline_rounded,
-                                  const Color(0xFF22B573),
-                                ),
-                                (
-                                  'low',
-                                  'Hampir Habis',
-                                  Icons.warning_amber_rounded,
-                                  AppPalette.warning,
-                                ),
-                                (
-                                  'out',
-                                  'Habis',
-                                  Icons.error_outline_rounded,
-                                  AppPalette.danger,
-                                ),
-                              ]
-                              .map(
-                                (option) => FilterChip(
-                                  avatar: Icon(
-                                    option.$3,
-                                    size: 17,
-                                    color: statuses.contains(option.$1)
-                                        ? Colors.white
-                                        : option.$4,
-                                  ),
-                                  label: Text(option.$2),
-                                  selected: statuses.contains(option.$1),
-                                  showCheckmark: false,
-                                  selectedColor: option.$4,
-                                  backgroundColor: option.$4.withValues(
-                                    alpha: .08,
-                                  ),
-                                  side: BorderSide(
-                                    color: statuses.contains(option.$1)
-                                        ? option.$4
-                                        : option.$4.withValues(alpha: .18),
-                                  ),
-                                  labelStyle: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: AppFont.w600,
-                                    color: statuses.contains(option.$1)
-                                        ? Colors.white
-                                        : AppPalette.ink,
-                                  ),
-                                  onSelected: (selected) => setSheetState(() {
-                                    selected
-                                        ? statuses.add(option.$1)
-                                        : statuses.remove(option.$1);
-                                  }),
-                                ),
-                              )
-                              .toList(),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7F9FB),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE9EDF2)),
-                      ),
-                      child: const Column(
-                        children: [
-                          _StockStatusExplanation(
-                            bg: Color(0xFFD3F9E0),
-                            color: Color(0xFF1E9E4A),
-                            label: 'Aman',
-                            description: 'Stok masih di atas batas minimum.',
-                          ),
-                          SizedBox(height: 9),
-                          _StockStatusExplanation(
-                            bg: Color(0xFFFFE8CC),
-                            color: Color(0xFFD9480F),
-                            label: 'Hampir Habis',
-                            description:
-                                'Stok masih ada, tetapi sudah mencapai atau di bawah batas minimum.',
-                          ),
-                          SizedBox(height: 9),
-                          _StockStatusExplanation(
-                            bg: Color(0xFFFFD9DE),
-                            color: AppPalette.danger,
-                            label: 'Habis',
-                            description: 'Jumlah stok sudah 0 atau kurang.',
-                          ),
                         ],
+                        onChanged: (v) => setLocal(() => category = v),
                       ),
+                    ],
+                    inventoryFilterLabel('Pilih Satuan'),
+                    DropdownButtonFormField<String?>(
+                      initialValue: units.contains(unit) ? unit : null,
+                      isExpanded: true,
+                      dropdownColor: Colors.white,
+                      decoration: deco(),
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Semua'),
+                        ),
+                        for (final u in units)
+                          DropdownMenuItem(value: u, child: Text(u)),
+                      ],
+                      onChanged: (v) => setLocal(() => unit = v),
                     ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            _categoryID = category;
-                            _statuses = statuses.length == 3 ? {} : statuses;
-                          });
-                          Navigator.pop(sheetContext);
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          activeCount == 0
-                              ? 'TAMPILKAN SEMUA BARANG'
-                              : 'TERAPKAN FILTER${activeCount > 1 ? ' ($activeCount)' : ''}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: AppFont.w700,
-                          ),
-                        ),
-                      ),
+                    InventoryDateRangeFields(
+                      value: range,
+                      onChanged: (v) => setLocal(() => range = v),
+                    ),
+                    inventoryFilterActions(
+                      hasFilter: hasFilter,
+                      onReset: () {
+                        if (!hasFilter) {
+                          Navigator.pop(ctx);
+                          return;
+                        }
+                        setLocal(() {
+                          if (!_isCategoryScope) category = null;
+                          unit = null;
+                          range = const InventoryDateRange();
+                        });
+                      },
+                      onApply: () => Navigator.pop(ctx, true),
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-    if (mounted) _ensureActiveChipVisible(force: true);
-  }
-
-  Future<({bool didSelect, String? id})> _showFilterCategoryPicker(
-    BuildContext parentContext,
-    List<Map<String, dynamic>> categories,
-    String? selectedID,
-  ) async {
-    final searchController = TextEditingController();
-    var query = '';
-    final result = await showModalBottomSheet<String>(
-      context: parentContext,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (pickerContext) => StatefulBuilder(
-        builder: (context, setPickerState) {
-          final visible = categories.where((row) {
-            return row['name'].toString().toLowerCase().contains(query);
-          }).toList();
-          return ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(pickerContext).height * .78,
-            ),
-            child: Material(
-              color: Colors.white,
-              clipBehavior: Clip.antiAlias,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE4E7EB),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEEE8),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: const Icon(
-                            Icons.category_outlined,
-                            size: 22,
-                            color: AppPalette.primary,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Pilih Kategori',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: AppFont.w800,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Pilih satu untuk memfilter barang.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppPalette.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(pickerContext),
-                          style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFFF5F6F8),
-                          ),
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: TextField(
-                      controller: searchController,
-                      autofocus: categories.length > 8,
-                      onChanged: (value) => setPickerState(
-                        () => query = value.trim().toLowerCase(),
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Cari kategori...',
-                        prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                        suffixIcon: query.isEmpty
-                            ? null
-                            : IconButton(
-                                onPressed: () {
-                                  searchController.clear();
-                                  setPickerState(() => query = '');
-                                },
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                              ),
-                        filled: true,
-                        fillColor: const Color(0xFFFAFBFC),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        2,
-                        16,
-                        MediaQuery.viewPaddingOf(context).bottom + 32,
-                      ),
-                      itemCount: visible.length + (query.isEmpty ? 1 : 0),
-                      itemBuilder: (_, index) {
-                        final isAll = query.isEmpty && index == 0;
-                        final row = isAll
-                            ? null
-                            : visible[query.isEmpty ? index - 1 : index];
-                        final id = row?['id']?.toString();
-                        final selected = id == selectedID;
-                        final name =
-                            row?['name']?.toString() ?? 'Semua kategori';
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: InkWell(
-                            onTap: () =>
-                                Navigator.pop(pickerContext, id ?? '__all__'),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 11,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? AppPalette.primarySoft
-                                    : const Color(0xFFFAFBFC),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: selected
-                                      ? AppPalette.primary.withValues(alpha: .4)
-                                      : const Color(0xFFEEF0F3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? Colors.white
-                                          : const Color(0xFFF1F4F7),
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                    child: isAll
-                                        ? Icon(
-                                            Icons.grid_view_rounded,
-                                            size: 19,
-                                            color: selected
-                                                ? AppPalette.primary
-                                                : AppPalette.muted,
-                                          )
-                                        : Padding(
-                                            padding: const EdgeInsets.all(8),
-                                            child: Image.asset(
-                                              'assets/icons/inventory/category_options/${row?['icon_key']?.toString().isNotEmpty == true ? row!['icon_key'] : 'category_icon_05.webp'}',
-                                              fit: BoxFit.contain,
-                                              errorBuilder: (_, _, _) => Icon(
-                                                Icons.inventory_2_outlined,
-                                                size: 19,
-                                                color: selected
-                                                    ? AppPalette.primary
-                                                    : AppPalette.muted,
-                                              ),
-                                            ),
-                                          ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: selected
-                                            ? AppFont.w700
-                                            : AppFont.w500,
-                                      ),
-                                    ),
-                                  ),
-                                  Icon(
-                                    selected
-                                        ? Icons.check_circle_rounded
-                                        : Icons.chevron_right_rounded,
-                                    size: selected ? 22 : 21,
-                                    color: selected
-                                        ? AppPalette.primary
-                                        : AppPalette.muted,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
               ),
             ),
           );
         },
       ),
     );
-    // Route penutup masih dapat membangun TextField selama animasi keluar.
-    // Tunda dispose agar controller tidak dipakai setelah dibuang.
-    Future<void>.delayed(
-      const Duration(milliseconds: 400),
-      searchController.dispose,
-    );
-    if (result == null) return (didSelect: false, id: selectedID);
-    return (didSelect: true, id: result == '__all__' ? null : result);
+    if (applied == true && mounted) {
+      setState(() {
+        _categoryID = category;
+        _unitFilter = unit;
+        _dateRange = range;
+      });
+    }
   }
 
   Future<void> _showAddItem() => _showItemEditor();
@@ -1107,6 +706,8 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
             required initialStock,
             required minimumStock,
             required purchaseTotal,
+            required supplier,
+            required note,
           }) => provider.saveItem(
             id: item?['id']?.toString(),
             name: name,
@@ -1115,6 +716,8 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
             usageUnit: usageUnit,
             usageConversion: usageConversion,
             minimumStock: minimumStock,
+            supplier: supplier,
+            note: note,
             purchaseTotal: purchaseTotal,
             initialStock: initialStock,
           ),

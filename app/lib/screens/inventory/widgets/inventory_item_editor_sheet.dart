@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
@@ -13,7 +17,11 @@ class InventoryItemEditorSheet extends StatefulWidget {
     required this.onSave,
     this.item,
     this.initialCategoryID,
+    this.page = false,
   });
+
+  /// Tampil sebagai halaman penuh (bukan bottom sheet).
+  final bool page;
 
   final List<Map<String, dynamic>> categories;
   final Map<String, dynamic>? item;
@@ -27,6 +35,8 @@ class InventoryItemEditorSheet extends StatefulWidget {
     required double initialStock,
     required double minimumStock,
     required double? purchaseTotal,
+    required String supplier,
+    required String note,
   })
   onSave;
 
@@ -42,24 +52,43 @@ class InventoryItemEditorSheet extends StatefulWidget {
       required double initialStock,
       required double minimumStock,
       required double? purchaseTotal,
+      required String supplier,
+      required String note,
     })
     onSave,
     Map<String, dynamic>? item,
     String? initialCategoryID,
-  }) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) => AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: InventoryItemEditorSheet(
-        categories: categories,
-        item: item,
-        initialCategoryID: initialCategoryID,
-        onSave: onSave,
+  }) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (context) => Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+          titleSpacing: 0,
+          leading: IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+            color: AppPalette.ink,
+          ),
+          title: Text(
+            item == null ? 'Tambah Item' : 'Edit Item',
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: AppFont.w700,
+              color: AppPalette.ink,
+            ),
+          ),
+        ),
+        body: InventoryItemEditorSheet(
+          categories: categories,
+          item: item,
+          initialCategoryID: initialCategoryID,
+          onSave: onSave,
+          page: true,
+        ),
       ),
     ),
   );
@@ -77,6 +106,13 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
   late final TextEditingController _stockController;
   late final TextEditingController _minimumController;
   late final TextEditingController _purchaseController;
+  late final TextEditingController _supplierController = TextEditingController(
+    text: widget.item?['supplier']?.toString() ?? '',
+  );
+  late final TextEditingController _noteController = TextEditingController(
+    text: widget.item?['note']?.toString() ?? '',
+  );
+  String? _photoPath;
   late String _categoryID;
   bool _isSaving = false;
   String? _validationMessage;
@@ -138,6 +174,8 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     _stockController.dispose();
     _minimumController.dispose();
     _purchaseController.dispose();
+    _supplierController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -146,7 +184,9 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     top: false,
     child: ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .9,
+        maxHeight: widget.page
+            ? double.infinity
+            : MediaQuery.sizeOf(context).height * .9,
       ),
       child: Container(
         width: double.infinity,
@@ -157,77 +197,79 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 14, 12),
-              child: Column(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE4E7EB),
-                      borderRadius: BorderRadius.circular(4),
+            if (!widget.page)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 14, 12),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE4E7EB),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFEEE8),
-                          borderRadius: BorderRadius.circular(14),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFEEE8),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            _isEditing
+                                ? Icons.edit_note_rounded
+                                : Icons.add_box_outlined,
+                            color: AppPalette.primary,
+                            size: 25,
+                          ),
                         ),
-                        child: Icon(
-                          _isEditing
-                              ? Icons.edit_note_rounded
-                              : Icons.add_box_outlined,
-                          color: AppPalette.primary,
-                          size: 25,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _isEditing ? 'Edit Barang' : 'Tambah Barang',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: AppFont.w800,
-                                color: AppPalette.ink,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isEditing ? 'Edit Barang' : 'Tambah Barang',
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: AppFont.w800,
+                                  color: AppPalette.ink,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _isEditing
-                                  ? 'Perbarui informasi dasar barang.'
-                                  : 'Daftarkan barang agar stoknya dapat dipantau.',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppPalette.muted,
+                              const SizedBox(height: 2),
+                              Text(
+                                _isEditing
+                                    ? 'Perbarui informasi dasar barang.'
+                                    : 'Daftarkan barang agar stoknya dapat dipantau.',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppPalette.muted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: _isSaving
-                            ? null
-                            : () => Navigator.pop(context),
-                        style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xFFF5F6F8),
+                        IconButton(
+                          onPressed: _isSaving
+                              ? null
+                              : () => Navigator.pop(context),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFFF5F6F8),
+                          ),
+                          icon: const Icon(Icons.close_rounded, size: 20),
                         ),
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const Divider(height: 1, color: Color(0xFFF0F1F3)),
+            if (!widget.page)
+              const Divider(height: 1, color: Color(0xFFF0F1F3)),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
@@ -236,6 +278,8 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _photoField(),
+                    const SizedBox(height: 18),
                     _sectionLabel('INFORMASI BARANG'),
                     const SizedBox(height: 14),
                     _fieldLabel('Nama barang', required: true),
@@ -252,6 +296,22 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
                       value: _selectedCategoryName,
                       icon: Icons.category_outlined,
                       onTap: _isSaving ? null : _showCategoryPicker,
+                    ),
+                    const SizedBox(height: 14),
+                    _fieldLabel('Keterangan'),
+                    const SizedBox(height: 7),
+                    _field(
+                      _noteController,
+                      'Contoh: Deterjen cair untuk mesin cuci',
+                      icon: Icons.notes_rounded,
+                    ),
+                    const SizedBox(height: 14),
+                    _fieldLabel('Supplier'),
+                    const SizedBox(height: 7),
+                    _field(
+                      _supplierController,
+                      'Masukkan nama supplier',
+                      icon: Icons.storefront_outlined,
                     ),
                     const SizedBox(height: 14),
                     _fieldLabel('Satuan', required: true),
@@ -1025,6 +1085,96 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     }
   }
 
+  Future<void> _pickPhoto() async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1400,
+      imageQuality: 85,
+    );
+    if (file != null && mounted) setState(() => _photoPath = file.path);
+  }
+
+  Widget _photoField() {
+    final remote = ApiClient.resolveUploadUrl(
+      widget.item?['photo']?.toString(),
+    );
+    final hasPhoto = _photoPath != null || remote.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel('Upload Foto'),
+        const SizedBox(height: 7),
+        InkWell(
+          onTap: _isSaving ? null : _pickPhoto,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            width: double.infinity,
+            height: 170,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF5F6),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFF3A6B1)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: hasPhoto
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _photoPath != null
+                          ? Image.file(File(_photoPath!), fit: BoxFit.contain)
+                          : Image.network(remote, fit: BoxFit.contain),
+                      Positioned(
+                        bottom: 10,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppPalette.primary,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Ganti',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: AppFont.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 34,
+                        color: AppPalette.primary,
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Pilih foto item',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppPalette.primary,
+                          fontWeight: AppFont.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _save() async {
     final name = _nameController.text.trim();
     final unit = _unitController.text.trim();
@@ -1082,8 +1232,16 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
       initialStock: stock ?? 0,
       minimumStock: minimum,
       purchaseTotal: _valueOf(_purchaseController),
+      supplier: _supplierController.text.trim(),
+      note: _noteController.text.trim(),
     );
     if (!mounted) return;
+    if (saved && _photoPath != null) {
+      final provider = context.read<InventoryProvider>();
+      final id = provider.lastSavedItemID;
+      if (id != null) await provider.uploadItemPhoto(id, _photoPath!);
+      if (!mounted) return;
+    }
     setState(() => _isSaving = false);
     if (saved) {
       Navigator.pop(context);

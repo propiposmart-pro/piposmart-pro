@@ -20,8 +20,7 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: () => _showItemDetail(item),
-        onLongPress: () => _showItemMenu(item),
+        onTap: () => _showItemMenu(item),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -34,11 +33,26 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
                     child: Container(
                       width: 56,
                       height: 56,
-                      color: iconAsset == icon.$1 ? icon.$2 : null,
-                      padding: iconAsset == icon.$1
+                      color:
+                          iconAsset == icon.$1 &&
+                              (item['photo']?.toString() ?? '').isEmpty
+                          ? icon.$2
+                          : null,
+                      padding:
+                          iconAsset == icon.$1 &&
+                              (item['photo']?.toString() ?? '').isEmpty
                           ? const EdgeInsets.all(10)
                           : EdgeInsets.zero,
-                      child: Image.asset(iconAsset, fit: BoxFit.cover),
+                      child: (item['photo']?.toString() ?? '').isEmpty
+                          ? Image.asset(iconAsset, fit: BoxFit.cover)
+                          : Image.network(
+                              ApiClient.resolveUploadUrl(
+                                item['photo'].toString(),
+                              ),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  Image.asset(iconAsset, fit: BoxFit.cover),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -128,43 +142,179 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.visibility_outlined),
-              title: const Text('Lihat Detail'),
-              onTap: () => Navigator.pop(ctx, 'detail'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit Barang'),
-              onTap: () => Navigator.pop(ctx, 'edit'),
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppPalette.danger,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDDE1E6),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ),
-              title: const Text(
-                'Hapus',
-                style: TextStyle(color: AppPalette.danger),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Kelola Item',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: AppFont.w700,
+                        color: Color(0xFF1F2933),
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.pop(ctx),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE9ECEF),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.close_rounded, size: 16),
+                    ),
+                  ),
+                ],
               ),
-              onTap: () => Navigator.pop(ctx, 'delete'),
-            ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 2),
+              const Text(
+                'Pilih menu pengelolaan data item',
+                style: TextStyle(fontSize: 12, color: AppPalette.muted),
+              ),
+              const SizedBox(height: 14),
+              _menuOption(
+                ctx,
+                'adjust',
+                Icons.inventory_outlined,
+                const Color(0xFFD3F9E0),
+                const Color(0xFF1E9E4A),
+                'Sesuaikan Stok',
+                'Tambah dan kurangi jumlah stok',
+              ),
+              _menuOption(
+                ctx,
+                'detail',
+                Icons.remove_red_eye_outlined,
+                const Color(0xFFFFD9DE),
+                AppPalette.danger,
+                'Detail Item',
+                'Lihat informasi lengkap item',
+              ),
+              _menuOption(
+                ctx,
+                'edit',
+                Icons.edit_outlined,
+                const Color(0xFFFFF3BF),
+                const Color(0xFFB08800),
+                'Edit Item',
+                'Ubah informasi item',
+              ),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => Navigator.pop(ctx, 'delete'),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18,
+                    color: AppPalette.danger,
+                  ),
+                  label: const Text(
+                    'Hapus Item',
+                    style: TextStyle(color: AppPalette.danger),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
+    if (!mounted) return;
+    if (value == 'adjust') {
+      await InventoryStockFormSheet.show(
+        context,
+        type: 'in',
+        initialItemID: item['id']?.toString(),
+        adjust: true,
+      );
+    }
     if (value == 'detail') await _showItemDetail(item);
     if (value == 'edit') await _showEditItem(item);
     if (value == 'delete') await _deleteItem(item);
   }
+
+  Widget _menuOption(
+    BuildContext ctx,
+    String value,
+    IconData icon,
+    Color bg,
+    Color fg,
+    String title,
+    String subtitle,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: const Color(0xFFF5F6F8),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.pop(ctx, value),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 21, color: fg),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w700,
+                        color: Color(0xFF1F2933),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppPalette.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppPalette.muted),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   String _quantity(dynamic raw) {
     final value = (raw as num?)?.toDouble() ?? 0;

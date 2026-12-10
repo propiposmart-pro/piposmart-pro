@@ -1,13 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:pdf/pdf.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
-import 'package:piposmart_pro/core/utils/report_export_builder.dart';
-import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_settings_screen.dart';
@@ -16,6 +10,7 @@ import 'package:piposmart_pro/screens/inventory/inventory_archived_items_screen.
 import 'package:piposmart_pro/screens/inventory/inventory_units_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_categories_screen.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_export.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_global_history_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_history_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_adjust_stock_screen.dart';
@@ -36,7 +31,6 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
-  bool _isExporting = false;
   bool _didRequestInitialLoad = false;
   List<Map<String, dynamic>> _todayHistory = const [];
   bool _historyLoading = true;
@@ -250,206 +244,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     }
   }
 
-  Future<void> _showExportSheet() async {
-    final inventory = context.read<InventoryProvider>();
-    if (inventory.items.isEmpty) {
-      CustomToast.show(
-        context,
-        message: 'Belum ada data inventory untuk diexport',
-        isError: true,
-      );
-      return;
-    }
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => ReportDownloadSheet(
-        isExporting: _isExporting,
-        description:
-            'Export seluruh barang aktif beserta stok, batas minimum, kategori, dan statusnya.',
-        onExportPdf: () {
-          Navigator.pop(sheetContext);
-          _exportInventory(pdf: true);
-        },
-        onExportExcel: () {
-          Navigator.pop(sheetContext);
-          _exportInventory(pdf: false);
-        },
-      ),
-    );
-  }
-
-  Future<void> _exportInventory({required bool pdf}) async {
-    if (_isExporting) return;
-    setState(() => _isExporting = true);
-    try {
-      final provider = context.read<InventoryProvider>();
-      // Refresh first so the export is not built from stale screen data.
-      await provider.fetchOverview();
-      if (!mounted) return;
-      if (provider.error != null) {
-        CustomToast.show(
-          context,
-          message: 'Data inventory terbaru gagal dimuat',
-          isError: true,
-        );
-        return;
-      }
-      if (provider.items.isEmpty) {
-        CustomToast.show(
-          context,
-          message: 'Belum ada data inventory untuk diexport',
-          isError: true,
-        );
-        return;
-      }
-      final logo = pdf ? await ReportExportService.loadLogoBytes() : null;
-      if (!mounted) return;
-      final document = _buildInventoryExport(provider, logo);
-      final date = ReportExportBuilder.formatFileDate(DateTime.now());
-      if (pdf) {
-        await ReportExportService.exportPdf(
-          context: context,
-          document: document,
-          fileName: 'inventory_$date.pdf',
-          shareTitle: 'Data Inventory Piposmart Pro',
-        );
-      } else {
-        await ReportExportService.exportExcel(
-          context: context,
-          document: document,
-          fileName: 'inventory_$date.xlsx',
-          shareTitle: 'Data Inventory Piposmart Pro',
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        CustomToast.show(
-          context,
-          message: 'Gagal export inventory. Silakan coba lagi.',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-  }
-
-  ReportPdfDocument _buildInventoryExport(
-    InventoryProvider provider,
-    Uint8List? logo,
-  ) {
-    String statusOf(Map<String, dynamic> item) {
-      final stock = (item['stock'] as num?)?.toDouble() ?? 0;
-      final minimum = (item['minimum_stock'] as num?)?.toDouble() ?? 0;
-      if (stock <= 0) return 'Habis';
-      if (stock <= minimum) return 'Hampir Habis';
-      return 'Aman';
-    }
-
-    String movementLabel(Map<String, dynamic> item) {
-      return switch (item['last_movement_type']?.toString()) {
-        'initial' => 'Stok Awal',
-        'in' => 'Penambahan',
-        'out' => 'Pengurangan',
-        'set' || 'opname' => 'Penyesuaian',
-        _ => '-',
-      };
-    }
-
-    String movementAmount(Map<String, dynamic> item) {
-      final inputQuantity =
-          (item['last_input_quantity'] as num?)?.toDouble() ?? 0;
-      final inputUnit = item['last_input_unit']?.toString() ?? '';
-      if (inputQuantity > 0 && inputUnit.isNotEmpty) {
-        final sign = item['last_movement_type']?.toString() == 'out'
-            ? '-'
-            : '+';
-        return '$sign${_formatQuantity(inputQuantity)} $inputUnit';
-      }
-      final before = (item['last_stock_before'] as num?)?.toDouble();
-      final after = (item['last_stock_after'] as num?)?.toDouble();
-      if (before == null || after == null) return '-';
-      final delta = after - before;
-      final prefix = delta > 0 ? '+' : '';
-      return '$prefix${_formatQuantity(delta)} ${item['unit'] ?? ''}';
-    }
-
-    final rows = provider.items.asMap().entries.map((entry) {
-      final item = entry.value;
-      final stock = (item['stock'] as num?)?.toDouble() ?? 0;
-      final minimum = (item['minimum_stock'] as num?)?.toDouble() ?? 0;
-      return [
-        '${entry.key + 1}',
-        ReportExportBuilder.sanitizeText(item['name']?.toString() ?? ''),
-        ReportExportBuilder.sanitizeText(
-          item['category_name']?.toString() ?? 'Tanpa kategori',
-        ),
-        _formatQuantity(stock),
-        item['unit']?.toString() ?? '-',
-        _formatQuantity(minimum),
-        statusOf(item),
-        movementLabel(item),
-        movementAmount(item),
-        ReportExportBuilder.sanitizeText(
-          item['pic_name']?.toString() ?? 'Sistem',
-        ),
-        ReportExportBuilder.formatTableDate(item['updated_at']),
-      ];
-    }).toList();
-
-    return ReportPdfDocument(
-      title: 'Data Inventory',
-      subtitle:
-          'Daftar seluruh barang aktif dan posisi stok terbaru di outlet.',
-      periodLabel: 'Posisi Inventory',
-      generatedAtLabel: ReportExportBuilder.formatGeneratedAt(),
-      primaryValue: '${provider.totalItems} Barang',
-      primaryCaption: 'Total barang aktif',
-      metrics: [
-        ReportPdfMetric(
-          title: 'Total Barang',
-          value: '${provider.totalItems}',
-          background: PdfColor.fromHex('#FFF1EC'),
-          accent: PdfColor.fromHex(AppPalette.primaryHex),
-        ),
-        ReportPdfMetric(
-          title: 'Stok Hampir Habis',
-          value: '${provider.lowStock}',
-          background: PdfColor.fromHex('#FFF8E8'),
-          accent: PdfColor.fromHex('#FFA12B'),
-        ),
-        ReportPdfMetric(
-          title: 'Stok Habis',
-          value: '${provider.outOfStock}',
-          background: PdfColor.fromHex('#FFF0F0'),
-          accent: PdfColor.fromHex('#E03131'),
-        ),
-      ],
-      tables: [
-        ReportPdfTable(
-          title: 'Daftar Barang Aktif',
-          subtitle: '${rows.length} barang diexport',
-          headers: const [
-            'No',
-            'Nama Barang',
-            'Kategori',
-            'Stok',
-            'Satuan',
-            'Batas Minimum',
-            'Status',
-            'Aktivitas Terakhir',
-            'Perubahan',
-            'Petugas',
-            'Diperbarui',
-          ],
-          rows: rows,
-        ),
-      ],
-      logoBytes: logo,
-      landscape: true,
-    );
-  }
+  Future<void> _showExportSheet() => showInventoryExportDialog(context);
 
   Future<void> _showItemEditor({Map<String, dynamic>? item}) async {
     final provider = context.read<InventoryProvider>();
@@ -475,6 +270,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
             required initialStock,
             required minimumStock,
             required purchaseTotal,
+            required supplier,
+            required note,
           }) async {
             final ok = await provider.saveItem(
               id: item?['id']?.toString(),
@@ -484,6 +281,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
               usageUnit: usageUnit,
               usageConversion: usageConversion,
               minimumStock: minimumStock,
+              supplier: supplier,
+              note: note,
               purchaseTotal: purchaseTotal,
               initialStock: initialStock,
             );

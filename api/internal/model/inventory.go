@@ -28,6 +28,9 @@ type InventoryItem struct {
 	AverageUnitCost      float64    `gorm:"column:ii_average_unit_cost" json:"average_unit_cost"`
 	LastUnitCost         float64    `gorm:"column:ii_last_unit_cost" json:"last_unit_cost"`
 	LastPurchaseTotal    float64    `gorm:"column:ii_last_purchase_total" json:"last_purchase_total"`
+	Supplier             string     `gorm:"column:ii_supplier;size:120" json:"supplier"`
+	Note                 string     `gorm:"column:ii_note;size:255" json:"note"`
+	Photo                string     `gorm:"column:ii_photo;size:255" json:"photo"`
 	InitialPurchaseTotal *float64   `gorm:"-" json:"purchase_total,omitempty"`
 	Status               int        `gorm:"column:ii_status;default:1" json:"status"`
 	CreatedAt            time.Time  `gorm:"column:ii_created;autoCreateTime" json:"created_at"`

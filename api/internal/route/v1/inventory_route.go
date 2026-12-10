@@ -29,6 +29,7 @@ func RegisterInventoryRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	group.GET("/analytics", ctrl.Analytics)
 	group.GET("/movements", ctrl.ListAllMovements)
 	group.GET("/items/:id/movements", ctrl.ListMovements)
+	group.POST("/items/:id/photo", ctrl.UploadItemPhoto)
 	group.GET("/categories", ctrl.ListCategories)
 	group.POST("/categories", ctrl.CreateCategory)
 	group.PUT("/categories/:id", ctrl.UpdateCategory)

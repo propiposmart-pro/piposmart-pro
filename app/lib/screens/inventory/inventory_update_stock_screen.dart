@@ -657,6 +657,8 @@ class _InventoryUpdateStockScreenState
             required initialStock,
             required minimumStock,
             required purchaseTotal,
+            required supplier,
+            required note,
           }) async {
             final saved = await provider.saveItem(
               name: name,
@@ -666,6 +668,8 @@ class _InventoryUpdateStockScreenState
               usageConversion: usageConversion,
               initialStock: initialStock,
               minimumStock: minimumStock,
+              supplier: supplier,
+              note: note,
               purchaseTotal: purchaseTotal,
             );
             if (!saved && mounted) {

@@ -15,23 +15,31 @@ class InventoryStockFormSheet extends StatefulWidget {
     super.key,
     required this.type,
     this.initialItemID,
+    this.adjust = false,
   });
 
   final String type;
   final String? initialItemID;
 
+  /// Mode "Sesuaikan Stok": satu sheet dengan pilihan Tambah/Kurangi.
+  final bool adjust;
+
   static Future<bool> show(
     BuildContext context, {
     required String type,
     String? initialItemID,
+    bool adjust = false,
   }) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) =>
-          InventoryStockFormSheet(type: type, initialItemID: initialItemID),
+      builder: (_) => InventoryStockFormSheet(
+        type: type,
+        initialItemID: initialItemID,
+        adjust: adjust,
+      ),
     );
     return saved == true;
   }
@@ -53,7 +61,8 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
   String? _expenseCategoryID;
   bool _saving = false;
 
-  bool get _isIn => widget.type == 'in';
+  late String _type = widget.type;
+  bool get _isIn => _type == 'in';
 
   @override
   void initState() {
@@ -145,7 +154,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     final result = await provider.batchUpdateStock([
       {
         'item_id': _itemID,
-        'type': widget.type,
+        'type': _type,
         'quantity': qty,
         'unit': _unit ?? '',
         'note': _note.text.trim(),
@@ -212,7 +221,9 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _isIn ? 'Tambah Stok' : 'Kurangi Stok',
+                                widget.adjust
+                                    ? 'Sesuaikan Stok'
+                                    : (_isIn ? 'Tambah Stok' : 'Kurangi Stok'),
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: AppFont.w700,
@@ -251,6 +262,20 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                     ),
                     const SizedBox(height: 16),
                     _itemPicker(items),
+                    if (widget.adjust) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          _typeToggle('in', 'Tambah Stok', Icons.add_circle),
+                          const SizedBox(width: 10),
+                          _typeToggle(
+                            'out',
+                            'Kurangi Stok',
+                            Icons.remove_circle,
+                          ),
+                        ],
+                      ),
+                    ],
                     _label(Icons.inventory_2_outlined, 'Kuantitas', true),
                     _input(
                       _qty,
@@ -597,6 +622,50 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
   static String _fmt(double v) => v == v.roundToDouble()
       ? v.toInt().toString()
       : v.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+
+  Widget _typeToggle(String type, String label, IconData icon) {
+    final selected = _type == type;
+    final isIn = type == 'in';
+    final fg = isIn ? const Color(0xFF1E9E4A) : AppPalette.danger;
+    final bg = isIn ? const Color(0xFFD3F9E0) : const Color(0xFFFFD9DE);
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() => _type = type),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 44,
+          decoration: BoxDecoration(
+            color: selected ? bg : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? fg : const Color(0xFFDDE1E6),
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                selected ? icon : Icons.circle_outlined,
+                size: 18,
+                color: selected ? fg : AppPalette.muted,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w600,
+                  color: selected ? fg : AppPalette.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Format angka ribuan "1.250.000" saat diketik.

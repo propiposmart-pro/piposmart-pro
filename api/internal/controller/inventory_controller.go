@@ -295,3 +295,27 @@ func (ctrl *InventoryController) DeleteUnit(c *gin.Context) {
 	}
 	utils.JSONResponse(c, 200, "Satuan dihapus", nil)
 }
+
+func (ctrl *InventoryController) UploadItemPhoto(c *gin.Context) {
+	outletID := inventoryOutlet(c)
+	file, err := c.FormFile("foto")
+	if err != nil {
+		utils.ErrorResponse(c, 400, "Foto wajib diunggah")
+		return
+	}
+	url, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
+		SubFolder: "inventory/" + outletID,
+		Prefix:    "item",
+		MaxWidth:  1000,
+		Quality:   75,
+	})
+	if err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	if err := ctrl.svc.SetItemPhoto(outletID, c.Param("id"), url); err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Foto barang diperbarui", gin.H{"photo": url})
+}
