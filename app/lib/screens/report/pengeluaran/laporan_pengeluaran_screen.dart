@@ -510,7 +510,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                         hasScrollBody: false,
                         child: Padding(
                           padding: EdgeInsets.only(top: 40),
-                          child: EmptyStateWidget.laporan(
+                          child: EmptyStateWidget.laporan(icon: Icons.money_off_outlined, 
                             title: 'Belum ada data pengeluaran',
                             message: 'Belum ada data yang dapat ditampilkan',
                             imageWidth: 170,

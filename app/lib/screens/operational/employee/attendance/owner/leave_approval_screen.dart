@@ -116,7 +116,7 @@ class _EmptyLeaves extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: const [
-          EmptyArt(),
+          EmptyArt(icon: Icons.event_busy_outlined),
           SizedBox(height: 10),
           Text(
             'Belum ada pengajuan izin',

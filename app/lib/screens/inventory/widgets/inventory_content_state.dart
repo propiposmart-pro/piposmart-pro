@@ -159,7 +159,7 @@ class InventoryEmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.inventory_2_outlined),
           const SizedBox(height: 16),
           Text(
             title,

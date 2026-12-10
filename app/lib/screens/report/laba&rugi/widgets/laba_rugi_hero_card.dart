@@ -30,7 +30,11 @@ import 'laba_rugi_common.dart';
 class LabaRugiHeroCard extends StatelessWidget {
   final ProfitLossReport? report;
   final String periodLabel;
-  const LabaRugiHeroCard({super.key, required this.report, required this.periodLabel});
+  const LabaRugiHeroCard({
+    super.key,
+    required this.report,
+    required this.periodLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -62,151 +66,169 @@ class LabaRugiHeroCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.account_balance_rounded,
-                  size: 20,
+          const Positioned(
+            right: -15,
+            bottom: -15,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.1,
+                child: Icon(
+                  Icons.insights_rounded,
+                  size: 140,
                   color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Laba / Rugi Bersih',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      untung
-                          ? Icons.trending_up_rounded
-                          : Icons.trending_down_rounded,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      untung ? 'Laba' : 'Rugi',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: laba),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, _) => FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '${v < 0 ? '- ' : ''}${labaRugiRp.format(v.abs())}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.calendar_month_rounded,
-                size: 13,
-                color: Colors.white70,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  periodLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-              Text(
-                '${report?.totalTransaksi ?? 0} transaksi',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 11.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              height: 8,
-              child: Row(
+              Row(
                 children: [
-                  Expanded(
-                    flex: inFlex,
-                    child: Container(color: Colors.white),
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_rounded,
+                      size: 20,
+                      color: Colors.white,
+                    ),
                   ),
-                  Expanded(
-                    flex: outFlex,
-                    child: Container(
-                      color: Colors.white.withValues(alpha: 0.35),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Laba / Rugi Bersih',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          untung
+                              ? Icons.trending_up_rounded
+                              : Icons.trending_down_rounded,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          untung ? 'Laba' : 'Rugi',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _legend(
-                'Pendapatan',
-                pendapatan,
-                Icons.trending_up_rounded,
-                Colors.white,
+              const SizedBox(height: 16),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: laba),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, _) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${v < 0 ? '- ' : ''}${labaRugiRp.format(v.abs())}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
               ),
-              const SizedBox(width: 16),
-              _legend(
-                'Pengeluaran',
-                pengeluaran,
-                Icons.trending_down_rounded,
-                Colors.white.withValues(alpha: 0.5),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_month_rounded,
+                    size: 13,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      periodLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${report?.totalTransaksi ?? 0} transaksi',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: 8,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: inFlex,
+                        child: Container(color: Colors.white),
+                      ),
+                      Expanded(
+                        flex: outFlex,
+                        child: Container(
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _legend(
+                    'Pendapatan',
+                    pendapatan,
+                    Icons.trending_up_rounded,
+                    Colors.white,
+                  ),
+                  const SizedBox(width: 16),
+                  _legend(
+                    'Pengeluaran',
+                    pengeluaran,
+                    Icons.trending_down_rounded,
+                    Colors.white.withValues(alpha: 0.5),
+                  ),
+                ],
               ),
             ],
           ),

@@ -13,7 +13,6 @@ import '../../core/utils/assets_utils.dart';
 import '../../core/utils/auth_storage.dart';
 import '../../data/models/customer_model.dart';
 import '../../providers/app_provider.dart';
-import '../../providers/auth_provider.dart';
 import '../../shared/widgets/currency_formatter.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_shimmer.dart';
@@ -541,254 +540,147 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
         ),
       );
     }
-    final outlet = context.watch<AppProvider>().outlet?.nama ?? '';
-    final userName = context.watch<AuthProvider>().userName ?? '';
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildHero(outlet, userName),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _search,
-                      onChanged: _onSearch,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Nama/ID Transaksi/No.Hp',
-                        hintStyle: const TextStyle(
-                          fontSize: 13,
-                          color: AppPalette.muted,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          size: 20,
-                          color: AppPalette.muted,
-                        ),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                                onPressed: () {
-                                  _search.clear();
-                                  _reload();
-                                },
-                              ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE5E8EC),
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFE5E8EC),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _SquareButton(
-                    icon: Icons.tune_rounded,
-                    active: _filter.active,
-                    onTap: _openFilter,
-                    tooltip: 'Filter',
-                  ),
-                  const SizedBox(width: 8),
-                  _SquareButton(
-                    icon: _selecting
-                        ? Icons.close_rounded
-                        : Icons.edit_outlined,
-                    active: _selecting,
-                    onTap: _toggleSelecting,
-                    tooltip: _selecting ? 'Batal pilih' : 'Pilih banyak',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 36,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: _tabs.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final t = _tabs[i];
-                  return _StatusChip(
-                    label: t == _semua ? 'Semua' : _styles[t]!.label,
-                    count: _counts[t] ?? 0,
-                    active: t == _tab,
-                    onTap: () => _setTab(t),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-              child: Row(
-                children: [
-                  const Text(
-                    'Daftar pesanan',
-                    style: TextStyle(
-                      color: AppPalette.ink,
-                      fontSize: 15,
-                      fontWeight: AppFont.w800,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${_orders.length} pesanan',
-                    style: const TextStyle(
-                      color: AppPalette.muted,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(child: _buildList()),
-          ],
-        ),
-      ),
-      bottomNavigationBar: _selecting ? _buildSelectBar() : null,
-    );
-  }
-
-  Widget _buildHero(String outlet, String userName) {
-    final total = _counts[_semua] ?? _orders.length;
-    final antrian = _counts['Antrian'] ?? 0;
-    final selesai = _counts['Selesai'] ?? 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: Column(
         children: [
-          Row(
-            children: [
-              Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-                height: 44,
-                fit: BoxFit.contain,
-                alignment: Alignment.centerLeft,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: AppPalette.heroGradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33C8102E),
-                  blurRadius: 20,
-                  offset: Offset(0, 10),
-                ),
-              ],
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.paddingOf(context).top + 12,
+              16,
+              12,
+            ),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(bottom: BorderSide(color: Color(0xFFEEF0F3))),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Total pesanan',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '$total',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    height: 1,
-                    fontWeight: AppFont.w800,
+                Padding(
+                  padding: EdgeInsets.zero,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _search,
+                          onChanged: _onSearch,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Cari Nama/ID Transaksi',
+                            hintStyle: const TextStyle(
+                              fontSize: 13,
+                              color: AppPalette.muted,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: AppPalette.muted,
+                            ),
+                            suffixIcon: _search.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    icon: const Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                    ),
+                                    onPressed: () {
+                                      _search.clear();
+                                      _reload();
+                                    },
+                                  ),
+                            filled: true,
+                            fillColor: const Color(0xFFF4F5F7),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppPalette.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _SquareButton(
+                        icon: Icons.tune_rounded,
+                        active: _filter.active,
+                        onTap: _openFilter,
+                        tooltip: 'Filter',
+                      ),
+                      const SizedBox(width: 8),
+                      _SquareButton(
+                        icon: _selecting
+                            ? Icons.close_rounded
+                            : Icons.edit_outlined,
+                        active: _selecting,
+                        onTap: _toggleSelecting,
+                        tooltip: _selecting ? 'Batal pilih' : 'Pilih banyak',
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    _bannerStat(
-                      Icons.hourglass_top_rounded,
-                      'Antrian',
-                      '$antrian',
-                    ),
-                    const SizedBox(width: 10),
-                    _bannerStat(
-                      Icons.check_circle_outline_rounded,
-                      'Selesai',
-                      '$selesai',
-                    ),
-                  ],
+                SizedBox(
+                  height: 36,
+                  child: ListView.separated(
+                    padding: EdgeInsets.zero,
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _tabs.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final t = _tabs[i];
+                      return _StatusChip(
+                        label: t == _semua ? 'Semua' : _styles[t]!.label,
+                        count: _counts[t] ?? 0,
+                        active: t == _tab,
+                        onTap: () => _setTab(t),
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                const Text(
+                  'Daftar pesanan',
+                  style: TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 15,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${_orders.length} pesanan',
+                  style: const TextStyle(color: AppPalette.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: _buildList()),
         ],
       ),
+      bottomNavigationBar: _selecting ? _buildSelectBar() : null,
     );
   }
-
-  Widget _bannerStat(IconData icon, String label, String value) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: Colors.white),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 11,
-                ),
-              ),
-              Text(
-                value,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  height: 1.1,
-                  fontWeight: AppFont.w800,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
 
   Widget _buildList() {
     if (_loading && _orders.isEmpty) {
@@ -959,14 +851,11 @@ class _SquareButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        width: 44,
-        height: 44,
+        width: 42,
+        height: 42,
         decoration: BoxDecoration(
-          color: active ? AppPalette.primarySoft : Colors.white,
+          color: active ? AppPalette.primarySoft : const Color(0xFFF4F5F7),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: active ? AppPalette.primary : const Color(0xFFE5E8EC),
-          ),
         ),
         child: Icon(
           icon,
@@ -998,11 +887,8 @@ class _StatusChip extends StatelessWidget {
       duration: const Duration(milliseconds: 160),
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       decoration: BoxDecoration(
-        color: active ? AppPalette.primary : Colors.white,
+        color: active ? AppPalette.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: active ? AppPalette.primary : const Color(0xFFE5E8EC),
-        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1012,7 +898,7 @@ class _StatusChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: active ? AppFont.w700 : AppFont.w500,
-              color: active ? Colors.white : AppPalette.ink,
+              color: active ? Colors.white : AppPalette.muted,
             ),
           ),
           const SizedBox(width: 6),

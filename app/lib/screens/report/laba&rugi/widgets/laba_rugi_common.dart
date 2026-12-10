@@ -88,7 +88,7 @@ class LabaRugiEmptyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
-      child: EmptyStateWidget.laporan(
+      child: EmptyStateWidget.laporan(icon: Icons.bar_chart_rounded, 
         title: title,
         message: message,
         imageWidth: 160,

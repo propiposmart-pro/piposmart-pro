@@ -61,7 +61,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
     final bool showAddButton = provider.errorMessage == null;
 
     return AppScaffold(
-      backgroundColor: AppPalette.primaryDeep,
+      backgroundColor: const Color(0xFFF6F7FB),
       body: Column(
         children: [
           _buildHero(provider),
@@ -86,20 +86,13 @@ class _RoleListScreenState extends State<RoleListScreen> {
   }
 
   Widget _buildHero(RoleProvider provider) {
-    final int roleCount = provider.roles.length;
     return Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppPalette.primaryDeep, AppPalette.primary],
-        ),
-      ),
+      color: const Color(0xFFF6F7FB),
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -114,42 +107,10 @@ class _RoleListScreenState extends State<RoleListScreen> {
                     child: Text(
                       "Hak Akses & Role",
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
+                        color: AppPalette.ink,
+                        fontSize: 18,
                         fontWeight: AppFont.w900,
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.only(left: 52),
-                child: Text(
-                  "Kendalikan modul apa saja yang dapat dibuka setiap posisi di outlet Anda.",
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 26),
-              Row(
-                children: [
-                  Expanded(
-                    child: _statCard(
-                      icon: Icons.admin_panel_settings_outlined,
-                      value: "$roleCount Role",
-                      label: "Terdaftar aktif",
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _statCard(
-                      icon: Icons.grid_view_rounded,
-                      value: "${_roleModules.length} Modul",
-                      label: "Sistem outlet",
                     ),
                   ),
                 ],
@@ -165,69 +126,13 @@ class _RoleListScreenState extends State<RoleListScreen> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: Colors.white.withValues(alpha: 0.14),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, color: Colors.white, size: 18),
-        ),
-      ),
-    );
-  }
-
-  Widget _statCard({
-    required IconData icon,
-    required String value,
-    required String label,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: Colors.white, size: 18),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: Icon(icon, color: AppPalette.ink, size: 20),
       ),
     );
   }
@@ -320,7 +225,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
       padding: const EdgeInsets.only(top: 60),
       child: Column(
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.badge_outlined),
           const SizedBox(height: 16),
           const Text(
             "Belum ada role",

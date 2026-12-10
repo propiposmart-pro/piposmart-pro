@@ -610,7 +610,7 @@ class _InventoryUpdateStockScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.inventory_2_outlined),
           const SizedBox(height: 14),
           Text(
             searching ? 'Barang tidak ditemukan' : 'Belum ada barang',

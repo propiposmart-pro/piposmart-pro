@@ -85,26 +85,10 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     final canUpdate = auth.canAccess('layanan', 'update');
     final canDelete = auth.canAccess('layanan', 'delete');
     final categories = serviceProvider.categories;
-    final productCount = categories.fold<int>(
-      0,
-      (total, c) => total + c.products.length,
-    );
 
     return ManagementScaffold(
       title: 'Kelola Layanan',
-      subtitle: 'Atur kategori, harga, dan durasi layanan outlet.',
-      stats: [
-        ManagementStat(
-          icon: Icons.category_outlined,
-          value: '${categories.length}',
-          label: 'Kategori',
-        ),
-        ManagementStat(
-          icon: Icons.local_laundry_service_outlined,
-          value: '$productCount',
-          label: 'Layanan',
-        ),
-      ],
+      light: true,
       actionLabel: canCreate ? 'Tambah Layanan' : null,
       onAction: canCreate
           ? () {
@@ -131,6 +115,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                 ? const ManagementListSkeleton(grouped: true)
                 : categories.isEmpty
                 ? const EmptyStateWidget(
+                    icon: Icons.local_laundry_service_outlined,
                     message: "Belum ada layanan terdaftar.",
                   )
                 : _buildServiceList(
