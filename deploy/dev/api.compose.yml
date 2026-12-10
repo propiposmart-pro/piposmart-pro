@@ -18,6 +18,8 @@ services:
         max-file: "5"
     env_file:
       - .env
+    environment:
+      SUPPORT_WEB_ORIGIN: https://admin-dev.piposmart.com
     depends_on:
       - redis
     networks:

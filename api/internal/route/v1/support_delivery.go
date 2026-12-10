@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -76,7 +77,7 @@ var supportUpgrader = websocket.Upgrader{CheckOrigin: func(r *http.Request) bool
 		return true
 	}
 	u, err := url.Parse(origin)
-	return err == nil && (u.Host == r.Host || (allowedOriginsConfigured() && originAllowed(origin)))
+	return err == nil && (u.Host == r.Host || origin == os.Getenv("SUPPORT_WEB_ORIGIN") || originAllowed(origin))
 }}
 
 func (h supportChat) ticket(c *gin.Context) {
