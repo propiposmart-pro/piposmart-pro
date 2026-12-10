@@ -53,8 +53,6 @@ func normalizeServiceUnit(unit string) (string, error) {
 		return "pcs", nil
 	case "m", "meter", "mtr", "m2", "m²":
 		return "m", nil
-	case "koin", "coin":
-		return "koin", nil
 	default:
 		return "", fmt.Errorf("satuan %q tidak valid", unit)
 	}
