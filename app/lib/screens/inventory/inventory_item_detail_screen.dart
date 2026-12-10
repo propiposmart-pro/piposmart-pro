@@ -86,6 +86,10 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
         : 'AMAN';
     final category = item['category_name']?.toString() ?? 'Tanpa kategori';
     final visual = _categoryVisual(category);
+    final iconKey = item['category_icon_key']?.toString() ?? '';
+    final iconAsset = iconKey.isNotEmpty && iconKey != 'category_icon_22.webp'
+        ? 'assets/icons/inventory/category_options/$iconKey'
+        : 'assets/icons/inventory/${visual.$1}';
     final unit = item['unit']?.toString() ?? '';
     final photo = ApiClient.resolveUploadUrl(item['photo']?.toString());
     final price =
@@ -269,16 +273,13 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
                     child: Container(
                       width: 120,
                       height: 120,
-                      color: photo.isEmpty ? visual.$2 : null,
-                      padding: photo.isEmpty
-                          ? const EdgeInsets.all(26)
-                          : EdgeInsets.zero,
+
                       child: photo.isEmpty
-                          ? Image.asset(visual.$1, fit: BoxFit.contain)
+                          ? Image.asset(iconAsset, fit: BoxFit.contain)
                           : Image.network(
                               photo,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Image.asset(visual.$1),
+                              errorBuilder: (_, _, _) => Image.asset(iconAsset),
                             ),
                     ),
                   ),
