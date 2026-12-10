@@ -112,3 +112,14 @@ type InventorySetting struct {
 }
 
 func (InventorySetting) TableName() string { return "ac_inventory_setting" }
+
+// InventoryUnit: daftar satuan inventory per outlet (Kelola Satuan).
+type InventoryUnit struct {
+	ID        string    `gorm:"column:iu_id;primaryKey;size:50" json:"id"`
+	OutletID  string    `gorm:"column:iu_outlet;size:20;index" json:"outlet_id"`
+	Name      string    `gorm:"column:iu_name;size:20" json:"name"`
+	Status    int       `gorm:"column:iu_status;default:1" json:"status"`
+	CreatedAt time.Time `gorm:"column:iu_created;autoCreateTime" json:"created_at"`
+}
+
+func (InventoryUnit) TableName() string { return "ac_inventory_unit" }

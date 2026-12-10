@@ -247,3 +247,51 @@ func (ctrl *InventoryController) SaveSetting(c *gin.Context) {
 	}
 	utils.JSONResponse(c, 200, "Pengaturan inventory berhasil disimpan", nil)
 }
+
+func (ctrl *InventoryController) ListUnits(c *gin.Context) {
+	data, err := ctrl.svc.ListUnits(inventoryOutlet(c))
+	if err != nil {
+		utils.ErrorResponse(c, 500, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Berhasil mengambil satuan inventory", data)
+}
+
+func (ctrl *InventoryController) CreateUnit(c *gin.Context) {
+	var req struct {
+		Name string `json:"name" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, 400, "nama satuan wajib diisi")
+		return
+	}
+	data, err := ctrl.svc.CreateUnit(inventoryOutlet(c), req.Name)
+	if err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 201, "Satuan ditambahkan", data)
+}
+
+func (ctrl *InventoryController) UpdateUnit(c *gin.Context) {
+	var req struct {
+		Name string `json:"name" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, 400, "nama satuan wajib diisi")
+		return
+	}
+	if err := ctrl.svc.UpdateUnit(inventoryOutlet(c), c.Param("id"), req.Name); err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Satuan diperbarui", nil)
+}
+
+func (ctrl *InventoryController) DeleteUnit(c *gin.Context) {
+	if err := ctrl.svc.DeleteUnit(inventoryOutlet(c), c.Param("id")); err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Satuan dihapus", nil)
+}

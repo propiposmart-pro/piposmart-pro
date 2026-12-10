@@ -26,11 +26,14 @@ class InventoryProvider extends ChangeNotifier {
   int get outOfStock => _outOfStock;
   List<Map<String, dynamic>> get items => _items;
   List<Map<String, dynamic>> get categories => _categories;
+  List<Map<String, dynamic>> _units = [];
+  List<Map<String, dynamic>> get units => _units;
   Map<String, dynamic>? get setting => _setting;
 
   InventoryProvider() {
     _eventSub = appEventBus.stream.listen((event) {
       if (event is OutletSwitched) {
+        _units = [];
         _hasLoaded = false;
         _error = null;
         notifyListeners();
@@ -54,6 +57,7 @@ class InventoryProvider extends ChangeNotifier {
       body['message']?.toString() ?? fallback;
 
   void _resetForLogout() {
+    _units = [];
     _hasLoaded = false;
     _isLoading = false;
     _error = null;
@@ -452,6 +456,72 @@ class InventoryProvider extends ChangeNotifier {
         throw Exception(body['message'] ?? 'Gagal menghapus kategori');
       }
       await fetchOverview();
+      return true;
+    } catch (error) {
+      _error = error.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> fetchUnits() async {
+    try {
+      final response = await ApiClient.get(
+        '/inventory/units',
+        token: AuthStorage.token,
+      );
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body['status'] == true) {
+        _units = List<Map<String, dynamic>>.from(
+          (body['data'] as List? ?? []).map(
+            (e) => Map<String, dynamic>.from(e as Map),
+          ),
+        );
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> saveUnit({String? id, required String name}) async {
+    _error = null;
+    try {
+      final response = id == null
+          ? await ApiClient.post(
+              '/inventory/units',
+              token: AuthStorage.token,
+              body: {'name': name},
+            )
+          : await ApiClient.put(
+              '/inventory/units/$id',
+              token: AuthStorage.token,
+              body: {'name': name},
+            );
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body['status'] != true) {
+        throw Exception(body['message'] ?? 'Gagal menyimpan satuan');
+      }
+      await fetchUnits();
+      if (id != null) await fetchOverview();
+      return true;
+    } catch (error) {
+      _error = error.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> deleteUnit(String id) async {
+    _error = null;
+    try {
+      final response = await ApiClient.delete(
+        '/inventory/units/$id',
+        token: AuthStorage.token,
+      );
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      if (body['status'] != true) {
+        throw Exception(body['message'] ?? 'Gagal menghapus satuan');
+      }
+      await fetchUnits();
       return true;
     } catch (error) {
       _error = error.toString().replaceFirst('Exception: ', '');

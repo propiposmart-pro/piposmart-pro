@@ -753,7 +753,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
   }
 
   Future<void> _showUnitPicker() async {
-    const units = [
+    const defaults = [
       ('pcs', 'Satuan barang'),
       ('pack', 'Kemasan'),
       ('box', 'Kotak'),
@@ -765,6 +765,19 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
       ('botol', 'Botol'),
       ('lembar', 'Lembar'),
     ];
+    final provider = context.read<InventoryProvider>();
+    if (provider.units.isEmpty) await provider.fetchUnits();
+    if (!mounted) return;
+    final labels = {for (final d in defaults) d.$1: d.$2};
+    final units = provider.units.isEmpty
+        ? defaults
+        : [
+            for (final u in provider.units)
+              (
+                u['name'].toString(),
+                labels[u['name'].toString().toLowerCase()] ?? '',
+              ),
+          ];
     final selectedUnit = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -818,7 +831,9 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
                         backgroundColor: const Color(0xFFF5F7F9),
                         side: BorderSide.none,
                         onSelected: (_) => Navigator.pop(sheetContext, unit.$1),
-                        label: Text('${unit.$1} · ${unit.$2}'),
+                        label: Text(
+                          unit.$2.isEmpty ? unit.$1 : '${unit.$1} · ${unit.$2}',
+                        ),
                         labelStyle: TextStyle(
                           fontSize: 12,
                           color: selected ? Colors.white : AppPalette.ink,

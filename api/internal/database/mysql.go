@@ -144,6 +144,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.InventoryCategory{},
 		&model.InventoryItem{},
 		&model.InventoryStockMovement{},
+		&model.InventoryUnit{},
 		&model.InventoryAdjustmentSession{},
 		&model.InventoryAdjustmentDetail{},
 		&model.InventorySetting{},

@@ -33,6 +33,10 @@ func RegisterInventoryRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	group.POST("/categories", ctrl.CreateCategory)
 	group.PUT("/categories/:id", ctrl.UpdateCategory)
 	group.DELETE("/categories/:id", ctrl.DeleteCategory)
+	group.GET("/units", ctrl.ListUnits)
+	group.POST("/units", ctrl.CreateUnit)
+	group.PUT("/units/:id", ctrl.UpdateUnit)
+	group.DELETE("/units/:id", ctrl.DeleteUnit)
 	group.GET("/settings", ctrl.GetSetting)
 	group.PUT("/settings", ctrl.SaveSetting)
 }
