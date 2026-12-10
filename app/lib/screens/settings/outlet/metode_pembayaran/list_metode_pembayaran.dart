@@ -587,7 +587,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       padding: EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          EmptyArt(icon: Icons.payments_outlined, asset: EmptyArt.wallet),
+          EmptyArt(asset: EmptyArt.wallet),
           SizedBox(height: 12),
           Text(
             "Tidak ada metode pembayaran",

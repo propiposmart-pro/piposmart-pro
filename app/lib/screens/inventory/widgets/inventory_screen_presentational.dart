@@ -265,11 +265,10 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
     ),
   );
 
-  Widget _manageCard() => Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-    ),
+  Widget _manageCard() => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(12),
+    clipBehavior: Clip.antiAlias,
     child: Column(
       children: [
         _manageTile(

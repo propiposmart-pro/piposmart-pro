@@ -496,6 +496,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             return ok;
           },
     );
+    if (mounted) await _loadTodayHistory();
   }
 
   Future<void> _showItemActions(Map<String, dynamic> item) async {
