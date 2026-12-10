@@ -287,7 +287,7 @@ extension _InventoryScreenPresentational on _InventoryScreenState {
         _manageTile(
           Icons.category_rounded,
           'Kelola Kategori',
-          () => _push(const InventorySettingsScreen()),
+          () => _push(const InventoryCategoriesScreen()),
         ),
         const Divider(
           height: 1,

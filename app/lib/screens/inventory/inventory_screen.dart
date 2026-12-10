@@ -14,6 +14,7 @@ import 'package:piposmart_pro/screens/inventory/inventory_settings_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_items_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_archived_items_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_units_screen.dart';
+import 'package:piposmart_pro/screens/inventory/inventory_categories_screen.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_global_history_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_history_screen.dart';

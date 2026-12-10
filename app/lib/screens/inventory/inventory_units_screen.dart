@@ -30,7 +30,13 @@ class InventoryUnitsScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
+        centerTitle: false,
         titleSpacing: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          color: AppPalette.ink,
+        ),
         title: const Text(
           'Kelola Satuan',
           style: TextStyle(
