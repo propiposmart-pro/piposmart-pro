@@ -147,6 +147,8 @@ func (s *resetDataService) invalidateResetCaches(outletID string) {
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID))
 	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s", outletID))
 	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID))
+	// Detail pelanggan di-cache per ID pelanggan (tanpa outlet), jadi bersihkan semua.
+	database.ClearCacheByPattern("pelanggan:detail:*")
 }
 
 func (s *resetDataService) createBackupSnapshot(tx *gorm.DB, outlet *model.Outlet, resetType string) ([]byte, model.DeletedStats, error) {
