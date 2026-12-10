@@ -184,7 +184,6 @@ class LayananSummaryHeader extends StatelessWidget {
     if (qty['kg']! > 0) parts.add('${clean(qty['kg']!)} Kg');
     if (qty['pcs']! > 0) parts.add('${clean(qty['pcs']!)} Pcs');
     if (qty['m']! > 0) parts.add('${clean(qty['m']!)} M');
-    if ((qty['koin'] ?? 0) > 0) parts.add('${clean(qty['koin']!)} Koin');
     if (parts.isEmpty) return '0';
     return parts.join(' • ');
   }

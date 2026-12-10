@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/auth_storage.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/providers/customer_provider.dart';
+import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +31,7 @@ const _resetOptions = [
     value: 'full',
     label: 'Reset Penuh',
     description:
-        'Kembalikan outlet ke kondisi awal: transaksi, pelanggan, koin, addon, pegawai, dan data master default',
+        'Kembalikan outlet ke kondisi awal: transaksi, pelanggan, deposit, pegawai, dan data master default',
     warning:
         'Semua transaksi, pelanggan, pegawai, layanan, item, parfum, metode pembayaran, dan kategori pengeluaran akan dihapus. Data master akan dikembalikan ke default.',
   ),
@@ -227,6 +230,14 @@ class _ResetDataOutletScreenState extends State<ResetDataOutletScreen> {
       if (response.statusCode == 200 && body['status'] == true) {
         CustomToast.show(context, message: 'Data outlet berhasil direset.');
         context.read<AppProvider>().fetchOutletProfile();
+        // Data di memori (pelanggan, deposit, transaksi) harus dimuat ulang
+        // supaya tidak menampilkan data lama tanpa perlu restart aplikasi.
+        final customers = context.read<CustomerProvider>();
+        final transactions = context.read<TransactionProvider>();
+        unawaited(Future.wait([
+          customers.fetchCustomers(),
+          transactions.fetchAllTransactions(),
+        ]).catchError((_) => <void>[]));
         Navigator.pop(context, true);
       } else {
         CustomToast.show(
