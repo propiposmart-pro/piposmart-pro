@@ -269,7 +269,12 @@ func (s *StatusService) SearchQueue(outletID string, query string) ([]model.Queu
 
 	args := []interface{}{outletID}
 
-	if strings.HasPrefix(strings.ToUpper(normalizedQuery), "TRX/") {
+	// Nomor pendek dari kasir, mis. "2" atau "#2": cocokkan ke TRX/{outlet}/2.
+	shortNo := strings.TrimPrefix(normalizedQuery, "#")
+	if shortNo != "" && isDigits(shortNo) {
+		baseSQL += ` AND t.tr_id = ?`
+		args = append(args, fmt.Sprintf("TRX/%s/%s", outletID, shortNo))
+	} else if strings.HasPrefix(strings.ToUpper(normalizedQuery), "TRX/") {
 		baseSQL += ` AND t.tr_id = ?`
 		args = append(args, normalizedQuery)
 	} else {
@@ -282,4 +287,13 @@ func (s *StatusService) SearchQueue(outletID string, query string) ([]model.Queu
 
 	err := s.db.Raw(baseSQL, args...).Scan(&results).Error
 	return results, err
+}
+
+func isDigits(v string) bool {
+	for _, r := range v {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return v != ""
 }

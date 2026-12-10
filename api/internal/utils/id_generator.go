@@ -152,11 +152,32 @@ func GenPelangganID(db *gorm.DB, outletID string) string {
 	return fmt.Sprintf("%s%03d", prefix, seq)
 }
 
-func GenTransaksiID(db *gorm.DB, outletID string) string {
-	datePart := time.Now().Format("20060102")
-	prefix := fmt.Sprintf("TRX/%s/%s", outletID, datePart)
-	seq := getLastSeq(db, "ac_transaksi", "tr_id", prefix, 4) + 1
-	return fmt.Sprintf("%s%04d", prefix, seq)
+// GenTransaksiID membuat nomor transaksi berformat TRX/{KODE_OUTLET}/{N}.
+// N adalah urutan per outlet yang tidak reset tiap hari dan tanpa nol di depan.
+// Penghitung diambil lewat UPDATE atomik + LAST_INSERT_ID (MySQL), sehingga
+// aman saat dua transaksi dibuat bersamaan. Harus dipanggil di dalam transaksi DB.
+func GenTransaksiID(db *gorm.DB, outletID string) (string, error) {
+	if err := db.Exec(
+		"INSERT IGNORE INTO ac_transaksi_seq (ts_outlet, ts_last_seq) VALUES (?, 0)",
+		outletID,
+	).Error; err != nil {
+		return "", err
+	}
+	res := db.Exec(
+		"UPDATE ac_transaksi_seq SET ts_last_seq = LAST_INSERT_ID(ts_last_seq + 1) WHERE ts_outlet = ?",
+		outletID,
+	)
+	if res.Error != nil {
+		return "", res.Error
+	}
+	if res.RowsAffected != 1 {
+		return "", fmt.Errorf("penghitung transaksi outlet %s tidak ditemukan", outletID)
+	}
+	var seq int64
+	if err := db.Raw("SELECT LAST_INSERT_ID()").Scan(&seq).Error; err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("TRX/%s/%d", outletID, seq), nil
 }
 
 func GenDetailTrxID(db *gorm.DB, trxID string) string {

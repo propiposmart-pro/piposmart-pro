@@ -52,12 +52,16 @@ func seedData(db *gorm.DB) {
 		fmt.Printf("⏳ Seeding status [%s]: ", status)
 		for i := 1; i <= 101; i++ {
 			err := db.Transaction(func(tx *gorm.DB) error {
+				trxID, err := utils.GenTransaksiID(tx, outletID)
+				if err != nil {
+					return err
+				}
 				// Variasi waktu agar testing pagination (limit 20) terlihat nyata di UI
 				now := time.Now().Add(time.Duration(-i) * time.Hour) 
 				
 				// 1. Header Transaksi (ac_transaksi)
 				trx := model.Transaksi{
-					ID:               utils.GenTransaksiID(tx, outletID),
+					ID:               trxID,
 					OutletID:         outletID,
 					PelangganID:      "PL.12.001.202602001",
 					// ParfumID:         stringPtr("PF.1.001.03"),
