@@ -54,6 +54,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   int _request = 0;
   bool _draft = false;
   bool _showHistory = false;
+  bool _showClosedPreview = false;
   bool _loading = true;
   bool _sending = false;
   bool _moreThreads = false;
@@ -125,7 +126,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           }
         }
         if (threads.isNotEmpty && _composer.text.isEmpty) {
-          _select(threads.first['id'] as int);
+          _select(threads.first['id'] as int, previewClosed: true);
           return;
         }
         _select(null, draft: true, preserveDraft: true);
@@ -185,6 +186,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     bool draft = false,
     bool history = false,
     bool preserveDraft = false,
+    bool previewClosed = false,
   }) {
     if (_sending) return;
     setState(() {
@@ -192,6 +194,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       _id = id;
       _draft = draft;
       _showHistory = history;
+      _showClosedPreview = previewClosed;
       _thread = null;
       _messages = [];
       _loading = !draft;
@@ -351,6 +354,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     final closed = _thread?['closed'] == true;
     return Scaffold(
       backgroundColor: colors.surface,
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
@@ -422,41 +426,34 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     color: Theme.of(context).brightness == Brightness.dark
                         ? colors.surfaceContainerLowest
                         : AppPalette.surface,
-                    child: _messages.isEmpty
+                    child: closed && _showClosedPreview
+                        ? _closedPreview(context)
+                        : _messages.isEmpty
                         ? _emptyChat(context)
-                        : ListView.builder(
-                            reverse: true,
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
-                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                            itemCount:
-                                _messages.length +
-                                (_messages.length >= 50 ? 1 : 0),
-                            itemBuilder: (context, index) {
-                              if (index == _messages.length) {
-                                return Center(
-                                  child: TextButton(
-                                    onPressed: _older,
-                                    child: const Text('Muat pesan lama'),
-                                  ),
-                                );
-                              }
-                              return _messageRow(context, index);
-                            },
-                          ),
+                        : _messageList(context),
                   ),
                 ),
                 SafeArea(
                   top: false,
+                  minimum: const EdgeInsets.only(bottom: 12),
                   child: closed
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                      ? Container(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              top: BorderSide(color: colors.outlineVariant),
+                            ),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
                           child: Wrap(
                             alignment: WrapAlignment.center,
                             spacing: 8,
                             children: [
-                              FilledButton.tonalIcon(
+                              FilledButton.icon(
                                 onPressed: _sending ? null : _reopen,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppPalette.primary,
+                                  foregroundColor: Colors.white,
+                                ),
                                 icon: const Icon(
                                   Icons.lock_open_rounded,
                                   size: 17,
@@ -524,10 +521,112 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
   }
 
+  Widget _messageList(BuildContext context) {
+    final shortThread = _messages.length <= 6;
+    const padding = EdgeInsets.fromLTRB(12, 12, 12, 14);
+    if (shortThread) {
+      return CustomScrollView(
+        reverse: true,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: padding,
+              child: Column(
+                children: [
+                  for (var index = _messages.length - 1; index >= 0; index--)
+                    _messageRow(context, index),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return ListView.builder(
+      reverse: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: padding,
+      itemCount: _messages.length + (_messages.length >= 50 ? 1 : 0),
+      itemBuilder: (context, index) => index == _messages.length
+          ? Center(
+              child: TextButton(
+                onPressed: _older,
+                child: const Text('Muat pesan lama'),
+              ),
+            )
+          : _messageRow(context, index),
+    );
+  }
+
+  Widget _closedPreview(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final lastMessage = _messages.isEmpty
+        ? null
+        : _messages.first['body']?.toString().trim().replaceAll(
+            RegExp(r'\s+'),
+            ' ',
+          );
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 36, 20, 16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            children: [
+              const SupportChatIcon(size: 52),
+              const SizedBox(height: 14),
+              Text(
+                'Ada yang bisa kami bantu?',
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Lanjutkan chat sebelumnya atau mulai chat baru.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 22),
+              Material(
+                color: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    color: colors.onSurfaceVariant,
+                    size: 20,
+                  ),
+                  title: const Text('Percakapan terakhir'),
+                  subtitle: Text(
+                    lastMessage?.isNotEmpty == true ? lastMessage! : 'Selesai',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => setState(() => _showClosedPreview = false),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _emptyChat(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
