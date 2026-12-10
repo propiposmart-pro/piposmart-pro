@@ -10,9 +10,10 @@ import '../../core/utils/api_client.dart';
 import '../../core/utils/auth_storage.dart';
 
 class SupportChatScreen extends StatefulWidget {
-  const SupportChatScreen({super.key, this.conversationId});
+  const SupportChatScreen({super.key, this.conversationId, this.initialDraft});
 
   final int? conversationId;
+  final String? initialDraft;
 
   @override
   State<SupportChatScreen> createState() => _SupportChatScreenState();
@@ -64,6 +65,13 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   void initState() {
     super.initState();
     _id = widget.conversationId;
+    final draft = widget.initialDraft;
+    if (draft != null && draft.isNotEmpty) {
+      _composer.value = TextEditingValue(
+        text: draft,
+        selection: TextSelection.collapsed(offset: draft.length),
+      );
+    }
     _refresh();
     _connect();
     _poll = Timer.periodic(const Duration(seconds: 12), (_) {
@@ -112,15 +120,15 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         final threads = payload as List<dynamic>;
         for (final thread in threads) {
           if (thread['closed'] == false) {
-            _select(thread['id'] as int);
+            _select(thread['id'] as int, preserveDraft: true);
             return;
           }
         }
-        if (threads.isNotEmpty) {
+        if (threads.isNotEmpty && _composer.text.isEmpty) {
           _select(threads.first['id'] as int);
           return;
         }
-        _select(null, draft: true);
+        _select(null, draft: true, preserveDraft: true);
         return;
       }
       setState(() {
@@ -172,7 +180,12 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     }
   }
 
-  void _select(int? id, {bool draft = false, bool history = false}) {
+  void _select(
+    int? id, {
+    bool draft = false,
+    bool history = false,
+    bool preserveDraft = false,
+  }) {
     if (_sending) return;
     setState(() {
       _request++;
@@ -183,7 +196,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       _messages = [];
       _loading = !draft;
       _error = null;
-      _composer.clear();
+      if (!preserveDraft) _composer.clear();
       _pendingBody = null;
       _pendingClientId = null;
     });

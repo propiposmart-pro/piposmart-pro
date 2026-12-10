@@ -2,22 +2,30 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../data/models/notif_model.dart';
 import '../../core/utils/api_client.dart';
 import '../../shared/widgets/app_cached_network_image.dart';
 import '../../shared/widgets/tappable_notification_image.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import '../../core/service/notification_navigation_service.dart';
+import '../../providers/auth_provider.dart';
+import '../settings/support_chat_screen.dart';
 
 class NotificationDetailScreen extends StatelessWidget {
   final NotifModel notif;
 
   const NotificationDetailScreen({super.key, required this.notif});
 
-  static const _langganan = {'MEMBERSHIP', 'SUBSCRIPTION', 'LANGGANAN', 'BILLING'};
+  static const _langganan = {
+    'MEMBERSHIP',
+    'SUBSCRIPTION',
+    'LANGGANAN',
+    'BILLING',
+  };
 
   String get _categoryLabel {
-    final k = notif.kategori.toUpperCase();
+    final k = notif.kategori.trim().toUpperCase();
     if (_langganan.contains(k)) return 'Langganan';
     switch (k) {
       case 'PROMO':
@@ -34,6 +42,9 @@ class NotificationDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imageUrl = _resolveImageUrl(notif.imageUrl);
+    final canAskAboutPromo =
+        notif.isPromo &&
+        context.select<AuthProvider, bool>((auth) => auth.actorType == 'user');
     final hasAction = NotificationNavigationService.hasUsefulAction(
       notif.payload,
     );
@@ -166,33 +177,84 @@ class NotificationDetailScreen extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: SizedBox(
-            height: 50,
-            child: ElevatedButton(
-              onPressed: () async {
-                if (hasAction) {
-                  await NotificationNavigationService.open(notif.payload);
-                  return;
-                }
-                if (context.mounted) Navigator.pop(context);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppPalette.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (hasAction || !canAskAboutPromo)
+                SizedBox(
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      if (hasAction) {
+                        await NotificationNavigationService.open(notif.payload);
+                        return;
+                      }
+                      if (context.mounted) Navigator.pop(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppPalette.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      buttonLabel,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              child: Text(
-                buttonLabel,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: AppFont.w600,
+              if (canAskAboutPromo) ...[
+                if (hasAction) const SizedBox(height: 8),
+                SizedBox(
+                  height: 50,
+                  child: hasAction
+                      ? OutlinedButton.icon(
+                          onPressed: () => _openPromoChat(context),
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Tanya promo ini'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () => _openPromoChat(context),
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Tanya promo ini'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppPalette.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
                 ),
-              ),
-            ),
+              ],
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _openPromoChat(BuildContext context) {
+    final title = String.fromCharCodes(notif.judul.trim().runes.take(200));
+    final id = String.fromCharCodes(notif.masterId.trim().runes.take(80));
+    final subject = title.isEmpty ? 'promo ini' : 'promo “$title”';
+    final reference = id.isEmpty ? '' : '\nReferensi promo: $id';
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SupportChatScreen(
+          initialDraft: 'Halo, saya ingin bertanya tentang $subject.$reference',
         ),
       ),
     );

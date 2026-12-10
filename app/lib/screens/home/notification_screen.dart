@@ -278,9 +278,10 @@ class _NotificationScreenState extends State<NotificationScreen>
                     if (!mounted) return;
                     // Detail entitas yang valid langsung terbuka. Informasi
                     // umum dan tujuan yang gagal di-resolve tetap bisa dibaca.
-                    if (NotificationNavigationService.canOpenDirectly(
-                      notif.payload,
-                    )) {
+                    if (!notif.isPromo &&
+                        NotificationNavigationService.canOpenDirectly(
+                          notif.payload,
+                        )) {
                       final opened = await NotificationNavigationService.open(
                         notif.payload,
                       );

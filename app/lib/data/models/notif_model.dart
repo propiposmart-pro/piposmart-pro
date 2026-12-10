@@ -14,6 +14,8 @@ class NotifModel {
   final int schemaVersion;
   final Map<String, dynamic> payload;
 
+  bool get isPromo => kategori.trim().toUpperCase() == 'PROMO';
+
   NotifModel({
     required this.id,
     required this.masterId,
