@@ -217,7 +217,7 @@ func (s *ReportService) GetOperationalSummary(outletID string, start, end string
 func (s *ReportService) GetServiceReport(outletID string, start, end string, page, limit int) (model.ServiceReportResponse, error) {
 	res := model.ServiceReportResponse{}
 	res.List = []model.ServiceBreakdown{}
-	res.Header.TotalQuantity = map[string]float64{"kg": 0, "pcs": 0, "m": 0, "koin": 0}
+	res.Header.TotalQuantity = map[string]float64{"kg": 0, "pcs": 0, "m": 0}
 
 	type serviceDetailRow struct {
 		DetailID     string
@@ -340,7 +340,7 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 		}
 	}
 
-	var totalQtyKg, totalQtyPcs, totalQtyM, totalQtyKoin float64
+	var totalQtyKg, totalQtyPcs, totalQtyM float64
 	res.Header.TotalPesanan = int64(len(transactionIDs))
 	for i, item := range res.List {
 		res.Header.TotalLayanan++
@@ -354,8 +354,6 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 			totalQtyPcs += item.Qty
 		case "mtr", "m", "meter":
 			totalQtyM += item.Qty
-		case "koin", "coin":
-			totalQtyKoin += item.Qty
 		}
 
 		// Kita normalisasi satuannya di list biar rapi di UI
@@ -365,8 +363,7 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 	res.Header.TotalQuantity = map[string]float64{
 		"kg":   totalQtyKg,
 		"pcs":  totalQtyPcs,
-		"m":    totalQtyM,
-		"koin": totalQtyKoin,
+		"m":   totalQtyM,
 	}
 
 	res.Page = page
