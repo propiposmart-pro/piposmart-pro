@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:web_socket_channel/io.dart';
 
+import '../../core/theme/app_palette.dart';
 import '../../core/utils/api_client.dart';
 import '../../core/utils/auth_storage.dart';
 
@@ -15,6 +16,30 @@ class SupportChatScreen extends StatefulWidget {
 
   @override
   State<SupportChatScreen> createState() => _SupportChatScreenState();
+}
+
+class SupportChatIcon extends StatelessWidget {
+  const SupportChatIcon({super.key, this.size = 36});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppPalette.primary,
+          borderRadius: BorderRadius.circular(size * .32),
+        ),
+        child: Icon(
+          Icons.headset_mic_rounded,
+          size: size * .5,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
 }
 
 class _SupportChatScreenState extends State<SupportChatScreen> {
@@ -274,23 +299,35 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     return Scaffold(
       backgroundColor: colors.surface,
       appBar: AppBar(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
         titleSpacing: 0,
+        leading: BackButton(
+          onPressed: _showHistory ? () => _select(null) : null,
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: colors.outlineVariant),
+        ),
         title: inChat
             ? Row(
                 children: [
-                  CircleAvatar(
-                    backgroundColor: colors.primaryContainer,
-                    foregroundColor: colors.onPrimaryContainer,
-                    child: const Icon(Icons.support_agent_rounded),
-                  ),
+                  const SupportChatIcon(),
                   const SizedBox(width: 10),
                   Flexible(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Customer Support',
                           overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: colors.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                         Text(
                           closed ? 'Percakapan selesai' : 'Piposmart Pro',
@@ -302,13 +339,17 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   ),
                 ],
               )
-            : const Text('Riwayat Chat CS'),
+            : Text(
+                'Riwayat Chat',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
         actions: [
           if (inChat)
             IconButton(
               onPressed: _sending ? null : () => _select(null, history: true),
               tooltip: 'Riwayat percakapan',
-              icon: const Icon(Icons.history_rounded),
+              icon: const Icon(Icons.history_rounded, size: 22),
+              color: colors.onSurfaceVariant,
             ),
         ],
       ),
@@ -325,7 +366,9 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   TextButton(onPressed: _refresh, child: Text(_error!)),
                 Expanded(
                   child: ColoredBox(
-                    color: colors.surfaceContainerLow,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? colors.surfaceContainerLowest
+                        : AppPalette.surface,
                     child: _messages.isEmpty
                         ? _emptyChat(context)
                         : ListView.builder(
@@ -357,7 +400,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                           padding: const EdgeInsets.all(10),
                           child: FilledButton.tonalIcon(
                             onPressed: () => _select(null, draft: true),
-                            icon: const Icon(Icons.add_comment_outlined),
+                            icon: const Icon(
+                              Icons.add_comment_rounded,
+                              size: 18,
+                            ),
                             label: const Text('Mulai percakapan baru'),
                           ),
                         )
@@ -369,15 +415,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: colors.primaryContainer,
-                    foregroundColor: colors.onPrimaryContainer,
-                    child: const Icon(Icons.chat_bubble_outline_rounded),
-                  ),
+                  leading: const SupportChatIcon(),
                   title: const Text('Buka chat aktif'),
-                  onTap: () {
-                    _select(null);
-                  },
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _select(null),
                 ),
                 if (_threads.isEmpty)
                   const Padding(
@@ -389,7 +430,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     leading: CircleAvatar(
                       backgroundColor: colors.surfaceContainerHighest,
                       foregroundColor: colors.onSurfaceVariant,
-                      child: const Icon(Icons.support_agent_rounded),
+                      child: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 19,
+                      ),
                     ),
                     title: Text('Percakapan #${thread['id']}'),
                     subtitle: Text(
@@ -423,12 +467,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 32,
-              backgroundColor: colors.primaryContainer,
-              foregroundColor: colors.onPrimaryContainer,
-              child: const Icon(Icons.support_agent_rounded, size: 34),
-            ),
+            const SupportChatIcon(size: 56),
             const SizedBox(height: 14),
             Text(
               'Ada yang bisa kami bantu?',
@@ -436,7 +475,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Tulis pesan untuk menghubungi tim Piposmart Pro.',
+              'Tulis pesan untuk tim Piposmart Pro.',
               textAlign: TextAlign.center,
               style: TextStyle(color: colors.onSurfaceVariant),
             ),
@@ -467,7 +506,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.surfaceContainerHighest,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Padding(
@@ -477,7 +516,9 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 ),
                 child: Text(
                   localization.formatShortDate(at),
-                  style: Theme.of(context).textTheme.labelSmall,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -495,7 +536,21 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 margin: const EdgeInsets.symmetric(vertical: 3),
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                 decoration: BoxDecoration(
-                  color: incoming ? colors.surface : colors.primaryContainer,
+                  color: incoming
+                      ? colors.surface
+                      : Theme.of(context).brightness == Brightness.dark
+                      ? Color.alphaBlend(
+                          AppPalette.primary.withValues(alpha: .3),
+                          colors.surface,
+                        )
+                      : AppPalette.primarySoft,
+                  border: Border.all(
+                    color:
+                        incoming ||
+                            Theme.of(context).brightness == Brightness.dark
+                        ? colors.outlineVariant
+                        : AppPalette.primaryBorder,
+                  ),
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(16),
                     topRight: const Radius.circular(16),
@@ -509,11 +564,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   children: [
                     Text(
                       message['body'] as String,
-                      style: TextStyle(
-                        color: incoming
-                            ? colors.onSurface
-                            : colors.onPrimaryContainer,
-                      ),
+                      style: TextStyle(color: colors.onSurface, height: 1.35),
                     ),
                     if (at != null)
                       Padding(
@@ -538,8 +589,15 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
 
   Widget _composerBar(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(22),
+      borderSide: BorderSide(color: colors.outlineVariant),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -552,16 +610,20 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: colors.surfaceContainerLow,
+                fillColor: colors.surface,
                 hintText: 'Tulis pesan…',
                 counterText: '',
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
+                border: outline,
+                enabledBorder: outline,
+                focusedBorder: outline.copyWith(
+                  borderSide: const BorderSide(
+                    color: AppPalette.primary,
+                    width: 1.4,
+                  ),
                 ),
               ),
             ),
@@ -570,14 +632,24 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           ValueListenableBuilder(
             valueListenable: _composer,
             builder: (context, value, child) => IconButton.filled(
+              style: IconButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: colors.surfaceContainerHighest,
+                disabledForegroundColor: colors.onSurfaceVariant,
+                minimumSize: const Size.square(46),
+              ),
               onPressed: _sending || value.text.trim().isEmpty ? null : _send,
               tooltip: 'Kirim pesan',
               icon: _sending
                   ? const SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppPalette.primary,
+                      ),
                     )
-                  : const Icon(Icons.send_rounded, size: 20),
+                  : const Icon(Icons.send_rounded, size: 19),
             ),
           ),
         ],

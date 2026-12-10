@@ -291,7 +291,8 @@ class _SettingScreenState extends State<SettingScreen> {
                       _buildMenuItem(
                         'assets/asset_piposmartPro/icons/ic3d_support.webp',
                         'Chat Customer Support',
-                        'Hubungi CS langsung dari aplikasi',
+                        'Hubungi tim Piposmart Pro',
+                        leadingIcon: const SupportChatIcon(size: 40),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const SupportChatScreen()),
                         ),
@@ -645,6 +646,7 @@ class _SettingScreenState extends State<SettingScreen> {
     String title,
     String sub, {
     required VoidCallback onTap,
+    Widget? leadingIcon,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -664,7 +666,7 @@ class _SettingScreenState extends State<SettingScreen> {
             horizontal: 16,
             vertical: 4,
           ),
-          leading: _buildLeadingIcon(iconPath),
+          leading: leadingIcon ?? _buildLeadingIcon(iconPath),
           title: Text(title, style: _menuTitleStyle(context)),
           subtitle: Text(sub, style: _menuSubtitleStyle(context)),
           trailing: const Icon(
