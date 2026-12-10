@@ -60,6 +60,8 @@ type InventoryStockMovement struct {
 	ActorType     string    `gorm:"column:ism_actor_type;size:20" json:"actor_type"`
 	ActorName     string    `gorm:"->" json:"actor_name"`
 	Reference     string    `gorm:"column:ism_reference;size:40;index" json:"reference"`
+	Supplier      string    `gorm:"column:ism_supplier;size:120" json:"supplier"`
+	ExpenseID     string    `gorm:"column:ism_expense_id;size:50" json:"expense_id"`
 	PurchaseTotal *float64  `gorm:"column:ism_purchase_total" json:"purchase_total,omitempty"`
 	UnitCost      *float64  `gorm:"column:ism_unit_cost" json:"unit_cost,omitempty"`
 	CreatedAt     time.Time `gorm:"column:ism_created;autoCreateTime" json:"created_at"`

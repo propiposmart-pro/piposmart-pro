@@ -12,7 +12,9 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_settings_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_items_screen.dart';
-import 'package:piposmart_pro/screens/inventory/inventory_update_stock_screen.dart';
+import 'package:piposmart_pro/screens/inventory/inventory_archived_items_screen.dart';
+import 'package:piposmart_pro/screens/inventory/inventory_units_screen.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_global_history_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_history_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_adjust_stock_screen.dart';
@@ -35,176 +37,216 @@ class InventoryScreen extends StatefulWidget {
 class _InventoryScreenState extends State<InventoryScreen> {
   bool _isExporting = false;
   bool _didRequestInitialLoad = false;
+  List<Map<String, dynamic>> _todayHistory = const [];
+  bool _historyLoading = true;
 
   @override
   Widget build(BuildContext context) {
     final inventory = context.watch<InventoryProvider>();
     _ensureInitialLoad(inventory);
-    final items = inventory.items.map(_toStock).toList();
-    final itemCountByCategory = <String, int>{};
-    for (final item in inventory.items) {
-      final categoryID = item['category_id']?.toString();
-      if (categoryID == null || categoryID.isEmpty) continue;
-      itemCountByCategory.update(
-        categoryID,
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
-    }
-    final usedCategories =
-        inventory.categories
-            .where(
-              (category) =>
-                  (itemCountByCategory[category['id']?.toString()] ?? 0) > 0,
-            )
-            .toList()
-          ..sort((a, b) {
-            final aCount = itemCountByCategory[a['id']?.toString()] ?? 0;
-            final bCount = itemCountByCategory[b['id']?.toString()] ?? 0;
-            return bCount.compareTo(aCount);
-          });
-    final visibleCategories = usedCategories.take(5).toList();
-    final criticalItems = items
-        .where((item) => item.$4 == 'HABIS' || item.$4 == 'MENIPIS')
+    final outOfStock = inventory.items
+        .where((i) => ((i['stock'] as num?)?.toDouble() ?? 0) <= 0)
         .toList();
     final isInitialLoading = !inventory.hasLoaded || inventory.isLoading;
     final isEmpty =
         inventory.hasLoaded && !inventory.isLoading && inventory.items.isEmpty;
     return AppScaffold(
-      backgroundColor: AppPalette.surface,
-      floatingActionButton: SizedBox(
-        height: 50,
-        child: ElevatedButton.icon(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const InventoryAnalyticsScreen()),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
-            elevation: 4,
-            shadowColor: Colors.black.withValues(alpha: .2),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          icon: const Icon(Icons.insights_outlined, size: 21),
-          label: const Text(
-            'Analitik',
-            style: TextStyle(fontWeight: AppFont.w700),
-          ),
-        ),
-      ),
+      backgroundColor: const Color(0xFFF1F2F4),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
-          child: _bottomAction(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 12,
+                offset: Offset(0, -2),
+              ),
+            ],
+          ),
+          child: _bottomActions(),
         ),
       ),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final h = c.maxWidth > 650 ? c.maxWidth * .18 : 18.0;
-            return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(h, 12, h, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _header(context),
-                  const SizedBox(height: 16),
-                  _summary(
-                    inventory.totalItems,
-                    inventory.lowStock,
-                    inventory.outOfStock,
-                  ),
-                  if (isInitialLoading)
-                    const InventoryLoadingShimmer()
-                  else if (isEmpty)
-                    InventoryEmptyState(
-                      icon: Icons.inventory_2_outlined,
-                      title: inventory.categories.isEmpty
-                          ? 'Inventory belum disiapkan'
-                          : 'Belum ada barang inventory',
-                      subtitle: inventory.categories.isEmpty
-                          ? 'Buat kategori lalu tambahkan barang agar stok dapat mulai dipantau.'
-                          : 'Kategori sudah tersedia. Tambahkan barang pertama untuk mulai mencatat stok.',
-                      actionLabel: inventory.categories.isEmpty
-                          ? 'Kelola Inventory'
-                          : 'Tambah Barang',
-                      onAction: inventory.categories.isEmpty
-                          ? () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const InventorySettingsScreen(),
-                              ),
-                            )
-                          : () => _showItemEditor(),
-                    )
-                  else ...[
-                    if (criticalItems.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      _title(
-                        'Perlu Diperhatikan',
-                        action: 'LIHAT SEMUA',
-                        onAction: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const InventoryItemsScreen(
-                              initialCriticalOnly: true,
-                            ),
-                          ),
+        child: Column(
+          children: [
+            _appBar(context),
+            Expanded(
+              child: RefreshIndicator(
+                color: AppPalette.primary,
+                onRefresh: _refresh,
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final h = c.maxWidth > 650 ? c.maxWidth * .18 : 14.0;
+                    return ListView(
+                      padding: EdgeInsets.fromLTRB(h, 6, h, 18),
+                      children: [
+                        _statCards(
+                          inventory.outOfStock,
+                          inventory.lowStock,
+                          inventory.totalItems,
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      ...criticalItems.take(3).map(_stock),
-                      const SizedBox(height: 18),
-                    ] else
-                      const SizedBox(height: 20),
-                    _title(
-                      'Kategori Barang',
-                      action: usedCategories.length > 5 ? 'LIHAT SEMUA' : null,
-                      onAction: usedCategories.length > 5
-                          ? () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const InventoryItemsScreen(),
+                        const SizedBox(height: 12),
+                        _allStockBanner(),
+                        const SizedBox(height: 12),
+                        _manageCard(),
+                        if (isInitialLoading)
+                          const InventoryLoadingShimmer()
+                        else if (isEmpty)
+                          InventoryEmptyState(
+                            icon: Icons.inventory_2_outlined,
+                            title: inventory.categories.isEmpty
+                                ? 'Inventory belum disiapkan'
+                                : 'Belum ada barang inventory',
+                            subtitle: inventory.categories.isEmpty
+                                ? 'Buat kategori lalu tambahkan barang agar stok dapat mulai dipantau.'
+                                : 'Kategori sudah tersedia. Tambahkan barang pertama untuk mulai mencatat stok.',
+                            actionLabel: inventory.categories.isEmpty
+                                ? 'Kelola Kategori'
+                                : 'Tambah Barang',
+                            onAction: inventory.categories.isEmpty
+                                ? () => _push(const InventorySettingsScreen())
+                                : () => _showItemEditor(),
+                          )
+                        else ...[
+                          if (outOfStock.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            _sectionTitle(
+                              'Stok Habis',
+                              onSeeAll: () => _push(
+                                const InventoryItemsScreen(
+                                  initialCriticalOnly: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            ...outOfStock.take(3).map(_outOfStockCard),
+                          ],
+                          const SizedBox(height: 18),
+                          _sectionTitle(
+                            'Riwayat Stock Hari ini',
+                            subtitle: 'Hanya menampilkan 5 riwayat terbaru',
+                            onSeeAll: _openHistory,
+                          ),
+                          const SizedBox(height: 10),
+                          if (_historyLoading)
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: AppPalette.primary,
+                                ),
                               ),
                             )
-                          : null,
-                    ),
-                    const SizedBox(height: 10),
-                    if (inventory.isLoading && inventory.categories.isEmpty)
-                      const SizedBox(
-                        height: 250,
-                        child: InventoryShimmer(itemCount: 3, compact: true),
-                      )
-                    else if (visibleCategories.isNotEmpty)
-                      _categories(visibleCategories),
-                    const SizedBox(height: 12),
-                    _actions(),
-                  ],
-                ],
+                          else if (_todayHistory.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 40),
+                              child: Center(
+                                child: Text(
+                                  'Belum ada riwayat hari ini',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            ..._todayHistory.take(5).map(_historyRow),
+                        ],
+                      ],
+                    );
+                  },
+                ),
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
   }
 
   void _ensureInitialLoad(InventoryProvider inventory) {
-    if (_didRequestInitialLoad || inventory.hasLoaded) return;
+    if (_didRequestInitialLoad) return;
     _didRequestInitialLoad = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await inventory.fetchOverview();
-      try {
-        await inventory.fetchSetting();
-      } catch (_) {}
+      if (!inventory.hasLoaded) {
+        await inventory.fetchOverview();
+        try {
+          await inventory.fetchSetting();
+        } catch (_) {}
+      }
+      await _loadTodayHistory();
     });
+  }
+
+  Future<void> _loadTodayHistory() async {
+    final today = DateTime.now();
+    try {
+      final rows = await context.read<InventoryProvider>().fetchAllMovements(
+        startDate: today,
+        endDate: today,
+      );
+      rows.sort(
+        (a, b) => (b['created_at']?.toString() ?? '').compareTo(
+          a['created_at']?.toString() ?? '',
+        ),
+      );
+      if (mounted) setState(() => _todayHistory = rows);
+    } catch (_) {
+      if (mounted) setState(() => _todayHistory = const []);
+    } finally {
+      if (mounted) setState(() => _historyLoading = false);
+    }
+  }
+
+  Future<void> _refresh() async {
+    await context.read<InventoryProvider>().fetchOverview();
+    await _loadTodayHistory();
+  }
+
+  Future<void> _push(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) await _refresh();
+  }
+
+  void _openHistory() => _push(const InventoryGlobalHistoryScreen());
+
+  Future<void> _openStockForm(String type, {Object? itemID}) async {
+    final provider = context.read<InventoryProvider>();
+    if (provider.items.isEmpty) {
+      CustomToast.show(
+        context,
+        message: 'Tambahkan barang inventory terlebih dahulu',
+        isError: true,
+      );
+      return;
+    }
+    final saved = await InventoryStockFormSheet.show(
+      context,
+      type: type,
+      initialItemID: itemID?.toString(),
+    );
+    if (saved && mounted) await _loadTodayHistory();
+  }
+
+  void _onMenu(String value) {
+    switch (value) {
+      case 'analytics':
+        _push(const InventoryAnalyticsScreen());
+      case 'adjust':
+        _push(const InventoryAdjustStockScreen());
+      case 'archived':
+        _push(const InventoryArchivedItemsScreen());
+      case 'export':
+        _showExportSheet();
+      case 'settings':
+        _push(const InventorySettingsScreen());
+    }
   }
 
   Future<void> _showExportSheet() async {
@@ -655,14 +697,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
     if (!mounted || action == null) return;
     switch (action) {
       case 'update':
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => InventoryUpdateStockScreen(
-              initialItemID: item['id']?.toString(),
-            ),
-          ),
-        );
+        await _openStockForm('in', itemID: item['id']);
         return;
       case 'edit':
         await _showItemEditor(item: item);
