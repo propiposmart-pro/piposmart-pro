@@ -68,6 +68,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.SupportConversation{},
 		&model.SupportMessage{},
 		&model.SupportWebToken{},
+		&model.SystemConfig{},
 		&model.MasterLoginKey{},
 		&model.MasterLoginAudit{},
 		&model.User{},

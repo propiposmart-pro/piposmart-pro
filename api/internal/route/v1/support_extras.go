@@ -5,20 +5,86 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
-	"piposmart/internal/config"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
+	"piposmart/internal/sysconfig"
 	"piposmart/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
 
-// Jam layanan CS ditampilkan di aplikasi (WIB).
-const supportHours = "Senin–Sabtu, 08.00–17.00 WIB"
+var supportDayNames = []string{"", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"}
+
+func supportIntSetting(key string, def, min, max int) int {
+	v, err := strconv.Atoi(sysconfig.Get(key, ""))
+	if err != nil || v < min || v > max {
+		return def
+	}
+	return v
+}
+
+// supportOpenDays: hari layanan (1=Senin … 7=Minggu), default Senin–Sabtu.
+func supportOpenDays() []int {
+	var days []int
+	for _, part := range strings.Split(sysconfig.Get("SUPPORT_OPEN_DAYS", "1,2,3,4,5,6"), ",") {
+		if d, err := strconv.Atoi(strings.TrimSpace(part)); err == nil && d >= 1 && d <= 7 {
+			days = append(days, d)
+		}
+	}
+	if len(days) == 0 {
+		return []int{1, 2, 3, 4, 5, 6}
+	}
+	sort.Ints(days)
+	return days
+}
+
+func supportHourRange() (int, int) {
+	open := supportIntSetting("SUPPORT_OPEN_HOUR", 8, 0, 23)
+	close := supportIntSetting("SUPPORT_CLOSE_HOUR", 17, 1, 24)
+	if close <= open {
+		return 8, 17
+	}
+	return open, close
+}
+
+func supportIdleTimeout() time.Duration {
+	return time.Duration(supportIntSetting("SUPPORT_IDLE_MINUTES", 30, 5, 24*60)) * time.Minute
+}
+
+// supportHoursText, mis. "Senin–Sabtu, 08.00–17.00 WIB".
+func supportHoursText() string {
+	days := supportOpenDays()
+	label := ""
+	contiguous := true
+	for i := 1; i < len(days); i++ {
+		if days[i] != days[i-1]+1 {
+			contiguous = false
+		}
+	}
+	switch {
+	case len(days) == 7:
+		label = "Setiap hari"
+	case len(days) == 1:
+		label = supportDayNames[days[0]]
+	case contiguous:
+		label = supportDayNames[days[0]] + "–" + supportDayNames[days[len(days)-1]]
+	default:
+		names := make([]string, len(days))
+		for i, d := range days {
+			names[i] = supportDayNames[d]
+		}
+		label = strings.Join(names, ", ")
+	}
+	open, close := supportHourRange()
+	return fmt.Sprintf("%s, %02d.00–%02d.00 WIB", label, open, close)
+}
 
 var supportAttachmentTypes = map[string]bool{"image": true, "file": true, "audio": true}
 
@@ -104,19 +170,24 @@ func (h supportChat) typing(c *gin.Context) {
 // supportInHours: Senin–Sabtu 08.00–17.00 WIB.
 func supportInHours(now time.Time) bool {
 	wib := now.In(time.FixedZone("WIB", 7*60*60))
-	if wib.Weekday() == time.Sunday {
+	day := int(wib.Weekday())
+	if day == 0 {
+		day = 7
+	}
+	if !slices.Contains(supportOpenDays(), day) {
 		return false
 	}
-	return wib.Hour() >= 8 && wib.Hour() < 17
+	open, close := supportHourRange()
+	return wib.Hour() >= open && wib.Hour() < close
 }
 
 func (h supportChat) status(c *gin.Context) {
 	c.JSON(200, gin.H{
 		"support_online": supportStaffOnline(c.Request.Context()),
-		"hours":          supportHours,
+		"hours":          supportHoursText(),
 		"in_hours":       supportInHours(time.Now()),
 		// Nomor telepon/WhatsApp CS (format 62xxx). Kosong = tombol telepon disembunyikan.
-		"phone": strings.TrimSpace(config.GetEnv("SUPPORT_PHONE", "")),
+		"phone": strings.TrimSpace(sysconfig.Get("SUPPORT_PHONE", "")),
 	})
 }
 

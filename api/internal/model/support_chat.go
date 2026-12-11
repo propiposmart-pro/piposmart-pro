@@ -37,3 +37,14 @@ type SupportWebToken struct {
 	Token   string `gorm:"primaryKey;size:384"`
 	AdminID string `gorm:"size:64;not null;index"`
 }
+
+// SystemConfig: pengaturan sistem yang bisa diubah Master Admin dari admin
+// panel tanpa redeploy (mis. nomor CS, grup WhatsApp, token Fonnte).
+type SystemConfig struct {
+	Key       string    `gorm:"column:sc_key;primaryKey;size:64" json:"key"`
+	Value     string    `gorm:"column:sc_value;type:text" json:"-"`
+	UpdatedBy string    `gorm:"column:sc_updated_by;size:64" json:"updated_by"`
+	UpdatedAt time.Time `gorm:"column:sc_updated_at;autoUpdateTime" json:"updated_at"`
+}
+
+func (SystemConfig) TableName() string { return "ac_system_config" }

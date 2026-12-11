@@ -8,8 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"piposmart/internal/config"
 	"piposmart/internal/model"
+	"piposmart/internal/sysconfig"
 	"piposmart/internal/thirdparty/fonnte"
 	"piposmart/internal/utils"
 
@@ -34,10 +34,6 @@ const (
 	supportChangeTopic = "Ganti topik"
 	// Opsi untuk kembali satu langkah ke pertanyaan sebelumnya.
 	supportBack = "Kembali"
-
-	// Sesi yang diam 30 menit (dan tidak sedang menunggu balasan CS) ditutup,
-	// jadi kunjungan berikutnya mulai lagi dari sapaan.
-	supportIdleTimeout = 30 * time.Minute
 )
 
 var supportTopicOrder = []string{
@@ -64,7 +60,7 @@ func expireIdleSupport(db *gorm.DB) {
 		JOIN support_messages sm ON sm.id = sc.last_message_id
 		SET sc.closed = 1
 		WHERE sc.closed = 0 AND sm.from_support = 1 AND sm.created_at < ?`,
-		time.Now().Add(-supportIdleTimeout))
+		time.Now().Add(-supportIdleTimeout()))
 }
 
 func (h supportChat) addBotMessage(tx *gorm.DB, thread *model.SupportConversation, body string, options []string) error {
@@ -225,13 +221,13 @@ func (h supportChat) handoff(tx *gorm.DB, thread *model.SupportConversation) {
 	thread.BotStep = botStepHandoff
 	_ = h.addBotMessage(tx, thread,
 		"Terima kasih! 🙏 Pesanmu sudah kami teruskan ke tim Customer Support. "+
-			"CS kami akan segera membalas di chat ini.\n\nJam layanan: "+supportHours+".", nil)
+			"CS kami akan segera membalas di chat ini.\n\nJam layanan: "+supportHoursText()+".", nil)
 }
 
 // supportGroupAlert mengirim pemberitahuan ke grup WhatsApp CS lewat Fonnte.
 // Aktif bila FONNTE_SUPPORT_GROUP_ID diisi.
 func (h supportChat) supportGroupAlert(thread model.SupportConversation, kind string, description string) {
-	groupID := strings.TrimSpace(config.GetEnv("FONNTE_SUPPORT_GROUP_ID", ""))
+	groupID := strings.TrimSpace(sysconfig.Get("FONNTE_SUPPORT_GROUP_ID", ""))
 	if groupID == "" || kind == "" {
 		return
 	}
@@ -245,7 +241,7 @@ func (h supportChat) supportGroupAlert(thread model.SupportConversation, kind st
 			who += " (" + phone + ")"
 		}
 		link := ""
-		if base := strings.TrimRight(config.GetEnv("ADMIN_WEB_URL", ""), "/"); base != "" {
+		if base := strings.TrimRight(sysconfig.Get("ADMIN_WEB_URL", ""), "/"); base != "" {
 			link = fmt.Sprintf("\nBuka: %s/support-chat?conversation=%d", base, thread.ID)
 		}
 		topic := thread.Topic

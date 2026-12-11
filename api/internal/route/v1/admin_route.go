@@ -174,6 +174,7 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		SetupAdminTutorialRoutes(adminGroup, db)
 		SetupAdminLegalDocumentRoutes(adminGroup, db)
 		SetupAdminAppSettingRoutes(adminGroup, db)
+		SetupAdminSystemConfigRoutes(adminGroup, db)
 		SetupLeadOpsRoutes(adminGroup, db)
 
 		// 11. Admin Account & Role Management (Master Admin Only)
