@@ -50,10 +50,7 @@ class TentangKamiPage extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              AppPalette.primary,
-              AppPalette.primaryWarm,
-            ],
+            colors: [AppPalette.primary, AppPalette.primaryWarm],
             stops: [0.0, 1.0],
           ),
         ),
@@ -322,7 +319,8 @@ class TentangKamiPage extends StatelessWidget {
                           ),
                         ),
 
-                        if (defaultTargetPlatform == TargetPlatform.android) ...[
+                        if (defaultTargetPlatform ==
+                            TargetPlatform.android) ...[
                           const SizedBox(height: 12),
                           InkWell(
                             onTap: () {

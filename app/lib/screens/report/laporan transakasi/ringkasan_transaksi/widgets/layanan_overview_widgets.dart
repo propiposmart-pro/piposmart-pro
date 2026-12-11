@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -31,7 +32,7 @@ class LayananHeroCard extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
             ),
           ),
         ],
@@ -89,7 +90,7 @@ class LayananHeroCard extends StatelessWidget {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.w700,
                     ),
                   ),
                 ),
@@ -112,7 +113,7 @@ class LayananHeroCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 30,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     height: 1.1,
                   ),
                 ),
@@ -222,7 +223,7 @@ class LayananSummaryCard extends StatelessWidget {
                   const Text(
                     'Ringkasan Layanan',
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       fontSize: 15,
                       color: AppPalette.ink,
                     ),
@@ -251,7 +252,7 @@ class LayananSummaryCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppPalette.muted,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: AppFont.w500,
                           ),
                         ),
                       ),
@@ -259,7 +260,7 @@ class LayananSummaryCard extends StatelessWidget {
                         rows[i].$2,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: AppFont.w800,
                           color: rows[i].$4,
                         ),
                       ),

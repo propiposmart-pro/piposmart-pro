@@ -17,7 +17,8 @@ class StatusPembayaranWidget extends StatelessWidget {
 
         final isLunas = trx.paymentStatus == 'Lunas';
 
-        final hargaPesanan = (trx.totalKotor - trx.jemputBiaya - trx.antarBiaya).clamp(0, double.infinity);
+        final hargaPesanan = (trx.totalKotor - trx.jemputBiaya - trx.antarBiaya)
+            .clamp(0, double.infinity);
         final potonganDiskon = trx.potonganDiskon;
         final roundingAmount = trx.roundingAmount;
         final totalAkhir = trx.totalPrice;
@@ -38,18 +39,31 @@ class StatusPembayaranWidget extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
                       'Rincian Pembayaran',
-                      style: TextStyle(fontSize: 13, fontWeight: AppFont.w800, color: Color(0xFF1A1A2E)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFont.w800,
+                        color: Color(0xFF1A1A2E),
+                      ),
                     ),
                     _StatusBadge(status: trx.paymentStatus, isLunas: isLunas),
                   ],
@@ -57,19 +71,24 @@ class StatusPembayaranWidget extends StatelessWidget {
               ),
               const Divider(height: 1, color: AppColors.border),
 
-              _SummaryRow(label: 'Harga Pesanan', value: 'Rp ${AppHelpers.formatNumber(hargaPesanan.round())}'),
+              _SummaryRow(
+                label: 'Harga Pesanan',
+                value: 'Rp ${AppHelpers.formatNumber(hargaPesanan.round())}',
+              ),
 
               if (hasJemput)
                 _SummaryRow(
                   label: 'Biaya Jemput',
-                  value: 'Rp ${AppHelpers.formatNumber(trx.jemputBiaya.round())}',
+                  value:
+                      'Rp ${AppHelpers.formatNumber(trx.jemputBiaya.round())}',
                   valueColor: Colors.blue,
                 ),
 
               if (hasAntar)
                 _SummaryRow(
                   label: 'Biaya Antar',
-                  value: 'Rp ${AppHelpers.formatNumber(trx.antarBiaya.round())}',
+                  value:
+                      'Rp ${AppHelpers.formatNumber(trx.antarBiaya.round())}',
                   valueColor: Colors.deepPurple,
                 ),
 
@@ -78,7 +97,8 @@ class StatusPembayaranWidget extends StatelessWidget {
                   label: trx.diskon?.isPercentage == true
                       ? 'Potongan Diskon (${trx.diskon!.formattedPercentage})'
                       : 'Potongan Diskon',
-                  value: '- Rp ${AppHelpers.formatNumber(potonganDiskon.round())}',
+                  value:
+                      '- Rp ${AppHelpers.formatNumber(potonganDiskon.round())}',
                   valueColor: Colors.green,
                 ),
 
@@ -111,7 +131,8 @@ class StatusPembayaranWidget extends StatelessWidget {
                   const Divider(height: 1, color: AppColors.border),
                   _SummaryRow(
                     label: isLunas ? 'Kembalian' : 'Sisa Tagihan',
-                    value: 'Rp ${AppHelpers.formatNumber(sisaBayar.abs().round())}',
+                    value:
+                        'Rp ${AppHelpers.formatNumber(sisaBayar.abs().round())}',
                     valueColor: isLunas ? Colors.blue : AppColors.primary,
                     labelBold: true,
                     valueFontSize: 14,
@@ -185,7 +206,9 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: highlight ? AppColors.primary.withValues(alpha: 0.05) : Colors.transparent,
+      color: highlight
+          ? AppColors.primary.withValues(alpha: 0.05)
+          : Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
@@ -208,7 +231,8 @@ class _SummaryRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: valueFontSize,
                 fontWeight: AppFont.w800,
-                color: valueColor ?? (labelBold ? Colors.black : Colors.black87),
+                color:
+                    valueColor ?? (labelBold ? Colors.black : Colors.black87),
               ),
             ),
           ),

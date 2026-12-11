@@ -450,7 +450,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         title,
         style: const TextStyle(
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           color: AppPalette.ink,
         ),
       ),
@@ -481,7 +481,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   '$rank',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: isTop ? Colors.white : AppPalette.primary,
                   ),
                 ),
@@ -497,7 +497,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -526,7 +526,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                     ReportExportBuilder.formatRupiah(item.totalHarga),
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.primary,
                     ),
                   ),
@@ -547,7 +547,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                 '${(share * 100).toStringAsFixed(0)}%',
                 style: const TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.primary,
                 ),
               ),
@@ -605,7 +605,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
             value,
             style: const TextStyle(
               fontSize: 13.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),
@@ -700,7 +700,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                     '${items.length}',
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -750,7 +750,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                             : '0%',
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: AppFont.w800,
                           color: AppPalette.ink,
                         ),
                       ),
@@ -805,7 +805,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                 textAlign: TextAlign.right,
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.ink,
                 ),
               ),
@@ -917,7 +917,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         style: TextStyle(
           color: AppPalette.ink,
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
         ),
       ),
       actions: [

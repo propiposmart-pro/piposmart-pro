@@ -294,7 +294,9 @@ class _SettingScreenState extends State<SettingScreen> {
                         'Hubungi tim Piposmart Pro',
                         leadingIcon: const SupportChatIcon(size: 40),
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const SupportChatScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const SupportChatScreen(),
+                          ),
                         ),
                       ),
                     _buildMenuItem(

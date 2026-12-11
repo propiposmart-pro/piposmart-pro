@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -450,7 +451,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
           ),
         ),
         actions: [
@@ -626,10 +627,6 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     );
   }
 
-
-
-
-
   Widget _searchField() => Container(
     decoration: BoxDecoration(
       color: Colors.white,
@@ -670,7 +667,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
               '$label ($n)',
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: on ? Colors.white : AppPalette.muted,
               ),
             ),
@@ -712,7 +709,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
             name,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: AppPalette.primary,
             ),
           ),
@@ -739,5 +736,4 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
       ),
     ),
   );
-
 }

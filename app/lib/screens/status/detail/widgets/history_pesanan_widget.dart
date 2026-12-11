@@ -127,11 +127,11 @@ class _HistoryItem extends StatelessWidget {
     final status = log.status;
     switch (status) {
       case 'Nota Dibuat':
-      case 'Antrian':
+      case 'Diterima':
         return AppImages.icAntrian;
-      case 'Proses':
+      case 'Diproses':
         return AppImages.icProses;
-      case 'Siap Ambil':
+      case 'Siap Diambil':
         return AppImages.icSiapAmbil;
       case 'Selesai':
         return AppImages.icSelesai;
@@ -151,14 +151,14 @@ class _HistoryItem extends StatelessWidget {
     final status = log.status;
     switch (status) {
       case 'Nota Dibuat':
-      case 'Antrian':
-        return 'Cucian Baru';
-      case 'Proses':
-        return 'Cucian Dikerjakan';
-      case 'Siap Ambil':
-        return 'Pesanan Siap Diambil';
+      case 'Diterima':
+        return 'Diterima';
+      case 'Diproses':
+        return 'Diproses';
+      case 'Siap Diambil':
+        return 'Siap Diambil';
       case 'Selesai':
-        return 'Pesanan Selesai';
+        return 'Selesai';
       case 'Batal':
         return 'Pesanan Dibatalkan';
       default:
@@ -195,14 +195,14 @@ class _HistoryItem extends StatelessWidget {
     final status = log.status;
     switch (status) {
       case 'Nota Dibuat':
-      case 'Antrian':
-        return 'Antrian → Proses';
-      case 'Proses':
-        return 'Proses → Siap Ambil';
-      case 'Siap Ambil':
-        return 'Siap Ambil → Selesai';
+      case 'Diterima':
+        return 'Diterima → Diproses';
+      case 'Diproses':
+        return 'Diproses → Siap Diambil';
+      case 'Siap Diambil':
+        return 'Siap Diambil → Selesai';
       case 'Selesai':
-        return 'Pesanan Sudah Diambil';
+        return 'Selesai';
       case 'Batal':
         return 'Pesanan Dibatalkan';
       default:
@@ -228,7 +228,11 @@ class _HistoryItem extends StatelessWidget {
                   border: Border.all(color: AppColors.primary, width: 2),
                 ),
                 child: Center(
-                  child: AppAssetImage(_iconPathForLog(), width: 24, height: 24),
+                  child: AppAssetImage(
+                    _iconPathForLog(),
+                    width: 24,
+                    height: 24,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),

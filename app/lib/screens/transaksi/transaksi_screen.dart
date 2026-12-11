@@ -37,21 +37,21 @@ class _StatusStyle {
 }
 
 const _styles = <String, _StatusStyle>{
-  'Antrian': _StatusStyle(
+  'Diterima': _StatusStyle(
     'Diterima',
     'Pesanan baru diterima',
     Color(0xFF1E6FD9),
     Color(0xFFE6F0FD),
     Icons.inventory_2_outlined,
   ),
-  'Proses': _StatusStyle(
+  'Diproses': _StatusStyle(
     'Diproses',
     'Sedang dalam pengerjaan',
     Color(0xFFB98900),
     Color(0xFFFFF6D6),
     Icons.autorenew_rounded,
   ),
-  'Siap Ambil': _StatusStyle(
+  'Siap Diambil': _StatusStyle(
     'Siap Diambil',
     'Pesanan telah selesai',
     Color(0xFFE07A00),
@@ -79,7 +79,7 @@ const _styles = <String, _StatusStyle>{
 List<String> _allowedNext(String current, bool skipProses) {
   if (current == 'Selesai' || current == 'Batal') return const [];
   if (skipProses) return const ['Selesai', 'Batal'];
-  const flow = ['Antrian', 'Proses', 'Siap Ambil', 'Selesai'];
+  const flow = ['Diterima', 'Diproses', 'Siap Diambil', 'Selesai'];
   final i = flow.indexOf(current);
   if (i < 0 || i + 1 >= flow.length) return const ['Batal'];
   return [flow[i + 1], 'Batal'];
@@ -203,8 +203,8 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   bool get _skipProses => context.read<AppProvider>().outlet?.skipProses == 1;
 
   List<String> get _tabs => _skipProses
-      ? const [_semua, 'Antrian', 'Selesai', 'Batal']
-      : const [_semua, 'Antrian', 'Proses', 'Siap Ambil', 'Selesai', 'Batal'];
+      ? const [_semua, 'Diterima', 'Selesai', 'Batal']
+      : const [_semua, 'Diterima', 'Diproses', 'Siap Diambil', 'Selesai', 'Batal'];
 
   @override
   void initState() {
@@ -415,8 +415,8 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
         allowed: _allowedNext(current, _skipProses),
         anyPaid: orders.any((o) => o.dibayar > 0),
         statuses: _skipProses
-            ? const ['Antrian', 'Selesai', 'Batal']
-            : const ['Proses', 'Siap Ambil', 'Selesai', 'Batal'],
+            ? const ['Diterima', 'Selesai', 'Batal']
+            : const ['Diproses', 'Siap Diambil', 'Selesai', 'Batal'],
       ),
     );
     if (result == null || !mounted) return;

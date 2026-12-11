@@ -61,10 +61,7 @@ class AppAssetImage extends StatelessWidget {
       cacheHeight: _effectiveCacheHeight(context),
       errorBuilder: (context, error, stackTrace) {
         return errorWidget ??
-            const Icon(
-              Icons.image_not_supported_outlined,
-              color: Colors.grey,
-            );
+            const Icon(Icons.image_not_supported_outlined, color: Colors.grey);
       },
     );
   }

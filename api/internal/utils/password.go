@@ -14,7 +14,7 @@ func HashPassword(password string) (string, error) {
 		return "", err
 	}
 	return string(hashedBytes), nil
-	}
+}
 
 // CheckPasswordHash memeriksa kecocokan antara password dan hash-nya
 func CheckPasswordHash(password, hashedPassword string) bool {

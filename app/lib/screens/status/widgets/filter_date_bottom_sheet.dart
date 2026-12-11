@@ -86,10 +86,7 @@ class _FilterDateBottomSheetState extends State<FilterDateBottomSheet> {
                   children: [
                     const Text(
                       "Filter Tanggal",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: AppFont.w900,
-                      ),
+                      style: TextStyle(fontSize: 18, fontWeight: AppFont.w900),
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -325,7 +322,9 @@ class _FilterDateBottomSheetState extends State<FilterDateBottomSheet> {
         padding: const EdgeInsets.symmetric(vertical: 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isActive ? AppPalette.primary.withValues(alpha: 0.05) : Colors.white,
+          color: isActive
+              ? AppPalette.primary.withValues(alpha: 0.05)
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isActive ? AppPalette.primary : Colors.grey[300]!,
@@ -353,7 +352,9 @@ class _FilterDateBottomSheetState extends State<FilterDateBottomSheet> {
         height: 45,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isActive ? AppPalette.primary.withValues(alpha: 0.05) : Colors.white,
+          color: isActive
+              ? AppPalette.primary.withValues(alpha: 0.05)
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isActive ? AppPalette.primary : Colors.grey[300]!,

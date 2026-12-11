@@ -164,7 +164,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                   hint: 'Kiloan, Satuan, Karpet, dll',
                 ),
                 const SizedBox(height: 16),
-                const ManagementFieldLabel('Proses'),
+                const ManagementFieldLabel('Diproses'),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,

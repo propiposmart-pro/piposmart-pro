@@ -19,7 +19,11 @@ class AuthHeroBackground extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppPalette.primaryDeep, AppPalette.heroShadow, AppPalette.primaryWarm],
+          colors: [
+            AppPalette.primaryDeep,
+            AppPalette.heroShadow,
+            AppPalette.primaryWarm,
+          ],
         ).createShader(bounds),
     );
     if (splash) {
@@ -29,7 +33,11 @@ class AuthHeroBackground extends CustomPainter {
           ..shader = const RadialGradient(
             center: Alignment(0, -0.05),
             radius: 0.85,
-            colors: [AppPalette.splashHighlight, AppPalette.primaryDeep, AppPalette.splashShadow],
+            colors: [
+              AppPalette.splashHighlight,
+              AppPalette.primaryDeep,
+              AppPalette.splashShadow,
+            ],
             stops: [0, 0.56, 1],
           ).createShader(bounds),
       );

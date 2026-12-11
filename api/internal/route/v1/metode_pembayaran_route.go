@@ -11,7 +11,7 @@ import (
 
 func RegisterMetodePembayaranRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewMetodePembayaranController(service.NewMetodePembayaranService(db))
-	
+
 	// 1. JWTAuth: Memvalidasi identitas dan mengisi outlet_id ke context.
 	// 2. CheckSubscription: Memastikan outlet masih dalam masa langganan aktif sebelum mengelola sistem pembayaran.
 	mp := rg.Group("/payment-methods", middleware.JWTAuth())

@@ -14,9 +14,9 @@ import (
 )
 
 var allowedLifecycleEvents = map[string]struct{}{
-	"app_opened":         {},
-	"membership_viewed":  {},
-	"report_viewed":      {},
+	"app_opened":        {},
+	"membership_viewed": {},
+	"report_viewed":     {},
 }
 
 type LifecycleEventService struct{ db *gorm.DB }

@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 
 enum AppUpdatePromptKind { optional, mandatory }
@@ -166,7 +167,7 @@ class AppUpdatePromptView extends StatelessWidget {
                             _badgeLabel,
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: AppFont.w600,
                               color: _isMandatory
                                   ? AppPalette.primaryDeep
                                   : AppPalette.primary,
@@ -184,7 +185,7 @@ class AppUpdatePromptView extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.w700,
                       color: AppPalette.ink,
                       height: 1.2,
                     ),
@@ -268,7 +269,7 @@ class AppUpdatePromptView extends StatelessWidget {
                                     primaryLabel,
                                     style: const TextStyle(
                                       fontSize: 15,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: AppFont.w700,
                                       color: Colors.white,
                                     ),
                                   ),
@@ -289,7 +290,7 @@ class AppUpdatePromptView extends StatelessWidget {
                         isBusy ? 'Memeriksa...' : secondaryLabel!,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: AppFont.w600,
                           color: _isMandatory
                               ? AppPalette.muted
                               : AppPalette.primary,
@@ -324,10 +325,7 @@ class _VersionRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppPalette.muted,
-          ),
+          style: const TextStyle(fontSize: 12, color: AppPalette.muted),
         ),
         const Spacer(),
         if (highlight)
@@ -341,7 +339,7 @@ class _VersionRow extends StatelessWidget {
               value,
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFont.w700,
                 color: AppPalette.primaryDeep,
               ),
             ),
@@ -351,7 +349,7 @@ class _VersionRow extends StatelessWidget {
             value,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: AppFont.w600,
               color: AppPalette.ink,
             ),
           ),

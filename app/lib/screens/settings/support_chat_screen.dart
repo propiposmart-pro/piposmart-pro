@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -410,7 +411,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
                                   color: colors.onSurface,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: AppFont.w700,
                                 ),
                           ),
                           Text(
@@ -609,7 +610,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 title: Text(
                   'Percakapan terakhir',
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                   ),
                 ),
                 subtitle: Text(

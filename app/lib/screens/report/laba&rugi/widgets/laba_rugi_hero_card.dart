@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -106,7 +107,7 @@ class LabaRugiHeroCard extends StatelessWidget {
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFont.w700,
                       ),
                     ),
                   ),
@@ -135,7 +136,7 @@ class LabaRugiHeroCard extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: AppFont.w800,
                           ),
                         ),
                       ],
@@ -156,7 +157,7 @@ class LabaRugiHeroCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 32,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -268,7 +269,7 @@ class LabaRugiHeroCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ],

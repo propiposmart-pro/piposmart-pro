@@ -11,12 +11,12 @@ func TestAllowedNextStatuses(t *testing.T) {
 		skip    bool
 		want    []string
 	}{
-		{"Antrian", false, []string{"Proses", "Batal"}},
-		{"Proses", false, []string{"Siap Ambil", "Batal"}},
-		{"Siap Ambil", false, []string{"Selesai", "Batal"}},
+		{"Diterima", false, []string{"Diproses", "Batal"}},
+		{"Diproses", false, []string{"Siap Diambil", "Batal"}},
+		{"Siap Diambil", false, []string{"Selesai", "Batal"}},
 		{"Selesai", false, nil},
 		{"Batal", false, nil},
-		{"Antrian", true, []string{"Selesai", "Batal"}},
+		{"Diterima", true, []string{"Selesai", "Batal"}},
 	}
 	for _, c := range cases {
 		got := AllowedNextStatuses(c.current, c.skip)
@@ -27,13 +27,13 @@ func TestAllowedNextStatuses(t *testing.T) {
 }
 
 func TestIsAllowedTransitionNoSkip(t *testing.T) {
-	if IsAllowedTransition("Antrian", "Selesai", false) {
+	if IsAllowedTransition("Diterima", "Selesai", false) {
 		t.Fatal("Antrian -> Selesai must not skip")
 	}
 	if IsAllowedTransition("Selesai", "Batal", false) {
 		t.Fatal("Selesai cannot be cancelled")
 	}
-	if !IsAllowedTransition("Proses", "Batal", false) {
+	if !IsAllowedTransition("Diproses", "Batal", false) {
 		t.Fatal("Proses can be cancelled")
 	}
 }

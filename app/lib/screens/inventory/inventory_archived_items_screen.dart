@@ -1,5 +1,6 @@
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -165,7 +166,7 @@ class _InventoryArchivedItemsScreenState
                 'Daftar Barang Arsip',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.ink,
                 ),
               ),
@@ -174,7 +175,7 @@ class _InventoryArchivedItemsScreenState
                 '${_items.length} barang',
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppFont.w600,
                   color: AppPalette.muted,
                 ),
               ),
@@ -239,7 +240,7 @@ class _InventoryArchivedItemsScreenState
                           style: const TextStyle(
                             color: AppPalette.ink,
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -268,7 +269,7 @@ class _InventoryArchivedItemsScreenState
                       'ARSIP',
                       style: TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.muted,
                       ),
                     ),
@@ -296,7 +297,7 @@ class _InventoryArchivedItemsScreenState
                     '${_number(stock)} $unit',
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -320,7 +321,7 @@ class _InventoryArchivedItemsScreenState
                         : const Icon(Icons.restore_rounded, size: 19),
                     label: const Text(
                       'Pulihkan',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: AppFont.w700),
                     ),
                   ),
                 ],
@@ -436,7 +437,7 @@ class _EmptyState extends StatelessWidget {
             style: const TextStyle(
               color: AppPalette.ink,
               fontSize: 17,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
             ),
           ),
           const SizedBox(height: 6),

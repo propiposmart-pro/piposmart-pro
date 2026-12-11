@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 BoxDecoration omsetDayCardDecoration() => BoxDecoration(
@@ -38,7 +39,7 @@ Widget omsetDaySection({
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   fontSize: 14.5,
                   color: AppPalette.ink,
                 ),
@@ -66,7 +67,7 @@ Widget omsetDayRow(String label, String value) => Padding(
           style: const TextStyle(
             fontSize: 13,
             color: AppPalette.muted,
-            fontWeight: FontWeight.w500,
+            fontWeight: AppFont.w500,
           ),
         ),
       ),
@@ -74,7 +75,7 @@ Widget omsetDayRow(String label, String value) => Padding(
         value,
         style: const TextStyle(
           fontSize: 13.5,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           color: AppPalette.ink,
         ),
       ),

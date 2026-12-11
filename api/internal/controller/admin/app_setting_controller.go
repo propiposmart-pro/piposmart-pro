@@ -1,10 +1,10 @@
 package admin
 
 import (
+	"github.com/gin-gonic/gin"
 	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
-	"github.com/gin-gonic/gin"
 )
 
 type AdminAppSettingController struct {
@@ -22,9 +22,9 @@ func (c *AdminAppSettingController) GetSettings(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{
-		"status": true,
+		"status":  true,
 		"message": "Success fetching app settings",
-		"data":   settings,
+		"data":    settings,
 	})
 }
 
@@ -42,8 +42,8 @@ func (c *AdminAppSettingController) UpdateSettings(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{
-		"status": true,
+		"status":  true,
 		"message": "Success updating app settings",
-		"data":   settings,
+		"data":    settings,
 	})
 }

@@ -673,7 +673,8 @@ class _TopCustomerTabContent extends StatelessWidget {
     if (podium.isEmpty) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
-        child: EmptyStateWidget.pelanggan(icon: Icons.people_alt_outlined, 
+        child: EmptyStateWidget.pelanggan(
+          icon: Icons.people_alt_outlined,
           title: 'Belum ada data pelanggan',
           message:
               'Data pelanggan akan muncul setelah ada transaksi pada periode laporan ini.',

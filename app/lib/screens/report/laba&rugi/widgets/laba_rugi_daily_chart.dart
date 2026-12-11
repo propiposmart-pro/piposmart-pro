@@ -78,7 +78,10 @@ class LabaRugiDailyChart extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: labaRugiSectionHeader(Icons.show_chart_rounded, 'Tren Harian'),
+                child: labaRugiSectionHeader(
+                  Icons.show_chart_rounded,
+                  'Tren Harian',
+                ),
               ),
               dot(labaRugiGreen, 'Pendapatan'),
               const SizedBox(width: 10),

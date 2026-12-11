@@ -21,12 +21,12 @@ type OTPLogRow struct {
 }
 
 type OTPLogFilter struct {
-	Search   string
-	Flow     string
-	Event    string
+	Search    string
+	Flow      string
+	Event     string
 	StartDate string
 	EndDate   string
-	Limit    int
+	Limit     int
 }
 
 type AdminOTPLogService interface {

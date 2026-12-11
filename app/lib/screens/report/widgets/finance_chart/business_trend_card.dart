@@ -219,7 +219,8 @@ class _BusinessTrendCardState extends State<BusinessTrendCard> {
                     child: widget.isLoading
                         ? const Center(child: CircularProgressIndicator())
                         : widget.data.isEmpty
-                        ? const EmptyStateWidget.laporan(icon: Icons.show_chart_rounded, 
+                        ? const EmptyStateWidget.laporan(
+                            icon: Icons.show_chart_rounded,
                             title: 'Belum ada data',
                             message: 'Belum ada aktivitas pada periode ini',
                             imageWidth: 120,

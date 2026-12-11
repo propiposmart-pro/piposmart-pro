@@ -243,7 +243,7 @@ class _EmployeeConfigCard extends StatelessWidget {
                       style: TextStyle(
                         color: hasConfig ? AppPalette.ink : AppPalette.muted,
                         fontSize: 12.5,
-                        fontWeight: hasConfig ? AppFont.w700 : FontWeight.w500,
+                        fontWeight: hasConfig ? AppFont.w700 : AppFont.w500,
                       ),
                     ),
                   ],

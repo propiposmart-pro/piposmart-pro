@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 // lib/screens/operational/customer/manage_customer_screen.dart
 // ignore_for_file: use_build_context_synchronously
 
@@ -302,7 +303,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                   style: TextStyle(
                     color: AppPalette.ink,
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                   ),
                 ),
               ],

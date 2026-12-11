@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -32,7 +33,13 @@ class LabaRugiPaymentSection extends StatelessWidget {
   final String token;
   final DateTime startDate;
   final DateTime endDate;
-  const LabaRugiPaymentSection({super.key, required this.report, required this.token, required this.startDate, required this.endDate});
+  const LabaRugiPaymentSection({
+    super.key,
+    required this.report,
+    required this.token,
+    required this.startDate,
+    required this.endDate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +94,7 @@ class LabaRugiPaymentSection extends StatelessWidget {
                   labaRugiRp.format(sectionTotal),
                   style: const TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: AppPalette.primary,
                   ),
                 ),

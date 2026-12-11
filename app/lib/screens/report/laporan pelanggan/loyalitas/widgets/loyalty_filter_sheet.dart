@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 /// Hasil filter: urutan (indeks di [loyaltySortOptions]) dan jenis kelamin
@@ -62,7 +63,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
           label,
           style: TextStyle(
             fontSize: 12.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFont.w700,
             color: selected ? Colors.white : AppPalette.ink,
           ),
         ),
@@ -74,7 +75,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
     text,
     style: const TextStyle(
       fontSize: 12,
-      fontWeight: FontWeight.w700,
+      fontWeight: AppFont.w700,
       color: AppPalette.muted,
     ),
   );
@@ -112,7 +113,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                       'Filter Loyalitas',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -126,7 +127,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                       'Reset',
                       style: TextStyle(
                         color: AppPalette.primary,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                       ),
                     ),
                   ),
@@ -180,7 +181,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                     'Terapkan',
                     style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ),

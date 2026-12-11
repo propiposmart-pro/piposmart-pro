@@ -317,7 +317,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
             ),
             label: const Text(
               'Riwayat Transaksi',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              style: TextStyle(fontWeight: AppFont.w700, fontSize: 15),
             ),
           ),
         ),
@@ -363,7 +363,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ),
@@ -423,7 +423,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: AppFont.w600,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -435,7 +435,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 32,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: AppFont.w800,
                                 letterSpacing: -0.5,
                               ),
                             ),
@@ -455,7 +455,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: AppFont.w600,
                                 ),
                               ),
                             ],
@@ -477,7 +477,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                             '$trx',
                             style: const TextStyle(
                               fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: AppFont.w800,
                               color: AppPalette.primary,
                             ),
                           ),
@@ -485,7 +485,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                             'Transaksi',
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: AppFont.w700,
                               color: AppPalette.ink,
                             ),
                           ),
@@ -631,7 +631,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                       money('pendapatan_kotor'),
                       style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -735,7 +735,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   fontSize: 14.5,
                   color: AppPalette.ink,
                 ),
@@ -762,7 +762,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
             style: const TextStyle(
               fontSize: 13,
               color: AppPalette.muted,
-              fontWeight: FontWeight.w500,
+              fontWeight: AppFont.w500,
             ),
           ),
         ),
@@ -770,7 +770,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           value,
           style: const TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),

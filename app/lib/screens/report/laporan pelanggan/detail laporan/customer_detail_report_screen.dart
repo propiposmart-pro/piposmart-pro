@@ -393,7 +393,7 @@ class _CustomerDetailReportScreenState
         style: TextStyle(
           color: AppPalette.ink,
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
         ),
       ),
       actions: canRead
@@ -490,7 +490,7 @@ class _CustomerDetailReportScreenState
                       style: TextStyle(
                         color: AppPalette.ink,
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                       ),
                     ),
                   ),

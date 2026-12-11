@@ -251,6 +251,8 @@ const reportIndexesMigration = "20261208_report_indexes_v1"
 const reportIndexesChecksum = "sha256:report-indexes-v1"
 const listIndexesMigration = "20261208_list_indexes_v1"
 const listIndexesChecksum = "sha256:list-indexes-v1"
+const orderStatusTerminologyMigration = "20261211_order_status_terminology_v1"
+const orderStatusTerminologyChecksum = "sha256:order-status-terminology-v1"
 
 type migrationResult struct {
 	RowsAffected int64
@@ -281,7 +283,36 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedMigration(db, subscriptionPlanSeedMigration, subscriptionPlanSeedChecksum, seedSubscriptionPlans); err != nil {
 		return err
 	}
-	return applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2)
+	if err := applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2); err != nil {
+		return err
+	}
+	return applyTrackedMigration(db, orderStatusTerminologyMigration, orderStatusTerminologyChecksum, migrateOrderStatusTerminology)
+}
+
+// migrateOrderStatusTerminology permanently renames legacy order statuses in
+// current transactions and their audit history. It runs once and is tracked
+// in ac_data_migrations.
+func migrateOrderStatusTerminology(db *gorm.DB) (migrationResult, error) {
+	var rows int64
+	for _, rename := range []struct{ old, current string }{
+		{"Antrian", "Diterima"},
+		{"Proses", "Diproses"},
+		{"Siap Ambil", "Siap Diambil"},
+	} {
+		result := db.Exec("UPDATE ac_transaksi SET tr_status_order = ? WHERE tr_status_order = ?", rename.current, rename.old)
+		if result.Error != nil {
+			return migrationResult{}, result.Error
+		}
+		rows += result.RowsAffected
+		for _, column := range []string{"lr_old_value", "lr_new_value"} {
+			result = db.Exec("UPDATE ac_log_transaksi SET "+column+" = ? WHERE lr_field = 'status_order' AND "+column+" = ?", rename.current, rename.old)
+			if result.Error != nil {
+				return migrationResult{}, result.Error
+			}
+			rows += result.RowsAffected
+		}
+	}
+	return migrationResult{RowsAffected: rows}, nil
 }
 
 // createReportIndexes adds the access paths used by the report dashboard.

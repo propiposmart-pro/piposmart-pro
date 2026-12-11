@@ -1,15 +1,15 @@
 package service
 
 import (
-	"piposmart/internal/database"
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"database/sql"
 	"fmt"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"math"
+	"piposmart/internal/database"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strings"
 	"time"
 )

@@ -1,14 +1,14 @@
 package service
 
 import (
-	"piposmart/internal/config"
-	"piposmart/internal/middleware"
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"piposmart/internal/config"
+	"piposmart/internal/middleware"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strings"
 	"testing"
 	"time"

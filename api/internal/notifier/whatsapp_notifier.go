@@ -1,10 +1,10 @@
 package notifier
 
 import (
-	"piposmart/internal/utils"
+	"fmt"
 	"piposmart/internal/config"
 	"piposmart/internal/thirdparty/fonnte"
-	"fmt"
+	"piposmart/internal/utils"
 	"strings"
 )
 

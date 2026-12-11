@@ -577,9 +577,9 @@
         };
 
         const STATUS_STEPS = [
-            { key: 'Antrian', label: 'Antrian', icon: ICONS.antrian },
-            { key: 'Proses', label: 'Proses', icon: ICONS.proses },
-            { key: 'Siap Ambil', label: 'Siap Ambil', icon: ICONS.siapambil },
+            { key: 'Diterima', label: 'Diterima', icon: ICONS.antrian },
+            { key: 'Diproses', label: 'Diproses', icon: ICONS.proses },
+            { key: 'Siap Diambil', label: 'Siap Diambil', icon: ICONS.siapambil },
             { key: 'Selesai', label: 'Selesai', icon: ICONS.selesai },
         ];
 
@@ -769,7 +769,7 @@
             document.getElementById('outletPhone').textContent = config?.cn_kontak || '';
 
             // Tracker
-            lastStatusOrder = trx.status_order || 'Antrian';
+            lastStatusOrder = trx.status_order || 'Diterima';
             renderTracker(lastStatusOrder);
 
             // QR Code
@@ -946,8 +946,8 @@
             const titleForLog = (log) => {
                 const val = log.NewValue || '';
                 const map = {
-                    'Nota Dibuat': 'Cucian baru masuk', 'Antrian': 'Masuk antrian',
-                    'Proses': 'Cucian dikerjakan', 'Siap Ambil': 'Pesanan siap diambil',
+                    'Nota Dibuat': 'Cucian baru masuk', 'Diterima': 'Masuk antrian',
+                    'Diproses': 'Cucian dikerjakan', 'Siap Diambil': 'Pesanan siap diambil',
                     'Selesai': 'Pesanan selesai', 'Batal': 'Pesanan dibatalkan',
                 };
                 if (log.Field === 'alasan_batal') return 'Alasan Pembatalan';

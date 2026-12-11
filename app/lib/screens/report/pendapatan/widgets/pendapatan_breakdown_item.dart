@@ -27,7 +27,12 @@ class PendapatanBreakdownItem extends StatelessWidget {
   final String dateStr;
   final IncomeBreakdown item;
   final bool isLast;
-  const PendapatanBreakdownItem(this.dateStr, this.item, this.isLast, {super.key});
+  const PendapatanBreakdownItem(
+    this.dateStr,
+    this.item,
+    this.isLast, {
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {

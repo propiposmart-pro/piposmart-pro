@@ -387,7 +387,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
           ),
         ),
         actions: [
@@ -454,7 +454,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                             'Detail Uang Masuk',
                             style: TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: AppFont.w800,
                               color: AppPalette.ink,
                             ),
                           ),
@@ -472,7 +472,8 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     const SliverFillRemaining(
                       child: Padding(
                         padding: EdgeInsets.only(top: 40),
-                        child: EmptyStateWidget.laporan(icon: Icons.trending_up_rounded, 
+                        child: EmptyStateWidget.laporan(
+                          icon: Icons.trending_up_rounded,
                           title: 'Belum ada data pendapatan',
                           message: 'Coba ubah periode atau filter',
                           imageWidth: 170,

@@ -1,11 +1,11 @@
 package controller
 
 import (
+	"encoding/json" // Diperlukan untuk json.RawMessage
+	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"encoding/json" // Diperlukan untuk json.RawMessage
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -24,9 +24,9 @@ func (ctrl *RoleController) Create(c *gin.Context) {
 	actorType := c.MustGet("actor_type").(string)
 
 	var req struct {
-		Nama       string          `json:"nama" binding:"required"`
+		Nama string `json:"nama" binding:"required"`
 		// DIUBAH: Menggunakan json.RawMessage agar bisa menerima Object JSON langsung
-		Permission json.RawMessage `json:"permission" binding:"required"` 
+		Permission json.RawMessage `json:"permission" binding:"required"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -38,7 +38,7 @@ func (ctrl *RoleController) Create(c *gin.Context) {
 		OutletID:       outletID.(string),
 		Nama:           req.Nama,
 		Permission:     req.Permission,
-		UserUpdate:     actorID, 
+		UserUpdate:     actorID,
 		UserUpdateType: actorType,
 	}
 
@@ -62,13 +62,13 @@ func (ctrl *RoleController) List(c *gin.Context) {
 }
 
 func (ctrl *RoleController) Update(c *gin.Context) {
-	id := c.Param("id") 
+	id := c.Param("id")
 	outletID, _ := c.Get("outlet_id")
 	actorID := c.MustGet("actor_id").(string)
 	actorType := c.MustGet("actor_type").(string)
 
 	var req struct {
-		Nama       string          `json:"nama" binding:"required"`
+		Nama string `json:"nama" binding:"required"`
 		// DIUBAH: Menggunakan json.RawMessage
 		Permission json.RawMessage `json:"permission" binding:"required"`
 	}

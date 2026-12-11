@@ -24,11 +24,20 @@ class TopCustomerPodium extends StatelessWidget {
   final TopCustomerData? second;
   final TopCustomerData? third;
 
-  const TopCustomerPodium({super.key, required this.first, this.second, this.third});
+  const TopCustomerPodium({
+    super.key,
+    required this.first,
+    this.second,
+    this.third,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final currencyFormat = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final currencyFormat = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
 
     return SizedBox(
       width: double.infinity,
@@ -107,7 +116,9 @@ class _PodiumItem extends StatelessWidget {
       return '${names[0][0]}${names[1][0]}'.toUpperCase();
     } else if (names.isNotEmpty && names[0].isNotEmpty) {
       final word = names[0];
-      return word.length >= 2 ? word.substring(0, 2).toUpperCase() : word[0].toUpperCase();
+      return word.length >= 2
+          ? word.substring(0, 2).toUpperCase()
+          : word[0].toUpperCase();
     }
     return '?';
   }
@@ -144,7 +155,10 @@ class _PodiumItem extends StatelessWidget {
               height: avatarSize,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: _getBorderColor(), width: isFirst ? 3 : 2),
+                border: Border.all(
+                  color: _getBorderColor(),
+                  width: isFirst ? 3 : 2,
+                ),
               ),
               child: ClipOval(
                 child: Image.asset(
@@ -163,10 +177,17 @@ class _PodiumItem extends StatelessWidget {
               bottom: -8,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: _getBadgeColor(), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: _getBadgeColor(),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Text(
                   '#$rank',
-                  style: const TextStyle(fontSize: 10, fontWeight: AppFont.w700, color: Colors.white),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: AppFont.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -193,7 +214,11 @@ class _PodiumItem extends StatelessWidget {
         // Total transaksi
         Text(
           currencyFormat.format(customer.totalTransaksi),
-          style: TextStyle(fontSize: amountSize, fontWeight: AppFont.w600, color: const Color(0xFF555555)),
+          style: TextStyle(
+            fontSize: amountSize,
+            fontWeight: AppFont.w600,
+            color: const Color(0xFF555555),
+          ),
           textAlign: TextAlign.center,
         ),
       ],
@@ -207,7 +232,11 @@ class _PodiumItem extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: TextStyle(fontSize: size * 0.3, fontWeight: AppFont.w700, color: const Color(0xFF666666)),
+        style: TextStyle(
+          fontSize: size * 0.3,
+          fontWeight: AppFont.w700,
+          color: const Color(0xFF666666),
+        ),
       ),
     );
   }

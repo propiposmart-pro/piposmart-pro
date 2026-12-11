@@ -174,20 +174,20 @@ func (s *AdminAnalyticsService) GetRevenueStream(dateRange AnalyticsDateRange) (
 // ────────────────────────────────────────────────────────────
 
 type GrowthPoint struct {
-	Date           string `json:"date" gorm:"column:date"`
-	NewOwners      int    `json:"new_owners" gorm:"column:new_owners"`
-	NewOutlets     int    `json:"new_outlets" gorm:"column:new_outlets"`
+	Date       string `json:"date" gorm:"column:date"`
+	NewOwners  int    `json:"new_owners" gorm:"column:new_owners"`
+	NewOutlets int    `json:"new_outlets" gorm:"column:new_outlets"`
 }
 
 type GrowthSummary struct {
-	TotalNewOwners      int           `json:"total_new_owners"`
-	TotalNewOutlets     int           `json:"total_new_outlets"`
-	RecentNewOwners     int           `json:"recent_new_owners"`
-	TrialOutlets        int           `json:"trial_outlets"`
-	ProOutlets          int           `json:"pro_outlets"`
-	ExpiredOutlets      int           `json:"expired_outlets"`
-	ConversionRate      float64       `json:"conversion_rate"`
-	Series              []GrowthPoint `json:"series"`
+	TotalNewOwners  int           `json:"total_new_owners"`
+	TotalNewOutlets int           `json:"total_new_outlets"`
+	RecentNewOwners int           `json:"recent_new_owners"`
+	TrialOutlets    int           `json:"trial_outlets"`
+	ProOutlets      int           `json:"pro_outlets"`
+	ExpiredOutlets  int           `json:"expired_outlets"`
+	ConversionRate  float64       `json:"conversion_rate"`
+	Series          []GrowthPoint `json:"series"`
 }
 
 func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (GrowthSummary, error) {
@@ -253,14 +253,14 @@ func (s *AdminAnalyticsService) GetGrowthMetrics(dateRange AnalyticsDateRange) (
 	).Scan(&recentNewOwners)
 
 	return GrowthSummary{
-		TotalNewOwners:      totalOwners,
-		TotalNewOutlets:     totalOutlets,
-		RecentNewOwners:     int(recentNewOwners),
-		TrialOutlets:        int(trialCount),
-		ProOutlets:          int(proCount),
-		ExpiredOutlets:      int(expiredCount),
-		ConversionRate:      conversionRate,
-		Series:              series,
+		TotalNewOwners:  totalOwners,
+		TotalNewOutlets: totalOutlets,
+		RecentNewOwners: int(recentNewOwners),
+		TrialOutlets:    int(trialCount),
+		ProOutlets:      int(proCount),
+		ExpiredOutlets:  int(expiredCount),
+		ConversionRate:  conversionRate,
+		Series:          series,
 	}, nil
 }
 

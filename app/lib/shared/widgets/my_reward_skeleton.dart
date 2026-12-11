@@ -24,12 +24,7 @@ class _MyRewardSkeletonState extends State<MyRewardSkeleton>
     _anim = Tween<double>(
       begin: -1.5,
       end: 1.5,
-    ).animate(
-      CurvedAnimation(
-        parent: _ctrl,
-        curve: Curves.easeInOut,
-      ),
-    );
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
   }
 
   @override
@@ -77,10 +72,7 @@ class _MyRewardSkeletonState extends State<MyRewardSkeleton>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color(0xFFF0F0F0),
-          width: 0.6,
-        ),
+        border: Border.all(color: const Color(0xFFF0F0F0), width: 0.6),
       ),
       child: child,
     );
@@ -168,21 +160,10 @@ class _MyRewardSkeletonState extends State<MyRewardSkeleton>
       ),
       child: Row(
         children: [
-          Expanded(
-            child: _box(
-              height: 38,
-              radius: 10,
-            ),
-          ),
+          Expanded(child: _box(height: 38, radius: 10)),
           const SizedBox(width: 8),
           Expanded(
-            child: Opacity(
-              opacity: 0.45,
-              child: _box(
-                height: 38,
-                radius: 10,
-              ),
-            ),
+            child: Opacity(opacity: 0.45, child: _box(height: 38, radius: 10)),
           ),
         ],
       ),
@@ -247,26 +228,13 @@ class _MyRewardSkeletonState extends State<MyRewardSkeleton>
 
         _tabBar(),
 
-        _activityItem(
-          titleWidth: 130,
-          amountWidth: 90,
-        ),
+        _activityItem(titleWidth: 130, amountWidth: 90),
 
-        _activityItem(
-          titleWidth: 150,
-          amountWidth: 100,
-        ),
+        _activityItem(titleWidth: 150, amountWidth: 100),
 
-        _activityItem(
-          titleWidth: 120,
-          amountWidth: 85,
-        ),
+        _activityItem(titleWidth: 120, amountWidth: 85),
 
-        _activityItem(
-          titleWidth: 140,
-          amountWidth: 95,
-          opacity: 0.5,
-        ),
+        _activityItem(titleWidth: 140, amountWidth: 95, opacity: 0.5),
       ],
     );
   }

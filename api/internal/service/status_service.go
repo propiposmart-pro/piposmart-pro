@@ -1,9 +1,9 @@
 package service
 
 import (
+	"fmt"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
-	"fmt"
 	"strings"
 	"time"
 
@@ -24,7 +24,7 @@ func NewStatusService(db *gorm.DB) *StatusService {
 // GetQueueCount: Menghitung jumlah per badge tab
 func (s *StatusService) GetQueueCount(outletID string, startDate, endDate string) (map[string]int64, error) {
 	counts := make(map[string]int64)
-	statuses := []string{"Antrian", "Proses", "Siap Ambil", "Selesai", "Batal"}
+	statuses := []string{"Diterima", "Diproses", "Siap Diambil", "Selesai", "Batal"}
 
 	for _, status := range statuses {
 		var count int64
@@ -79,7 +79,7 @@ func (s *StatusService) GetQueueByStatusPaged(outletID string, status string, pa
 
 // GetFullQueueAggregated: Ambil semua status sekaligus secara paralel
 func (s *StatusService) GetFullQueueAggregated(outletID, startDate, endDate string, sort string) (map[string][]model.QueueDTO, error) {
-	statuses := []string{"Antrian", "Proses", "Siap Ambil", "Selesai", "Batal"}
+	statuses := []string{"Diterima", "Diproses", "Siap Diambil", "Selesai", "Batal"}
 	aggregated := make(map[string][]model.QueueDTO)
 
 	type result struct {

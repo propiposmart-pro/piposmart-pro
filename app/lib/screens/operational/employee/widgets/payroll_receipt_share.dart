@@ -81,7 +81,7 @@ class PayrollReceiptShare {
                     SizedBox(height: 14),
                     Text(
                       'Tunggu sebentar...',
-                      style: TextStyle(fontWeight: FontWeight.w800),
+                      style: TextStyle(fontWeight: AppFont.w800),
                     ),
                     SizedBox(height: 4),
                     Text(

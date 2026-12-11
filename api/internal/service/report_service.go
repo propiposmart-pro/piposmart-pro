@@ -207,9 +207,9 @@ func (s *ReportService) GetOperationalSummary(outletID string, start, end string
 	var res model.OperationalSummaryResponse
 
 	db := s.db.Session(&gorm.Session{})
-	db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order = 'Siap Ambil' AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&res.BelumDiambil)
+	db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order = 'Siap Diambil' AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&res.BelumDiambil)
 	db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order = 'Selesai' AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&res.SudahDiambil)
-	db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order IN ('Selesai', 'Siap Ambil') AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&res.Selesai)
+	db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order IN ('Selesai', 'Siap Diambil') AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&res.Selesai)
 
 	return res, nil
 }
@@ -361,8 +361,8 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 	}
 
 	res.Header.TotalQuantity = map[string]float64{
-		"kg":   totalQtyKg,
-		"pcs":  totalQtyPcs,
+		"kg":  totalQtyKg,
+		"pcs": totalQtyPcs,
 		"m":   totalQtyM,
 	}
 

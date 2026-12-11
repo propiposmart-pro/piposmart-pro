@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -100,7 +101,7 @@ class _FilterSheetState extends State<KeuntunganFilterSheet> {
             const SizedBox(height: 16),
             const Text(
               'Filter Laporan',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 17, fontWeight: AppFont.w800),
             ),
             const SizedBox(height: 14),
             Row(
@@ -134,7 +135,7 @@ class _FilterSheetState extends State<KeuntunganFilterSheet> {
                         child: Text(
                           e.value,
                           style: TextStyle(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppFont.w700,
                             color: _p == e.key
                                 ? Colors.white
                                 : AppPalette.primary,
@@ -231,7 +232,7 @@ class _FilterSheetState extends State<KeuntunganFilterSheet> {
                   child: Text(
                     keuntunganDmy.format(d),
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.w700,
                       fontSize: 13,
                     ),
                   ),

@@ -632,7 +632,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
 
-
     Widget roundButton({
       required IconData icon,
       required String tooltip,
@@ -809,7 +808,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final body = provider.isLoading
         ? const CustomerListSkeleton()
         : filteredCustomers.isEmpty
-        ? EmptyStateWidget.pelanggan(icon: Icons.people_outline_rounded, 
+        ? EmptyStateWidget.pelanggan(
+            icon: Icons.people_outline_rounded,
             message: _hasBirthdayFilter
                 ? 'Tidak ada pelanggan pada periode ulang tahun ini'
                 : 'Tidak ada data pelanggan',

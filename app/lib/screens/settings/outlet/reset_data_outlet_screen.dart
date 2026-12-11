@@ -234,10 +234,12 @@ class _ResetDataOutletScreenState extends State<ResetDataOutletScreen> {
         // supaya tidak menampilkan data lama tanpa perlu restart aplikasi.
         final customers = context.read<CustomerProvider>();
         final transactions = context.read<TransactionProvider>();
-        unawaited(Future.wait([
-          customers.fetchCustomers(),
-          transactions.fetchAllTransactions(),
-        ]).catchError((_) => <void>[]));
+        unawaited(
+          Future.wait([
+            customers.fetchCustomers(),
+            transactions.fetchAllTransactions(),
+          ]).catchError((_) => <void>[]),
+        );
         Navigator.pop(context, true);
       } else {
         CustomToast.show(

@@ -1,5 +1,6 @@
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/inventory/models/inventory_category.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_archived_items_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_stock_opname_history_screen.dart';
@@ -265,7 +266,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                 children: [
                   Text(
                     'Riwayat Penyesuaian Stok',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
                   ),
                   SizedBox(height: 2),
                   Text(
@@ -451,7 +452,7 @@ class _ArchivedItemsEntry extends StatelessWidget {
                     style: TextStyle(
                       color: AppPalette.ink,
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.w700,
                     ),
                   ),
                   SizedBox(height: 3),

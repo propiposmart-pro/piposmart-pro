@@ -100,7 +100,7 @@ class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
                 style: TextStyle(
                   fontSize: 14.5,
                   color: AppPalette.ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                 ),
               ),
             ],
@@ -258,7 +258,7 @@ class _LegendRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFont.w600,
                   ),
                 ),
               ),
@@ -268,7 +268,7 @@ class _LegendRow extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   color: AppPalette.ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                 ),
               ),
               const SizedBox(width: 8),

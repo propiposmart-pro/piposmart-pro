@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
@@ -106,7 +107,7 @@ class PiutangCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: AppFont.w800,
                                     color: AppPalette.ink,
                                   ),
                                 ),
@@ -124,7 +125,7 @@ class PiutangCard extends StatelessWidget {
                                   tempo ? 'Jatuh Tempo' : 'Belum Jatuh Tempo',
                                   style: TextStyle(
                                     fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: AppFont.w800,
                                     color: accent,
                                   ),
                                 ),
@@ -157,7 +158,7 @@ class PiutangCard extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: AppFont.w800,
                                         color: AppPalette.ink,
                                       ),
                                     ),
@@ -179,7 +180,7 @@ class PiutangCard extends StatelessWidget {
                                     _rp.format(sisa),
                                     style: TextStyle(
                                       fontSize: 17,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: AppFont.w800,
                                       color: accent,
                                     ),
                                   ),
@@ -201,7 +202,7 @@ class PiutangCard extends StatelessWidget {
                                 'Terbayar ${(progress * 100).round()}%',
                                 style: const TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: AppFont.w700,
                                   color: AppPalette.ink,
                                 ),
                               ),
@@ -266,7 +267,7 @@ class PiutangCard extends StatelessWidget {
                                         _fmtDate(item.tanggalEstimasi),
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: AppFont.w700,
                                           color: AppPalette.ink,
                                         ),
                                       ),
@@ -277,7 +278,7 @@ class PiutangCard extends StatelessWidget {
                                   dueText,
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: AppFont.w800,
                                     color: accent,
                                   ),
                                 ),
@@ -299,7 +300,7 @@ class PiutangCard extends StatelessWidget {
                                   'Lihat Detail',
                                   style: TextStyle(
                                     fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: AppFont.w800,
                                     color: AppPalette.primary,
                                   ),
                                 ),

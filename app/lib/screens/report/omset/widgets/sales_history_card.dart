@@ -304,11 +304,11 @@ class SalesHistoryCard extends StatelessWidget {
   /// Ikon status sama dengan yang dipakai di alur status pesanan.
   static String? _statusAsset(String status) {
     switch (status) {
-      case 'Antrian':
+      case 'Diterima':
         return AppImages.icAntrian;
-      case 'Proses':
+      case 'Diproses':
         return AppImages.icProses;
-      case 'Siap Ambil':
+      case 'Siap Diambil':
         return AppImages.icSiapAmbil;
       case 'Selesai':
         return AppImages.icSelesai;

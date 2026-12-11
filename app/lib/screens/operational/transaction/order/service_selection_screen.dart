@@ -123,7 +123,8 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
               child: serviceProvider.isLoading
                   ? const ManagementListSkeleton(grouped: true)
                   : serviceProvider.categories.isEmpty
-                  ? const EmptyStateWidget(icon: Icons.design_services_outlined, 
+                  ? const EmptyStateWidget(
+                      icon: Icons.design_services_outlined,
                       message: "Belum ada layanan yang tersedia",
                     )
                   : _buildServiceList(serviceProvider),
@@ -207,7 +208,10 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
     }).toList();
 
     if (filteredCategories.isEmpty && _searchQuery.isNotEmpty) {
-      return EmptyStateWidget(icon: Icons.design_services_outlined, message: "Tidak ada layanan yang sesuai");
+      return EmptyStateWidget(
+        icon: Icons.design_services_outlined,
+        message: "Tidak ada layanan yang sesuai",
+      );
     }
 
     return ListView.builder(
@@ -260,7 +264,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                     fontSize: 16.5,
                     height: 1.2,
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -387,7 +391,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
               color: AppPalette.primary,
               fontSize: 11.5,
               height: 1.45,
-              fontWeight: FontWeight.w500,
+              fontWeight: AppFont.w500,
             ),
           ),
         ),

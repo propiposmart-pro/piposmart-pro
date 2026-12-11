@@ -1,14 +1,14 @@
 package devices
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/push"
 	"encoding/json"
 	"fmt"
 	"github.com/google/uuid"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"os"
+	"piposmart/internal/model"
+	"piposmart/internal/push"
 	"strings"
 	"testing"
 	"time"
