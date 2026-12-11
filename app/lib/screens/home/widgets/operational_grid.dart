@@ -26,7 +26,7 @@ class _HomeMenu {
     this.route,
     this.onTap,
     this.hasAccess = true,
-    this.iconScale = 1,
+    this.iconScale = 1.15,
   });
 }
 
@@ -54,20 +54,18 @@ class OperationalGrid extends StatelessWidget {
       label: 'Pusat Bantuan',
       icon: '$_pp/icons/icon_support_24_7.webp',
       route: '/settings',
-      iconScale: 1.08,
     ),
     _HomeMenu(
       label: 'Membership',
       icon: '$_pp/status/badge_reward.webp',
       route: '/membership',
       hasAccess: auth.isOwnerOrAdmin,
-      iconScale: 0.95,
     ),
     const _HomeMenu(
       label: 'Tutorial',
       icon: '$_pp/icons/icon_tutorial.webp',
       route: '/tutorial',
-      iconScale: 1.12,
+      iconScale: 1.35,
     ),
     _HomeMenu(
       label: 'Absensi & Payroll',
@@ -90,49 +88,42 @@ class OperationalGrid extends StatelessWidget {
         label: 'Pesanan',
         icon: '$_pp/icons/icon_delivery_cart.webp',
         onTap: onNewOrder,
-        iconScale: 1.12,
       ),
       _HomeMenu(
         label: 'Layanan',
         icon: '$_pp/icons/icon_laundry_basket.webp',
         route: '/kelola-layanan',
         hasAccess: _canReadServices(auth),
-        iconScale: 1.2,
       ),
       _HomeMenu(
         label: 'Pelanggan',
         icon: '$_pp/illustrations/illustration_employee.webp',
         route: '/customer-list',
         hasAccess: auth.canAccess('pelanggan', 'read'),
-        iconScale: 1.05,
       ),
       _HomeMenu(
         label: 'Karyawan',
         icon: '$_pp/illustrations/illustration_laundry_worker.webp',
         route: '/pegawai-data',
         hasAccess: canManageOutlet || auth.canAccess('pegawai', 'read'),
-        iconScale: 1.05,
       ),
       _HomeMenu(
         label: 'Outlet',
         icon: '$_pp/illustrations/illustration_storefront.webp',
         route: '/manage-outlet',
         hasAccess: canManageOutlet || auth.allOutletAccess,
-        iconScale: 1.04,
       ),
       _HomeMenu(
         label: 'Pengeluaran',
         icon: '$_pp/icons/icon_coin_withdrawal.webp',
         route: '/expense-list',
         hasAccess: auth.canAccess('pengeluaran', 'read'),
-        iconScale: 1.08,
       ),
       _HomeMenu(
         label: 'Laporan',
         icon: '$_pp/icons/icon_report_search.webp',
         route: '/laporan',
         hasAccess: auth.canReadAnyReport,
-        iconScale: 1.06,
       ),
       _HomeMenu(
         label: 'Lainnya',
@@ -255,16 +246,16 @@ class _MenuTile extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Container(
-                width: 56,
-                height: 56,
-                padding: const EdgeInsets.all(10),
-                decoration: const BoxDecoration(
+                width: 55,
+                height: 55,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [Color(0xFFFFF0F1), Color(0xFFFFE3E6)],
                   ),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Opacity(
                   opacity: locked ? 0.5 : 1,
@@ -272,6 +263,8 @@ class _MenuTile extends StatelessWidget {
                     scale: menu.iconScale,
                     child: AppAssetImage(
                       menu.icon,
+                      width: 40,
+                      height: 48,
                       fit: BoxFit.contain,
                       cacheWidth: 160,
                       errorWidget: const Icon(
@@ -304,17 +297,19 @@ class _MenuTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+          SizedBox(
+            width: double.infinity,
+            height: 28,
             child: Text(
               menu.label,
-              maxLines: 1,
-              softWrap: false,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12,
-                height: 1.15,
-                fontWeight: AppFont.w600,
+                height: 1.2,
+                fontWeight: AppFont.w400,
+                letterSpacing: 0,
                 color: AppPalette.ink,
               ),
             ),
@@ -331,6 +326,6 @@ double _menuTileExtent(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width - 40;
   final cell = (width - 3 * 12) / 4;
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  final textNeed = 56 + 8 + scale * 12 * 1.15 * 2 + 6;
+  final textNeed = 55 + 8 + scale * 12 * 1.2 * 2 + 6;
   return math.max(cell / 0.82, textNeed);
 }

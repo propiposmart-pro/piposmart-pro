@@ -5,6 +5,8 @@ import '../../../core/theme/app_palette.dart';
 import '../../../shared/widgets/app_asset_image.dart';
 
 const _navIconRoot = 'assets/asset_piposmartPro/icons';
+const _piposmartLogo =
+    'assets/asset_piposmartPro/logos/logo_apk_pro_master.png';
 
 /// Navigasi bawah: Beranda, Transaksi, [Scan QR], Status, Akun.
 /// Tombol Scan QR berada di tengah sebagai FAB (lihat HomeScreen); di sini
@@ -30,18 +32,20 @@ class CustomBottomNav extends StatelessWidget {
       surfaceTintColor: Colors.white,
       child: Row(
         children: [
-          _item(0, '$_navIconRoot/icon_nav_home.webp', 'Beranda'),
+          _item(0, _piposmartLogo, 'Beranda'),
           _item(1, '$_navIconRoot/icon_nav_transactions.webp', 'Transaksi'),
-          const Expanded(
+          Expanded(
             child: Padding(
               padding: EdgeInsets.only(top: 34),
               child: Text(
                 'Scan QR',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppFont.size(12),
+                  height: 1.1,
+                  letterSpacing: -0.05,
                   color: AppPalette.muted,
-                  fontWeight: AppFont.w500,
+                  fontWeight: AppFont.w600,
                 ),
               ),
             ),
@@ -65,20 +69,28 @@ class CustomBottomNav extends StatelessWidget {
           children: [
             Container(
               width: 42,
-              height: 34,
+              height: label == 'Beranda' ? 40 : 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: active ? AppPalette.primarySoft : Colors.transparent,
+                color: label == 'Beranda'
+                    ? Colors.transparent
+                    : (active ? AppPalette.primarySoft : Colors.transparent),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: label == 'Status'
                   ? Icon(Icons.access_time_rounded, size: 26, color: color)
                   : AppAssetImage(
                       iconPath,
-                      width: label == 'Akun' ? 22 : 26,
-                      height: label == 'Akun' ? 22 : 26,
-                      color: color,
-                      colorBlendMode: BlendMode.srcIn,
+                      width: label == 'Beranda'
+                          ? 40
+                          : (label == 'Akun' ? 22 : 26),
+                      height: label == 'Beranda'
+                          ? 40
+                          : (label == 'Akun' ? 22 : 26),
+                      color: label == 'Beranda' ? null : color,
+                      colorBlendMode: label == 'Beranda'
+                          ? null
+                          : BlendMode.srcIn,
                       filterQuality: FilterQuality.high,
                     ),
             ),
@@ -88,9 +100,11 @@ class CustomBottomNav extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppFont.size(12),
+                height: 1.1,
+                letterSpacing: -0.05,
                 color: color,
-                fontWeight: active ? AppFont.w700 : AppFont.w500,
+                fontWeight: active ? AppFont.w700 : AppFont.w600,
               ),
             ),
           ],
@@ -104,5 +118,5 @@ class CustomBottomNav extends StatelessWidget {
 /// supaya label menu tidak terpotong.
 double _navBarHeight(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  return math.max(72, 46 + scale * 11 * 1.3 + 12);
+  return math.max(72, 46 + scale * 12 * 1.3 + 12);
 }
