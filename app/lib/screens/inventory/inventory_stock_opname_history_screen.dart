@@ -92,12 +92,10 @@ class _InventoryStockOpnameHistoryScreenState
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Image.asset(
-                        'assets/icons/ic_download.webp',
-                        width: 22,
-                        height: 22,
-                        errorBuilder: (_, _, _) =>
-                            const Icon(Icons.download_rounded, size: 22),
+                    : const Icon(
+                        Icons.file_download_outlined,
+                        size: 22,
+                        color: AppPalette.ink,
                       ),
               ),
               IconButton(

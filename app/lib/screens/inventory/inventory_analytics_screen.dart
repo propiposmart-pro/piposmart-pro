@@ -125,14 +125,10 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Image.asset(
-                          'assets/icons/ic_download.webp',
-                          width: 22,
-                          height: 22,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.download_rounded,
-                            color: AppPalette.primary,
-                          ),
+                      : const Icon(
+                          Icons.file_download_outlined,
+                          size: 22,
+                          color: AppPalette.ink,
                         ),
                 ),
                 const SizedBox(width: 4),
