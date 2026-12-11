@@ -36,7 +36,7 @@ class HistoryPesananWidget extends StatelessWidget {
               Text(
                 'History Pesanan',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFont.size(15),
                   fontWeight: AppFont.w600,
                   color: Colors.grey.shade900,
                 ),
@@ -75,7 +75,7 @@ class HistoryPesananWidget extends StatelessWidget {
                             Text(
                               'Alasan Pembatalan',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: AppFont.size(16),
                                 fontWeight: AppFont.w700,
                                 color: Colors.red.shade400,
                               ),
@@ -88,7 +88,7 @@ class HistoryPesananWidget extends StatelessWidget {
                               ? alasanBatal
                               : 'Tidak ada alasan yang diberikan.',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: AppFont.size(13),
                             fontWeight: AppFont.w500,
                             color: Colors.red.shade700,
                           ),
@@ -121,7 +121,7 @@ class _HistoryItem extends StatelessWidget {
 
   String _iconPathForLog() {
     if (_isPaymentLog) {
-      return AppImages.icSelesai;
+      return AppImages.icPelunasan;
     }
 
     final status = log.status;
@@ -243,7 +243,7 @@ class _HistoryItem extends StatelessWidget {
                     Text(
                       _labelForLog(),
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: AppFont.size(16),
                         fontWeight: AppFont.w600,
                         color: Colors.grey.shade800,
                         height: 1.2,
@@ -253,7 +253,7 @@ class _HistoryItem extends StatelessWidget {
                     Text(
                       'Oleh: ${log.adminName}, ${AppHelpers.formatDate(log.createdAt)}',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFont.size(13),
                         fontWeight: AppFont.w400,
                         color: Colors.grey.shade500,
                       ),
@@ -262,7 +262,7 @@ class _HistoryItem extends StatelessWidget {
                     Text(
                       _detailTextForLog(),
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppFont.size(13),
                         fontWeight: AppFont.w600,
                         color: AppColors.primary.withValues(alpha: 0.9),
                       ),
