@@ -335,6 +335,63 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     }
   }
 
+  Future<void> _newSession() async {
+    final id = _id;
+    if (id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Mulai chat baru?',
+          style: TextStyle(fontSize: 16, fontWeight: AppFont.w700),
+        ),
+        content: const Text(
+          'Percakapan ini akan diselesaikan dan kamu bisa memilih topik dari awal. Riwayatnya tetap tersimpan.',
+          style: TextStyle(
+            fontSize: 13.5,
+            color: AppPalette.muted,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppPalette.muted),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppPalette.primary),
+            child: const Text('Mulai baru'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      final response = await ApiClient.post(
+        '/support-chat/$id/close',
+        token: AuthStorage.token,
+      );
+      if (response.statusCode != 204) throw StateError('close failed');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chat baru gagal dimulai. Coba lagi.')),
+        );
+      }
+      if (mounted) setState(() => _sending = false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    _select(null);
+  }
+
   Future<int?> _startSession() async {
     final response = await ApiClient.post(
       '/support-chat/start',
@@ -643,6 +700,13 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
           actions: [
+            if (inChat && !closed && _id != null)
+              IconButton(
+                onPressed: _sending ? null : _newSession,
+                tooltip: 'Mulai chat baru',
+                icon: const Icon(Icons.add_comment_outlined, size: 22),
+                color: colors.onSurfaceVariant,
+              ),
             if (inChat)
               IconButton(
                 onPressed: _sending ? null : () => _select(null, history: true),

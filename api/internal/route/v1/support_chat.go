@@ -44,6 +44,7 @@ func registerSupportAccountRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	r.POST("/:id/reopen", h.reopen)
 	r.POST("/:id/typing", h.typing)
 	r.POST("/start", h.start)
+	r.POST("/:id/close", h.close)
 	r.POST("/upload", h.upload)
 	r.GET("/status", h.status)
 	r.GET("/live", h.live)
@@ -379,7 +380,7 @@ func (h supportChat) reopen(c *gin.Context) {
 func (h supportChat) close(c *gin.Context) {
 	var thread model.SupportConversation
 	db := h.db.WithContext(c.Request.Context())
-	if err := db.First(&thread, "id = ?", supportID(c, "id")).Error; err != nil {
+	if err := h.scope(c, db).First(&thread, "id = ?", supportID(c, "id")).Error; err != nil {
 		supportError(c, err)
 		return
 	}
