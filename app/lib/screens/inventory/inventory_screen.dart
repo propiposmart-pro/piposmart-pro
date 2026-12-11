@@ -12,7 +12,8 @@ import 'package:piposmart_pro/screens/inventory/inventory_categories_screen.dart
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_export.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_global_history_screen.dart';
-import 'package:piposmart_pro/screens/inventory/inventory_history_screen.dart';
+import 'package:piposmart_pro/screens/inventory/inventory_item_detail_screen.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_menu_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_adjust_stock_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_analytics_screen.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
@@ -300,216 +301,25 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   Future<void> _showItemActions(Map<String, dynamic> item) async {
-    if (!mounted) return;
-    final category = item['category_name']?.toString() ?? 'Tanpa kategori';
-    final categoryVisual = _categoryIcon(category);
-    final iconKey = item['category_icon_key']?.toString() ?? '';
-    final iconAsset = iconKey.isNotEmpty && iconKey != 'category_icon_22.webp'
-        ? 'assets/icons/inventory/category_options/$iconKey'
-        : categoryVisual.$1;
-    final stock = (item['stock'] as num?)?.toDouble() ?? 0;
-    final stockLabel = '${_formatQuantity(stock)} ${item['unit'] ?? ''}';
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        final media = MediaQuery.of(sheetContext);
-        return SafeArea(
-          top: false,
-          bottom: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: media.size.height * .9),
-            child: Material(
-              color: const Color(0xFFFCFCFD),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  10,
-                  20,
-                  media.viewPadding.bottom + 20,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE1E4E8),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Container(
-                          width: 54,
-                          height: 54,
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(
-                            color: categoryVisual.$2,
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: _asset(iconAsset, 34),
-                        ),
-                        const SizedBox(width: 13),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item['name']?.toString() ?? '-',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: AppFont.w800,
-                                  color: AppPalette.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '$category  •  Stok $stockLabel',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppPalette.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFFF3F5F7),
-                            fixedSize: const Size(42, 42),
-                          ),
-                          icon: const Icon(Icons.close_rounded, size: 20),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE8EBEF)),
-                      ),
-                      child: Column(
-                        children: [
-                          _actionTile(
-                            icon: Icons.tune_rounded,
-                            title: 'Update stok',
-                            subtitle:
-                                'Catat stok masuk atau stok yang digunakan',
-                            onTap: () => Navigator.pop(sheetContext, 'update'),
-                          ),
-                          const Divider(
-                            height: 1,
-                            indent: 66,
-                            color: Color(0xFFE9ECF0),
-                          ),
-                          _actionTile(
-                            icon: Icons.edit_outlined,
-                            title: 'Edit barang',
-                            subtitle:
-                                'Ubah nama, kategori, satuan, atau batas stok',
-                            onTap: () => Navigator.pop(sheetContext, 'edit'),
-                          ),
-                          const Divider(
-                            height: 1,
-                            indent: 66,
-                            color: Color(0xFFE9ECF0),
-                          ),
-                          _actionTile(
-                            icon: Icons.history_rounded,
-                            title: 'Riwayat stok',
-                            subtitle: 'Lihat seluruh aktivitas barang ini',
-                            onTap: () => Navigator.pop(sheetContext, 'history'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Material(
-                      color: const Color(0xFFFFF5F5),
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        onTap: () => Navigator.pop(sheetContext, 'archive'),
-                        borderRadius: BorderRadius.circular(16),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.archive_outlined,
-                                size: 22,
-                                color: AppPalette.danger,
-                              ),
-                              SizedBox(width: 13),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Arsipkan barang',
-                                      style: TextStyle(
-                                        fontSize: 14.5,
-                                        fontWeight: AppFont.w700,
-                                        color: AppPalette.danger,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      'Barang disembunyikan dari inventory aktif.',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppPalette.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 20,
-                                color: AppPalette.danger,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    final action = await showKelolaItemSheet(context);
     if (!mounted || action == null) return;
     switch (action) {
-      case 'update':
-        await _openStockForm('in', itemID: item['id']);
+      case 'adjust':
+        final saved = await InventoryStockFormSheet.show(
+          context,
+          type: 'in',
+          initialItemID: item['id']?.toString(),
+          adjust: true,
+        );
+        if (saved && mounted) await _loadTodayHistory();
+        return;
+      case 'detail':
+        await _push(InventoryItemDetailScreen(item: item));
         return;
       case 'edit':
         await _showItemEditor(item: item);
         return;
-      case 'history':
-        await Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => InventoryHistoryScreen(item: item)),
-        );
-        return;
-      case 'archive':
+      case 'delete':
         await _confirmArchiveItem(item);
         return;
     }
@@ -548,45 +358,4 @@ class _InventoryScreenState extends State<InventoryScreen> {
       isError: !archived,
     );
   }
-
-  Widget _actionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) => ListTile(
-    onTap: onTap,
-    minTileHeight: 66,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
-    leading: Container(
-      width: 38,
-      height: 38,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppPalette.primarySoft,
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Icon(icon, size: 20, color: AppPalette.primary),
-    ),
-    title: Text(
-      title,
-      style: const TextStyle(
-        fontSize: 14.5,
-        fontWeight: AppFont.w700,
-        color: AppPalette.ink,
-      ),
-    ),
-    subtitle: Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Text(
-        subtitle,
-        style: const TextStyle(fontSize: 11, color: AppPalette.muted),
-      ),
-    ),
-    trailing: const Icon(
-      Icons.chevron_right_rounded,
-      size: 20,
-      color: AppPalette.muted,
-    ),
-  );
 }

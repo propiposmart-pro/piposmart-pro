@@ -6,6 +6,7 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_editor_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_menu_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_export.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
