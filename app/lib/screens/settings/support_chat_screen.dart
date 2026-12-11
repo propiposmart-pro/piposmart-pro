@@ -1148,10 +1148,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       text = 'sedang mengetik…';
       color = AppPalette.primary;
     } else if (_online) {
-      text = 'Online · biasanya membalas dalam beberapa menit';
+      text = 'Online · balas cepat';
       color = const Color(0xFF1E9E4A);
     } else {
-      text = 'Offline · dibalas pada jam layanan';
+      text = 'Offline · balas di jam layanan';
       color = AppPalette.muted;
     }
     return Row(
