@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"piposmart/internal/config"
@@ -117,7 +118,9 @@ func (h supportChat) start(c *gin.Context) {
 		name := strings.Fields(strings.TrimSpace(user.Nama))
 		hello := "Halo! 👋"
 		if len(name) > 0 {
-			hello = "Halo, " + name[0] + "! 👋"
+			first := []rune(strings.ToLower(name[0]))
+			first[0] = unicode.ToUpper(first[0])
+			hello = "Halo, " + string(first) + "! 👋"
 		}
 		if err := h.addBotMessage(tx, &thread, hello+" Selamat datang di Customer Support Piposmart Pro.", nil); err != nil {
 			return err

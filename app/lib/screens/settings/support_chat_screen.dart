@@ -785,6 +785,15 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
   }
 
+  static const _topicIcons = <String, IconData>{
+    'Akun & Login': Icons.person_outline_rounded,
+    'Transaksi & Nota': Icons.receipt_long_outlined,
+    'Pembayaran & Membership': Icons.workspace_premium_outlined,
+    'Printer & Perangkat': Icons.print_outlined,
+    'Inventory': Icons.inventory_2_outlined,
+    'Lainnya': Icons.help_outline_rounded,
+  };
+
   List<Widget> _quickReplies() {
     final last = _messages.isEmpty ? null : _messages.first;
     final options = (last?['options'] as List?)?.cast<String>() ?? const [];
@@ -795,32 +804,74 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       return const [];
     }
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
+      Container(
+        margin: const EdgeInsets.fromLTRB(40, 6, 24, 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0F000000),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
           children: [
-            for (final option in options)
-              ActionChip(
-                label: Text(option),
-                labelStyle: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: AppFont.w600,
-                  color: AppPalette.primary,
-                ),
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: AppPalette.primaryBorder),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                onPressed: _sending
+            for (var i = 0; i < options.length; i++) ...[
+              if (i > 0)
+                const Divider(height: 1, indent: 56, color: Color(0xFFF0F1F3)),
+              InkWell(
+                onTap: _sending
                     ? null
                     : () {
-                        _composer.text = option;
+                        _composer.text = options[i];
                         _send();
                       },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppPalette.primarySoft,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Icon(
+                          _topicIcons[options[i]] ??
+                              Icons.chat_bubble_outline_rounded,
+                          size: 18,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          options[i],
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: AppFont.w600,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: AppPalette.muted,
+                      ),
+                    ],
+                  ),
+                ),
               ),
+            ],
           ],
         ),
       ),
@@ -993,91 +1044,142 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               ),
             ),
           ),
-        Align(
-          alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * .78,
-            ),
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 3),
-              padding: hasAttachment && message['attachment_type'] == 'image'
-                  ? const EdgeInsets.fromLTRB(4, 4, 4, 6)
-                  : const EdgeInsets.fromLTRB(12, 8, 12, 6),
-              decoration: BoxDecoration(
-                color: incoming ? Colors.white : AppPalette.primary,
-                boxShadow: incoming
-                    ? const [
-                        BoxShadow(
-                          color: Color(0x0F000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(16),
-                  topRight: const Radius.circular(16),
-                  bottomLeft: Radius.circular(incoming ? 4 : 16),
-                  bottomRight: Radius.circular(incoming ? 16 : 4),
+        if (incoming &&
+            (index + 1 >= _messages.length ||
+                _messages[index + 1]['from_support'] != true))
+          Padding(
+            padding: const EdgeInsets.only(left: 40, top: 4, bottom: 2),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                message['from_bot'] == true
+                    ? 'Asisten Piposmart'
+                    : 'Customer Support',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: AppFont.w600,
+                  color: AppPalette.muted,
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (hasAttachment)
-                    SupportAttachment(message: message, outgoing: !incoming),
-                  if (body.isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(top: hasAttachment ? 6 : 0),
-                      child: Text(
-                        body,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: incoming ? AppPalette.ink : Colors.white,
-                          height: 1.35,
+            ),
+          ),
+        _withAvatar(
+          show:
+              incoming &&
+              (index == 0 || _messages[index - 1]['from_support'] != true),
+          incoming: incoming,
+          child: Align(
+            alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .78,
+              ),
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 3),
+                padding: hasAttachment && message['attachment_type'] == 'image'
+                    ? const EdgeInsets.fromLTRB(4, 4, 4, 6)
+                    : const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                decoration: BoxDecoration(
+                  color: incoming ? Colors.white : AppPalette.primary,
+                  boxShadow: incoming
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x0F000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                  borderRadius: BorderRadius.only(
+                    topLeft: const Radius.circular(16),
+                    topRight: const Radius.circular(16),
+                    bottomLeft: Radius.circular(incoming ? 4 : 16),
+                    bottomRight: Radius.circular(incoming ? 16 : 4),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (hasAttachment)
+                      SupportAttachment(message: message, outgoing: !incoming),
+                    if (body.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: hasAttachment ? 6 : 0),
+                        child: Text(
+                          body,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: incoming ? AppPalette.ink : Colors.white,
+                            height: 1.35,
+                          ),
                         ),
                       ),
-                    ),
-                  if (at != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3, right: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            localization.formatTimeOfDay(
-                              TimeOfDay.fromDateTime(at),
-                              alwaysUse24HourFormat: true,
+                    if (at != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3, right: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              localization.formatTimeOfDay(
+                                TimeOfDay.fromDateTime(at),
+                                alwaysUse24HourFormat: true,
+                              ),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: incoming
+                                    ? AppPalette.muted
+                                    : Colors.white70,
+                              ),
                             ),
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              color: incoming
-                                  ? AppPalette.muted
-                                  : Colors.white70,
-                            ),
-                          ),
-                          if (!incoming) ...[
-                            const SizedBox(width: 3),
-                            Icon(
-                              read
-                                  ? Icons.done_all_rounded
-                                  : Icons.done_rounded,
-                              size: 15,
-                              color: read
-                                  ? const Color(0xFF7DD3FC)
-                                  : Colors.white70,
-                            ),
+                            if (!incoming) ...[
+                              const SizedBox(width: 3),
+                              Icon(
+                                read
+                                    ? Icons.done_all_rounded
+                                    : Icons.done_rounded,
+                                size: 15,
+                                color: read
+                                    ? const Color(0xFF7DD3FC)
+                                    : Colors.white70,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _withAvatar({
+    required bool show,
+    required bool incoming,
+    required Widget child,
+  }) {
+    if (!incoming) return child;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(
+          width: 40,
+          child: show
+              ? const Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SupportChatIcon(size: 30),
+                  ),
+                )
+              : null,
+        ),
+        Expanded(child: child),
       ],
     );
   }
