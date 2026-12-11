@@ -178,6 +178,10 @@ func serveSupportSocket(c *gin.Context, key string, expires time.Time) {
 	defer ping.Stop()
 	end := time.NewTimer(time.Until(expires))
 	defer end.Stop()
+	staff := key == supportStaffChannel
+	if staff {
+		markSupportStaffOnline()
+	}
 	events <- struct{}{}
 	for {
 		select {
@@ -191,6 +195,9 @@ func serveSupportSocket(c *gin.Context, key string, expires time.Time) {
 				return
 			}
 		case <-ping.C:
+			if staff {
+				markSupportStaffOnline()
+			}
 			if conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(5*time.Second)) != nil {
 				return
 			}

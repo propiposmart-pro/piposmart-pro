@@ -42,6 +42,9 @@ func registerSupportAccountRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	r.POST("/:id/messages", h.send)
 	r.POST("/:id/read", h.read)
 	r.POST("/:id/reopen", h.reopen)
+	r.POST("/:id/typing", h.typing)
+	r.POST("/upload", h.upload)
+	r.GET("/status", h.status)
 	r.GET("/live", h.live)
 }
 
@@ -54,6 +57,8 @@ func registerSupportAdminRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	r.POST("/:id/messages", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.send)
 	r.POST("/:id/close", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.close)
 	r.POST("/:id/reopen", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.reopen)
+	r.POST("/:id/typing", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.typing)
+	r.POST("/upload", middleware.AdminPermission("support-chat", "update"), h.currentStaffPermission("update"), h.upload)
 	r.POST("/live-ticket", h.ticket)
 	r.POST("/push-token", h.registerWebPush)
 	r.DELETE("/push-token", h.unregisterWebPush)
@@ -122,10 +127,10 @@ func (h supportChat) list(c *gin.Context) {
 	q := h.scope(c, h.db.WithContext(c.Request.Context())).
 		Joins("LEFT JOIN support_messages sm ON sm.id = support_conversations.last_message_id AND sm.conversation_id = support_conversations.id")
 	if h.staff {
-		q = q.Select("support_conversations.*, COALESCE(u.usr_nama, '') AS account_name, COALESCE(LEFT(sm.body, 160), '') AS last_message").
+		q = q.Select("support_conversations.*, COALESCE(u.usr_nama, '') AS account_name, COALESCE(NULLIF(LEFT(sm.body, 160), ''), CASE sm.attachment_type WHEN 'image' THEN 'Foto' WHEN 'audio' THEN 'Pesan suara' WHEN 'file' THEN CONCAT('File: ', sm.attachment_name) ELSE '' END, '') AS last_message").
 			Joins("LEFT JOIN ac_user u ON u.usr_id = support_conversations.account_id")
 	} else {
-		q = q.Select("support_conversations.*, COALESCE(LEFT(sm.body, 160), '') AS last_message")
+		q = q.Select("support_conversations.*, COALESCE(NULLIF(LEFT(sm.body, 160), ''), CASE sm.attachment_type WHEN 'image' THEN 'Foto' WHEN 'audio' THEN 'Pesan suara' WHEN 'file' THEN CONCAT('File: ', sm.attachment_name) ELSE '' END, '') AS last_message")
 	}
 	if before, err := strconv.ParseUint(c.Query("before"), 10, 64); err == nil {
 		q = q.Where("last_message_id < ?", before)
@@ -153,22 +158,42 @@ func (h supportChat) messages(c *gin.Context) {
 		supportError(c, err)
 		return
 	}
-	c.JSON(200, gin.H{"conversation": thread, "messages": rows})
+	c.JSON(200, gin.H{
+		"conversation":   thread,
+		"messages":       rows,
+		"typing":         supportIsTyping(c.Request.Context(), thread.ID, !h.staff),
+		"support_online": supportStaffOnline(c.Request.Context()),
+	})
 }
 
 var errSupportClosed = errors.New("support conversation closed")
 
 func (h supportChat) send(c *gin.Context) {
 	var input struct {
-		Body     string  `json:"body"`
-		ClientID *string `json:"client_id"`
+		Body           string  `json:"body"`
+		ClientID       *string `json:"client_id"`
+		AttachmentURL  string  `json:"attachment_url"`
+		AttachmentType string  `json:"attachment_type"`
+		AttachmentName string  `json:"attachment_name"`
+		AttachmentSize int64   `json:"attachment_size"`
 	}
 	if c.ShouldBindJSON(&input) != nil {
 		c.AbortWithStatus(400)
 		return
 	}
 	input.Body = strings.TrimSpace(input.Body)
-	if n := utf8.RuneCountInString(input.Body); n < 1 || n > 2000 {
+	if input.AttachmentURL != "" {
+		if !strings.Contains(input.AttachmentURL, "support/") || !supportAttachmentTypes[input.AttachmentType] {
+			c.JSON(400, gin.H{"message": "Lampiran tidak valid"})
+			return
+		}
+		if utf8.RuneCountInString(input.AttachmentName) > 255 {
+			input.AttachmentName = string([]rune(input.AttachmentName)[:255])
+		}
+	} else {
+		input.AttachmentType, input.AttachmentName, input.AttachmentSize = "", "", 0
+	}
+	if n := utf8.RuneCountInString(input.Body); (n < 1 && input.AttachmentURL == "") || n > 2000 {
 		c.JSON(400, gin.H{"message": "Pesan harus berisi 1–2000 karakter"})
 		return
 	}
@@ -228,7 +253,9 @@ func (h supportChat) send(c *gin.Context) {
 		if thread.Closed {
 			return errSupportClosed
 		}
-		msg = model.SupportMessage{ConversationID: thread.ID, SenderID: actor, FromSupport: h.staff, ClientID: input.ClientID, Body: input.Body}
+		msg = model.SupportMessage{ConversationID: thread.ID, SenderID: actor, FromSupport: h.staff, ClientID: input.ClientID, Body: input.Body,
+			AttachmentURL: input.AttachmentURL, AttachmentType: input.AttachmentType,
+			AttachmentName: input.AttachmentName, AttachmentSize: input.AttachmentSize}
 		if err := tx.Create(&msg).Error; err != nil {
 			return err
 		}
@@ -236,8 +263,10 @@ func (h supportChat) send(c *gin.Context) {
 		created = true
 		if h.staff {
 			thread.AccountUnread++
+			thread.SupportReadID = msg.ID
 		} else {
 			thread.SupportUnread++
+			thread.AccountReadID = msg.ID
 		}
 		return tx.Save(&thread).Error
 	})
@@ -246,6 +275,7 @@ func (h supportChat) send(c *gin.Context) {
 		return
 	}
 	if created {
+		supportClearTyping(c.Request.Context(), thread.ID, h.staff)
 		h.broadcast(thread)
 		go h.notify(thread)
 	}
@@ -260,10 +290,22 @@ func (h supportChat) read(c *gin.Context) {
 		c.AbortWithStatus(400)
 		return
 	}
-	column := "account_unread"
+	column, readColumn := "account_unread", "account_read_id"
 	if h.staff {
-		column = "support_unread"
+		column, readColumn = "support_unread", "support_read_id"
 	}
+	var thread model.SupportConversation
+	if err := h.scope(c, h.db.WithContext(c.Request.Context())).First(&thread, "id = ?", supportID(c, "id")).Error; err != nil {
+		supportError(c, err)
+		return
+	}
+	if err := h.db.WithContext(c.Request.Context()).Model(&model.SupportConversation{}).
+		Where("id = ? AND "+readColumn+" < ?", thread.ID, input.Through).
+		UpdateColumn(readColumn, input.Through).Error; err != nil {
+		supportError(c, err)
+		return
+	}
+	defer h.broadcast(thread)
 	err := h.scope(c, h.db.WithContext(c.Request.Context())).
 		Where("id = ? AND last_message_id <= ?", supportID(c, "id"), input.Through).
 		UpdateColumn(column, 0).Error

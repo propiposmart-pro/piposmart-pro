@@ -9,6 +9,8 @@ type SupportConversation struct {
 	AccountUnread uint      `json:"account_unread"`
 	SupportUnread uint      `json:"support_unread"`
 	LastMessageID uint64    `json:"last_message_id"`
+	AccountReadID uint64    `json:"account_read_id"`
+	SupportReadID uint64    `json:"support_read_id"`
 	UpdatedAt     time.Time `json:"updated_at" gorm:"index"`
 }
 
@@ -19,6 +21,10 @@ type SupportMessage struct {
 	FromSupport    bool      `json:"from_support" gorm:"uniqueIndex:idx_support_sender_retry"`
 	ClientID       *string   `json:"-" gorm:"size:36;uniqueIndex:idx_support_sender_retry"`
 	Body           string    `json:"body" gorm:"type:text;not null"`
+	AttachmentURL  string    `json:"attachment_url,omitempty" gorm:"size:512"`
+	AttachmentType string    `json:"attachment_type,omitempty" gorm:"size:16"`
+	AttachmentName string    `json:"attachment_name,omitempty" gorm:"size:255"`
+	AttachmentSize int64     `json:"attachment_size,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
 }
 
