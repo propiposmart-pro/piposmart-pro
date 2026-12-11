@@ -1122,6 +1122,10 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
         });
         return;
       }
+      // Daftar barang sudah dimuat ulang saat item disimpan (stok masih 0),
+      // jadi muat ulang lagi setelah stok masuk tercatat.
+      if (_photoPath == null) await provider.fetchOverview();
+      if (!mounted) return;
     }
     if (saved && _photoPath != null) {
       final provider = context.read<InventoryProvider>();
