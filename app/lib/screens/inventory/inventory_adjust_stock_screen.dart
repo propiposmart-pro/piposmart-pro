@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -117,50 +118,27 @@ class _InventoryAdjustStockScreenState
       body: SafeArea(
         child: Column(
           children: [
+            InventoryPageHeader(
+              title: 'Penyesuaian Stok',
+              subtitle: 'Cocokkan stok fisik dengan data sistem',
+              actions: [
+                IconButton(
+                  tooltip: 'Cara sesuaikan stok',
+                  onPressed: _showAdjustmentInfo,
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppPalette.primarySoft,
+                    foregroundColor: AppPalette.primary,
+                    side: const BorderSide(color: AppPalette.primaryBorder),
+                  ),
+                  icon: const Icon(Icons.info_outline_rounded, size: 20),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      _back(context),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Sesuaikan Stok',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: AppFont.w800,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Cocokkan stok fisik dengan data sistem',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppPalette.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Cara sesuaikan stok',
-                        onPressed: _showAdjustmentInfo,
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppPalette.primarySoft,
-                          foregroundColor: AppPalette.primary,
-                          side: const BorderSide(
-                            color: AppPalette.primaryBorder,
-                          ),
-                        ),
-                        icon: const Icon(Icons.info_outline_rounded, size: 20),
-                      ),
-                    ],
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _search,

@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:async';
 
@@ -81,7 +82,7 @@ class _InventoryArchivedItemsScreenState
         children: [
           _header(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
             child: TextField(
               controller: _searchController,
               onChanged: _onSearch,
@@ -124,41 +125,9 @@ class _InventoryArchivedItemsScreenState
     ),
   );
 
-  Widget _header() => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-    child: Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            side: AppBorderSides.card,
-          ),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-        ),
-        const SizedBox(width: 10),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Barang Diarsipkan',
-                style: TextStyle(
-                  color: AppPalette.ink,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 2),
-              Text(
-                'Barang arsip tidak dihitung dalam stok aktif',
-                style: TextStyle(color: AppPalette.muted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
+  Widget _header() => const InventoryPageHeader(
+    title: 'Barang Diarsipkan',
+    subtitle: 'Barang arsip tidak dihitung dalam stok aktif',
   );
 
   Widget _content() {
