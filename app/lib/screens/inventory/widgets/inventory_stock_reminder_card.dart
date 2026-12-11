@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_schedule_editor_sheet.dart';
@@ -296,7 +297,7 @@ class InventoryStockReminderCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: const Color(0xFFF8FAFC),
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: const Color(0xFFEDEFF3)),
+      boxShadow: kPipoCardShadow,
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

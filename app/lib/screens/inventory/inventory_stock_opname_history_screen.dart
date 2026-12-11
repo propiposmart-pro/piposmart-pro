@@ -198,7 +198,7 @@ class _InventoryStockOpnameHistoryScreenState
               const Expanded(
                 child: Text(
                   'Riwayat Pemeriksaan',
-                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w800),
+                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w700),
                 ),
               ),
               Text(
@@ -445,7 +445,7 @@ class _InventoryStockOpnameHistoryScreenState
                               'Detail Penyesuaian',
                               style: TextStyle(
                                 fontSize: 17,
-                                fontWeight: AppFont.w800,
+                                fontWeight: AppFont.w700,
                               ),
                             ),
                             SizedBox(height: 2),
@@ -476,7 +476,7 @@ class _InventoryStockOpnameHistoryScreenState
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFEDEFF3)),
+                          boxShadow: kPipoCardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,7 +488,7 @@ class _InventoryStockOpnameHistoryScreenState
                                     'Ringkasan Pemeriksaan',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: AppFont.w800,
+                                      fontWeight: AppFont.w700,
                                     ),
                                   ),
                                 ),
@@ -587,7 +587,7 @@ class _InventoryStockOpnameHistoryScreenState
                               'Barang Diperiksa',
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: AppFont.w800,
+                                fontWeight: AppFont.w700,
                               ),
                             ),
                           ),
@@ -627,7 +627,7 @@ class _InventoryStockOpnameHistoryScreenState
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+            style: const TextStyle(fontSize: 16, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 5),
           Text(

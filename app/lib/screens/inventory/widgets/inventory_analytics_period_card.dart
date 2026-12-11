@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -17,7 +18,7 @@ class InventoryAnalyticsPeriodCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFEDEFF3)),
+      boxShadow: kPipoCardShadow,
     ),
     child: Row(
       children: [
@@ -44,7 +45,7 @@ class InventoryAnalyticsPeriodCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   color: AppPalette.primary,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                 ),
               ),
               const SizedBox(height: 3),

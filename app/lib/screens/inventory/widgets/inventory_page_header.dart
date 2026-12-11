@@ -59,3 +59,8 @@ class InventoryPageHeader extends StatelessWidget {
     ),
   );
 }
+
+/// Bayangan kartu putih gaya Piposmart (dipakai menggantikan garis tepi).
+const kPipoCardShadow = [
+  BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 2)),
+];

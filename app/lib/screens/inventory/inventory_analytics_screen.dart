@@ -235,16 +235,16 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                       'Aktivitas stok',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFFFFD9CD),
+                        color: Color(0xCCFFFFFF),
                         fontWeight: AppFont.w600,
                       ),
                     ),
                     Text(
                       '$total aktivitas',
                       style: const TextStyle(
-                        fontSize: 25,
+                        fontSize: 22,
                         color: Colors.white,
-                        fontWeight: AppFont.w800,
+                        fontWeight: AppFont.w700,
                       ),
                     ),
                   ],
@@ -335,7 +335,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
               style: const TextStyle(
                 fontSize: 18,
                 color: Colors.white,
-                fontWeight: AppFont.w800,
+                fontWeight: AppFont.w700,
               ),
             ),
           ],
@@ -366,7 +366,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
           style: const TextStyle(
             fontSize: 15,
             color: Colors.white,
-            fontWeight: AppFont.w800,
+            fontWeight: AppFont.w700,
           ),
         ),
       ],
@@ -405,14 +405,14 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
+        boxShadow: kPipoCardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Sorotan untuk Owner',
-            style: TextStyle(fontSize: 15, fontWeight: AppFont.w800),
+            style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -476,7 +476,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
     children: [
       Text(
         title,
-        style: const TextStyle(fontSize: 18, fontWeight: AppFont.w800),
+        style: const TextStyle(fontSize: 18, fontWeight: AppFont.w700),
       ),
       const SizedBox(height: 3),
       Text(
@@ -513,7 +513,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: const Color(0xFFECEEF1)),
+          boxShadow: kPipoCardShadow,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -533,7 +533,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                 style: TextStyle(
                   fontSize: 15,
                   color: entry.key == 0 ? Colors.white : AppPalette.primary,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                 ),
               ),
             ),
@@ -615,7 +615,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
           style: TextStyle(
             fontSize: 14,
             color: color,
-            fontWeight: AppFont.w800,
+            fontWeight: AppFont.w700,
           ),
         ),
         const SizedBox(height: 2),
@@ -638,7 +638,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFECEEF1)),
+        boxShadow: kPipoCardShadow,
       ),
       child: Column(
         children: rows.asMap().entries.map((entry) {
@@ -670,7 +670,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                           color: entry.key == 0
                               ? Colors.white
                               : AppPalette.primary,
-                          fontWeight: AppFont.w800,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                     ),
@@ -746,7 +746,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppPalette.danger,
-                          fontWeight: AppFont.w800,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                     ),
@@ -768,7 +768,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: const Color(0xFFECEEF1)),
+      boxShadow: kPipoCardShadow,
     ),
     child: Text(
       text,
@@ -1005,7 +1005,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Pilih Periode Analitik',
-                  style: TextStyle(fontSize: 18, fontWeight: AppFont.w800),
+                  style: TextStyle(fontSize: 18, fontWeight: AppFont.w700),
                 ),
                 const SizedBox(height: 3),
                 const Text(

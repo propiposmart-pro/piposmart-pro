@@ -166,7 +166,7 @@ class _InventoryArchivedItemsScreenState
                 'Daftar Barang Arsip',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                   color: AppPalette.ink,
                 ),
               ),
@@ -269,7 +269,7 @@ class _InventoryArchivedItemsScreenState
                       'ARSIP',
                       style: TextStyle(
                         fontSize: 9,
-                        fontWeight: AppFont.w800,
+                        fontWeight: AppFont.w700,
                         color: AppPalette.muted,
                       ),
                     ),
@@ -297,7 +297,7 @@ class _InventoryArchivedItemsScreenState
                     '${_number(stock)} $unit',
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: AppFont.w800,
+                      fontWeight: AppFont.w700,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -437,7 +437,7 @@ class _EmptyState extends StatelessWidget {
             style: const TextStyle(
               color: AppPalette.ink,
               fontSize: 17,
-              fontWeight: AppFont.w800,
+              fontWeight: AppFont.w700,
             ),
           ),
           const SizedBox(height: 6),
