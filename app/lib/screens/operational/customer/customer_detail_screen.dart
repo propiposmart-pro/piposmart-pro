@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../shared/widgets/currency_formatter.dart';
+import '../../../shared/widgets/app_shimmer.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/auth_storage.dart';
 import '../../../core/theme/app_font.dart';
@@ -27,6 +28,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
   Map<String, dynamic>? _ringkasan;
   bool _ringkasanLoading = true;
+  String? _ringkasanError;
 
   @override
   void initState() {
@@ -36,6 +38,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   }
 
   Future<void> _loadRingkasan() async {
+    setState(() {
+      _ringkasanLoading = true;
+      _ringkasanError = null;
+    });
     try {
       final res = await ApiClient.get(
         '/pelanggan/${customer.id}/ringkasan',
@@ -43,14 +49,26 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       );
       final body = jsonDecode(res.body);
       if (!mounted) return;
+      if (res.statusCode != 200 || body is! Map || body['data'] is! Map) {
+        setState(() {
+          _ringkasan = null;
+          _ringkasanError =
+              'Gagal memuat (${res.statusCode}). Ketuk untuk coba lagi.';
+          _ringkasanLoading = false;
+        });
+        return;
+      }
       setState(() {
-        _ringkasan = body is Map && body['data'] is Map
-            ? Map<String, dynamic>.from(body['data'] as Map)
-            : null;
+        _ringkasan = Map<String, dynamic>.from(body['data'] as Map);
         _ringkasanLoading = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _ringkasanLoading = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _ringkasan = null;
+        _ringkasanError = 'Gagal memuat data. Ketuk untuk coba lagi.';
+        _ringkasanLoading = false;
+      });
     }
   }
 
@@ -64,6 +82,48 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     if (dt == null) return '-';
     return DateFormat('dd/MM/yyyy HH:mm').format(dt);
   }
+
+  /// Placeholder shimmer untuk baris ringkasan saat data sedang dimuat.
+  Widget _ringkasanSkeleton() => AppShimmer(
+    child: Column(
+      children: [
+        for (final w in const [180.0, 140.0, 160.0, 120.0])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                AppSkeletonBox(width: w, height: 12, radius: 6),
+                const Spacer(),
+                AppSkeletonBox(width: 80, height: 12, radius: 6),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _ringkasanErrorTile() => InkWell(
+    onTap: _loadRingkasan,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.refresh_rounded,
+            size: 18,
+            color: AppPalette.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _ringkasanError ?? '',
+              style: const TextStyle(fontSize: 13, color: AppPalette.primary),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _keuanganCard() {
     final r = _ringkasan ?? const {};
@@ -105,10 +165,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           ),
           const SizedBox(height: 8),
           if (_ringkasanLoading)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            )
+            _ringkasanSkeleton()
+          else if (_ringkasanError != null)
+            _ringkasanErrorTile()
           else ...[
             line('Tagihan Belum Lunas', _rp(r['tagihan_belum_lunas'] ?? 0)),
             line('Nominal Seluruh Transaksi', _rp(r['nominal_seluruh'] ?? 0)),
@@ -163,10 +222,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           ),
           const SizedBox(height: 8),
           if (_ringkasanLoading)
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            )
+            _ringkasanSkeleton()
+          else if (_ringkasanError != null)
+            _ringkasanErrorTile()
           else ...[
             line('Tanggal Transaksi Awal', _tgl(r['transaksi_awal'])),
             line('Tanggal Transaksi Terakhir', _tgl(r['transaksi_terakhir'])),
@@ -177,8 +235,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     );
   }
 
+  /// ID yang sama dengan daftar pelanggan (kode), agar tidak beda antar layar.
   String get displayId {
-    final raw = customer.id.trim().isEmpty ? customer.kode : customer.id.trim();
+    if (customer.kode.trim().isNotEmpty) return customer.kode.trim();
+    final raw = customer.id.trim();
     return raw.length <= 5 ? raw : raw.substring(raw.length - 5);
   }
 

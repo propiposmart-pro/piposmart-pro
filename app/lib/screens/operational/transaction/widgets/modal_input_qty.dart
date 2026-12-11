@@ -1049,12 +1049,12 @@ class _ModalInputQtyState extends State<ModalInputQty> {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? _primary.withValues(alpha: 0.08)
-                      : const Color(0xFFF6F7F9),
+                      : AppPalette.primarySoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.checkroom_rounded,
-                  color: isSelected ? _primary : const Color(0xFF7BC7BE),
+                  color: isSelected ? _primary : AppPalette.primary,
                   size: 20,
                 ),
               ),

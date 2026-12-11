@@ -404,12 +404,12 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3FBFA),
+                  color: AppPalette.primarySoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.checkroom_rounded,
-                  color: Color(0xFF7BC7BE),
+                  color: AppPalette.primary,
                   size: 22,
                 ),
               ),

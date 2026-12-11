@@ -88,8 +88,8 @@ func (s *PelangganService) Create(pl model.Pelanggan) (model.Pelanggan, error) {
 	pl.ID = utils.GenPelangganID(s.db, pl.OutletID)
 
 	// 3. Generate pl_kode (5 digit terakhir No HP)
-	if len(pl.NoHP) >= 5 {
-		pl.Kode = pl.NoHP[len(pl.NoHP)-5:]
+	if kodeDariNoHP(pl.NoHP) != "" {
+		pl.Kode = kodeDariNoHP(pl.NoHP)
 	} else {
 		pl.Kode = pl.ID
 		if len(pl.Kode) > 5 {
@@ -177,8 +177,8 @@ func (s *PelangganService) Update(pl model.Pelanggan) error {
 	}
 
 	// 3. Update Kode jika nomor HP berubah
-	if len(pl.NoHP) >= 5 {
-		pl.Kode = pl.NoHP[len(pl.NoHP)-5:]
+	if kodeDariNoHP(pl.NoHP) != "" {
+		pl.Kode = kodeDariNoHP(pl.NoHP)
 	} else {
 		pl.Kode = pl.ID
 		if len(pl.Kode) > 5 {
@@ -298,8 +298,8 @@ func (s *PelangganService) BulkImport(
 			UserUpdate:     actorID,
 			UserUpdateType: actorType,
 		}
-		if len(pelanggan.NoHP) >= 5 {
-			pelanggan.Kode = pelanggan.NoHP[len(pelanggan.NoHP)-5:]
+		if kodeDariNoHP(pelanggan.NoHP) != "" {
+			pelanggan.Kode = kodeDariNoHP(pelanggan.NoHP)
 		} else {
 			pelanggan.Kode = pelanggan.NoHP
 		}
@@ -414,4 +414,21 @@ func (s *PelangganService) GetRingkasan(id string, outletID string) (PelangganRi
 			WHERE t.tr_pelanggan = ? AND t.tr_outlet = ?
 		) x`, id, outletID).Scan(&out).Error
 	return out, err
+}
+
+// kodeDariNoHP: 5 digit terakhir nomor HP. Hanya angka yang dihitung, sehingga
+// nomor yang tersimpan dengan tanda hubung (mis. 0859-7418-1344) tidak
+// menghasilkan kode berawalan "-". Mengembalikan "" bila digit kurang dari 5.
+func kodeDariNoHP(nohp string) string {
+	var digits strings.Builder
+	for _, r := range nohp {
+		if r >= '0' && r <= '9' {
+			digits.WriteRune(r)
+		}
+	}
+	d := digits.String()
+	if len(d) < 5 {
+		return ""
+	}
+	return d[len(d)-5:]
 }

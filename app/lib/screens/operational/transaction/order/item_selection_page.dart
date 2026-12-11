@@ -350,12 +350,12 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? _primary.withValues(alpha: 0.1)
-                        : const Color(0xFFF4F6F8),
+                        : AppPalette.primarySoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     Icons.checkroom_rounded,
-                    color: isSelected ? _primary : const Color(0xFF7BC7BE),
+                    color: isSelected ? _primary : AppPalette.primary,
                     size: 24,
                   ),
                 ),

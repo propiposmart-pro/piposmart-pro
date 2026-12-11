@@ -182,7 +182,7 @@ extension _CustomerListContent on _CustomerListScreenState {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) =>
-                                      CustomerDepositScreen(customer: customer),
+                                      CustomerDetailScreen(customer: customer),
                                 ),
                               );
                               if (context.mounted) {

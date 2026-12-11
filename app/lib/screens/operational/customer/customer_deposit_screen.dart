@@ -29,10 +29,13 @@ class CustomerDepositScreen extends StatefulWidget {
 }
 
 class _CustomerDepositScreenState extends State<CustomerDepositScreen> {
+  /// Sama dengan ID di daftar pelanggan (kode).
   String get displayId {
+    if (widget.customer.kode.trim().isNotEmpty) {
+      return widget.customer.kode.trim();
+    }
     final raw = widget.customer.id.trim();
-    final value = raw.isEmpty ? widget.customer.kode : raw;
-    return value.length <= 5 ? value : value.substring(value.length - 5);
+    return raw.length <= 5 ? raw : raw.substring(raw.length - 5);
   }
 
   Future<void> _sendBalanceToWhatsApp(CustomerDeposit? balance) async {
