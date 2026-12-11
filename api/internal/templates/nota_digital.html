@@ -48,12 +48,12 @@
 
         /* ── Header ── */
         .header-band {
-            width: 100%;
+            width: min(100%, 640px);
             background:
                 radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 55%),
                 linear-gradient(160deg, var(--brand) 0%, #A10F2E 100%);
             color: #fff;
-            padding: 36px 24px 84px;
+            padding: 34px 24px 78px;
             text-align: center;
             position: relative;
             overflow: hidden;
@@ -98,13 +98,13 @@
 
         /* ── Card ── */
         .card {
-            width: calc(100% - 32px);
-            max-width: 440px;
-            margin: -60px auto 0;
+            width: min(calc(100% - 24px), 520px);
+            max-width: 520px;
+            margin: -54px auto 0;
             background: var(--surface);
             border-radius: var(--radius);
             box-shadow: var(--shadow);
-            padding: 20px 18px 24px;
+            padding: 22px 22px 30px;
             position: relative;
             z-index: 2;
         }
@@ -186,8 +186,8 @@
             gap: 12px; padding: 16px 4px 6px;
         }
         .customer-name {
-            font-size: 20px; font-weight: 700; letter-spacing: -.01em;
-            word-break: break-word;
+            font-size: 17px; font-weight: 700; letter-spacing: -.01em;
+            line-height: 1.25; overflow-wrap: anywhere;
         }
         .customer-address { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
@@ -211,7 +211,10 @@
             font-size: 11px; font-weight: 600; color: var(--muted);
             text-transform: uppercase; letter-spacing: .06em;
         }
-        .info-item .value { font-size: 14px; font-weight: 600; margin-top: 3px; color: var(--ink); }
+        .info-item .value {
+            font-size: 13px; font-weight: 600; line-height: 1.25;
+            margin-top: 3px; color: var(--ink); overflow-wrap: anywhere;
+        }
 
         /* ── Antar jemput ── */
         .aj-section { margin-top: 18px; }
@@ -360,7 +363,7 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
         @media (min-width: 640px) {
-            .card { padding: 26px 28px 30px; }
+            .card { padding: 28px 30px 34px; }
             .info-grid { grid-template-columns: 1fr 1fr 1fr; }
         }
     </style>
@@ -555,31 +558,37 @@
 
         const ICONS = {
             antrian: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
-                <path d="M12 7v5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M12 3c1.5 0 2.9.4 4.1 1L14.5 5.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M4 8h16l-1.2 11H5.2L4 8Z" fill="currentColor" opacity=".25"/>
+                <path d="M5 8h14l-1 11H6L5 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 5h10M6 3h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="16.5" cy="15.5" r="4" fill="currentColor"/>
+                <path d="M16.5 13.5v2.2l1.4 1" stroke="white" stroke-width="1.2" stroke-linecap="round"/>
             </svg>`,
             proses: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="2"/>
-                <circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="2"/>
-                <circle cx="7" cy="8" r="1" fill="currentColor"/><circle cx="10" cy="8" r="1" fill="currentColor"/>
-                <line x1="13" y1="8" x2="18" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" opacity=".22"/>
+                <rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="12" cy="13" r="4" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="8" cy="7.5" r="1" fill="currentColor"/><circle cx="11" cy="7.5" r="1" fill="currentColor"/>
+                <path d="M15 7.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>`,
             siapambil: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <path d="M4 7h3l1-3h8l1 3h3v13H4V7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                <path d="M9 4c0 0 .5 2 3 2s3-2 3-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                <path d="M8 14l2.5 2.5L16 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M3 8h18l-1.5 12h-15L3 8Z" fill="currentColor" opacity=".22"/>
+                <path d="M3 8h18l-1.5 12h-15L3 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M6 5h12M8 3h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="m8 14 2.5 2.5L16.5 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>`,
             selesai: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
-                <path d="M7.5 12l3 3 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 7h16v13H4V7Z" fill="currentColor" opacity=".22"/>
+                <path d="M4 7h16v13H4V7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M7 4h10l2 3H5l2-3Z" fill="currentColor" opacity=".35"/>
+                <path d="m8 14 2.5 2.5L16 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>`,
         };
 
         const STATUS_STEPS = [
-            { key: 'Antrian', label: 'Antrian', icon: ICONS.antrian },
-            { key: 'Proses', label: 'Proses', icon: ICONS.proses },
-            { key: 'Siap Ambil', label: 'Siap Ambil', icon: ICONS.siapambil },
+            { key: 'Diterima', label: 'Diterima', icon: ICONS.antrian },
+            { key: 'Diproses', label: 'Diproses', icon: ICONS.proses },
+            { key: 'Siap Diambil', label: 'Siap Diambil', icon: ICONS.siapambil },
             { key: 'Selesai', label: 'Selesai', icon: ICONS.selesai },
         ];
 
@@ -769,7 +778,7 @@
             document.getElementById('outletPhone').textContent = config?.cn_kontak || '';
 
             // Tracker
-            lastStatusOrder = trx.status_order || 'Antrian';
+            lastStatusOrder = trx.status_order || 'Diterima';
             renderTracker(lastStatusOrder);
 
             // QR Code
@@ -946,8 +955,8 @@
             const titleForLog = (log) => {
                 const val = log.NewValue || '';
                 const map = {
-                    'Nota Dibuat': 'Cucian baru masuk', 'Antrian': 'Masuk antrian',
-                    'Proses': 'Cucian dikerjakan', 'Siap Ambil': 'Pesanan siap diambil',
+                    'Nota Dibuat': 'Cucian baru masuk', 'Diterima': 'Masuk antrian',
+                    'Diproses': 'Cucian dikerjakan', 'Siap Diambil': 'Pesanan siap diambil',
                     'Selesai': 'Pesanan selesai', 'Batal': 'Pesanan dibatalkan',
                 };
                 if (log.Field === 'alasan_batal') return 'Alasan Pembatalan';

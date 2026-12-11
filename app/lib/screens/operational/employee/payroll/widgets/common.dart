@@ -217,7 +217,7 @@ class _DateSelectField extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   color: AppPalette.ink,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: AppFont.w500,
                 ),
               ),
             ),

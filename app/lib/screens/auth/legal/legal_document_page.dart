@@ -123,7 +123,9 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
             future: _document,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: AppCircularLoader(color: AppPalette.primary));
+                return const Center(
+                  child: AppCircularLoader(color: AppPalette.primary),
+                );
               }
 
               final doc = snapshot.data;

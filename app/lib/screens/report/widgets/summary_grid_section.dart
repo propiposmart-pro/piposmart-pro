@@ -46,7 +46,7 @@ class SummaryGridSection extends StatelessWidget {
         isLocked: !canReadSummary,
       ),
       _MetricData(
-        title: 'Pendapatan',
+        title: 'Pendapatan Kotor',
         value: canReadSummary
             ? currency.format(summary?.totalIncome ?? 0)
             : '∗∗∗∗∗∗',
@@ -135,29 +135,31 @@ class SummaryGridSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        _ProfitSummaryCard(
-          value: canReadSummary
+        _BalanceHero(
+          profit: canReadSummary ? (summary?.profitLoss ?? 0) : 0,
+          profitText: canReadSummary
               ? currency.format(summary?.profitLoss ?? 0)
               : '∗∗∗∗∗∗',
           trend: summary?.profitLossTrend ?? 0,
           isLocked: !canReadSummary,
-          isNegative: (summary?.profitLoss ?? 0) < 0,
-          isZero: (summary?.profitLoss ?? 0) == 0,
+          income: canReadSummary ? (summary?.totalIncome ?? 0) : 0,
+          expense: canReadSummary ? (summary?.totalExpense ?? 0) : 0,
+          incomeText: items[1].value,
+          expenseText: items[3].value,
         ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          itemCount: items.length,
-          shrinkWrap: true,
-          primary: false,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.36,
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 116,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            itemCount: 4,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              const idx = [0, 2, 4, 5];
+              return _ChipStat(data: items[idx[i]]);
+            },
           ),
-          itemBuilder: (context, index) => _MetricCard(data: items[index]),
         ),
         // _buildInfoFooter(),
       ],
@@ -337,7 +339,7 @@ class _ProfitSummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Laba/Rugi Kas',
+                  'Pendapatan Bersih',
                   style: TextStyle(
                     color: SummaryGridSection._muted,
                     fontSize: 10,
@@ -401,4 +403,345 @@ class _MetricData {
     this.showTrend = true,
     this.accent = SummaryGridSection._primary,
   });
+}
+
+String _trendText(_MetricData d) => formatTrendLabel(d.trend, decimalDigits: 0);
+
+Color _trendColor(_MetricData d) {
+  if (d.trend == 0) return SummaryGridSection._muted;
+  final good = d.isNegativeTrendGood ? d.trend < 0 : d.trend > 0;
+  return good ? const Color(0xFF16A34A) : AppPalette.danger;
+}
+
+class _MiniStat extends StatelessWidget {
+  final _MetricData data;
+
+  const _MiniStat({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey[200]!, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            data.title,
+            style: const TextStyle(
+              color: SummaryGridSection._muted,
+              fontSize: 11,
+              fontWeight: AppFont.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            data.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: data.accent,
+              fontSize: 16,
+              fontWeight: AppFont.w900,
+            ),
+          ),
+          if (data.showTrend && !data.isLocked) ...[
+            const SizedBox(height: 6),
+            Text(
+              _trendText(data),
+              style: TextStyle(
+                color: _trendColor(data),
+                fontSize: 10,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ListStat extends StatelessWidget {
+  final _MetricData data;
+
+  const _ListStat({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              data.title,
+              style: const TextStyle(
+                color: SummaryGridSection._ink,
+                fontSize: 13,
+                fontWeight: AppFont.w700,
+              ),
+            ),
+          ),
+          Text(
+            data.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: data.accent,
+              fontSize: 14,
+              fontWeight: AppFont.w900,
+            ),
+          ),
+          if (data.showTrend && !data.isLocked) ...[
+            const SizedBox(width: 8),
+            Text(
+              _trendText(data),
+              style: TextStyle(
+                color: _trendColor(data),
+                fontSize: 10,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BalanceHero extends StatelessWidget {
+  final double profit;
+  final String profitText;
+  final double trend;
+  final bool isLocked;
+  final double income;
+  final double expense;
+  final String incomeText;
+  final String expenseText;
+
+  const _BalanceHero({
+    required this.profit,
+    required this.profitText,
+    required this.trend,
+    required this.isLocked,
+    required this.income,
+    required this.expense,
+    required this.incomeText,
+    required this.expenseText,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = income + expense;
+    final incomeShare = total == 0 ? 0.5 : income / total;
+    final negative = profit < 0;
+    final valueColor = negative ? AppPalette.danger : const Color(0xFF16A34A);
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.grey[200]!, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Pendapatan Bersih',
+                  style: TextStyle(
+                    color: SummaryGridSection._muted,
+                    fontSize: 12,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+              ),
+              if (!isLocked)
+                Icon(
+                  trend < 0
+                      ? Icons.trending_down_rounded
+                      : Icons.trending_up_rounded,
+                  size: 22,
+                  color: trend < 0
+                      ? AppPalette.danger
+                      : const Color(0xFF16A34A),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            profitText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 26,
+              fontWeight: AppFont.w900,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              height: 10,
+              width: double.infinity,
+              color: AppPalette.danger,
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: incomeShare.clamp(0.0, 1.0),
+                child: Container(height: 10, color: const Color(0xFF16A34A)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _Legend(
+                color: const Color(0xFF16A34A),
+                label: 'Pendapatan Kotor',
+                value: incomeText,
+              ),
+              const Spacer(),
+              _Legend(
+                color: AppPalette.danger,
+                label: 'Pengeluaran',
+                value: expenseText,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  final Color color;
+  final String label;
+  final String value;
+
+  const _Legend({
+    required this.color,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                color: SummaryGridSection._muted,
+                fontSize: 11,
+                fontWeight: AppFont.w600,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: SummaryGridSection._ink,
+            fontSize: 13,
+            fontWeight: AppFont.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChipStat extends StatelessWidget {
+  final _MetricData data;
+
+  const _ChipStat({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 156,
+      height: 116,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey[200]!, width: 1.2),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -10,
+              bottom: -12,
+              child: IgnorePointer(
+                child: Icon(
+                  data.icon,
+                  size: 72,
+                  color: data.accent.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  data.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: SummaryGridSection._muted,
+                    fontSize: 11,
+                    fontWeight: AppFont.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  data.value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: data.accent,
+                    fontSize: 15,
+                    fontWeight: AppFont.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  data.showTrend && !data.isLocked ? _trendText(data) : ' ',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: _trendColor(data),
+                    fontSize: 10,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -28,19 +28,12 @@ class _TransactionSummarySectionState extends State<TransactionSummarySection> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFEDEEF2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,12 +45,14 @@ class _TransactionSummarySectionState extends State<TransactionSummarySection> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Ringkasan Transaksi',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: AppFont.w600,
-                    color: Colors.black87,
+                Expanded(
+                  child: Text(
+                    '${widget.cartItems.length} layanan',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w500,
+                      color: Colors.grey.shade600,
+                    ),
                   ),
                 ),
                 AnimatedRotation(
@@ -101,27 +96,22 @@ class _TransactionSummarySectionState extends State<TransactionSummarySection> {
   }
 
   Widget _buildSummaryItem(dynamic item, dynamic qty) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFAFAFAFF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade100),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Icon
+          // Thumbnail besar, gaya kartu keranjang
           Container(
+            width: 64,
+            height: 64,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
+              color: AppPalette.primarySoft,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Image.asset(
               item.iconPath,
-              width: 28,
-              height: 28,
               errorBuilder: (c, e, s) => const Icon(
                 Icons.local_laundry_service,
                 size: 28,
@@ -129,70 +119,64 @@ class _TransactionSummarySectionState extends State<TransactionSummarySection> {
               ),
             ),
           ),
-          const SizedBox(width: 12),
-
-          // Info
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Baris 1: Nama kategori (bold)
                 Text(
                   item.categoryName,
                   style: const TextStyle(
-                    fontWeight: AppFont.w600,
-                    fontSize: 13,
-                    color: Colors.black87,
+                    fontWeight: AppFont.w800,
+                    fontSize: 15,
+                    color: AppPalette.ink,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                // Baris 2: Nama layanan (abu-abu kecil)
+                const SizedBox(height: 2),
                 Text(
                   item.serviceName,
                   style: TextStyle(
                     color: Colors.grey.shade500,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: AppFont.w500,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 3),
-                // Baris 3: Qty x Harga
+                const SizedBox(height: 6),
                 Text(
                   '$qty ${displayUnitLabel(item.unit)} x ${currencyFormatter.format(item.price)}',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
                 ),
               ],
             ),
           ),
-
-          // Harga & Durasi
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
                 currencyFormatter.format(item.subtotal),
                 style: const TextStyle(
-                  fontWeight: AppFont.w700,
-                  fontSize: 14,
+                  fontWeight: AppFont.w900,
+                  fontSize: 15,
                   color: AppPalette.primary,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(4),
+                  color: const Color(0xFFF3F4F7),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '${item.duration} ${item.durationUnit}',
                   style: const TextStyle(
-                    color: AppPalette.primary,
-                    fontSize: 10,
-                    fontWeight: AppFont.w600,
+                    color: AppPalette.ink,
+                    fontSize: 11,
+                    fontWeight: AppFont.w700,
                   ),
                 ),
               ),

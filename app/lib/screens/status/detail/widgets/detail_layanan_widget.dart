@@ -3,6 +3,7 @@ import 'package:piposmart_pro/core/utils/unit_label.dart';
 import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class DetailLayananTile extends StatelessWidget {
@@ -73,6 +74,19 @@ class DetailLayananTile extends StatelessWidget {
                   color: Color(0xFF1A1A2E),
                 ),
               ),
+              if (item.readyAt != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  'Estimasi selesai\n${DateFormat('dd MMM yyyy, HH:mm', 'id').format(item.readyAt!)}',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: AppFont.w500,
+                    color: Colors.grey,
+                    height: 1.25,
+                  ),
+                ),
+              ],
             ],
           ),
         ],

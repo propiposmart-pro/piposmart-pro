@@ -111,6 +111,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
       ]);
       await _maybeStartFirstTutorial();
+      if (!mounted || _showFirstTutorial) return;
+      await MembershipExpiryDialog.showIfNeeded(context);
     });
   }
 
@@ -320,7 +322,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       // Latar marun di belakang header & awal kartu putih.
                       Container(
-                        height: 260 + MediaQuery.of(context).padding.top,
+                        constraints: BoxConstraints(
+                          minHeight: 260 + MediaQuery.of(context).padding.top,
+                        ),
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
@@ -351,41 +355,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 const SizedBox(height: 14),
                                 const HomeGreetingCard(),
                                 const SizedBox(height: 16),
-                                const MembershipExpiryBanner(),
+                                _HomeSection(
+                                  child: KeyedSubtree(
+                                    key: _incomeKey,
+                                    child: SummaryCard(
+                                      onOpenSummary: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const RingkasanScreen(),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                                 const SizedBox(height: 12),
                                 _HomeSection(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      KeyedSubtree(
-                                        key: _incomeKey,
-                                        child: SummaryCard(
-                                          onOpenSummary: () => Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const RingkasanScreen(),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          vertical: 18,
-                                        ),
-                                        child: Divider(
-                                          height: 1,
-                                          color: Color(0xFFEDEFF3),
-                                        ),
-                                      ),
-                                      KeyedSubtree(
-                                        key: _operationalKey,
-                                        child: OperationalGrid(
-                                          onNewOrder: _startNewOrder,
-                                        ),
-                                      ),
-                                    ],
+                                  child: KeyedSubtree(
+                                    key: _operationalKey,
+                                    child: OperationalGrid(
+                                      onNewOrder: _startNewOrder,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),

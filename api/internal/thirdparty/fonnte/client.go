@@ -1,8 +1,6 @@
 package fonnte
 
 import (
-	"time"
-	"piposmart/internal/config"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -11,8 +9,10 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
+	"piposmart/internal/sysconfig"
 	"strings"
 	"sync/atomic"
+	"time"
 )
 
 type SendResult struct {
@@ -123,14 +123,14 @@ func (r *ValidateResult) Summary() string {
 
 func loadCredentials() []credential {
 	rawTokens := []string{
-		config.GetEnv("FONNTE_TOKEN_1", ""),
-		config.GetEnv("FONNTE_TOKEN_2", ""),
+		sysconfig.Get("FONNTE_TOKEN_1", ""),
+		sysconfig.Get("FONNTE_TOKEN_2", ""),
 	}
-	if combined := strings.TrimSpace(config.GetEnv("FONNTE_TOKENS", "")); combined != "" {
+	if combined := strings.TrimSpace(sysconfig.Get("FONNTE_TOKENS", "")); combined != "" {
 		rawTokens = append(rawTokens, strings.Split(combined, ",")...)
 	}
 
-	if single := strings.TrimSpace(config.GetEnv("FONNTE_TOKEN", "")); single != "" {
+	if single := strings.TrimSpace(sysconfig.Get("FONNTE_TOKEN", "")); single != "" {
 		rawTokens = append(rawTokens, single)
 	}
 

@@ -227,6 +227,8 @@ class _LaporanPendapatanDetailScreenState
               SliverFillRemaining(
                 child: Center(
                   child: EmptyStateWidget.laporan(
+                    icon: Icons.trending_up_rounded,
+                    layered: true,
                     title: _searchQuery.trim().isEmpty
                         ? 'Belum ada transaksi'
                         : 'Transaksi tidak ditemukan',

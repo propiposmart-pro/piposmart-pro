@@ -594,6 +594,8 @@ class ReportExportBuilder {
   static final PdfColor _ink = PdfColor.fromHex('#2B2B2B');
   static final PdfColor _muted = PdfColor.fromHex('#7A7A7A');
   static final PdfColor _red = PdfColor.fromHex(AppPalette.primaryHex);
+  // Warna header tabel: merah yang lebih terang agar tidak terlihat hitam.
+  static final PdfColor _tableHeader = PdfColor.fromHex('#E0455F');
 
   /// Baris atas: logo + nama aplikasi + judul laporan, chip "Dicetak pada".
   static pw.Widget _buildTopBar(ReportPdfDocument doc, pw.MemoryImage? logo) {
@@ -1001,9 +1003,7 @@ class ReportExportBuilder {
         fontWeight: pw.FontWeight.bold,
         fontSize: headerFontSize,
       ),
-      headerDecoration: pw.BoxDecoration(
-        color: PdfColor.fromHex(AppPalette.primaryHex),
-      ),
+      headerDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#E0455F')),
       cellStyle: pw.TextStyle(
         color: PdfColor.fromHex('#2B2B2B'),
         fontSize: tableFontSize,

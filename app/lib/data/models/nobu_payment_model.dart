@@ -53,9 +53,8 @@ class NobuPaymentModel {
   DateTime? get paidAtLocal =>
       paidAt == null ? null : DateTime.tryParse(paidAt!)?.toLocal();
 
-  DateTime? get expiredAt => qrExpiredAt == null
-      ? null
-      : DateTime.tryParse(qrExpiredAt!)?.toLocal();
+  DateTime? get expiredAt =>
+      qrExpiredAt == null ? null : DateTime.tryParse(qrExpiredAt!)?.toLocal();
 
   bool get isPaid => internalStatus.toUpperCase() == 'PAID';
   bool get isExpired => internalStatus.toUpperCase() == 'EXPIRED';

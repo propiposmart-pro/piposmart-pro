@@ -1,9 +1,18 @@
 import 'dart:async';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:web_socket_channel/io.dart';
+
+import 'support_chat_widgets.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/utils/api_client.dart';
@@ -62,6 +71,16 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   String? _error;
   String? _pendingBody;
   String? _pendingClientId;
+  bool _online = false;
+  bool _typing = false;
+  String _phone = '';
+  bool _inHours = true;
+  String _hours = 'Senin–Sabtu, 08.00–17.00 WIB';
+  DateTime _lastTypingPing = DateTime(2000);
+  final _recorder = AudioRecorder();
+  bool _recording = false;
+  Duration _recElapsed = Duration.zero;
+  Timer? _recTimer;
 
   @override
   void initState() {
@@ -74,10 +93,13 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         selection: TextSelection.collapsed(offset: draft.length),
       );
     }
+    _composer.addListener(_onComposerChanged);
     _refresh();
+    _loadStatus();
     _connect();
     _poll = Timer.periodic(const Duration(seconds: 12), (_) {
       _refresh();
+      _loadStatus();
       if (_socket == null) _connect();
     });
   }
@@ -106,11 +128,392 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
   }
 
+  Future<void> _loadStatus() async {
+    try {
+      final response = await ApiClient.get(
+        '/support-chat/status',
+        token: AuthStorage.token,
+      );
+      if (!mounted || response.statusCode != 200) return;
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      setState(() {
+        _online = data['support_online'] == true;
+        _hours = data['hours']?.toString() ?? _hours;
+        _phone =
+            data['phone']?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '';
+        _inHours = data['in_hours'] != false;
+      });
+    } catch (_) {}
+  }
+
+  void _onComposerChanged() {
+    final id = _id;
+    if (id == null || _composer.text.trim().isEmpty) return;
+    final now = DateTime.now();
+    if (now.difference(_lastTypingPing) < const Duration(seconds: 4)) return;
+    _lastTypingPing = now;
+    ApiClient.post(
+      '/support-chat/$id/typing',
+      token: AuthStorage.token,
+    ).catchError((_) => http.Response('', 500));
+  }
+
+  String _newClientId() {
+    final random = Random.secure();
+    final bytes = List.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  Future<void> _sendFile(String path, String name) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        ApiClient.buildUri('/support-chat/upload'),
+      );
+      request.headers['Authorization'] = 'Bearer ${AuthStorage.token}';
+      request.files.add(
+        await http.MultipartFile.fromPath('file', path, filename: name),
+      );
+      final uploaded = await http.Response.fromStream(await request.send());
+      final up = jsonDecode(uploaded.body) as Map<String, dynamic>;
+      if (uploaded.statusCode != 200) {
+        throw StateError(up['message']?.toString() ?? 'Upload gagal');
+      }
+      final id = _id;
+      final response = await ApiClient.post(
+        id == null ? '/support-chat' : '/support-chat/$id/messages',
+        token: AuthStorage.token,
+        body: {
+          'body': '',
+          'client_id': _newClientId(),
+          'attachment_url': up['url'],
+          'attachment_type': up['type'],
+          'attachment_name': up['name'],
+          'attachment_size': up['size'],
+        },
+      );
+      if (response.statusCode != 201) throw StateError('Send failed');
+      final message = jsonDecode(response.body);
+      if (!mounted) return;
+      setState(() {
+        _id = message['conversation_id'] as int;
+        _draft = false;
+      });
+      await _refresh();
+    } catch (e) {
+      if (mounted) {
+        final text = e is StateError && !e.message.contains('failed')
+            ? e.message
+            : 'Lampiran gagal dikirim. Coba lagi.';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(text)));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _pickAttachment() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        Widget option(String key, IconData icon, String label, Color color) =>
+            InkWell(
+              onTap: () => Navigator.pop(ctx, key),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: color.withValues(alpha: .12),
+                      child: Icon(icon, color: color),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(label, style: const TextStyle(fontSize: 12.5)),
+                  ],
+                ),
+              ),
+            );
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                option(
+                  'camera',
+                  Icons.photo_camera_outlined,
+                  'Kamera',
+                  AppPalette.primary,
+                ),
+                option(
+                  'gallery',
+                  Icons.image_outlined,
+                  'Galeri',
+                  const Color(0xFF7C3AED),
+                ),
+                option(
+                  'file',
+                  Icons.description_outlined,
+                  'Dokumen',
+                  const Color(0xFF2563EB),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'file') {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const [
+          'pdf',
+          'doc',
+          'docx',
+          'xls',
+          'xlsx',
+          'csv',
+          'txt',
+          'zip',
+        ],
+      );
+      final file = result.firstOrNull;
+      if (file?.path != null) await _sendFile(file!.path!, file.name);
+      return;
+    }
+    final image = await ImagePicker().pickImage(
+      source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (image != null) await _sendFile(image.path, image.name);
+  }
+
+  Future<void> _startRecording() async {
+    if (_sending || _recording) return;
+    if (!await _recorder.hasPermission()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Izinkan mikrofon untuk pesan suara.')),
+        );
+      }
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final path =
+        '${dir.path}/pesan_suara_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await _recorder.start(const RecordConfig(), path: path);
+    final started = DateTime.now();
+    setState(() {
+      _recording = true;
+      _recElapsed = Duration.zero;
+    });
+    _recTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted) return;
+      setState(() => _recElapsed = DateTime.now().difference(started));
+      if (_recElapsed >= const Duration(minutes: 3)) _stopRecording(send: true);
+    });
+  }
+
+  Future<void> _stopRecording({required bool send}) async {
+    _recTimer?.cancel();
+    final path = await _recorder.stop();
+    final long = _recElapsed >= const Duration(seconds: 1);
+    if (mounted) setState(() => _recording = false);
+    if (send && long && path != null) {
+      await _sendFile(path, 'Pesan suara.m4a');
+    }
+  }
+
+  Future<void> _showCallOptions() async {
+    final phone = _phone.startsWith('0') ? '62${_phone.substring(1)}' : _phone;
+    Future<void> open(Uri uri) async {
+      Navigator.pop(context);
+      final ok = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      ).catchError((_) => false);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak bisa membuka aplikasi telepon.')),
+        );
+      }
+    }
+
+    Widget option({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required Uri uri,
+    }) => ListTile(
+      enabled: _inHours,
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: _inHours ? .12 : .06),
+        child: Icon(icon, color: _inHours ? color : AppPalette.muted),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: AppFont.w600),
+      ),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      onTap: () => open(uri),
+    );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Hubungi Customer Support',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  _inHours
+                      ? 'Jam layanan: $_hours'
+                      : 'Di luar jam layanan ($_hours). Silakan tinggalkan pesan di chat, CS akan membalas saat jam layanan.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: _inHours ? AppPalette.muted : AppPalette.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              option(
+                icon: Icons.call_rounded,
+                color: AppPalette.primary,
+                title: 'Telepon',
+                subtitle: '+$phone',
+                uri: Uri(scheme: 'tel', path: '+$phone'),
+              ),
+              option(
+                icon: Icons.chat_rounded,
+                color: const Color(0xFF16A34A),
+                title: 'WhatsApp',
+                subtitle: 'Chat atau telepon lewat WhatsApp',
+                uri: Uri.parse('https://wa.me/$phone'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _newSession() async {
+    final id = _id;
+    if (id == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Mulai chat baru?',
+          style: TextStyle(fontSize: 16, fontWeight: AppFont.w700),
+        ),
+        content: const Text(
+          'Percakapan ini akan diselesaikan dan kamu bisa memilih topik dari awal. Riwayatnya tetap tersimpan.',
+          style: TextStyle(
+            fontSize: 13.5,
+            color: AppPalette.muted,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: AppPalette.muted),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppPalette.primary),
+            child: const Text('Mulai baru'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _sending = true);
+    try {
+      final response = await ApiClient.post(
+        '/support-chat/$id/close',
+        token: AuthStorage.token,
+      );
+      if (response.statusCode != 204) throw StateError('close failed');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chat baru gagal dimulai. Coba lagi.')),
+        );
+      }
+      if (mounted) setState(() => _sending = false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    _select(null);
+  }
+
+  Future<int?> _startSession() async {
+    final response = await ApiClient.post(
+      '/support-chat/start',
+      token: AuthStorage.token,
+    );
+    if (response.statusCode != 200) return null;
+    return (jsonDecode(response.body)['conversation_id'] as num?)?.toInt();
+  }
+
   Future<void> _refresh() async {
     if (_draft) return;
     final request = ++_request;
     final id = _id;
     try {
+      if (id == null && !_showHistory) {
+        final started = await _startSession();
+        if (!mounted || request != _request) return;
+        if (started == null) throw StateError('Chat unavailable');
+        _select(started, preserveDraft: true);
+        return;
+      }
       final response = await ApiClient.get(
         id == null ? '/support-chat' : '/support-chat/$id/messages',
         token: AuthStorage.token,
@@ -151,6 +554,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           ];
         } else {
           _thread = payload['conversation'] as Map<String, dynamic>;
+          _typing = payload['typing'] == true;
+          if (payload['support_online'] != null) {
+            _online = payload['support_online'] == true;
+          }
           final latest = payload['messages'] as List<dynamic>;
           final oldest = latest.isEmpty ? 0 : latest.last['id'] as int;
           _messages = [
@@ -263,26 +670,28 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     final body = _composer.text.trim();
     if (body.isEmpty || _sending) return;
     if (_pendingBody != body) {
-      final random = Random.secure();
-      final bytes = List.generate(16, (_) => random.nextInt(256));
-      bytes[6] = (bytes[6] & 15) | 64;
-      bytes[8] = (bytes[8] & 63) | 128;
-      final hex = bytes
-          .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-          .join();
-      _pendingClientId =
-          '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
-          '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+      _pendingClientId = _newClientId();
       _pendingBody = body;
     }
     setState(() => _sending = true);
     try {
-      final id = _id;
-      final response = await ApiClient.post(
-        id == null ? '/support-chat' : '/support-chat/$id/messages',
+      var id = _id ?? await _startSession();
+      if (id == null) throw StateError('Send failed');
+      var response = await ApiClient.post(
+        '/support-chat/$id/messages',
         body: {'body': body, 'client_id': _pendingClientId},
         token: AuthStorage.token,
       );
+      if (response.statusCode == 409) {
+        // Sesi lama sudah berakhir: mulai sesi baru lalu kirim ulang.
+        id = await _startSession();
+        if (id == null) throw StateError('Send failed');
+        response = await ApiClient.post(
+          '/support-chat/$id/messages',
+          body: {'body': body, 'client_id': _newClientId()},
+          token: AuthStorage.token,
+        );
+      }
       if (!mounted) return;
       if (response.statusCode != 201) throw StateError('Send failed');
       final message = jsonDecode(response.body);
@@ -308,45 +717,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    _recTimer?.cancel();
+    _recorder.dispose();
     _socket?.sink.close();
     _composer.dispose();
     super.dispose();
-  }
-
-  Future<void> _reopen() async {
-    final id = _id;
-    if (id == null || _sending) return;
-    int? activeId;
-    setState(() => _sending = true);
-    try {
-      final response = await ApiClient.post(
-        '/support-chat/$id/reopen',
-        token: AuthStorage.token,
-      );
-      if (!mounted) return;
-      if (response.statusCode == 409) {
-        activeId = jsonDecode(response.body)['active_conversation_id'] as int?;
-        if (activeId == null) throw StateError('Active conversation missing');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Membuka percakapan yang masih aktif.')),
-        );
-      } else if (response.statusCode == 204) {
-        await _refresh();
-      } else {
-        throw StateError('Reopen failed');
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Chat gagal dibuka kembali. Coba lagi.'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-    if (mounted && activeId != null) _select(activeId);
   }
 
   @override
@@ -377,7 +752,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               )
             : null,
         appBar: AppBar(
-          backgroundColor: colors.surface,
+          backgroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           centerTitle: false,
@@ -391,9 +766,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   }
                 : null,
           ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: colors.outlineVariant),
+          shadowColor: const Color(0x14000000),
+          scrolledUnderElevation: 0,
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1, color: Color(0xFFF0F1F3)),
           ),
           title: inChat
               ? Row(
@@ -410,16 +787,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
                                   color: colors.onSurface,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: AppFont.w700,
                                 ),
                           ),
-                          Text(
-                            closed && !isClosedSummary
-                                ? 'Percakapan selesai'
-                                : 'Piposmart Pro',
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(color: colors.onSurfaceVariant),
-                          ),
+                          _statusLine(closed && !isClosedSummary),
                         ],
                       ),
                     ),
@@ -430,6 +801,20 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
           actions: [
+            if (inChat && _phone.isNotEmpty)
+              IconButton(
+                onPressed: _showCallOptions,
+                tooltip: 'Telepon CS',
+                icon: const Icon(Icons.call_outlined, size: 22),
+                color: _inHours ? AppPalette.primary : colors.onSurfaceVariant,
+              ),
+            if (inChat && !closed && _id != null)
+              IconButton(
+                onPressed: _sending ? null : _newSession,
+                tooltip: 'Mulai chat baru',
+                icon: const Icon(Icons.add_comment_outlined, size: 22),
+                color: colors.onSurfaceVariant,
+              ),
             if (inChat)
               IconButton(
                 onPressed: _sending ? null : () => _select(null, history: true),
@@ -454,7 +839,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                     child: ColoredBox(
                       color: Theme.of(context).brightness == Brightness.dark
                           ? colors.surfaceContainerLowest
-                          : AppPalette.surface,
+                          : const Color(0xFFF5F6F8),
                       child: isClosedSummary
                           ? _closedPreview(context)
                           : _messages.isEmpty
@@ -477,12 +862,14 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                               ),
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
                               child: FilledButton(
-                                onPressed: _sending ? null : _reopen,
+                                onPressed: _sending
+                                    ? null
+                                    : () => _select(null),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppPalette.primary,
                                   foregroundColor: Colors.white,
                                 ),
-                                child: const Text('Buka kembali'),
+                                child: const Text('Mulai chat baru'),
                               ),
                             )
                           : _composerBar(context),
@@ -543,41 +930,255 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   }
 
   Widget _messageList(BuildContext context) {
-    final shortThread = _messages.length <= 6;
-    const padding = EdgeInsets.fromLTRB(12, 12, 12, 14);
-    if (shortThread) {
-      return CustomScrollView(
-        reverse: true,
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: padding,
-              child: Column(
-                children: [
-                  for (var index = _messages.length - 1; index >= 0; index--)
-                    _messageRow(context, index),
-                ],
-              ),
+    final atStart = _messages.length < 50;
+    final rows = <Widget>[
+      if (_typing) const SupportTypingBubble(),
+      for (var i = 0; i < _messages.length; i++) ...[
+        if (i == 0) ..._quickReplies(),
+        _messageRow(context, i),
+      ],
+      if (!atStart)
+        Center(
+          child: TextButton(
+            onPressed: _older,
+            child: const Text(
+              'Muat pesan lama',
+              style: TextStyle(color: AppPalette.primary),
             ),
           ),
-        ],
-      );
-    }
+        ),
+    ];
     return ListView.builder(
       reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: padding,
-      itemCount: _messages.length + (_messages.length >= 50 ? 1 : 0),
-      itemBuilder: (context, index) => index == _messages.length
-          ? Center(
-              child: TextButton(
-                onPressed: _older,
-                child: const Text('Muat pesan lama'),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+      itemCount: rows.length,
+      itemBuilder: (context, index) => rows[index],
+    );
+  }
+
+  // Ikon dan warna tiap topik/sub-topik, supaya menu tidak monoton.
+  static const _optionStyles = <String, (IconData, Color)>{
+    'Akun & Login': (Icons.person_outline_rounded, Color(0xFF2563EB)),
+    'Transaksi & Nota': (Icons.receipt_long_outlined, Color(0xFF059669)),
+    'Pembayaran & Membership': (
+      Icons.workspace_premium_outlined,
+      Color(0xFFD97706),
+    ),
+    'Printer & Perangkat': (Icons.print_outlined, Color(0xFF7C3AED)),
+    'Inventory': (Icons.inventory_2_outlined, Color(0xFF0891B2)),
+    'Lainnya': (Icons.help_outline_rounded, Color(0xFF64748B)),
+    // Akun & Login
+    'Tidak bisa masuk / lupa password': (
+      Icons.lock_reset_rounded,
+      Color(0xFF2563EB),
+    ),
+    'Ganti nomor HP atau email': (
+      Icons.alternate_email_rounded,
+      Color(0xFF0891B2),
+    ),
+    'Kelola karyawan & akses': (Icons.groups_2_outlined, Color(0xFF7C3AED)),
+    // Transaksi & Nota
+    'Transaksi tidak tersimpan': (Icons.cloud_off_outlined, Color(0xFFDC2626)),
+    'Nota tidak terkirim atau salah': (
+      Icons.mark_chat_unread_outlined,
+      Color(0xFF059669),
+    ),
+    'Edit / batalkan transaksi': (Icons.edit_note_rounded, Color(0xFFD97706)),
+    // Pembayaran & Membership
+    'Pembayaran gagal': (Icons.credit_card_off_outlined, Color(0xFFDC2626)),
+    'Paket belum aktif': (Icons.hourglass_top_rounded, Color(0xFFD97706)),
+    'Tagihan atau invoice': (Icons.request_quote_outlined, Color(0xFF059669)),
+    // Printer & Perangkat
+    'Printer tidak terhubung': (
+      Icons.bluetooth_disabled_rounded,
+      Color(0xFF2563EB),
+    ),
+    'Hasil cetak tidak sesuai': (
+      Icons.print_disabled_outlined,
+      Color(0xFF7C3AED),
+    ),
+    'Aplikasi error atau lambat': (
+      Icons.bug_report_outlined,
+      Color(0xFFDC2626),
+    ),
+    // Inventory
+    'Stok tidak sesuai': (Icons.rule_rounded, Color(0xFFD97706)),
+    'Tambah atau edit barang': (Icons.add_box_outlined, Color(0xFF059669)),
+    'Laporan inventory': (Icons.bar_chart_rounded, Color(0xFF0891B2)),
+  };
+
+  static (IconData, Color) _optionStyle(String option) =>
+      _optionStyles[option] ??
+      (Icons.chat_bubble_outline_rounded, AppPalette.primary);
+
+  List<Widget> _quickReplies() {
+    final last = _messages.isEmpty ? null : _messages.first;
+    final all = (last?['options'] as List?)?.cast<String>() ?? const [];
+    if (last == null ||
+        last['from_bot'] != true ||
+        all.isEmpty ||
+        _thread?['closed'] == true) {
+      return const [];
+    }
+    const nav = {
+      'Kembali': Icons.arrow_back_rounded,
+      'Ganti topik': Icons.swap_horiz_rounded,
+    };
+    final options = all.where((o) => !nav.containsKey(o)).toList();
+    final navOptions = all.where(nav.containsKey).toList();
+    final changeButton = navOptions.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(left: 36, bottom: 6),
+            child: Wrap(
+              spacing: 4,
+              children: [
+                for (final option in navOptions)
+                  TextButton.icon(
+                    onPressed: _sending
+                        ? null
+                        : () {
+                            _composer.text = option;
+                            _send();
+                          },
+                    icon: Icon(nav[option], size: 18),
+                    label: Text(option),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppPalette.primary,
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+    // Daftar dibalik karena ListView chat memakai reverse: true.
+    return [
+      ?changeButton,
+      if (options.isNotEmpty)
+        Container(
+          margin: const EdgeInsets.fromLTRB(40, 6, 24, 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F000000),
+                blurRadius: 10,
+                offset: Offset(0, 2),
               ),
-            )
-          : _messageRow(context, index),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < options.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    indent: 56,
+                    color: Color(0xFFF0F1F3),
+                  ),
+                InkWell(
+                  onTap: _sending
+                      ? null
+                      : () {
+                          _composer.text = options[i];
+                          _send();
+                        },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: _optionStyle(
+                              options[i],
+                            ).$2.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Icon(
+                            _optionStyle(options[i]).$1,
+                            size: 18,
+                            color: _optionStyle(options[i]).$2,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            options[i],
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: AppFont.w600,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: AppPalette.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _statusLine(bool closed) {
+    final String text;
+    final Color color;
+    if (closed) {
+      text = 'Percakapan selesai';
+      color = AppPalette.muted;
+    } else if (_typing) {
+      text = 'sedang mengetik…';
+      color = AppPalette.primary;
+    } else if (_online) {
+      text = 'Online · balas cepat';
+      color = const Color(0xFF1E9E4A);
+    } else {
+      text = 'Offline · balas di jam layanan';
+      color = AppPalette.muted;
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!closed && !_typing) ...[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: _online
+                  ? const Color(0xFF22C55E)
+                  : const Color(0xFFB0B5BD),
+            ),
+          ),
+          const SizedBox(width: 5),
+        ],
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: color),
+          ),
+        ),
+      ],
     );
   }
 
@@ -609,7 +1210,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 title: Text(
                   'Percakapan terakhir',
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                   ),
                 ),
                 subtitle: Text(
@@ -640,31 +1241,25 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
   }
 
-  Widget _emptyChat(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SupportChatIcon(size: 56),
-            const SizedBox(height: 14),
-            Text(
-              'Ada yang bisa kami bantu?',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Tulis pesan untuk tim Piposmart Pro.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.onSurfaceVariant),
-            ),
-          ],
+  Widget _emptyChat(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
+    children: [
+      const Center(child: SupportChatIcon(size: 56)),
+      const SizedBox(height: 12),
+      const Center(
+        child: Text(
+          'Ada yang bisa kami bantu?',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: AppFont.w700,
+            color: AppPalette.ink,
+          ),
         ),
       ),
-    );
-  }
+      const SizedBox(height: 14),
+      SupportWelcomeCard(hours: _hours),
+    ],
+  );
 
   Widget _messageRow(BuildContext context, int index) {
     final message = _messages[index];
@@ -679,6 +1274,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         : null;
     final colors = Theme.of(context).colorScheme;
     final localization = MaterialLocalizations.of(context);
+    final body = message['body']?.toString() ?? '';
+    final hasAttachment =
+        (message['attachment_url']?.toString() ?? '').isNotEmpty;
+    final read =
+        (message['id'] as int) <= ((_thread?['support_read_id'] as int?) ?? 0);
     return Column(
       children: [
         if (at != null &&
@@ -687,7 +1287,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: const Color(0xFFE9EBEE),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Padding(
@@ -704,34 +1304,52 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               ),
             ),
           ),
-        Align(
-          alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
-          child: FractionallySizedBox(
-            widthFactor: .86,
-            alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
+        if (incoming &&
+            (index + 1 >= _messages.length ||
+                _messages[index + 1]['from_support'] != true))
+          Padding(
+            padding: const EdgeInsets.only(left: 40, top: 4, bottom: 2),
             child: Align(
-              alignment: incoming
-                  ? Alignment.centerLeft
-                  : Alignment.centerRight,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                message['from_bot'] == true
+                    ? 'Asisten Piposmart'
+                    : 'Customer Support',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: AppFont.w600,
+                  color: AppPalette.muted,
+                ),
+              ),
+            ),
+          ),
+        _withAvatar(
+          show:
+              incoming &&
+              (index == 0 || _messages[index - 1]['from_support'] != true),
+          incoming: incoming,
+          child: Align(
+            alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .78,
+              ),
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 3),
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                padding: hasAttachment && message['attachment_type'] == 'image'
+                    ? const EdgeInsets.fromLTRB(4, 4, 4, 6)
+                    : const EdgeInsets.fromLTRB(12, 8, 12, 6),
                 decoration: BoxDecoration(
-                  color: incoming
-                      ? colors.surface
-                      : Theme.of(context).brightness == Brightness.dark
-                      ? Color.alphaBlend(
-                          AppPalette.primary.withValues(alpha: .3),
-                          colors.surface,
-                        )
-                      : AppPalette.primarySoft,
-                  border: Border.all(
-                    color:
-                        incoming ||
-                            Theme.of(context).brightness == Brightness.dark
-                        ? colors.outlineVariant
-                        : AppPalette.primaryBorder,
-                  ),
+                  color: incoming ? Colors.white : AppPalette.primary,
+                  boxShadow: incoming
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x0F000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
                   borderRadius: BorderRadius.only(
                     topLeft: const Radius.circular(16),
                     topRight: const Radius.circular(16),
@@ -743,19 +1361,51 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      message['body'] as String,
-                      style: TextStyle(color: colors.onSurface, height: 1.35),
-                    ),
+                    if (hasAttachment)
+                      SupportAttachment(message: message, outgoing: !incoming),
+                    if (body.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: hasAttachment ? 6 : 0),
+                        child: Text(
+                          body,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: incoming ? AppPalette.ink : Colors.white,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
                     if (at != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          localization.formatTimeOfDay(
-                            TimeOfDay.fromDateTime(at),
-                          ),
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
+                        padding: const EdgeInsets.only(top: 3, right: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              localization.formatTimeOfDay(
+                                TimeOfDay.fromDateTime(at),
+                                alwaysUse24HourFormat: true,
+                              ),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: incoming
+                                    ? AppPalette.muted
+                                    : Colors.white70,
+                              ),
+                            ),
+                            if (!incoming) ...[
+                              const SizedBox(width: 3),
+                              Icon(
+                                read
+                                    ? Icons.done_all_rounded
+                                    : Icons.done_rounded,
+                                size: 15,
+                                color: read
+                                    ? const Color(0xFF7DD3FC)
+                                    : Colors.white70,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                   ],
@@ -768,20 +1418,97 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
   }
 
-  Widget _composerBar(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final outline = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(22),
-      borderSide: BorderSide(color: colors.outlineVariant),
+  Widget _withAvatar({
+    required bool show,
+    required bool incoming,
+    required Widget child,
+  }) {
+    if (!incoming) return child;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(
+          width: 40,
+          child: show
+              ? const Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SupportChatIcon(size: 30),
+                  ),
+                )
+              : null,
+        ),
+        Expanded(child: child),
+      ],
     );
+  }
+
+  Widget _composerBar(BuildContext context) {
+    if (_recording) {
+      return Container(
+        color: Colors.white,
+        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Batalkan',
+              onPressed: () => _stopRecording(send: false),
+              icon: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppPalette.muted,
+              ),
+            ),
+            const Icon(Icons.fiber_manual_record, color: Colors.red, size: 14),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Merekam ${_recElapsed.inMinutes}:${(_recElapsed.inSeconds % 60).toString().padLeft(2, '0')}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: AppFont.w600,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ),
+            IconButton.filled(
+              style: IconButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.square(46),
+              ),
+              onPressed: () => _stopRecording(send: true),
+              tooltip: 'Kirim pesan suara',
+              icon: const Icon(Icons.send_rounded, size: 19),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0D000000),
+            blurRadius: 10,
+            offset: Offset(0, -2),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+      padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          IconButton(
+            tooltip: 'Lampiran',
+            onPressed: _sending ? null : _pickAttachment,
+            icon: const Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppPalette.primary,
+              size: 26,
+            ),
+          ),
           Expanded(
             child: TextField(
               controller: _composer,
@@ -791,20 +1518,18 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 filled: true,
-                fillColor: colors.surface,
+                fillColor: const Color(0xFFF4F5F7),
                 hintText: 'Tulis pesan…',
+                hintStyle: const TextStyle(color: AppPalette.muted),
                 counterText: '',
+                isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
                 ),
-                border: outline,
-                enabledBorder: outline,
-                focusedBorder: outline.copyWith(
-                  borderSide: const BorderSide(
-                    color: AppPalette.primary,
-                    width: 1.4,
-                  ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide.none,
                 ),
               ),
             ),
@@ -812,26 +1537,35 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           const SizedBox(width: 8),
           ValueListenableBuilder(
             valueListenable: _composer,
-            builder: (context, value, child) => IconButton.filled(
-              style: IconButton.styleFrom(
-                backgroundColor: AppPalette.primary,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: colors.surfaceContainerHighest,
-                disabledForegroundColor: colors.onSurfaceVariant,
-                minimumSize: const Size.square(46),
-              ),
-              onPressed: _sending || value.text.trim().isEmpty ? null : _send,
-              tooltip: 'Kirim pesan',
-              icon: _sending
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppPalette.primary,
+            builder: (context, value, child) {
+              final empty = value.text.trim().isEmpty;
+              return IconButton.filled(
+                style: IconButton.styleFrom(
+                  backgroundColor: AppPalette.primary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppPalette.primarySoft,
+                  minimumSize: const Size.square(46),
+                ),
+                onPressed: _sending
+                    ? null
+                    : empty
+                    ? _startRecording
+                    : _send,
+                tooltip: empty ? 'Rekam pesan suara' : 'Kirim pesan',
+                icon: _sending
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppPalette.primary,
+                        ),
+                      )
+                    : Icon(
+                        empty ? Icons.mic_rounded : Icons.send_rounded,
+                        size: 20,
                       ),
-                    )
-                  : const Icon(Icons.send_rounded, size: 19),
-            ),
+              );
+            },
           ),
         ],
       ),

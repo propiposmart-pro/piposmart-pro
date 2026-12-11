@@ -1,10 +1,11 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/inventory/models/inventory_category.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_archived_items_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_stock_opname_history_screen.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_category_editor_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_category_settings_card.dart';
-import 'package:piposmart_pro/screens/inventory/widgets/inventory_settings_header.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_settings_section_header.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_settings_tip_card.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
@@ -131,95 +132,100 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
               .categories
               .map(_fromApiCategory)
               .toList();
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InventorySettingsHeader(
-                      onBack: () => Navigator.pop(context),
-                    ),
-                    const SizedBox(height: 18),
-                    InventorySettingsSectionHeader(
-                      title: 'Kategori Barang',
-                      actionLabel: 'Tambah',
-                      onAction: () => _addCategory(categories),
-                    ),
-                    const SizedBox(height: 10),
-                    InventoryCategorySettingsCard(
-                      categories: categories,
-                      onEdit: _editCategory,
-                      onDelete: _deleteCategory,
-                    ),
-                    const SizedBox(height: 12),
-                    _ArchivedItemsEntry(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const InventoryArchivedItemsScreen(),
-                        ),
+          return Column(
+            children: [
+              const InventoryPageHeader(title: 'Pengaturan Inventory'),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 32),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 4),
+                          InventorySettingsSectionHeader(
+                            title: 'Kategori Barang',
+                            actionLabel: 'Tambah',
+                            onAction: () => _addCategory(categories),
+                          ),
+                          const SizedBox(height: 10),
+                          InventoryCategorySettingsCard(
+                            categories: categories,
+                            onEdit: _editCategory,
+                            onDelete: _deleteCategory,
+                          ),
+                          const SizedBox(height: 12),
+                          _ArchivedItemsEntry(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const InventoryArchivedItemsScreen(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          const InventorySettingsSectionHeader(
+                            title: 'Sesuaikan Stok',
+                          ),
+                          const SizedBox(height: 10),
+                          if (!_settingLoaded)
+                            const SizedBox(
+                              height: 210,
+                              child: InventoryShimmer(
+                                itemCount: 3,
+                                compact: true,
+                                padding: EdgeInsets.zero,
+                              ),
+                            )
+                          else
+                            InventoryStockReminderCard(
+                              enabled: _reminderEnabled,
+                              frequency: _frequency,
+                              schedule: _schedule,
+                              nextReminderLabel: _shortDate(
+                                _nextReminderAt,
+                                fallback: 'Sedang dijadwalkan',
+                              ),
+                              lastAdjustedLabel: _shortDate(
+                                _lastAdjustedAt,
+                                fallback: 'Belum pernah',
+                              ),
+                              hasChanges: _settingDirty,
+                              isSaving: _savingSetting,
+                              onSave: _saveReminder,
+                              onEnabledChanged: (value) {
+                                setState(() {
+                                  _reminderEnabled = value;
+                                  _settingDirty = true;
+                                });
+                              },
+                              onFrequencyChanged: (value) {
+                                setState(() {
+                                  _frequency = value;
+                                  _settingDirty = true;
+                                });
+                              },
+                              onScheduleChanged: (value) {
+                                setState(() {
+                                  _schedule = value;
+                                  _settingDirty = true;
+                                });
+                              },
+                            ),
+                          const SizedBox(height: 10),
+                          _adjustmentHistoryLink(),
+                          const SizedBox(height: 12),
+                          const InventorySettingsTipCard(),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    const InventorySettingsSectionHeader(
-                      title: 'Sesuaikan Stok',
-                    ),
-                    const SizedBox(height: 10),
-                    if (!_settingLoaded)
-                      const SizedBox(
-                        height: 210,
-                        child: InventoryShimmer(
-                          itemCount: 3,
-                          compact: true,
-                          padding: EdgeInsets.zero,
-                        ),
-                      )
-                    else
-                      InventoryStockReminderCard(
-                        enabled: _reminderEnabled,
-                        frequency: _frequency,
-                        schedule: _schedule,
-                        nextReminderLabel: _shortDate(
-                          _nextReminderAt,
-                          fallback: 'Sedang dijadwalkan',
-                        ),
-                        lastAdjustedLabel: _shortDate(
-                          _lastAdjustedAt,
-                          fallback: 'Belum pernah',
-                        ),
-                        hasChanges: _settingDirty,
-                        isSaving: _savingSetting,
-                        onSave: _saveReminder,
-                        onEnabledChanged: (value) {
-                          setState(() {
-                            _reminderEnabled = value;
-                            _settingDirty = true;
-                          });
-                        },
-                        onFrequencyChanged: (value) {
-                          setState(() {
-                            _frequency = value;
-                            _settingDirty = true;
-                          });
-                        },
-                        onScheduleChanged: (value) {
-                          setState(() {
-                            _schedule = value;
-                            _settingDirty = true;
-                          });
-                        },
-                      ),
-                    const SizedBox(height: 10),
-                    _adjustmentHistoryLink(),
-                    const SizedBox(height: 12),
-                    const InventorySettingsTipCard(),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           );
         },
       ),
@@ -260,7 +266,7 @@ class _InventorySettingsScreenState extends State<InventorySettingsScreen> {
                 children: [
                   Text(
                     'Riwayat Penyesuaian Stok',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
                   ),
                   SizedBox(height: 2),
                   Text(
@@ -446,7 +452,7 @@ class _ArchivedItemsEntry extends StatelessWidget {
                     style: TextStyle(
                       color: AppPalette.ink,
                       fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: AppFont.w700,
                     ),
                   ),
                   SizedBox(height: 3),

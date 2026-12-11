@@ -82,6 +82,13 @@ class AppProvider extends ChangeNotifier {
           event is ExpenseChanged ||
           event is DepositChanged) {
         fetchDashboardSummary(forceRefresh: true);
+        if (event is OrderStatusChanged) {
+          // Server kadang baru selesai menghitung ringkasan beberapa saat
+          // setelah transaksi tersimpan; refresh kedua memastikan angkanya ikut.
+          Future.delayed(const Duration(milliseconds: 1500), () {
+            fetchDashboardSummary(forceRefresh: true);
+          });
+        }
       } else if (event is OutletReset) {
         fetchOutletProfile(force: true);
         fetchDashboardSummary(forceRefresh: true);
@@ -237,43 +244,63 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> fetchDashboardSummary({bool forceRefresh = false}) async {
-    if (_dashboardSummaryFuture != null) {
-      final inFlight = _dashboardSummaryFuture!;
+    final inFlight = _dashboardSummaryFuture;
+    if (inFlight != null) {
       await inFlight;
       if (!forceRefresh) return;
     }
 
-    _dashboardSummaryFuture = _fetchDashboardSummary(
-      forceRefresh: forceRefresh,
-    );
+    final future = _fetchDashboardSummary(forceRefresh: forceRefresh);
+    _dashboardSummaryFuture = future;
     try {
-      return await _dashboardSummaryFuture!;
+      await future;
     } finally {
-      _dashboardSummaryFuture = null;
+      // Hanya kosongkan jika belum digantikan request yang lebih baru.
+      if (identical(_dashboardSummaryFuture, future)) {
+        _dashboardSummaryFuture = null;
+      }
     }
   }
 
   Future<void> _fetchDashboardSummary({bool forceRefresh = false}) async {
-    try {
-      if (_context != null) {
-        final auth = _context!.read<AuthProvider>();
-        if (!auth.canReadAnyReport) {
-          _summaryData = null;
+    if (_context != null) {
+      final auth = _context!.read<AuthProvider>();
+      if (!auth.canReadAnyReport) {
+        _summaryData = null;
+        notifyListeners();
+        return;
+      }
+    }
+    // Refresh paksa (setelah transaksi) dicoba dua kali: kegagalan sesaat
+    // tidak boleh membuat angka beranda tertinggal sampai ada event lain.
+    final attempts = forceRefresh ? 2 : 1;
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      try {
+        final token = AuthStorage.token;
+        final response = forceRefresh
+            // Refresh paksa harus minta data baru, bukan ikut request lama
+            // yang mungkin dimulai sebelum transaksi tersimpan.
+            ? await ApiClient.get(
+                '/dashboard/summary',
+                token: token,
+                dedupe: false,
+              )
+            : await ApiClient.getWithCache('/dashboard/summary', token: token);
+        final body = jsonDecode(response.body);
+        if (response.statusCode == 200 && body['status'] == true) {
+          _summaryData = body['data'];
           notifyListeners();
           return;
         }
+        debugPrint(
+          "fetchDashboardSummary: status ${response.statusCode}, percobaan ${attempt + 1}",
+        );
+      } catch (e) {
+        debugPrint("Error fetchDashboardSummary: $e");
       }
-      final token = AuthStorage.token;
-      final response = forceRefresh
-          ? await ApiClient.get('/dashboard/summary', token: token)
-          : await ApiClient.getWithCache('/dashboard/summary', token: token);
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['status'] == true) {
-        _summaryData = body['data'];
-        notifyListeners();
+      if (attempt + 1 < attempts) {
+        await Future.delayed(const Duration(seconds: 1));
       }
-    } catch (e) {
-      debugPrint("Error fetchDashboardSummary: $e");
     }
   }
 

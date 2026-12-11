@@ -95,7 +95,7 @@ class PengeluaranDetailPage extends StatelessWidget {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_rounded,
+            Icons.arrow_back_ios_new_rounded,
             color: AppPalette.ink,
             size: 22,
           ),
@@ -106,7 +106,7 @@ class PengeluaranDetailPage extends StatelessWidget {
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
           ),
         ),
       ),
@@ -156,7 +156,7 @@ class PengeluaranDetailPage extends StatelessWidget {
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: AppFont.w600,
                           ),
                         ),
                       ),
@@ -178,7 +178,7 @@ class PengeluaranDetailPage extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: AppFont.w800,
                               fontSize: 12,
                             ),
                           ),
@@ -195,7 +195,7 @@ class PengeluaranDetailPage extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 36,
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         letterSpacing: -0.5,
                       ),
                     ),
@@ -343,7 +343,7 @@ class _CardTitle extends StatelessWidget {
         style: const TextStyle(
           fontSize: 14.5,
           color: AppPalette.ink,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
         ),
       ),
     ],
@@ -377,18 +377,20 @@ class _DetailRow extends StatelessWidget {
               Icon(icon, size: 18, color: AppPalette.muted),
               const SizedBox(width: 10),
               Expanded(
-                flex: 2,
+                flex: 3,
                 child: Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 11.5,
                     color: AppPalette.muted,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
-                flex: 3,
+                flex: 4,
                 child: Align(
                   alignment: Alignment.centerRight,
                   child:
@@ -399,7 +401,7 @@ class _DetailRow extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           color: AppPalette.ink,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: AppFont.w800,
                         ),
                       ),
                 ),
@@ -407,7 +409,11 @@ class _DetailRow extends StatelessWidget {
             ],
           ),
         ),
-        if (!last) const Divider(height: 1, color: Color(0xFFF1F2F6)),
+        if (!last)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Divider(height: 1, color: Color(0xFFF1F2F6)),
+          ),
       ],
     );
   }
@@ -426,12 +432,16 @@ class _CategoryChip extends StatelessWidget {
         color: AppPalette.primarySoft,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          color: AppPalette.primary,
-          fontWeight: AppFont.w800,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: const TextStyle(
+            fontSize: 11,
+            color: AppPalette.primary,
+            fontWeight: AppFont.w800,
+          ),
         ),
       ),
     );

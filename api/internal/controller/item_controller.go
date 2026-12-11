@@ -1,12 +1,12 @@
 package controller
 
 import (
+	"fmt"
+	"net/http"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"fmt"
-	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -22,7 +22,7 @@ func NewItemController(s *service.ItemService) *ItemController {
 
 func (ctrl *ItemController) Create(c *gin.Context) {
 	outletID, _ := c.Get("outlet_id")
-	
+
 	// DIUBAH: Langsung ambil sebagai string dari context
 	actorID := c.MustGet("actor_id").(string)
 	actorType := c.MustGet("actor_type").(string)
@@ -98,14 +98,14 @@ func (ctrl *ItemController) Delete(c *gin.Context) {
 func (ctrl *ItemController) Update(c *gin.Context) {
 	id := c.Param("id")
 	outletID, _ := c.Get("outlet_id")
-	
+
 	// DIUBAH: Langsung ambil sebagai string
 	actorID := c.MustGet("actor_id").(string)
 	actorType := c.MustGet("actor_type").(string)
 
 	var req struct {
 		Nama   string `json:"nama" binding:"required"`
-		Status int    `json:"status"` 
+		Status int    `json:"status"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {

@@ -94,7 +94,7 @@ Widget _emptyDates() => Container(
   ),
   child: const Column(
     children: [
-      EmptyArt(size: 90),
+      EmptyArt(icon: Icons.event_outlined, size: 90),
       SizedBox(height: 8),
       Text(
         'Belum ada tanggal libur khusus',

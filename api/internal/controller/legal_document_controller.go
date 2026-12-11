@@ -1,10 +1,10 @@
 package controller
 
 import (
-	adminSvc "piposmart/internal/service/admin"
-	"piposmart/internal/utils"
 	"errors"
 	"net/http"
+	adminSvc "piposmart/internal/service/admin"
+	"piposmart/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"

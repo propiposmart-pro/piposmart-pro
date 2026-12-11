@@ -408,6 +408,7 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
           Padding(
             padding: const EdgeInsets.only(top: 24),
             child: EmptyStateWidget(
+              icon: Icons.assignment_outlined,
               title: workLog.searchQuery.isNotEmpty
                   ? 'Tidak ditemukan'
                   : 'Tidak ada aktivitas',

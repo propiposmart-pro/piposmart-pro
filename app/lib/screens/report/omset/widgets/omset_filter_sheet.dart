@@ -15,6 +15,7 @@ import 'package:piposmart_pro/providers/customer_provider.dart';
 
 class OmsetFilterResult {
   final String date;
+  final String endDate;
   final String statusBayar;
   final String? statusPesanan;
   final String? metode;
@@ -23,6 +24,7 @@ class OmsetFilterResult {
 
   const OmsetFilterResult({
     required this.date,
+    required this.endDate,
     required this.statusBayar,
     this.statusPesanan,
     this.metode,
@@ -33,6 +35,7 @@ class OmsetFilterResult {
 
 class OmsetFilterSheet extends StatefulWidget {
   final String? currentDate;
+  final String? currentEndDate;
   final String statusBayar;
   final String? statusPesanan;
   final String? metode;
@@ -42,6 +45,7 @@ class OmsetFilterSheet extends StatefulWidget {
   const OmsetFilterSheet({
     super.key,
     this.currentDate,
+    this.currentEndDate,
     this.statusBayar = '',
     this.statusPesanan,
     this.metode,
@@ -78,6 +82,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
   List<String> _metodeUsed = const [];
 
   late DateTime _selectedDate;
+  late DateTime _selectedEndDate;
   late String _statusBayar;
   String? _statusPesanan;
   String? _metode;
@@ -93,6 +98,8 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     super.initState();
     _selectedDate =
         DateTime.tryParse(widget.currentDate ?? '') ?? DateTime.now();
+    _selectedEndDate =
+        DateTime.tryParse(widget.currentEndDate ?? '') ?? _selectedDate;
     _statusBayar = widget.statusBayar;
     _statusPesanan = widget.statusPesanan;
     _metode = widget.metode;
@@ -121,6 +128,8 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
 
   void _reset() {
     setState(() {
+      _selectedDate = DateTime.now();
+      _selectedEndDate = _selectedDate;
       _statusBayar = '';
       _statusPesanan = null;
       _metode = null;
@@ -161,7 +170,44 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
         child: child!,
       ),
     );
-    if (picked != null) setState(() => _selectedDate = picked);
+    if (picked != null) {
+      setState(() {
+        _selectedDate = picked;
+        _selectedEndDate = picked;
+      });
+    }
+  }
+
+  String _rangeLabel() {
+    final fmt = DateFormat('dd MMM yyyy', 'id_ID');
+    final sameDay = _selectedDate == _selectedEndDate;
+    return sameDay
+        ? fmt.format(_selectedDate)
+        : '${fmt.format(_selectedDate)} - ${fmt.format(_selectedEndDate)}';
+  }
+
+  /// Preset rentang: Hari Ini, Minggu Ini, Bulan, Tahun (sampai hari ini).
+  void _applyPreset(String key) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    late DateTime start;
+    switch (key) {
+      case 'Minggu Ini':
+        start = today.subtract(const Duration(days: 6));
+        break;
+      case 'Bulan':
+        start = DateTime(today.year, today.month, 1);
+        break;
+      case 'Tahun':
+        start = DateTime(today.year, 1, 1);
+        break;
+      default:
+        start = today;
+    }
+    setState(() {
+      _selectedDate = start;
+      _selectedEndDate = today;
+    });
   }
 
   Future<void> _pickCustomer() async {
@@ -169,7 +215,13 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _CustomerPickerSheet(),
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.92,
+        builder: (ctx, scrollController) =>
+            _CustomerPickerSheet(scrollController: scrollController),
+      ),
     );
     if (picked != null) {
       setState(() {
@@ -184,6 +236,7 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
       context,
       OmsetFilterResult(
         date: DateFormat('yyyy-MM-dd').format(_selectedDate),
+        endDate: DateFormat('yyyy-MM-dd').format(_selectedEndDate),
         statusBayar: _statusBayar,
         statusPesanan: _statusPesanan,
         metode: _metode,
@@ -277,14 +330,17 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
               const SizedBox(width: 4),
             ],
             Flexible(
-              child: Text(
-                label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: AppFont.w700,
-                  color: fg,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: AppFont.w700,
+                    color: fg,
+                  ),
                 ),
               ),
             ),
@@ -294,14 +350,14 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
     );
   }
 
-  // Pill dibagi dalam grid tiga kolom agar sejajar dan seragam ukurannya.
+  // Pill dibagi dalam grid dua kolom (2 baris ke bawah), teks satu baris.
   Widget _wrapPills(List<Widget> pills) => GridView.count(
-    crossAxisCount: 3,
+    crossAxisCount: 2,
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
     crossAxisSpacing: 8,
     mainAxisSpacing: 8,
-    childAspectRatio: 2.6,
+    childAspectRatio: 3.6,
     children: pills,
   );
 
@@ -353,47 +409,74 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
             _card(
               title: 'Tanggal',
               icon: Icons.calendar_month_rounded,
-              child: InkWell(
-                onTap: _selectDate,
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 13,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: kBorder),
-                  ),
-                  child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 17,
-                        color: kPrimary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          DateFormat(
-                            'dd MMMM yyyy',
-                            'id_ID',
-                          ).format(_selectedDate),
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w600,
+                      for (final preset in const [
+                        'Hari Ini',
+                        'Minggu Ini',
+                        'Bulan',
+                        'Tahun',
+                      ])
+                        ChoiceChip(
+                          label: Text(preset),
+                          selected: false,
+                          onSelected: (_) => _applyPreset(preset),
+                          labelStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: AppFont.w700,
                             color: Colors.black87,
                           ),
+                          side: const BorderSide(color: kBorder),
+                          backgroundColor: Colors.white,
                         ),
-                      ),
-                      const Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: kMuted,
-                      ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: _selectDate,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: kBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 17,
+                            color: kPrimary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _rangeLabel(),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: AppFont.w600,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: kMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             _card(
@@ -581,7 +664,8 @@ class _OmsetFilterSheetState extends State<OmsetFilterSheet> {
 }
 
 class _CustomerPickerSheet extends StatefulWidget {
-  const _CustomerPickerSheet();
+  final ScrollController? scrollController;
+  const _CustomerPickerSheet({this.scrollController});
 
   @override
   State<_CustomerPickerSheet> createState() => _CustomerPickerSheetState();
@@ -612,7 +696,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
         .toList();
 
     return Container(
-      height: MediaQuery.of(context).size.height * 0.5,
+      height: double.infinity,
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -664,6 +748,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                     ),
                   )
                 : ListView.builder(
+                    controller: widget.scrollController,
                     itemCount: list.length,
                     itemBuilder: (context, index) {
                       final c = list[index];

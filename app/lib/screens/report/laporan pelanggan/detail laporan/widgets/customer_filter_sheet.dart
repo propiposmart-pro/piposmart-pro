@@ -73,7 +73,11 @@ class _CustomerFilterSheetState extends State<CustomerFilterSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: isStart ? _start : _end,
-      firstDate: DateTime(2020),
+      firstDate: DateTime(
+        DateTime.now().year - 2,
+        DateTime.now().month,
+        DateTime.now().day,
+      ),
       lastDate: DateTime.now(),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(

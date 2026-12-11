@@ -100,10 +100,19 @@ class _SummaryCardState extends State<SummaryCard> {
                           ),
                         ),
                       ),
-                      _InfoDot(
-                        onTap: () => _explain(
-                          'Penjualan Hari Ini',
-                          'Total nilai pesanan yang dibuat hari ini, termasuk yang belum dibayar.',
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: _toggleHidden,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            _hidden
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 17,
+                            color: AppPalette.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -112,27 +121,13 @@ class _SummaryCardState extends State<SummaryCard> {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Expanded(
+                      Flexible(
                         child: _Amount(
                           value: sales,
                           hidden: _hidden,
                           canRead: canRead,
                           color: AppPalette.ink,
-                          fontSize: 26,
-                        ),
-                      ),
-                      InkWell(
-                        onTap: _toggleHidden,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            _hidden
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: AppPalette.muted,
-                          ),
+                          fontSize: 22,
                         ),
                       ),
                     ],
@@ -145,12 +140,12 @@ class _SummaryCardState extends State<SummaryCard> {
                 onTap: widget.onOpenSummary,
                 borderRadius: BorderRadius.circular(8),
                 child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  padding: EdgeInsets.only(left: 8, top: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Ringkasan Hari Ini',
+                        'Ringkasan',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: AppFont.w600,
@@ -176,13 +171,10 @@ class _SummaryCardState extends State<SummaryCard> {
               child: _MetricTile(
                 label: 'Pendapatan Bersih',
                 value: net,
-                color: AppPalette.success,
+                // Minus = rugi (merah), untung = hijau.
+                color: net < 0 ? AppPalette.danger : AppPalette.success,
                 hidden: _hidden,
                 canRead: canRead,
-                onInfo: () => _explain(
-                  'Pendapatan Bersih',
-                  'Uang yang diterima hari ini dikurangi pengeluaran hari ini.',
-                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -190,39 +182,14 @@ class _SummaryCardState extends State<SummaryCard> {
               child: _MetricTile(
                 label: 'Pendapatan Kotor',
                 value: gross,
-                color: AppPalette.primary,
+                color: const Color(0xFF2F6FE4),
                 hidden: _hidden,
                 canRead: canRead,
-                onInfo: () => _explain(
-                  'Pendapatan Kotor',
-                  'Semua uang yang diterima hari ini dari pembayaran pesanan, sebelum dikurangi pengeluaran.',
-                ),
               ),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _InfoDot extends StatelessWidget {
-  final VoidCallback onTap;
-  const _InfoDot({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: const Padding(
-        padding: EdgeInsets.all(4),
-        child: Icon(
-          Icons.info_outline_rounded,
-          size: 15,
-          color: AppPalette.muted,
-        ),
-      ),
     );
   }
 }
@@ -233,7 +200,6 @@ class _MetricTile extends StatelessWidget {
   final Color color;
   final bool hidden;
   final bool canRead;
-  final VoidCallback onInfo;
 
   const _MetricTile({
     required this.label,
@@ -241,13 +207,12 @@ class _MetricTile extends StatelessWidget {
     required this.color,
     required this.hidden,
     required this.canRead,
-    required this.onInfo,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         color: AppPalette.surface,
         borderRadius: BorderRadius.circular(12),
@@ -258,18 +223,20 @@ class _MetricTile extends StatelessWidget {
           Row(
             children: [
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: AppFont.w500,
-                    color: AppPalette.ink,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w500,
+                      color: AppPalette.ink,
+                    ),
                   ),
                 ),
               ),
-              _InfoDot(onTap: onInfo),
             ],
           ),
           const SizedBox(height: 4),

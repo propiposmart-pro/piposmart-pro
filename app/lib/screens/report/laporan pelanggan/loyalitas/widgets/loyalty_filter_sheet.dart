@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 /// Hasil filter: urutan (indeks di [loyaltySortOptions]) dan jenis kelamin
@@ -62,7 +63,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
           label,
           style: TextStyle(
             fontSize: 12.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFont.w700,
             color: selected ? Colors.white : AppPalette.ink,
           ),
         ),
@@ -74,7 +75,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
     text,
     style: const TextStyle(
       fontSize: 12,
-      fontWeight: FontWeight.w700,
+      fontWeight: AppFont.w700,
       color: AppPalette.muted,
     ),
   );
@@ -112,7 +113,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                       'Filter Loyalitas',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -126,7 +127,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                       'Reset',
                       style: TextStyle(
                         color: AppPalette.primary,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                       ),
                     ),
                   ),
@@ -135,18 +136,28 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
               const SizedBox(height: 14),
               _sectionTitle('Urutkan berdasarkan'),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (var i = 0; i < loyaltySortOptions.length; i++)
-                    _chip(
-                      label: loyaltySortOptions[i],
-                      selected: _sort == i,
-                      onTap: () => setState(() => _sort = i),
-                    ),
-                ],
-              ),
+              // Grid 2 kolom: opsi tersusun rapi (baris 1: Nominal, baris 2: Transaksi).
+              for (var row = 0; row < loyaltySortOptions.length; row += 2) ...[
+                if (row > 0) const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (
+                      var i = row;
+                      i < row + 2 && i < loyaltySortOptions.length;
+                      i++
+                    ) ...[
+                      if (i > row) const SizedBox(width: 8),
+                      Expanded(
+                        child: _chip(
+                          label: loyaltySortOptions[i],
+                          selected: _sort == i,
+                          onTap: () => setState(() => _sort = i),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
               const SizedBox(height: 18),
               _sectionTitle('Jenis kelamin'),
               const SizedBox(height: 8),
@@ -180,7 +191,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                     'Terapkan',
                     style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ),

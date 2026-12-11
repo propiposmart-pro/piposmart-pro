@@ -37,7 +37,7 @@ class PiutangPeriodBar extends StatelessWidget {
                 TextSpan(
                   text: periodLabel,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: AppPalette.ink,
                   ),
                 ),

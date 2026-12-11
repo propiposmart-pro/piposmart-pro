@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -62,6 +63,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
   static const Color _border = Color(0xFFE8EBF2);
   static final DateFormat _dateFmt = DateFormat('dd MMM yyyy', 'id_ID');
   static const List<String> _modes = [
+    'Hari Ini',
     'Minggu Ini',
     'Bulanan',
     'Tahunan',
@@ -96,10 +98,10 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
   }
 
   void _reset() => setState(() {
-    _mode = 'Minggu Ini';
+    _mode = 'Hari Ini';
     _bulan = DateTime.now().month;
     _tahun = DateTime.now().year;
-    _start = _today.subtract(const Duration(days: 6));
+    _start = _today;
     _end = _today;
   });
 
@@ -107,7 +109,11 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
     final r = await showDatePicker(
       context: context,
       initialDate: isStart ? _start : _end,
-      firstDate: DateTime(2020),
+      firstDate: DateTime(
+        DateTime.now().year - 2,
+        DateTime.now().month,
+        DateTime.now().day,
+      ),
       lastDate: _today,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
@@ -141,6 +147,9 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
     } else if (_mode == 'Tahunan') {
       start = DateTime(_tahun, 1, 1);
       end = DateTime(_tahun, 12, 31);
+    } else if (_mode == 'Hari Ini') {
+      start = _today;
+      end = _today;
     } else if (_mode == 'Minggu Ini') {
       start = _today.subtract(const Duration(days: 6));
       end = _today;
@@ -193,7 +202,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
               title,
               style: const TextStyle(
                 fontSize: 14.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: AppPalette.ink,
               ),
             ),
@@ -237,7 +246,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                 label,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFont.w700,
                   color: selected
                       ? AppPalette.primary
                       : const Color(0xFF4B5563),
@@ -247,6 +256,25 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
           ),
         ),
       );
+
+  /// Susun pill dalam grid dengan lebar sama rata, tanpa teks terpotong.
+  Widget _pillGrid(List<Widget> items, {required int columns}) {
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += columns) {
+      final cells = <Widget>[];
+      for (var j = i; j < i + columns; j++) {
+        if (j > i) cells.add(const SizedBox(width: 8));
+        cells.add(
+          Expanded(
+            child: j < items.length ? items[j] : const SizedBox.shrink(),
+          ),
+        );
+      }
+      if (i > 0) rows.add(const SizedBox(height: 8));
+      rows.add(Row(children: cells));
+    }
+    return Column(children: rows);
+  }
 
   Widget _dateBox(String label, DateTime d, VoidCallback onTap) =>
       GestureDetector(
@@ -272,7 +300,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                     child: Text(
                       _dateFmt.format(d),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFont.w700,
                         fontSize: 13,
                         color: AppPalette.ink,
                       ),
@@ -293,7 +321,9 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
   Widget _yearStepper() => Row(
     children: [
       IconButton(
-        onPressed: () => setState(() => _tahun--),
+        onPressed: _tahun <= DateTime.now().year - 2
+            ? null
+            : () => setState(() => _tahun--),
         icon: const Icon(Icons.chevron_left_rounded),
         color: AppPalette.primary,
       ),
@@ -303,14 +333,14 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
             '$_tahun',
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),
         ),
       ),
       IconButton(
-        onPressed: _tahun >= DateTime.now().year
+        onPressed: _tahun <= DateTime.now().year - 2
             ? null
             : () => setState(() => _tahun++),
         icon: const Icon(Icons.chevron_right_rounded),
@@ -338,7 +368,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
           'Filter Laba & Rugi',
           style: TextStyle(
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),
@@ -349,7 +379,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
               'Reset',
               style: TextStyle(
                 color: AppPalette.primary,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
               ),
             ),
           ),
@@ -362,14 +392,10 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
             _card(
               'Periode',
               Icons.date_range_rounded,
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final m in _modes)
-                    _pill(m, _mode == m, () => setState(() => _mode = m)),
-                ],
-              ),
+              _pillGrid([
+                for (final m in _modes)
+                  _pill(m, _mode == m, () => setState(() => _mode = m)),
+              ], columns: 2),
             ),
             if (_mode == 'Bulanan')
               _card(
@@ -379,19 +405,14 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                   children: [
                     _yearStepper(),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (var i = 0; i < 12; i++)
-                          _pill(
-                            _bulanShort[i],
-                            _bulan == i + 1,
-                            () => setState(() => _bulan = i + 1),
-                            w: 72,
-                          ),
-                      ],
-                    ),
+                    _pillGrid([
+                      for (var i = 0; i < 12; i++)
+                        _pill(
+                          _bulanShort[i],
+                          _bulan == i + 1,
+                          () => setState(() => _bulan = i + 1),
+                        ),
+                    ], columns: 4),
                   ],
                 ),
               ),
@@ -453,7 +474,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                   'Kembali',
                   style: TextStyle(
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                   ),
                 ),
               ),
@@ -474,7 +495,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                 ),
                 child: const Text(
                   'Terapkan Filter',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: AppFont.w800),
                 ),
               ),
             ),

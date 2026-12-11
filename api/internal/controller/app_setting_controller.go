@@ -1,9 +1,9 @@
 package controller
 
 import (
+	"github.com/gin-gonic/gin"
 	"net/http"
 	"piposmart/internal/service"
-	"github.com/gin-gonic/gin"
 )
 
 type AppSettingController struct {
@@ -21,8 +21,8 @@ func (c *AppSettingController) GetSettings(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, gin.H{
-		"status": true,
+		"status":  true,
 		"message": "Success fetching app settings",
-		"data":   settings,
+		"data":    settings,
 	})
 }

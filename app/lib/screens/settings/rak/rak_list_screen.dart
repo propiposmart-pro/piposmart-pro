@@ -144,11 +144,19 @@ class _RakListScreenState extends State<RakListScreen> {
     );
   }
 
+  /// Saran nama rak baru berurutan, mis. "Rak 001", "Rak 002".
+  /// Owner tetap bisa mengubahnya.
+  String _suggestNama() {
+    final next = _items.length + 1;
+    return 'Rak ${next.toString().padLeft(3, '0')}';
+  }
+
   Future<void> _openForm([Rak? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _RakFormDialog(existing: existing),
+      builder: (_) =>
+          _RakFormDialog(existing: existing, suggestedNama: _suggestNama()),
     );
     if (saved == true) await _fetch();
   }
@@ -198,14 +206,18 @@ class _RakListScreenState extends State<RakListScreen> {
 class _RakFormDialog extends StatefulWidget {
   final Rak? existing;
 
-  const _RakFormDialog({this.existing});
+  final String? suggestedNama;
+
+  const _RakFormDialog({this.existing, this.suggestedNama});
 
   @override
   State<_RakFormDialog> createState() => _RakFormDialogState();
 }
 
 class _RakFormDialogState extends State<_RakFormDialog> {
-  late final _nama = TextEditingController(text: widget.existing?.nama);
+  late final _nama = TextEditingController(
+    text: widget.existing?.nama ?? widget.suggestedNama,
+  );
   late final _keterangan = TextEditingController(
     text: widget.existing?.keterangan,
   );
@@ -266,7 +278,7 @@ class _RakFormDialogState extends State<_RakFormDialog> {
         ManagementTextField(
           controller: _nama,
           label: 'Nama rak',
-          hint: 'Contoh: Rak A1',
+          hint: 'Contoh: Rak 001',
         ),
         const SizedBox(height: 14),
         ManagementTextField(

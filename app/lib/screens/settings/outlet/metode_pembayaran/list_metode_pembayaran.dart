@@ -168,7 +168,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -181,8 +181,8 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                       customBorder: const CircleBorder(),
                       onTap: () => Navigator.pop(context),
                       child: const SizedBox(
-                        width: 40,
-                        height: 40,
+                        width: 34,
+                        height: 34,
                         child: Icon(
                           Icons.arrow_back_ios_new_rounded,
                           color: Colors.white,
@@ -197,92 +197,28 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                       "Metode Pembayaran",
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: AppFont.w900,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Padding(
-                padding: const EdgeInsets.only(left: 54),
+                padding: const EdgeInsets.only(left: 48),
                 child: Text(
                   "Atur pilihan pembayaran yang tampil saat kasir memproses transaksi.",
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 13,
-                    height: 1.4,
+                    fontSize: 11.5,
+                    height: 1.3,
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: _statCard(
-                      icon: Icons.check_circle_outline_rounded,
-                      value: "$activeCount Aktif",
-                      label: "Tampil di kasir",
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _statCard(
-                      icon: Icons.visibility_off_outlined,
-                      value: "$inactiveCount Nonaktif",
-                      label: "Disembunyikan",
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _statCard({
-    required IconData icon,
-    required String value,
-    required String label,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -493,13 +429,16 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
           ),
           if (!isCash) ...[
             const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                isActive ? "Tampil di kasir" : "Disembunyikan dari kasir",
+                style: const TextStyle(color: _muted, fontSize: 11),
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
-                Text(
-                  isActive ? "Tampil di kasir" : "Disembunyikan dari kasir",
-                  style: const TextStyle(color: _muted, fontSize: 11),
-                ),
-                const Spacer(),
                 if (item.category.toLowerCase() == 'qris') ...[
                   _pillButton(
                     icon: item.qrisImage == null
@@ -587,7 +526,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       padding: EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          EmptyArt(asset: EmptyArt.wallet),
+          EmptyArt(icon: Icons.payments_outlined, asset: EmptyArt.wallet),
           SizedBox(height: 12),
           Text(
             "Tidak ada metode pembayaran",

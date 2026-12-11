@@ -145,7 +145,7 @@ class _PengeluaranDetailScreenState extends State<PengeluaranDetailScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          EmptyArt(asset: EmptyArt.wallet),
+          EmptyArt(icon: Icons.receipt_outlined, asset: EmptyArt.wallet),
           const SizedBox(height: 16),
           Text(
             "Data tidak ditemukan",
@@ -306,11 +306,12 @@ class _PengeluaranDetailScreenState extends State<PengeluaranDetailScreen> {
             right: -15,
             bottom: -15,
             child: Opacity(
-              opacity: 0.1,
-              child: const Icon(
-                Icons.receipt_long_rounded,
-                size: 140,
-                color: Colors.white,
+              opacity: 0.12,
+              child: Image.asset(
+                'assets/laporan/ic_pengeluaran.webp',
+                width: 140,
+                height: 140,
+                fit: BoxFit.contain,
               ),
             ),
           ),

@@ -632,12 +632,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
 
-    final totalDeposit = filteredCustomers.fold<num>(
-      0,
-      (sum, c) => sum + c.depositRupiah,
-    );
-    final rupiah = NumberFormat.decimalPattern('id_ID');
-
     Widget roundButton({
       required IconData icon,
       required String tooltip,
@@ -769,62 +763,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       ),
     );
 
-    final summary = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFEEF0F4)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Total saldo deposit',
-                    style: TextStyle(color: AppPalette.muted, fontSize: 11),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Rp ${rupiah.format(totalDeposit)}',
-                    style: const TextStyle(
-                      color: AppPalette.primary,
-                      fontSize: 18,
-                      fontWeight: AppFont.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(width: 1, height: 36, color: const Color(0xFFEEF0F4)),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Pelanggan',
-                  style: TextStyle(color: AppPalette.muted, fontSize: 11),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${filteredCustomers.length}',
-                  style: const TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 18,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-
     final search = Padding(
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
       child: AppSearchField(
@@ -870,10 +808,18 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final body = provider.isLoading
         ? const CustomerListSkeleton()
         : filteredCustomers.isEmpty
-        ? EmptyStateWidget.pelanggan(
-            message: _hasBirthdayFilter
-                ? 'Tidak ada pelanggan pada periode ulang tahun ini'
-                : 'Tidak ada data pelanggan',
+        ? SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.5,
+            child: Center(
+              child: EmptyStateWidget.pelanggan(
+                icon: Icons.people_outline_rounded,
+                imageWidth: 140,
+                layered: true,
+                message: _hasBirthdayFilter
+                    ? 'Tidak ada pelanggan pada periode ulang tahun ini'
+                    : 'Tidak ada data pelanggan',
+              ),
+            ),
           )
         : _buildList(filteredCustomers, provider);
 
@@ -885,7 +831,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           children: [
             const SizedBox(height: 4),
             header,
-            if (!_selectionMode) summary,
             search,
             ?birthdayChip,
             const SizedBox(height: 18),
@@ -898,19 +843,25 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ? null
           : Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: SizedBox(
+              child: Container(
                 width: MediaQuery.of(context).size.width * 0.72,
                 height: 52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: const LinearGradient(
+                    colors: AppPalette.heroGradient,
+                  ),
+                ),
                 child: FilledButton.icon(
                   onPressed: _showAddCustomerActions,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.primary,
+                    backgroundColor: Colors.transparent,
                     foregroundColor: Colors.white,
+                    shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),
-                    elevation: 6,
-                    shadowColor: AppPalette.primary.withValues(alpha: 0.35),
+                    elevation: 0,
                   ),
                   icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
                   label: const Text(

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -61,7 +62,7 @@ class KeuntunganSection extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         fontSize: 14.5,
                         color: AppPalette.ink,
                       ),
@@ -92,9 +93,7 @@ class KeuntunganSection extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         color: rows[i].bold ? AppPalette.ink : AppPalette.muted,
-                        fontWeight: rows[i].bold
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                        fontWeight: rows[i].bold ? AppFont.w700 : AppFont.w500,
                       ),
                     ),
                   ),
@@ -102,7 +101,7 @@ class KeuntunganSection extends StatelessWidget {
                     rows[i].value,
                     style: const TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.ink,
                     ),
                   ),

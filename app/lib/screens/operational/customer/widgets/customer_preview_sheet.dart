@@ -133,7 +133,7 @@ class CustomerPreviewSheet extends StatelessWidget {
                           'SALDO DEPOSIT',
                           style: TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -142,7 +142,7 @@ class CustomerPreviewSheet extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                         Text(

@@ -95,7 +95,7 @@ class _InventoryAdjustmentConfirmationScreenState
                           'Review Penyesuaian',
                           style: TextStyle(
                             fontSize: 20,
-                            fontWeight: AppFont.w800,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                         SizedBox(height: 2),
@@ -156,7 +156,7 @@ class _InventoryAdjustmentConfirmationScreenState
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFEEF0F3)),
+                      boxShadow: kPipoCardShadow,
                     ),
                     child: Row(
                       children: [
@@ -324,7 +324,7 @@ class _InventoryAdjustmentConfirmationScreenState
                 '$value',
                 style: const TextStyle(
                   fontSize: 18,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                   color: AppPalette.primary,
                 ),
               ),
@@ -352,7 +352,6 @@ class _InventoryAdjustmentConfirmationScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF0F0F0)),
         boxShadow: const [
           BoxShadow(
             color: Color(0x08000000),
@@ -433,7 +432,7 @@ class _InventoryAdjustmentConfirmationScreenState
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: AppFont.w800,
+                        fontWeight: AppFont.w700,
                         color: positive
                             ? AppPalette.primary
                             : AppPalette.danger,
@@ -565,7 +564,7 @@ class _InventoryAdjustmentConfirmationScreenState
                             applyToAll ? 'Alasan Umum' : 'Alasan Khusus',
                             style: const TextStyle(
                               fontSize: 18,
-                              fontWeight: AppFont.w800,
+                              fontWeight: AppFont.w700,
                             ),
                           ),
                           const SizedBox(height: 2),

@@ -88,6 +88,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       MaterialPageRoute(
         builder: (_) => OmsetFilterSheet(
           currentDate: current?.date ?? _todayStr,
+          currentEndDate: current?.endDate ?? _todayStr,
           statusBayar: current?.statusBayar ?? widget.statusPembayaran ?? '',
           statusPesanan: current?.statusPesanan,
           metode: current?.metode,
@@ -175,10 +176,17 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   /// jika tidak hari ini.
   String get _activeDate => _filter?.date ?? _todayStr;
 
+  /// Akhir rentang yang dipakai ringkasan dan Riwayat (sama dengan awal bila satu hari).
+  String get _activeEndDate => _filter?.endDate ?? _activeDate;
+
   /// Label kartu total: tanggal yang sedang dipakai.
   String get _headerLabel {
-    final parsed = DateTime.tryParse(_activeDate) ?? DateTime.now();
-    return DateFormat('d MMM yyyy', 'id_ID').format(parsed);
+    final fmt = DateFormat('d MMM yyyy', 'id_ID');
+    final start = DateTime.tryParse(_activeDate) ?? DateTime.now();
+    final end = DateTime.tryParse(_activeEndDate) ?? start;
+    return start == end
+        ? fmt.format(start)
+        : '${fmt.format(start)} - ${fmt.format(end)}';
   }
 
   Future<void> _load() async {
@@ -190,7 +198,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       final f = _filter;
       final statusBayar = f != null ? f.statusBayar : widget.statusPembayaran;
       // Ringkasan memakai filter yang sama dengan Riwayat Transaksi.
-      final query = <String, String>{'date': _activeDate};
+      final query = <String, String>{
+        'date': _activeDate,
+        'end_date': _activeEndDate,
+      };
       void put(String key, String? value) {
         if (value != null && value.trim().isNotEmpty) query[key] = value;
       }
@@ -231,6 +242,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           child: OmsetDetailPage(
             dateLabel: label,
             date: date,
+            endDate: f?.endDate,
             token: widget.token,
             statusPembayaran: (statusBayar?.trim().isEmpty ?? true)
                 ? null
@@ -317,7 +329,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
             ),
             label: const Text(
               'Riwayat Transaksi',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              style: TextStyle(fontWeight: AppFont.w700, fontSize: 15),
             ),
           ),
         ),
@@ -363,7 +375,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ),
@@ -375,6 +387,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
     );
 
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
@@ -390,127 +403,145 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           ),
         ],
       ),
-      child: Column(
+      child: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Total Penjualan',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          _money.format(total),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+          Positioned(
+            right: -15,
+            bottom: -15,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.1,
+                child: Icon(
+                  Icons.payments_rounded,
+                  size: 140,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.event_rounded,
-                            size: 14,
-                            color: Colors.white70,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            _headerLabel,
-                            style: const TextStyle(
+                          const Text(
+                            'Total Penjualan',
+                            style: TextStyle(
                               color: Colors.white70,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              fontWeight: AppFont.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _money.format(total),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 32,
+                                fontWeight: AppFont.w800,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.event_rounded,
+                                size: 14,
+                                color: Colors.white70,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                _headerLabel,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                  fontWeight: AppFont.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 78,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            '$trx',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: AppFont.w800,
+                              color: AppPalette.primary,
+                            ),
+                          ),
+                          const Text(
+                            'Transaksi',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: AppFont.w700,
+                              color: AppPalette.ink,
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 78,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        '$trx',
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                          color: AppPalette.primary,
-                        ),
-                      ),
-                      const Text(
-                        'Transaksi',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: AppPalette.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Garis putus-putus ala struk.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: LayoutBuilder(
-              builder: (_, c) {
-                final n = (c.maxWidth / 9).floor();
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (var i = 0; i < n; i++)
-                      Container(
-                        width: 5,
-                        height: 1.5,
-                        color: Colors.white.withValues(alpha: 0.35),
-                      ),
+                    ),
                   ],
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
-            child: Row(
-              children: [
-                cell('Lunas', _money.format(lunas), Icons.check_rounded),
-                const SizedBox(width: 12),
-                cell(
-                  'Belum Lunas',
-                  _money.format(belum),
-                  Icons.schedule_rounded,
                 ),
-              ],
-            ),
+              ),
+              // Garis putus-putus ala struk.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: LayoutBuilder(
+                  builder: (_, c) {
+                    final n = (c.maxWidth / 9).floor();
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (var i = 0; i < n; i++)
+                          Container(
+                            width: 5,
+                            height: 1.5,
+                            color: Colors.white.withValues(alpha: 0.35),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+                child: Row(
+                  children: [
+                    cell('Lunas', _money.format(lunas), Icons.check_rounded),
+                    const SizedBox(width: 12),
+                    cell(
+                      'Belum Lunas',
+                      _money.format(belum),
+                      Icons.schedule_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -570,6 +601,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         color: AppPalette.danger,
         rows: [
           omsetDayRow('Total Diskon', money('total_diskon')),
+          omsetDayRow('Total Pembulatan', money('total_pembulatan')),
           omsetDayRow('Total Batal', money('total_batal')),
           omsetDayRow('Total Batal Lunas (Refund)', money('total_batal_lunas')),
           omsetDayRow(
@@ -612,7 +644,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                       money('pendapatan_kotor'),
                       style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -716,7 +748,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   fontSize: 14.5,
                   color: AppPalette.ink,
                 ),
@@ -743,7 +775,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
             style: const TextStyle(
               fontSize: 13,
               color: AppPalette.muted,
-              fontWeight: FontWeight.w500,
+              fontWeight: AppFont.w500,
             ),
           ),
         ),
@@ -751,7 +783,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           value,
           style: const TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),

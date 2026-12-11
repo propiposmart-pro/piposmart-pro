@@ -422,7 +422,7 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
             const SizedBox(width: 10),
             const Text(
               'Ajukan Lembur',
-              style: TextStyle(fontWeight: FontWeight.w800),
+              style: TextStyle(fontWeight: AppFont.w800),
             ),
           ],
         ),
@@ -442,7 +442,7 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
                   'WAKTU LEMBUR',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                     color: Color(0xFF718096),
                   ),
                 ),
@@ -507,7 +507,7 @@ Future<void> _showOvertimeDialog(BuildContext context) async {
                     style: const TextStyle(
                       color: Color(0xFFE45757),
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFont.w600,
                     ),
                   ),
                 ],
@@ -634,7 +634,7 @@ Widget _overtimeRangeRow({
         title,
         style: const TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w700,
+          fontWeight: AppFont.w700,
           color: Color(0xFF536579),
         ),
       ),
@@ -653,7 +653,7 @@ Widget _overtimeRangeRow({
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: Text(
               ':',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 22, fontWeight: AppFont.w700),
             ),
           ),
           Expanded(

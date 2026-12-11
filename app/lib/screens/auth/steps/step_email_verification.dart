@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:convert';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -8,7 +9,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/utils/api_client.dart';
 import '../../../providers/register_provider.dart';
-
 
 class StepEmailVerification extends StatefulWidget {
   const StepEmailVerification({
@@ -128,10 +128,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
               Text(
                 sentTo == null ? 'Verifikasi email' : 'Periksa email Anda',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: const TextStyle(fontSize: 24, fontWeight: AppFont.w800),
               ),
               const SizedBox(height: 8),
               Text(
@@ -187,7 +184,9 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
               ),
               if (sentTo != null) ...[
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppPalette.primary),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.primary,
+                  ),
                   onPressed: _busy || _remaining > 0
                       ? null
                       : () => _submit(verify: false),
@@ -198,7 +197,9 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                   ),
                 ),
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppPalette.primary),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.primary,
+                  ),
                   onPressed: _busy
                       ? null
                       : () => setState(() {
@@ -210,7 +211,9 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                 ),
               ] else
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: AppPalette.primary),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.primary,
+                  ),
                   onPressed: _busy ? null : widget.onBack,
                   child: const Text('Kembali'),
                 ),
@@ -255,7 +258,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                         index < code.length ? code[index] : '',
                         style: const TextStyle(
                           fontSize: 22,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                     ),

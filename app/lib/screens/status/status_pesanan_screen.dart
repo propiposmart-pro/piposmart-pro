@@ -53,8 +53,8 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
     statusScanRequest.addListener(_onExternalScan);
     final skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     _statuses = skipProses
-        ? ["Antrian", "Selesai", "Batal"]
-        : ["Antrian", "Proses", "Siap Ambil", "Selesai", "Batal"];
+        ? ["Diterima", "Selesai", "Batal"]
+        : ["Diterima", "Diproses", "Siap Diambil", "Selesai", "Batal"];
     final int initialIndex = (widget.initialTabIndex ?? 0).clamp(
       0,
       _statuses.length - 1,
@@ -109,10 +109,10 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
     final bool skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     String? nextStatus;
 
-    if (currentStatus == "Antrian") {
-      nextStatus = skipProses ? "Selesai" : "Proses";
-    } else if (currentStatus == "Proses") {
-      nextStatus = "Siap Ambil";
+    if (currentStatus == "Diterima") {
+      nextStatus = skipProses ? "Selesai" : "Diproses";
+    } else if (currentStatus == "Diproses") {
+      nextStatus = "Siap Diambil";
     }
 
     if (nextStatus == null) {
@@ -133,11 +133,11 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
   ) async {
     final nextIcon =
         {
-          'Antrian': nextStatus == 'Selesai'
+          'Diterima': nextStatus == 'Selesai'
               ? AppImages.icSelesai
               : AppImages.icProses,
-          'Proses': AppImages.icSiapAmbil,
-          'Siap Ambil': AppImages.icSelesai,
+          'Diproses': AppImages.icSiapAmbil,
+          'Siap Diambil': AppImages.icSelesai,
         }[currentStatus] ??
         AppImages.icProses;
 
@@ -291,7 +291,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
     final bool skipProses =
         context.watch<AppProvider>().outlet?.skipProses == 1;
     final bool supportsBulkProses = skipProses
-        ? _statuses[_tabController!.index] == "Antrian"
+        ? _statuses[_tabController!.index] == "Diterima"
         : _tabController!.index == 0 || _tabController!.index == 1;
     final double bottomHeight = prov.startDate != null ? 175 : 140;
 
@@ -466,7 +466,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
   Widget _buildFilterIcon(StatusProvider prov) {
     final bool skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     final bool supportsBulkProses = skipProses
-        ? _statuses[_tabController!.index] == "Antrian"
+        ? _statuses[_tabController!.index] == "Diterima"
         : _tabController!.index == 0 || _tabController!.index == 1;
 
     return GestureDetector(
@@ -569,6 +569,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
   Widget _buildSearchResultsList(bool isSelectionModeActive) {
     if (_searchResults!.isEmpty) {
       return EmptyStateWidget(
+        icon: Icons.receipt_long_outlined,
         title: "Tidak Ditemukan",
         message: "Tidak ada hasil untuk \"${_searchController.text}\"",
       );

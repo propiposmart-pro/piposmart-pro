@@ -3,7 +3,6 @@ package controller
 import (
 	"encoding/base64"
 	"net/http"
-	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
 	"strings"
@@ -73,7 +72,6 @@ func (ctrl *NotaPublicController) respondNota(c *gin.Context, rawID string, lega
 	}
 
 	if legacy {
-		trx.Pelanggan = model.Pelanggan{}
 		trx.JemputAlamat = nil
 		trx.AntarAlamat = nil
 		trx.Catatan = nil

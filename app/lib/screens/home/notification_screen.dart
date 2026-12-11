@@ -123,7 +123,8 @@ class _NotificationScreenState extends State<NotificationScreen>
                     .toList();
 
                 if (filteredList.isEmpty) {
-                  return EmptyStateWidget(
+                  return PolishedEmptyState(
+                    icon: Icons.notifications_none_rounded,
                     title: _activeTab == 0
                         ? "Belum ada promo"
                         : "Belum ada info langganan",
@@ -183,10 +184,7 @@ class _NotificationScreenState extends State<NotificationScreen>
     return Container(
       color: Colors.white,
       child: Row(
-        children: [
-          _buildTabItem(0, "PROMO"),
-          _buildTabItem(1, "LANGGANAN"),
-        ],
+        children: [_buildTabItem(0, "PROMO"), _buildTabItem(1, "LANGGANAN")],
       ),
     );
   }

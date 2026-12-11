@@ -1,288 +1,93 @@
 part of '../membership_screen.dart';
 
-class _HeroCard extends StatelessWidget {
-  final String outletName;
-  final OutletAccess? access;
-  final DateFormat dateFmt;
-  final String? feature;
-  final String? unlockPlanName;
+const Color _kRed = Color(0xFFC91C39);
+const Color _kRedDeep = Color(0xFF9F1239);
+const Color _kRedSoft = Color(0xFFFDF0F2);
+const Color _kLine = Color(0xFFEEF0F3);
 
-  const _HeroCard({
-    required this.outletName,
-    required this.access,
-    required this.dateFmt,
-    required this.feature,
-    required this.unlockPlanName,
-  });
+IconData _planIcon(String code) {
+  switch (code) {
+    case 'BUSINESS':
+      return Icons.rocket_launch_rounded;
+    case 'PRO':
+      return Icons.auto_awesome_rounded;
+    default:
+      return Icons.spa_rounded;
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel(this.text);
 
   @override
   Widget build(BuildContext context) {
-    final a = access;
-    final f = feature;
-    final expired = a?.isExpired == true;
-
-    final IconData icon;
-    final String eyebrow;
-    final String title;
-    final String subtitle;
-    if (f != null) {
-      icon = _featureIcons[f] ?? Icons.lock_open_rounded;
-      eyebrow = 'FITUR TERKUNCI';
-      title = f == membershipFeaturePegawai
-          ? 'Tambah kuota pegawai'
-          : 'Buka ${featureLabels[f] ?? 'fitur ini'}';
-      subtitle = unlockPlanName == null
-          ? 'Fitur ini tersedia di paket yang lebih tinggi.'
-          : 'Tersedia mulai paket $unlockPlanName. Aktif langsung setelah pembayaran.';
-    } else if (expired) {
-      icon = Icons.lock_clock_rounded;
-      eyebrow = 'MASA AKTIF HABIS';
-      title = 'Lanjutkan operasional outlet';
-      subtitle = 'Transaksi baru dan fitur paket terkunci. Data tetap aman.';
-    } else if (a?.isTrial == true) {
-      icon = Icons.rocket_launch_rounded;
-      eyebrow = 'MASA TRIAL';
-      title = 'Lagi coba semua fitur Pro';
-      subtitle = 'Pilih paket sebelum trial habis supaya outlet tetap jalan.';
-    } else {
-      icon = Icons.workspace_premium_rounded;
-      eyebrow = 'MEMBERSHIP OUTLET';
-      title = a == null ? 'Pilih paket outlet' : 'Paket ${a.planNama} aktif';
-      subtitle = 'Beli lagi kapan saja untuk menambah masa aktif.';
-    }
-
-    final accent = expired ? AppPalette.danger : AppPalette.primary;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppPalette.heroDark, AppPalette.primaryDeep],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -40,
-              top: -50,
-              child: _Glow(color: accent, size: 180),
-            ),
-            Positioned(
-              right: 40,
-              bottom: -70,
-              child: _Glow(color: AppPalette.primaryAccent, size: 130),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              eyebrow,
-                              style: TextStyle(
-                                fontSize: 11,
-                                letterSpacing: 1.2,
-                                fontWeight: FontWeight.w800,
-                                color: expired
-                                    ? const Color(0xFFFFC9C9)
-                                    : AppPalette.primaryBorder,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                height: 1.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: expired
-                                ? const [Color(0xFFFF6B6B), AppPalette.danger]
-                                : AppPalette.brandGradient,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: AppShadows.colored(accent),
-                        ),
-                        child: Icon(icon, color: Colors.white, size: 26),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFFF3D6DD),
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _OutletStatusPill(
-                    outletName: outletName,
-                    access: a,
-                    dateFmt: dateFmt,
-                  ),
-                ],
-              ),
-            ),
-          ],
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 11,
+          letterSpacing: 0.8,
+          fontWeight: AppFont.w800,
+          color: AppPalette.muted,
         ),
       ),
     );
   }
 }
 
-class _Glow extends StatelessWidget {
-  final Color color;
-  final double size;
-  const _Glow({required this.color, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withValues(alpha: 0.35), color.withValues(alpha: 0)],
-        ),
-      ),
-    );
-  }
+String? _perMonthText(StoreProduct s, int total) {
+  if (total <= 1) return null;
+  final idr = s.currencyCode == 'IDR';
+  final fmt = NumberFormat.simpleCurrency(
+    locale: idr ? 'id_ID' : 'en_US',
+    name: s.currencyCode,
+    decimalDigits: idr ? 0 : 2,
+  );
+  return '${fmt.format(s.price / total)} / bulan';
 }
 
-class _OutletStatusPill extends StatelessWidget {
-  final String outletName;
-  final OutletAccess? access;
-  final DateFormat dateFmt;
+class _PlanSwitcher extends StatelessWidget {
+  final List<SubscriptionPlan> plans;
+  final String? selectedCode;
+  final ValueChanged<SubscriptionPlan> onPick;
 
-  const _OutletStatusPill({
-    required this.outletName,
-    required this.access,
-    required this.dateFmt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final a = access;
-    final until = a?.expiresAt == null ? null : dateFmt.format(a!.expiresAt!);
-    final (dot, status) = switch (a?.status) {
-      'TRIAL' => (AppPalette.info, 'Trial • ${a!.daysLeft} hari lagi'),
-      'ACTIVE' => (
-        a!.daysLeft <= 7 ? AppPalette.warning : AppPalette.success,
-        '${a.planNama} • s/d ${until ?? '-'}',
-      ),
-      'EXPIRED' => (AppPalette.danger, 'Berakhir ${until ?? '-'}'),
-      _ => (AppPalette.muted, 'Memuat status…'),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.storefront_rounded, size: 16, color: Colors.white70),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              outletName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            flex: 2,
-            child: Text(
-              status,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Color(0xFFF3D6DD)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DurationToggle extends StatelessWidget {
-  final List<int> options;
-  final int months;
-  final ValueChanged<int> onChanged;
-
-  const _DurationToggle({
-    required this.options,
-    required this.months,
-    required this.onChanged,
+  const _PlanSwitcher({
+    required this.plans,
+    required this.selectedCode,
+    required this.onPick,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 40,
+      height: 42,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: options.length,
+        padding: EdgeInsets.zero,
+        itemCount: plans.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
-          final value = options[i];
-          final active = months == value;
+          final p = plans[i];
+          final active = p.code == selectedCode;
           return GestureDetector(
-            onTap: () => onChanged(value),
+            onTap: () => onPick(p),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: active ? AppPalette.ink : const Color(0xFFEDEFF3),
-                borderRadius: BorderRadius.circular(20),
+                color: active ? _kRed : Colors.white,
+                borderRadius: BorderRadius.circular(21),
+                border: Border.all(color: active ? _kRed : _kLine),
               ),
               child: Text(
-                '$value bulan',
+                p.nama,
                 style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: active ? Colors.white : AppPalette.muted,
+                  fontSize: 13,
+                  fontWeight: AppFont.w800,
+                  color: active ? Colors.white : AppPalette.ink,
                 ),
               ),
             ),
@@ -293,264 +98,178 @@ class _DurationToggle extends StatelessWidget {
   }
 }
 
-class _PlanTile extends StatelessWidget {
+/// Warna header per paket: Basic coklat, Business teal, Pro emas.
+List<Color> _heroColors(String code) {
+  switch (code) {
+    case 'BUSINESS':
+      return const [Color(0xFF0F766E), Color(0xFF14B8A6)];
+    case 'PRO':
+      return const [Color(0xFFB45309), Color(0xFFD97706)];
+    default:
+      return const [Color(0xFF7C2D12), Color(0xFF9A3412)];
+  }
+}
+
+class _PlanHero extends StatelessWidget {
   final SubscriptionPlan plan;
-  final StoreProduct? store;
-  final bool priceLoading;
-  final int months;
-  final int bonusMonths;
-  final bool selected;
   final bool isCurrent;
-  final bool isPopular;
-  final VoidCallback onTap;
 
-  const _PlanTile({
-    required this.plan,
-    required this.store,
-    required this.priceLoading,
-    required this.months,
-    this.bonusMonths = 0,
-    required this.selected,
-    required this.isCurrent,
-    required this.isPopular,
-    required this.onTap,
-  });
+  const _PlanHero({required this.plan, required this.isCurrent});
 
-  String? _perMonth() {
-    final s = store;
-    final total = months + bonusMonths;
-    if (s == null || total <= 1) return null;
-    final idr = s.currencyCode == 'IDR';
-    final fmt = NumberFormat.simpleCurrency(
-      locale: idr ? 'id_ID' : 'en_US',
-      name: s.currencyCode,
-      decimalDigits: idr ? 0 : 2,
+  Widget _stat(String value, String label) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: AppFont.w900,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: AppFont.w600,
+                color: Colors.white.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    return '${fmt.format(s.price / total)}/bln';
+  }
+
+  Widget _pill(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 10,
+          fontWeight: AppFont.w800,
+          letterSpacing: 0.6,
+          color: Colors.white,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final pegawai = plan.maxPegawai == 0
-        ? 'Pegawai tanpa batas'
-        : '${plan.maxPegawai} pegawai';
-    final perMonth = _perMonth();
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: 10, top: isPopular ? 6 : 0),
+    final colors = _heroColors(plan.code);
+    final maxBonus = plan.products.fold<int>(
+      0,
+      (m, p) => p.bonusMonths > m ? p.bonusMonths : m,
+    );
+    final pegawai = plan.maxPegawai == 0 ? '∞' : '${plan.maxPegawai}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          colors: colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.first.withValues(alpha: 0.35),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
       child: Stack(
-        clipBehavior: Clip.none,
+        clipBehavior: Clip.hardEdge,
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              color: selected ? AppPalette.primaryPale : Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? AppPalette.primary : const Color(0xFFEDEFF3),
-                width: selected ? 2 : 1.2,
+          Positioned(
+            right: 0,
+            top: 0,
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
               ),
-              boxShadow: selected
-                  ? AppShadows.colored(AppPalette.primary)
-                  : AppShadows.cardSoft,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(18),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
-                  child: Row(
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: selected
-                              ? AppPalette.primary
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: selected
-                                ? AppPalette.primary
-                                : const Color(0xFFC5CCD6),
-                            width: 2,
-                          ),
-                        ),
-                        child: selected
-                            ? const Icon(
-                                Icons.check_rounded,
-                                size: 14,
-                                color: Colors.white,
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  plan.nama,
-                                  style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppPalette.ink,
-                                  ),
-                                ),
-                                if (isCurrent) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppPalette.success.withValues(
-                                        alpha: 0.12,
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'Aktif',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppPalette.success,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 3),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.people_alt_rounded,
-                                  size: 13,
-                                  color: AppPalette.muted,
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    plan.features.isEmpty
-                                        ? pegawai
-                                        : '$pegawai · +${plan.features.length} fitur',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppPalette.muted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (store == null && priceLoading)
-                        const _Shimmer(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              _Bone(width: 72, height: 16),
-                              SizedBox(height: 6),
-                              _Bone(width: 48, height: 10),
-                            ],
-                          ),
-                        )
-                      else
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              store?.priceString ?? '–',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppPalette.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              perMonth ??
-                                  (months == 1 ? 'per bulan' : '$months bulan'),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppPalette.muted,
-                              ),
-                            ),
-                            if (bonusMonths > 0)
-                              Text(
-                                '+$bonusMonths bulan bonus',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppPalette.success,
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              child: Icon(_planIcon(plan.code), size: 22, color: Colors.white),
             ),
           ),
-          if (isPopular)
-            Positioned(
-              top: -10,
-              left: 48,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: AppPalette.brandGradient,
-                  ),
-                  borderRadius: BorderRadius.circular(8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _pill('MEMBERSHIP PIPOSMART'),
+                  if (isCurrent) ...[const SizedBox(width: 6), _pill('AKTIF')],
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                plan.nama,
+                style: const TextStyle(
+                  fontSize: 34,
+                  height: 1.0,
+                  fontWeight: AppFont.w900,
+                  color: Colors.white,
+                  letterSpacing: -0.5,
                 ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+              ),
+              const SizedBox(height: 18),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.star_rounded, size: 11, color: Colors.white),
-                    SizedBox(width: 3),
-                    Text(
-                      'Paling populer',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    _stat(pegawai, 'Pegawai'),
+                    const SizedBox(width: 8),
+                    _stat('${plan.features.length}', 'Fitur'),
+                    const SizedBox(width: 8),
+                    _stat(maxBonus > 0 ? '+$maxBonus' : '-', 'Bonus'),
                   ],
                 ),
               ),
-            ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// Fitur paket terpilih: yang baru dibanding paket sebelumnya ditonjolkan,
-/// fitur paket sebelumnya diringkas, dan fitur paket lebih tinggi tampil
-/// terkunci.
-class _FeatureList extends StatelessWidget {
+Widget _deco(double size, double alpha) => Container(
+  width: size,
+  height: size,
+  decoration: BoxDecoration(
+    shape: BoxShape.circle,
+    color: Colors.white.withValues(alpha: alpha),
+  ),
+);
+
+class _FeatureCard extends StatelessWidget {
   final SubscriptionPlan plan;
   final SubscriptionPlan? previous;
   final List<SubscriptionPlan> plans;
   final List<String> allFeatures;
   final String? highlight;
 
-  const _FeatureList({
+  const _FeatureCard({
     required this.plan,
     required this.previous,
     required this.plans,
@@ -558,140 +277,331 @@ class _FeatureList extends StatelessWidget {
     required this.highlight,
   });
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _on(String f, Color accent) {
     final prev = previous;
-    final added = plan.features
-        .where((f) => prev == null || !prev.features.contains(f))
-        .toList();
-    final locked = allFeatures.where((f) => !plan.features.contains(f));
-
-    String unlockIn(String f) =>
-        plans.where((p) => p.features.contains(f)).firstOrNull?.nama ?? '';
-
-    Widget row({
-      required IconData icon,
-      required String label,
-      required bool included,
-      bool emphasize = false,
-      String? trailing,
-    }) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: emphasize ? AppPalette.primarySoft : null,
-          borderRadius: BorderRadius.circular(10),
-          border: emphasize
-              ? Border.all(color: AppPalette.primaryBorder)
-              : null,
-        ),
-        child: Row(
-          children: [
+    final isNew = prev != null && !prev.features.contains(f);
+    final emph = highlight == f;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              _featureIcons[f] ?? Icons.check_rounded,
+              size: 17,
+              color: accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              featureLabels[f] ?? f,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: emph ? AppFont.w800 : AppFont.w700,
+                color: AppPalette.ink,
+              ),
+            ),
+          ),
+          if (isNew)
             Container(
-              width: 28,
-              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: included
-                    ? AppPalette.primarySoft
-                    : const Color(0xFFF1F3F6),
+                color: accent,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                included ? icon : Icons.lock_rounded,
-                size: 16,
-                color: included ? AppPalette.primary : const Color(0xFFB4BDC8),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
+              child: const Text(
+                'Baru',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
-                  color: included ? AppPalette.ink : AppPalette.muted,
+                  fontSize: 10,
+                  fontWeight: AppFont.w800,
+                  color: Colors.white,
                 ),
               ),
+            )
+          else
+            Icon(Icons.check_circle_rounded, size: 18, color: accent),
+        ],
+      ),
+    );
+  }
+
+  Widget _locked(String f) {
+    final lock =
+        plans.where((p) => p.features.contains(f)).firstOrNull?.nama ?? '';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(10),
             ),
-            if (trailing != null)
-              Text(
-                trailing,
+            child: const Icon(
+              Icons.lock_rounded,
+              size: 15,
+              color: AppPalette.muted,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              featureLabels[f] ?? f,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: AppFont.w600,
+                color: AppPalette.muted,
+              ),
+            ),
+          ),
+          if (lock.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'Paket $lock',
                 style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 10,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.muted,
                 ),
               ),
-          ],
-        ),
-      );
-    }
-
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 11,
-          letterSpacing: 0.8,
-          fontWeight: FontWeight.w800,
-          color: AppPalette.muted,
-        ),
+            ),
+        ],
       ),
     );
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final accent = _heroColors(plan.code).first;
+    final locked = allFeatures
+        .where((f) => !plan.features.contains(f))
+        .toList();
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: AppBorders.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _kLine),
+        boxShadow: AppShadows.cardSoft,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          heading('YANG KAMU DAPAT DI ${plan.nama.toUpperCase()}'),
-          row(
-            icon: Icons.all_inclusive_rounded,
-            label: 'Transaksi tanpa batas',
-            included: true,
-          ),
-          row(
-            icon: Icons.people_alt_rounded,
-            label: plan.maxPegawai == 0
-                ? 'Pegawai tanpa batas'
-                : 'Maksimal ${plan.maxPegawai} pegawai',
-            included: true,
-            emphasize: highlight == membershipFeaturePegawai,
-          ),
-          if (prev != null && prev.features.isNotEmpty)
-            row(
-              icon: Icons.done_all_rounded,
-              label: 'Semua fitur ${prev.nama}',
-              included: true,
-              trailing: '${prev.features.length} fitur',
-            ),
-          ...added.map(
-            (f) => row(
-              icon: _featureIcons[f] ?? Icons.check_rounded,
-              label: featureLabels[f] ?? f,
-              included: true,
-              emphasize: f == highlight,
+          Text(
+            'Yang kamu dapat di ${plan.nama}',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: AppFont.w800,
+              color: AppPalette.ink,
             ),
           ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${plan.features.length} fitur',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: AppFont.w800,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final f in plan.features) _on(f, accent),
           if (locked.isNotEmpty) ...[
-            heading('BELUM TERMASUK'),
-            ...locked.map(
-              (f) => row(
-                icon: _featureIcons[f] ?? Icons.check_rounded,
-                label: featureLabels[f] ?? f,
-                included: false,
-                trailing: unlockIn(f),
+            const Padding(
+              padding: EdgeInsets.only(top: 14, bottom: 4),
+              child: Text(
+                'TERKUNCI · BUTUH PAKET LEBIH TINGGI',
+                style: TextStyle(
+                  fontSize: 10,
+                  letterSpacing: 0.6,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.muted,
+                ),
               ),
             ),
+            for (final f in locked) _locked(f),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _DurationOption extends StatelessWidget {
+  final int months;
+  final int bonusMonths;
+  final StoreProduct? store;
+  final bool selected;
+  final bool best;
+  final Color accent;
+  final VoidCallback onTap;
+
+  const _DurationOption({
+    required this.months,
+    required this.bonusMonths,
+    required this.store,
+    required this.selected,
+    required this.best,
+    required this.accent,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = months + bonusMonths;
+    final s = store;
+    final perMonth = s == null ? null : _perMonthText(s, total);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: selected ? accent : Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: selected ? accent : _kLine, width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: selected
+                  ? accent.withValues(alpha: 0.30)
+                  : Colors.black.withValues(alpha: 0.03),
+              blurRadius: selected ? 18 : 8,
+              offset: Offset(0, selected ? 8 : 2),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? Colors.white : Colors.transparent,
+                      border: Border.all(
+                        color: selected
+                            ? Colors.white
+                            : const Color(0xFFCBD2DC),
+                        width: 1.6,
+                      ),
+                    ),
+                    child: selected
+                        ? Icon(Icons.check_rounded, size: 16, color: accent)
+                        : null,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                bonusMonths > 0
+                                    ? '$months + $bonusMonths bulan'
+                                    : '$months bulan',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: AppFont.w900,
+                                  color: selected
+                                      ? Colors.white
+                                      : AppPalette.ink,
+                                ),
+                              ),
+                            ),
+                            if (best) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: selected
+                                      ? Colors.white.withValues(alpha: 0.22)
+                                      : const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Paling hemat',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: AppFont.w800,
+                                    color: selected
+                                        ? Colors.white
+                                        : const Color(0xFF15803D),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          perMonth != null
+                              ? '$total bulan · sekitar $perMonth'
+                              : 'Total $total bulan',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: selected
+                                ? Colors.white.withValues(alpha: 0.85)
+                                : AppPalette.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    s?.priceString ?? 'Belum tersedia',
+                    style: TextStyle(
+                      fontSize: s != null ? 16 : 11.5,
+                      fontWeight: AppFont.w900,
+                      color: selected
+                          ? Colors.white
+                          : (s != null ? AppPalette.ink : AppPalette.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -756,15 +666,15 @@ class _PaywallSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget tile() => Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: AppBorders.card,
+        border: Border.all(color: _kLine),
       ),
       child: const Row(
         children: [
-          _Bone(width: 22, height: 22, radius: 11),
+          _Bone(width: 42, height: 42, radius: 13),
           SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -776,14 +686,7 @@ class _PaywallSkeleton extends StatelessWidget {
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _Bone(width: 72, height: 16),
-              SizedBox(height: 8),
-              _Bone(width: 48, height: 10),
-            ],
-          ),
+          _Bone(width: 64, height: 14),
         ],
       ),
     );
@@ -791,13 +694,13 @@ class _PaywallSkeleton extends StatelessWidget {
     return _Shimmer(
       child: Column(
         children: [
-          const _Bone(height: 48, radius: 12),
-          const SizedBox(height: 14),
+          const _Bone(height: 176, radius: 24),
+          const SizedBox(height: 16),
+          const _Bone(height: 42, radius: 21),
+          const SizedBox(height: 16),
           tile(),
           tile(),
           tile(),
-          const SizedBox(height: 8),
-          const _Bone(height: 220, radius: 18),
         ],
       ),
     );
@@ -857,7 +760,7 @@ class _HistorySection extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: AppBorders.card,
+        border: Border.all(color: _kLine),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -867,7 +770,7 @@ class _HistorySection extends StatelessWidget {
             'Riwayat pembelian (${history.length})',
             style: const TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: AppPalette.ink,
             ),
           ),
@@ -875,10 +778,7 @@ class _HistorySection extends StatelessWidget {
               .map(
                 (h) => ListTile(
                   dense: true,
-                  leading: const Icon(
-                    Icons.receipt_long_rounded,
-                    color: AppPalette.primary,
-                  ),
+                  leading: const Icon(Icons.receipt_long_rounded, color: _kRed),
                   title: Text(
                     '${planName(h.planCode)} • ${h.durationMonths} bulan',
                   ),
@@ -902,6 +802,7 @@ class _CheckoutBar extends StatelessWidget {
   final String label;
   final bool busy;
   final VoidCallback? onPressed;
+  final Color accent;
 
   const _CheckoutBar({
     required this.priceLabel,
@@ -910,85 +811,88 @@ class _CheckoutBar extends StatelessWidget {
     required this.label,
     required this.busy,
     required this.onPressed,
+    this.accent = _kRed,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Row(
-            children: [
-              if (priceLabel != null) ...[
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      priceLabel!,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    Text(
-                      bonusMonths > 0
-                          ? 'untuk $months + $bonusMonths bulan'
-                          : 'untuk $months bulan',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 14),
-              ],
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.primary,
-                    disabledBackgroundColor: const Color(0xFFE5E8EC),
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: onPressed,
+    final total = months + bonusMonths;
+    final enabled = onPressed != null && !busy;
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF111827),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF111827).withValues(alpha: 0.25),
+              blurRadius: 22,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '$total bulan${bonusMonths > 0 ? ' · +$bonusMonths bonus' : ''}',
+              style: TextStyle(
+                fontSize: 10.5,
+                color: Colors.white.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              priceLabel ?? 'Harga belum tersedia',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: AppFont.w900,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Material(
+              color: enabled ? accent : const Color(0xFF374151),
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: enabled ? onPressed : null,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 11),
                   child: busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
+                      ? const Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           ),
                         )
                       : Text(
                           label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: AppFont.w800,
+                            color: enabled
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.6),
                           ),
                         ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1004,7 +908,7 @@ class _InfoBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppPalette.primaryPale,
+        color: _kRedSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(

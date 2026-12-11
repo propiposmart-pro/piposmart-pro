@@ -144,14 +144,14 @@ class InventoryCategoriesScreen extends StatelessWidget {
           : ListView.separated(
               padding: const EdgeInsets.all(14),
               itemCount: categories.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (_, i) {
                 final cat = categories[i];
                 return Container(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
@@ -159,7 +159,7 @@ class InventoryCategoriesScreen extends StatelessWidget {
                         child: Text(
                           cat['name']?.toString() ?? '-',
                           style: const TextStyle(
-                            fontSize: 13.5,
+                            fontSize: 15,
                             fontWeight: AppFont.w600,
                             color: Color(0xFF1F2933),
                           ),
@@ -170,6 +170,7 @@ class InventoryCategoriesScreen extends StatelessWidget {
                         'Ubah',
                         () => _edit(context, cat),
                       ),
+                      const SizedBox(width: 8),
                       _iconButton(
                         Icons.delete_outline_rounded,
                         'Hapus',
@@ -187,12 +188,14 @@ class InventoryCategoriesScreen extends StatelessWidget {
       IconButton(
         tooltip: tip,
         onPressed: onTap,
-        visualDensity: VisualDensity.compact,
         style: IconButton.styleFrom(
+          fixedSize: const Size(40, 40),
           backgroundColor: const Color(0xFFF1F3F5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
-        icon: Icon(icon, size: 17, color: AppPalette.ink),
+        icon: Icon(icon, size: 20, color: AppPalette.ink),
       );
 }
 

@@ -50,15 +50,17 @@ class TotalPendapatanCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Positioned(
-                right: -15,
-                bottom: -15,
-                child: Opacity(
-                  opacity: 0.1,
-                  child: const Icon(
-                    Icons.wallet_rounded,
-                    size: 140,
-                    color: Colors.white,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: Opacity(
+                      opacity: 0.1,
+                      child: Icon(
+                        Icons.payments_rounded,
+                        size: 140,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),

@@ -1,8 +1,8 @@
 package admin
 
 import (
-	"piposmart/internal/service/admin"
 	"net/http"
+	"piposmart/internal/service/admin"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"

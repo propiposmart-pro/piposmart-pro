@@ -48,6 +48,6 @@ func (s *LocationService) makeRequest(url string) (interface{}, error) {
 	if data, ok := result["data"]; ok {
 		return data, nil
 	}
-	
+
 	return nil, fmt.Errorf("data wilayah tidak ditemukan")
 }

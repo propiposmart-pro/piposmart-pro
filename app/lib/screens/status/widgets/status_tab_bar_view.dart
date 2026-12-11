@@ -33,7 +33,10 @@ class StatusTabBarView extends StatelessWidget {
     }
 
     if (items.isEmpty) {
-      return const EmptyStateWidget(message: 'Belum ada pesanan');
+      return const EmptyStateWidget(
+        icon: Icons.receipt_long_outlined,
+        message: 'Belum ada pesanan',
+      );
     }
 
     return RefreshIndicator(

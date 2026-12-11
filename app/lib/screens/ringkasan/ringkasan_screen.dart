@@ -13,6 +13,7 @@ import '../../data/models/ringkasan_model.dart';
 import '../../shared/widgets/currency_formatter.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/info_dialog.dart';
+import '../report/widgets/report_filter_fab.dart';
 import 'ringkasan_transaksi_detail_widget.dart';
 import 'ringkasan_keuangan_detail_widget.dart';
 import 'ringkasan_metric_grid_widget.dart';
@@ -24,6 +25,15 @@ const _cPendapatan = AppPalette.success;
 const _cPengeluaran = AppPalette.primary;
 
 enum _Series { semua, pendapatan, pengeluaran, penjualan }
+
+/// Warna aksen chip dan legenda mengikuti seri: Pendapatan hijau,
+/// Pengeluaran merah, Penjualan biru, Semua merah utama.
+Color _seriesAccent(_Series s) => switch (s) {
+  _Series.pendapatan => _cPendapatan,
+  _Series.pengeluaran => _cPengeluaran,
+  _Series.penjualan => _cPenjualan,
+  _Series.semua => AppPalette.primary,
+};
 
 /// Halaman Ringkasan: grafik, kartu angka, dan rincian keuangan/transaksi
 /// untuk periode terpilih (bawaan: hari ini). Dibuka dari beranda.
@@ -161,6 +171,28 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
     });
   }
 
+  void _showMetricExplanations() {
+    showInfoDialog(
+      context,
+      title: 'Penjelasan Ringkasan',
+      message:
+          '1. Penjualan\n'
+          '   Total nilai seluruh nota atau transaksi yang dibuat '
+          'selama periode yang dipilih.\n\n'
+          '2. Pengeluaran\n'
+          '   Total biaya operasional, pembelian, dan pengeluaran lain '
+          'yang tercatat selama periode yang dipilih, termasuk pembatalan '
+          'transaksi bila ada.\n\n'
+          '3. Pendapatan Bersih\n'
+          '   Hasil pendapatan setelah seluruh pengeluaran dikurangi dari '
+          'pendapatan kotor. Nilai ini menunjukkan hasil bersih usaha.\n\n'
+          '4. Pendapatan Kotor\n'
+          '   Total penerimaan sebelum dikurangi pengeluaran, yang berasal '
+          'dari pembayaran transaksi dan top up deposit selama periode '
+          'yang dipilih.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _data;
@@ -168,6 +200,11 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
     final filtered = _preset != _Preset.today;
     return Scaffold(
       backgroundColor: AppPalette.surface,
+      floatingActionButton: ReportFilterFab(
+        heroTag: 'ringkasan_filter_fab',
+        active: filtered,
+        onPressed: _openFilter,
+      ),
       appBar: AppBar(
         backgroundColor: AppPalette.surface,
         surfaceTintColor: Colors.transparent,
@@ -177,22 +214,16 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
           color: AppPalette.ink,
           onPressed: () => Navigator.maybePop(context),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Filter periode',
-            onPressed: _openFilter,
-            icon: Badge(
-              isLabelVisible: filtered,
-              smallSize: 8,
-              backgroundColor: AppPalette.primary,
-              child: Icon(
-                Icons.tune_rounded,
-                color: filtered ? AppPalette.primary : AppPalette.ink,
-              ),
-            ),
+        title: const Text(
+          'Ringkasan Penjualan',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: AppFont.w800,
+            color: AppPalette.ink,
           ),
-          const SizedBox(width: 4),
-        ],
+        ),
+        titleSpacing: 0,
+        actions: [const SizedBox(width: 4)],
       ),
       body: RefreshIndicator(
         color: AppPalette.primary,
@@ -211,27 +242,7 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Ringkasan',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: AppFont.w800,
-                  color: AppPalette.ink,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Lihat ringkasan transaksi secara detail',
-                style: TextStyle(fontSize: 13, color: AppPalette.muted),
-              ),
-              const SizedBox(height: 14),
-              _PeriodBox(
-                preset: _presetLabel(_preset),
-                range: _rangeText,
-                loading: _loading,
-                onTap: _openFilter,
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               if (_error != null && !_loading)
                 _ErrorBox(message: _error!, onRetry: _load)
               else ...[
@@ -244,7 +255,25 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
                         onChanged: (s) => setState(() => _series = s),
                       ),
                       const SizedBox(height: 12),
-                      _Legend(series: _series),
+                      Row(
+                        children: [
+                          Expanded(child: _Legend(series: _series)),
+                          IconButton(
+                            tooltip: 'Penjelasan metrik',
+                            onPressed: _showMetricExplanations,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 30,
+                              minHeight: 30,
+                            ),
+                            icon: const Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       SizedBox(
                         height: 200,
@@ -270,6 +299,10 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
                         keuangan: d?.keuangan,
                         loading: showSkeleton,
                         onInfo: _explain,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [],
                       ),
                     ],
                   ),
@@ -672,6 +705,7 @@ class _SeriesChips extends StatelessWidget {
       child: Row(
         children: labels.entries.map((e) {
           final active = e.key == value;
+          final accent = _seriesAccent(e.key);
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: InkWell(
@@ -684,12 +718,10 @@ class _SeriesChips extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: active ? AppPalette.primarySoft : Colors.white,
+                  color: active ? accent.withValues(alpha: 0.12) : Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: active
-                        ? AppPalette.primary
-                        : const Color(0xFFDDE2E8),
+                    color: active ? accent : const Color(0xFFDDE2E8),
                   ),
                 ),
                 child: Text(
@@ -697,7 +729,7 @@ class _SeriesChips extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: active ? AppFont.w700 : AppFont.w500,
-                    color: active ? AppPalette.primary : AppPalette.ink,
+                    color: active ? accent : AppPalette.ink,
                   ),
                 ),
               ),
@@ -738,7 +770,7 @@ class _Legend extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 e.$1,
-                style: const TextStyle(fontSize: 11, color: AppPalette.ink),
+                style: const TextStyle(fontSize: 12, color: AppPalette.ink),
               ),
             ],
           ),

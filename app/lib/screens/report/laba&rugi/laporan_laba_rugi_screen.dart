@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -56,17 +57,20 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   bool _isExporting = false;
   bool _lastCanRead = false;
 
-
-
   @override
   void initState() {
     super.initState();
 
-    _startDate = DateTime.now().subtract(const Duration(days: 6));
-    _endDate = DateTime.now();
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    _startDate = today;
+    _endDate = today;
 
     _filter = LaporanRugiFilter(
-      filterBerdasarkan: 'Minggu Ini',
+      filterBerdasarkan: 'Hari Ini',
       startDate: _startDate,
       endDate: _endDate,
     );
@@ -118,7 +122,10 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     late DateTime start;
     late DateTime end;
 
-    if (result.filterBerdasarkan == 'Custom') {
+    if (result.filterBerdasarkan == 'Hari Ini') {
+      start = result.startDate ?? DateTime(now.year, now.month, now.day);
+      end = result.endDate ?? start;
+    } else if (result.filterBerdasarkan == 'Custom') {
       start = result.startDate ?? DateTime(tahun, bulan, 1);
       end = result.endDate ?? DateTime(tahun, bulan + 1, 0);
     } else if (result.filterBerdasarkan == 'Tahunan') {
@@ -143,6 +150,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
 
   String get _periodLabel {
     if (_filter.filterBerdasarkan == 'Custom' ||
+        _filter.filterBerdasarkan == 'Hari Ini' ||
         _filter.filterBerdasarkan == 'Minggu Ini') {
       return '${DateFormat('dd MMM yyyy', 'id_ID').format(_startDate)} - ${DateFormat('dd MMM yyyy', 'id_ID').format(_endDate)}';
     }
@@ -154,6 +162,8 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
 
   String get _exportPeriodLabel {
     switch (_filter.filterBerdasarkan) {
+      case 'Hari Ini':
+        return 'Hari Ini';
       case 'Minggu Ini':
         return 'Minggu Ini';
       case 'Custom':
@@ -207,7 +217,16 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     setState(() => _isExporting = true);
     try {
       final logoBytes = await ReportExportService.loadLogoBytes();
-      final document = labaRugiExportDocument(provider, report, logoBytes, tab: _selectedTab, tabLabel: _tabLabel, exportPeriodLabel: _exportPeriodLabel, startDate: _startDate, endDate: _endDate);
+      final document = labaRugiExportDocument(
+        provider,
+        report,
+        logoBytes,
+        tab: _selectedTab,
+        tabLabel: _tabLabel,
+        exportPeriodLabel: _exportPeriodLabel,
+        startDate: _startDate,
+        endDate: _endDate,
+      );
       if (!mounted) return;
       await ReportExportService.exportPdf(
         context: context,
@@ -236,7 +255,16 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
       if (report == null) {
         throw Exception('Data laba rugi belum tersedia');
       }
-      final document = labaRugiExportDocument(provider, report, null, tab: _selectedTab, tabLabel: _tabLabel, exportPeriodLabel: _exportPeriodLabel, startDate: _startDate, endDate: _endDate);
+      final document = labaRugiExportDocument(
+        provider,
+        report,
+        null,
+        tab: _selectedTab,
+        tabLabel: _tabLabel,
+        exportPeriodLabel: _exportPeriodLabel,
+        startDate: _startDate,
+        endDate: _endDate,
+      );
       if (!mounted) return;
       await ReportExportService.exportExcel(
         context: context,
@@ -257,7 +285,6 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     }
   }
 
-
   // ---------------------------------------------------------------- tabs
 
   // ---------------------------------------------------------------- hero
@@ -265,11 +292,19 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   // ----------------------------------------------------------- tab content
   Widget _buildTabContent(LaporanProvider provider) => switch (_selectedTab) {
     0 => _buildDetailPendapatan(provider),
-    1 => LabaRugiPaymentSection(report: provider.profitLossReport, token: widget.token, startDate: _startDate, endDate: _endDate),
-    _ => LabaRugiExpenseSection(report: provider.profitLossReport, token: widget.token, startDate: _startDate, endDate: _endDate),
+    1 => LabaRugiPaymentSection(
+      report: provider.profitLossReport,
+      token: widget.token,
+      startDate: _startDate,
+      endDate: _endDate,
+    ),
+    _ => LabaRugiExpenseSection(
+      report: provider.profitLossReport,
+      token: widget.token,
+      startDate: _startDate,
+      endDate: _endDate,
+    ),
   };
-
-
 
   Widget _buildDetailPendapatan(LaporanProvider provider) {
     final report = provider.profitLossReport;
@@ -282,10 +317,12 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     final rows = report.detailHarian
         .map((e) => Map<String, dynamic>.from(e as Map))
         .toList();
-    return Column(children: [for (final row in rows) LabaRugiDayCard(row: row, token: widget.token)]);
+    return Column(
+      children: [
+        for (final row in rows) LabaRugiDayCard(row: row, token: widget.token),
+      ],
+    );
   }
-
-
 
   // ----------------------------------------------------------------- build
   @override
@@ -317,7 +354,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
               style: TextStyle(
                 color: AppPalette.ink,
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
               ),
             ),
             actions: [
@@ -385,17 +422,23 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
             LabaRugiHeroCard(report: report, periodLabel: _periodLabel),
             if (report != null && report.detailHarian.isNotEmpty) ...[
               const SizedBox(height: 14),
-              LabaRugiDailyChart(rows: 
-                report.detailHarian
+              LabaRugiDailyChart(
+                rows: report.detailHarian
                     .map((e) => Map<String, dynamic>.from(e as Map))
                     .toList(),
               ),
             ] else
               const SizedBox(height: 6),
             const SizedBox(height: 14),
-            labaRugiSectionHeader(Icons.bar_chart_rounded, 'Ringkasan Laba & Rugi'),
+            labaRugiSectionHeader(
+              Icons.bar_chart_rounded,
+              'Ringkasan Laba & Rugi',
+            ),
             const SizedBox(height: 12),
-            LabaRugiTabs(selected: _selectedTab, onChanged: (i) => setState(() => _selectedTab = i)),
+            LabaRugiTabs(
+              selected: _selectedTab,
+              onChanged: (i) => setState(() => _selectedTab = i),
+            ),
             const SizedBox(height: 14),
             _buildTabContent(provider),
           ],
@@ -419,4 +462,3 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     );
   }
 }
-

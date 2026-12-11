@@ -100,7 +100,7 @@ class _DistribusiPengeluaranCardState extends State<DistribusiPengeluaranCard> {
                 style: TextStyle(
                   fontSize: 14.5,
                   color: AppPalette.ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                 ),
               ),
             ],
@@ -258,7 +258,7 @@ class _LegendRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFont.w600,
                   ),
                 ),
               ),
@@ -268,16 +268,24 @@ class _LegendRow extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   color: AppPalette.ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                 ),
               ),
               const SizedBox(width: 8),
               SizedBox(
-                width: 34,
-                child: Text(
-                  '$percent%',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                width: 44,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '$percent%',
+                    maxLines: 1,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppPalette.muted,
+                    ),
+                  ),
                 ),
               ),
             ],

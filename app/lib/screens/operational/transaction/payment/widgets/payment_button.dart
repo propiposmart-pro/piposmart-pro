@@ -76,16 +76,10 @@ class PaymentBottomButton extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+      decoration: const BoxDecoration(
         color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        border: Border(top: BorderSide(color: Color(0xFFEDEEF2))),
       ),
       child: SafeArea(
         child: Column(
@@ -151,29 +145,62 @@ class PaymentBottomButton extends StatelessWidget {
               ),
               const SizedBox(height: 14),
             ],
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  bottomLabel,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: AppFont.w600,
-                    color: Colors.black87,
-                  ),
+            if (!isLunasMode && provider.cartItems.isNotEmpty) ...[
+              _totalLine(
+                'Subtotal',
+                currencyFormatter.format(provider.subtotalRaw),
+              ),
+              if (provider.discountAmount > 0)
+                _totalLine(
+                  'Diskon',
+                  '- ${currencyFormatter.format(provider.discountAmount)}',
+                  highlight: true,
                 ),
-                Text(
-                  currencyFormatter.format(bottomAmount),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: AppFont.w900,
-                    color: AppPalette.primary,
+              const SizedBox(height: 8),
+            ],
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF6F7FA),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    bottomLabel,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: AppFont.w800,
+                      color: AppPalette.ink,
+                    ),
                   ),
-                ),
-              ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      currencyFormatter.format(bottomAmount),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             LoadingButton(
+              height: 58,
+              borderRadius: 18,
+              icon: Icons.shopping_bag_outlined,
               label:
                   (isLunasMode || provider.isPaidStatus) &&
                       provider.selectedPaymentMethod == null
@@ -187,6 +214,33 @@ class PaymentBottomButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _totalLine(String label, String value, {bool highlight = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: AppFont.w500,
+              color: AppPalette.muted,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: AppFont.w700,
+              color: highlight ? AppPalette.primary : AppPalette.ink,
+            ),
+          ),
+        ],
       ),
     );
   }

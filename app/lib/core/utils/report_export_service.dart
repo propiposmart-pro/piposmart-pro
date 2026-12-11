@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:provider/provider.dart';
@@ -64,6 +65,18 @@ class ReportExportService {
       fileName: fileName,
       shareTitle: shareTitle,
     );
+  }
+
+  /// Membuka dialog cetak sistem (printer yang terhubung ke HP).
+  static Future<void> printPdf({
+    required BuildContext context,
+    required ReportPdfDocument document,
+    required String jobName,
+  }) async {
+    final bytes = await ReportExportBuilder.buildPdf(
+      _withOutlet(context, document),
+    );
+    await Printing.layoutPdf(name: jobName, onLayout: (_) async => bytes);
   }
 
   static Future<void> exportPdfBytes({

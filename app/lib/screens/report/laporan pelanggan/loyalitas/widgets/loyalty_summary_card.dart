@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 
@@ -26,60 +27,92 @@ class LoyaltySummaryCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
+          Positioned(
+            right: -15,
+            bottom: -15,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.06,
+                child: Icon(
+                  Icons.workspace_premium_rounded,
+                  size: 140,
                   color: AppPalette.primary,
-                  shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 8),
-              const Text(
-                'RINGKASAN PERFORMA',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.1,
-                  color: AppPalette.muted,
-                ),
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 14),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _StatColumn(
-                  label: 'Pelanggan',
-                  value: '${data?.totalCustomers ?? 0}',
-                  color: AppPalette.primary,
-                  align: CrossAxisAlignment.center,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppPalette.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'RINGKASAN PERFORMA',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: AppFont.w800,
+                      letterSpacing: 1.1,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                ],
               ),
-              Container(width: 1, height: 58, color: const Color(0xFFF1F2F6)),
-              Expanded(
-                child: _StatColumn(
-                  label: 'Transaksi',
-                  value: '${data?.totalOrder ?? 0}',
-                  color: const Color(0xFF3B82F6),
-                  align: CrossAxisAlignment.center,
-                ),
-              ),
-              Container(width: 1, height: 58, color: const Color(0xFFF1F2F6)),
-              Expanded(
-                child: _StatColumn(
-                  label: 'Total Nominal',
-                  value: loyaltyRupiah.format(data?.totalNominal ?? 0),
-                  color: const Color(0xFF10B981),
-                  align: CrossAxisAlignment.center,
-                  compact: true,
-                ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatColumn(
+                      label: 'Pelanggan',
+                      value: '${data?.totalCustomers ?? 0}',
+                      color: AppPalette.primary,
+                      align: CrossAxisAlignment.center,
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 1,
+                      height: 54,
+                      child: ColoredBox(color: Color(0xFFF1F2F6)),
+                    ),
+                  ),
+                  Expanded(
+                    child: _StatColumn(
+                      label: 'Transaksi',
+                      value: '${data?.totalOrder ?? 0}',
+                      color: const Color(0xFF3B82F6),
+                      align: CrossAxisAlignment.center,
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 1,
+                      height: 54,
+                      child: ColoredBox(color: Color(0xFFF1F2F6)),
+                    ),
+                  ),
+                  Expanded(
+                    child: _StatColumn(
+                      label: 'Total Nominal',
+                      value: loyaltyRupiah.format(data?.totalNominal ?? 0),
+                      color: const Color(0xFF10B981),
+                      align: CrossAxisAlignment.center,
+                      compact: true,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -120,7 +153,7 @@ class _StatColumn extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 color: AppPalette.muted,
-                fontWeight: FontWeight.w500,
+                fontWeight: AppFont.w500,
               ),
             ),
           ),
@@ -134,7 +167,7 @@ class _StatColumn extends StatelessWidget {
               value,
               style: TextStyle(
                 fontSize: compact ? 18 : 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: color,
               ),
             ),

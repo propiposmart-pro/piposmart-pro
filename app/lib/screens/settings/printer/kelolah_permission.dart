@@ -147,10 +147,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
         ),
         title: const Text(
           'Bluetooth Printer',
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-          ),
+          style: TextStyle(color: Colors.black, fontSize: 16),
         ),
       ),
       body: Consumer<PermissionProvider>(
@@ -235,7 +232,8 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: isUnavailable || !provider.requiresBluetoothPermission
+                    onPressed:
+                        isUnavailable || !provider.requiresBluetoothPermission
                         ? null
                         : _handleRequestPermission,
                     style: ElevatedButton.styleFrom(
@@ -248,10 +246,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                     ),
                     child: const Text(
                       'Minta Izin Bluetooth',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                      ),
+                      style: TextStyle(color: Colors.white, fontSize: 15),
                     ),
                   ),
                 ),
@@ -310,17 +305,16 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                           ),
                           child: const Text(
                             'Test Print',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                            ),
+                            style: TextStyle(color: Colors.white, fontSize: 15),
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: provider.isConnected ? _handleDisconnect : null,
+                          onPressed: provider.isConnected
+                              ? _handleDisconnect
+                              : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.orange,
                             disabledBackgroundColor: Colors.grey,
@@ -332,10 +326,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                           ),
                           child: const Text(
                             'Putuskan',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                            ),
+                            style: TextStyle(color: Colors.white, fontSize: 15),
                           ),
                         ),
                       ),
@@ -413,7 +404,8 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                                 provider.foundDevices[index];
                             final bool isConnected =
                                 provider.isConnected &&
-                                provider.connectedDevice?.address == device.address;
+                                provider.connectedDevice?.address ==
+                                    device.address;
 
                             return Container(
                               margin: const EdgeInsets.only(bottom: 10),
@@ -468,7 +460,9 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.green.withValues(alpha: 0.1),
+                                          color: Colors.green.withValues(
+                                            alpha: 0.1,
+                                          ),
                                           borderRadius: BorderRadius.circular(
                                             4,
                                           ),
@@ -484,9 +478,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                                   ],
                                 ),
                                 trailing:
-                                    provider.isDeviceConnecting(
-                                      device.address,
-                                    )
+                                    provider.isDeviceConnecting(device.address)
                                     ? const SizedBox(
                                         width: 24,
                                         height: 24,

@@ -1,4 +1,4 @@
-   import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
@@ -1027,11 +1027,7 @@ class EditOutletProfileSkeleton extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Center(
-                    child: AppSkeletonBox(
-                      width: 110,
-                      height: 110,
-                      radius: 55,
-                    ),
+                    child: AppSkeletonBox(width: 110, height: 110, radius: 55),
                   ),
                   const SizedBox(height: 32),
                   _field(width: 110),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
@@ -40,7 +41,7 @@ Widget labaRugiSectionHeader(IconData icon, String title) => Row(
       title,
       style: const TextStyle(
         fontSize: 16,
-        fontWeight: FontWeight.w800,
+        fontWeight: AppFont.w800,
         color: AppPalette.ink,
       ),
     ),
@@ -89,6 +90,8 @@ class LabaRugiEmptyCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
       child: EmptyStateWidget.laporan(
+        icon: Icons.bar_chart_rounded,
+        layered: true,
         title: title,
         message: message,
         imageWidth: 160,

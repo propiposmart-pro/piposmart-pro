@@ -1,10 +1,11 @@
 package notifier
 
 import (
-	"piposmart/internal/utils"
-	"piposmart/internal/config"
-	"piposmart/internal/thirdparty/fonnte"
 	"fmt"
+	"piposmart/internal/config"
+	"piposmart/internal/sysconfig"
+	"piposmart/internal/thirdparty/fonnte"
+	"piposmart/internal/utils"
 	"strings"
 )
 
@@ -22,7 +23,7 @@ func SendWhatsAppGroup(message string) error {
 	if !isProduction() {
 		return nil
 	}
-	groupID := strings.TrimSpace(config.GetEnv("FONNTE_GROUP_ID", ""))
+	groupID := strings.TrimSpace(sysconfig.Get("FONNTE_GROUP_ID", ""))
 	if groupID == "" {
 		return nil
 	}

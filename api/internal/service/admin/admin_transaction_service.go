@@ -1,8 +1,8 @@
 package admin
 
 import (
-	"piposmart/internal/model"
 	"gorm.io/gorm"
+	"piposmart/internal/model"
 )
 
 type AdminTransactionService struct {

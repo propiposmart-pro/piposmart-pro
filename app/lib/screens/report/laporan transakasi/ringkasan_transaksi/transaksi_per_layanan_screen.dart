@@ -34,8 +34,8 @@ class TransaksiPerLayananScreen extends StatefulWidget {
 
 class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   TransaksiFilter _filter = TransaksiFilter(
-    filterBerdasarkan: 'Minggu Ini',
-    startDate: DateTime.now().subtract(const Duration(days: 6)),
+    filterBerdasarkan: 'Hari Ini',
+    startDate: DateTime.now(),
     endDate: DateTime.now(),
   );
   late DateTime _startDate;
@@ -47,7 +47,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   @override
   void initState() {
     super.initState();
-    _startDate = DateTime.now().subtract(const Duration(days: 6));
+    _startDate = DateTime.now();
     _endDate = DateTime.now();
     _scrollController.addListener(() {
       if (_scrollController.position.extentAfter < 240) {
@@ -123,6 +123,9 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       final tahun = filter.tahun ?? DateTime.now().year;
       start = DateTime(tahun, 1, 1);
       end = DateTime(tahun, 12, 31);
+    } else if (filter.filterBerdasarkan == 'Hari Ini') {
+      start = DateTime.now();
+      end = DateTime.now();
     } else if (filter.filterBerdasarkan == 'Minggu Ini') {
       start = DateTime.now().subtract(const Duration(days: 6));
       end = DateTime.now();
@@ -161,6 +164,8 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
 
   String get _exportPeriodLabel {
     switch (_filter.filterBerdasarkan) {
+      case 'Hari Ini':
+        return 'Hari Ini';
       case 'Minggu Ini':
         return 'Minggu Ini';
       case 'Custom':
@@ -450,7 +455,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         title,
         style: const TextStyle(
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           color: AppPalette.ink,
         ),
       ),
@@ -481,7 +486,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   '$rank',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: isTop ? Colors.white : AppPalette.primary,
                   ),
                 ),
@@ -493,19 +498,15 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   children: [
                     Text(
                       item.namaLayanan,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
                     if (item.subLabel.isNotEmpty)
                       Text(
                         item.subLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppPalette.muted,
@@ -526,7 +527,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                     ReportExportBuilder.formatRupiah(item.totalHarga),
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.primary,
                     ),
                   ),
@@ -547,7 +548,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                 '${(share * 100).toStringAsFixed(0)}%',
                 style: const TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.primary,
                 ),
               ),
@@ -605,7 +606,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
             value,
             style: const TextStyle(
               fontSize: 13.5,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),
@@ -656,10 +657,10 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   Widget _shareCard(List<TransaksiLayananItem> items, double total) {
     const palette = [
       AppPalette.primary,
-      Color(0xFF2563EB),
-      Color(0xFF16A34A),
-      Color(0xFFEA580C),
-      Color(0xFFF59E0B),
+      Color(0xFF7F1D1D),
+      Color(0xFFF08A9B),
+      Color(0xFF6B7280),
+      Color(0xFFD1D5DB),
       Color(0xFF9CA3AF),
     ];
     final parts = <MapEntry<String, double>>[
@@ -700,7 +701,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                     '${items.length}',
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -735,8 +736,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                       Expanded(
                         child: Text(
                           parts[i].key,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: AppPalette.ink,
@@ -750,7 +749,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                             : '0%',
                         style: const TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: AppFont.w800,
                           color: AppPalette.ink,
                         ),
                       ),
@@ -805,7 +804,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                 textAlign: TextAlign.right,
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.ink,
                 ),
               ),
@@ -842,7 +841,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         const Divider(height: 1, color: Color(0xFFF1F2F6)),
         _metricRow(
           Icons.local_fire_department_rounded,
-          const Color(0xFFEA580C),
+          AppPalette.primary,
           'Paling sering dipesan',
           '${topOrder.namaLayanan} (${topOrder.totalPesanan})',
         ),
@@ -874,7 +873,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
               ? ReportFilterFab(
                   heroTag: 'layanan_filter_fab',
                   onPressed: _openFilter,
-                  active: _filter.filterBerdasarkan != 'Minggu Ini',
+                  active: _filter.filterBerdasarkan != 'Hari Ini',
                 )
               : null,
           body: !canRead
@@ -917,7 +916,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         style: TextStyle(
           color: AppPalette.ink,
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
         ),
       ),
       actions: [
@@ -975,7 +974,11 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayananHeroCard(header: header, loading: false, dateLabel: _dateLabel),
+            LayananHeroCard(
+              header: header,
+              loading: false,
+              dateLabel: _dateLabel,
+            ),
             const SizedBox(height: 14),
             LayananSummaryCard(header: header),
             if (items.isNotEmpty) ...[

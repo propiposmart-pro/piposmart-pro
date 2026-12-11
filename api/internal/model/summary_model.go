@@ -6,5 +6,5 @@ type HomeSummaryDTO struct {
 	Penjualan         float64 `json:"penjualan"`
 	Pengeluaran       float64 `json:"pengeluaran"`
 	TotalTransaksi    int64   `json:"total_transaksi"` // Ubah int menjadi int64
-	ServerTime        string  `json:"server_time"` 
+	ServerTime        string  `json:"server_time"`
 }

@@ -168,6 +168,7 @@ class _DepositActivityHistoryScreenState
                   )
                 else if (entries.isEmpty)
                   const EmptyStateWidget.laporan(
+                    icon: Icons.account_balance_wallet_outlined,
                     title: 'Belum ada aktivitas deposit',
                     message:
                         'Coba ubah periode, pencarian, atau filter aktivitas.',

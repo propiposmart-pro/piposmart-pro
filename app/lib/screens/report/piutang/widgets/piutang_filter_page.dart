@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -33,12 +34,16 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
   static final _fmt = DateFormat('dd MMM yyyy', 'id_ID');
 
   late PiutangTab _tab = widget.initialTab;
-  late String _mode = widget.initialFilter.filterBerdasarkan;
+  late String _mode = widget.initialFilter.tanggalMulai == null
+      ? 'Hari Ini'
+      : widget.initialFilter.filterBerdasarkan;
   late String? _pelanggan = widget.initialFilter.namaPelanggan;
   late DateTime _start =
       widget.initialFilter.tanggalMulai ??
-      DateTime.now().subtract(const Duration(days: 6));
-  late DateTime _end = widget.initialFilter.tanggalSelesai ?? DateTime.now();
+      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  late DateTime _end =
+      widget.initialFilter.tanggalSelesai ??
+      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
 
   DateTime get _today {
     final n = DateTime.now();
@@ -63,14 +68,15 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
       _tab = PiutangTab.jatuhTempo;
       _pelanggan = null;
     });
-    _quick('Minggu Ini');
+    _quick('Hari Ini');
   }
 
   Future<void> _pickDate(bool isStart) async {
     final r = await showDatePicker(
       context: context,
       initialDate: isStart ? _start : _end,
-      firstDate: DateTime(2020),
+      // Maksimum riwayat 2 tahun ke belakang; tanggal masa depan dikunci.
+      firstDate: DateTime(_today.year - 2, _today.month, _today.day),
       lastDate: _today,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
@@ -158,7 +164,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
               title,
               style: const TextStyle(
                 fontSize: 14.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: AppPalette.ink,
               ),
             ),
@@ -199,11 +205,13 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
             Flexible(
               child: Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+
+                overflow: TextOverflow.visible,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFont.w700,
                   color: selected
                       ? AppPalette.primary
                       : const Color(0xFF4B5563),
@@ -240,7 +248,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
                     child: Text(
                       _fmt.format(d),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFont.w700,
                         fontSize: 13,
                         color: AppPalette.ink,
                       ),
@@ -274,10 +282,10 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Filter Piutang',
+          'Filter Piutang Pelanggan',
           style: TextStyle(
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),
@@ -288,7 +296,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
               'Reset',
               style: TextStyle(
                 color: AppPalette.primary,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
               ),
             ),
           ),
@@ -350,7 +358,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: AppFont.w600,
                                 color: _pelanggan == null
                                     ? const Color(0xFF9CA3AF)
                                     : AppPalette.ink,
@@ -375,7 +383,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
                           style: TextStyle(
                             color: AppPalette.primary,
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                       ),
@@ -454,7 +462,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
                   'Reset',
                   style: TextStyle(
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                   ),
                 ),
               ),
@@ -475,7 +483,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
                 ),
                 child: const Text(
                   'Terapkan Filter',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: AppFont.w800),
                 ),
               ),
             ),
@@ -526,7 +534,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
               alignment: Alignment.centerLeft,
               child: Text(
                 'Pilih Pelanggan',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                style: TextStyle(fontSize: 17, fontWeight: AppFont.w800),
               ),
             ),
           ),
@@ -589,7 +597,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
                               : Text(
                                   name.characters.first.toUpperCase(),
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: AppFont.w800,
                                     color: AppPalette.primary,
                                   ),
                                 ),
@@ -601,7 +609,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: AppFont.w700,
                               color: AppPalette.ink,
                             ),
                           ),

@@ -9,6 +9,7 @@ Future<void> showInfoDialog(
   BuildContext context, {
   required String title,
   required String message,
+  TextAlign messageAlign = TextAlign.left,
 }) {
   return showGeneralDialog<void>(
     context: context,
@@ -55,7 +56,7 @@ Future<void> showInfoDialog(
                   const SizedBox(height: 8),
                   Text(
                     message,
-                    textAlign: TextAlign.center,
+                    textAlign: messageAlign,
                     style: const TextStyle(
                       fontSize: 13,
                       height: 1.5,

@@ -108,23 +108,27 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
       _locationRadiusMeters = data.locationRadiusMeters;
     }
 
-    final provData = await auth.getProvinces();
-
-    if (_selectedProvince != null) {
-      final cityData = await auth.getCities(_selectedProvince!);
-      _cities = cityData;
-      if (_selectedCity != null) {
-        final distData = await auth.getDistricts(_selectedCity!);
-        _districts = distData;
-      }
-    }
-
+    // Form langsung tampil dengan data outlet; daftar wilayah dimuat paralel
+    // di belakang layar agar tidak menahan layar (sebelumnya tiga request
+    // berurutan membuat layar tertahan dan terasa lag).
     if (mounted) {
-      setState(() {
-        _provinces = provData;
-        _isInitialDataLoading = false;
-      });
+      setState(() => _isInitialDataLoading = false);
     }
+
+    final results = await Future.wait([
+      auth.getProvinces(),
+      if (_selectedProvince != null) auth.getCities(_selectedProvince!),
+      if (_selectedProvince != null && _selectedCity != null)
+        auth.getDistricts(_selectedCity!),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _provinces = results[0];
+      if (_selectedProvince != null) _cities = results[1];
+      if (_selectedProvince != null && _selectedCity != null) {
+        _districts = results[2];
+      }
+    });
   }
 
   Future<void> _pickImage() async {
@@ -315,7 +319,7 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -331,26 +335,26 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
                       'Profil Outlet',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 22,
+                        fontSize: 18,
                         fontWeight: AppFont.w900,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               const Padding(
-                padding: EdgeInsets.only(left: 58),
+                padding: EdgeInsets.only(left: 48),
                 child: Text(
                   'Atur identitas, wilayah, dan lokasi absensi outlet.',
                   style: TextStyle(
                     color: Colors.white70,
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: 11.5,
+                    height: 1.3,
                   ),
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
@@ -404,16 +408,16 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
     required String value,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white, size: 22),
-          const SizedBox(width: 12),
+          Icon(icon, color: Colors.white, size: 16),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,11 +426,11 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
                   value,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
+                    fontSize: 13,
                     fontWeight: AppFont.w800,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   label,
                   style: const TextStyle(

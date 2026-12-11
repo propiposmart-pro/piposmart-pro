@@ -3,6 +3,7 @@ package v1
 import (
 	"net/http"
 	"os"
+	"piposmart/internal/sysconfig"
 	"strings"
 
 	"piposmart/internal/controller"
@@ -15,6 +16,7 @@ import (
 )
 
 func SetupRoutes(r *gin.Engine, db *gorm.DB) {
+	sysconfig.Init(db)
 	startSupportEventRelay()
 	mode := strings.ToLower(strings.TrimSpace(os.Getenv("SERVICE_MODE")))
 	if mode == "" {

@@ -1,9 +1,10 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/inventory_quantity_formatter.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
-import 'package:piposmart_pro/screens/inventory/inventory_history_screen.dart';
-import 'package:piposmart_pro/screens/inventory/inventory_update_stock_screen.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_editor_sheet.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -30,6 +31,8 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
   List<Map<String, dynamic>> _movements = const [];
   String? _movementError;
   bool _isLoadingMovements = true;
+  String _filterType = 'all';
+  InventoryDateRange _filterRange = const InventoryDateRange();
 
   @override
   void initState() {
@@ -79,26 +82,145 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
     final status = stock <= 0
         ? 'HABIS'
         : stock <= minimum
-        ? 'MENIPIS'
+        ? 'HAMPIR HABIS'
         : 'AMAN';
-    final color = status == 'AMAN'
-        ? const Color(0xFF22B573)
-        : status == 'MENIPIS'
-        ? AppPalette.warning
-        : AppPalette.danger;
     final category = item['category_name']?.toString() ?? 'Tanpa kategori';
     final visual = _categoryVisual(category);
+    final iconKey = item['category_icon_key']?.toString() ?? '';
+    final iconAsset = iconKey.isNotEmpty && iconKey != 'category_icon_22.webp'
+        ? 'assets/icons/inventory/category_options/$iconKey'
+        : 'assets/icons/inventory/${visual.$1}';
+    final unit = item['unit']?.toString() ?? '';
+    final photo = ApiClient.resolveUploadUrl(item['photo']?.toString());
+    final price =
+        (item['last_unit_cost'] as num?)?.toDouble() ??
+        (item['average_unit_cost'] as num?)?.toDouble() ??
+        0;
+    final (statusBg, statusFg, statusLabel, statusHint) = switch (status) {
+      'AMAN' => (
+        const Color(0xFFE6FCEC),
+        const Color(0xFF1E9E4A),
+        'Aman',
+        'Minimum ${_qty(minimum)} $unit',
+      ),
+      'HAMPIR HABIS' => (
+        const Color(0xFFFFF1E0),
+        const Color(0xFFE8590C),
+        'Hampir habis',
+        'Minimum ${_qty(minimum)} $unit',
+      ),
+      _ => (
+        const Color(0xFFFFE3E6),
+        AppPalette.danger,
+        'Habis',
+        'Segera isi stok',
+      ),
+    };
+    final movements = _movements.where((row) {
+      final type = row['type']?.toString() ?? '';
+      if (_filterType == 'in' && type != 'in' && type != 'initial') {
+        return false;
+      }
+      if (_filterType == 'out' && type != 'out') return false;
+      return _filterRange.contains(
+        DateTime.tryParse(row['created_at']?.toString() ?? '')?.toLocal(),
+      );
+    }).toList();
+    final hasFilter = _filterType != 'all' || !_filterRange.isEmpty;
+
+    Widget infoRow(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12.5, color: AppPalette.muted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value.isEmpty ? '-' : value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: AppFont.w600,
+                color: Color(0xFF1F2933),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    Widget sectionTitle(String text, {Widget? trailing}) => Padding(
+      padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: AppFont.w700,
+                color: Color(0xFF1F2933),
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+
     return AppScaffold(
-      backgroundColor: AppPalette.surface,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 8),
-        maintainBottomViewPadding: true,
-        child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-          child: widget.archived
-              ? Row(
+      backgroundColor: const Color(0xFFF1F2F4),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+        titleSpacing: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          color: AppPalette.ink,
+        ),
+        title: Text(
+          widget.archived ? 'Detail Item Arsip' : 'Detail Item',
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: AppFont.w700,
+            color: AppPalette.ink,
+          ),
+        ),
+        actions: [
+          if (!widget.archived)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded, color: AppPalette.ink),
+              color: Colors.white,
+              onSelected: (value) {
+                if (value == 'adjust') _updateStock(item);
+                if (value == 'edit') _edit(item);
+                if (value == 'archive') _delete(item);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'adjust', child: Text('Sesuaikan Stok')),
+                PopupMenuItem(value: 'edit', child: Text('Edit Item')),
+                PopupMenuItem(value: 'archive', child: Text('Arsipkan Item')),
+              ],
+            ),
+        ],
+      ),
+      bottomNavigationBar: !widget.archived
+          ? null
+          : SafeArea(
+              top: false,
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
@@ -111,454 +233,374 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('HAPUS PERMANEN'),
+                        child: const Text('Hapus Permanen'),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: ElevatedButton(
+                      child: FilledButton(
                         onPressed: () => _restore(item),
-                        style: ElevatedButton.styleFrom(
+                        style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(46),
                           backgroundColor: AppPalette.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('PULIHKAN'),
+                        child: const Text('Pulihkan'),
                       ),
                     ),
                   ],
-                )
-              : ElevatedButton(
-                  onPressed: () => _updateStock(item),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(46),
-                    backgroundColor: AppPalette.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'UPDATE STOK',
-                    style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
-                  ),
                 ),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+              ),
+            ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+          children: [
+            sectionTitle('Informasi Item'),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
                 children: [
-                  _back(),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.archived ? 'Detail Barang Arsip' : 'Inventory',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: AppFont.w800,
-                      ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 120,
+                      height: 120,
+
+                      child: photo.isEmpty
+                          ? Image.asset(iconAsset, fit: BoxFit.contain)
+                          : Image.network(
+                              photo,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Image.asset(iconAsset),
+                            ),
                     ),
                   ),
-                  if (!widget.archived)
-                    TextButton(
-                      onPressed: () => _edit(item),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppPalette.primary,
-                        backgroundColor: AppPalette.primarySoft,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 9,
-                        ),
-                      ),
-                      child: const Text(
-                        'EDIT',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: AppFont.w700,
-                        ),
-                      ),
+                  const SizedBox(height: 10),
+                  Text(
+                    item['name']?.toString() ?? '-',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: AppFont.w700,
+                      color: Color(0xFF1F2933),
                     ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    category,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Divider(height: 1, color: Color(0xFFEDEFF2)),
+                  const SizedBox(height: 4),
+                  infoRow('Harga Beli', price > 0 ? _rupiah(price) : ''),
+                  infoRow('Satuan', unit),
+                  infoRow('Stok Minimum', '${_qty(minimum)} $unit'),
+                  infoRow('Supplier', item['supplier']?.toString() ?? ''),
+                  infoRow('Diperbarui', _dateTime(item['updated_at'])),
+                  infoRow('Keterangan', item['note']?.toString() ?? ''),
                 ],
               ),
-              const SizedBox(height: 16),
-              Row(
+            ),
+            sectionTitle('Stok Saat Ini'),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: statusBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: statusFg.withValues(alpha: .25)),
+              ),
+              child: Row(
                 children: [
                   Container(
-                    width: 52,
-                    height: 52,
-                    padding: const EdgeInsets.all(8),
+                    width: 44,
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: visual.$2,
-                      borderRadius: BorderRadius.circular(14),
+                      color: statusFg,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Image.asset(
-                      'assets/icons/inventory/${visual.$1}',
-                      fit: BoxFit.contain,
+                    child: const Icon(
+                      Icons.inventory_2_outlined,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: 13),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          category.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppPalette.muted,
-                            fontWeight: AppFont.w600,
-                            letterSpacing: .5,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item['name']?.toString() ?? '-',
-                          style: const TextStyle(
-                            fontSize: 25,
-                            height: 1.1,
-                            fontWeight: AppFont.w800,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      '${_qty(stock)} $unit',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: AppFont.w700,
+                        color: statusFg,
+                      ),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'STOK SAAT INI',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppPalette.muted,
-                          ),
-                        ),
-                        const Spacer(),
-                        _badge(status, color),
-                      ],
-                    ),
-                    if (((item['average_unit_cost'] as num?)?.toDouble() ?? 0) >
-                        0) ...[
-                      const Divider(height: 24),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                       Row(
                         children: [
-                          Expanded(
-                            child: _info(
-                              'HARGA BELI TERAKHIR',
-                              _rupiah(
-                                (item['last_purchase_total'] as num?)
-                                        ?.toDouble() ??
-                                    0,
-                              ),
-                            ),
+                          Icon(
+                            status == 'AMAN'
+                                ? Icons.check_circle_outline_rounded
+                                : Icons.error_outline_rounded,
+                            size: 15,
+                            color: statusFg,
                           ),
-                          Expanded(
-                            child: _info(
-                              'RATA-RATA / ${item['unit'] ?? ''}'.toUpperCase(),
-                              _rupiah(
-                                (item['average_unit_cost'] as num?)
-                                        ?.toDouble() ??
-                                    0,
-                              ),
-                              alignment: CrossAxisAlignment.end,
-                              textAlign: TextAlign.right,
+                          const SizedBox(width: 4),
+                          Text(
+                            statusLabel,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: AppFont.w700,
+                              color: statusFg,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      _info(
-                        'ESTIMASI NILAI STOK',
-                        _rupiah(
-                          stock *
-                              ((item['average_unit_cost'] as num?)
-                                      ?.toDouble() ??
-                                  0),
+                      const SizedBox(height: 2),
+                      Text(
+                        statusHint,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppPalette.muted,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    Text(
-                      '${_qty(stock)} ${item['unit'] ?? ''}',
-                      style: const TextStyle(
-                        fontSize: 34,
-                        color: AppPalette.primary,
-                        fontWeight: AppFont.w800,
-                      ),
-                    ),
-                    const Divider(height: 26),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Batas Minimum Penyimpanan',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppPalette.muted,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${_qty(minimum)} ${item['unit'] ?? ''}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              _section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'INFORMASI BARANG',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: AppFont.w700,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _info(
-                            'SATUAN BARANG',
-                            item['unit']?.toString() ?? '-',
-                          ),
-                        ),
-                        Expanded(
-                          child: _info(
-                            'DIBUAT',
-                            _date(item['created_at']),
-                            alignment: CrossAxisAlignment.end,
-                            textAlign: TextAlign.right,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              _section(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'AKTIVITAS TERBARU',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: AppFont.w700,
-                              color: AppPalette.muted,
-                              letterSpacing: .4,
-                            ),
-                          ),
-                        ),
-                        if (!_isLoadingMovements && _movements.isNotEmpty)
-                          TextButton(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    InventoryHistoryScreen(item: item),
-                              ),
-                            ),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                            ),
-                            child: const Text(
-                              'LIHAT SEMUA',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: AppFont.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    if (_isLoadingMovements)
-                      _movementSkeleton()
-                    else if (_movementError != null)
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: _load,
-                          icon: const Icon(Icons.refresh_rounded, size: 18),
-                          label: Text(_movementError!),
-                        ),
-                      )
-                    else if (_movements.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: InventoryEmptyState(
-                          icon: Icons.history_toggle_off_rounded,
-                          title: 'Belum ada aktivitas stok',
-                          subtitle:
-                              'Riwayat masuk, keluar, dan penyesuaian barang akan tampil di sini.',
-                        ),
-                      )
-                    else
-                      ..._movements.take(3).map((row) => _movement(row, item)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (!widget.archived)
-                OutlinedButton.icon(
-                  onPressed: () => _delete(item),
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  label: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Arsipkan Barang',
-                        style: TextStyle(fontWeight: AppFont.w700),
-                      ),
-                      Text(
-                        'Barang akan diarsipkan dari inventory',
-                        style: TextStyle(fontSize: 11, color: AppPalette.muted),
-                      ),
-                    ],
                   ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    foregroundColor: AppPalette.danger,
-                    side: const BorderSide(color: Color(0xFFFFB9B9)),
-                    backgroundColor: const Color(0xFFFFF7F7),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                ],
+              ),
+            ),
+            sectionTitle(
+              'Riwayat Stok',
+              trailing: IconButton(
+                tooltip: 'Filter riwayat',
+                visualDensity: VisualDensity.compact,
+                onPressed: _showHistoryFilter,
+                icon: Badge(
+                  isLabelVisible: hasFilter,
+                  smallSize: 8,
+                  backgroundColor: AppPalette.primary,
+                  child: const Icon(
+                    Icons.tune_rounded,
+                    size: 21,
+                    color: AppPalette.ink,
+                  ),
+                ),
+              ),
+            ),
+            if (_isLoadingMovements)
+              _movementSkeleton()
+            else if (_movementError != null)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Center(child: Text(_movementError!)),
+              )
+            else if (movements.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: Text(
+                    hasFilter
+                        ? 'Tidak ada riwayat untuk filter ini'
+                        : 'Belum ada riwayat',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppPalette.muted,
                     ),
                   ),
                 ),
-            ],
-          ),
+              )
+            else
+              for (final row in movements) _movement(row, item),
+          ],
         ),
       ),
     );
   }
 
-  Widget _section(Widget child) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: AppDecorations.card(radius: 14, shadow: const []),
-    child: child,
-  );
-  Widget _back() => InkWell(
-    onTap: () => Navigator.pop(context),
-    child: Container(
-      width: 38,
-      height: 38,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE9EAEC)),
-        shape: BoxShape.circle,
+  Future<void> _showHistoryFilter() async {
+    var type = _filterType;
+    var range = _filterRange;
+    final applied = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final hasFilter = type != 'all' || !range.isEmpty;
+          Widget radio(String value, String label) => InkWell(
+            onTap: () => setLocal(() => type = value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    type == value
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    size: 20,
+                    color: type == value
+                        ? AppPalette.primary
+                        : AppPalette.muted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(label, style: const TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
+          );
+          return Dialog(
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Filter',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: AppFont.w700,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => Navigator.pop(ctx),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE9ECEF),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.close_rounded, size: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+                    inventoryFilterLabel('Pilihan Aktivitas Stok'),
+                    radio('all', 'Semua'),
+                    radio('in', 'Masuk'),
+                    radio('out', 'Keluar'),
+                    InventoryDateRangeFields(
+                      value: range,
+                      onChanged: (v) => setLocal(() => range = v),
+                    ),
+                    inventoryFilterActions(
+                      hasFilter: hasFilter,
+                      onReset: () {
+                        if (!hasFilter) {
+                          Navigator.pop(ctx);
+                          return;
+                        }
+                        setLocal(() {
+                          type = 'all';
+                          range = const InventoryDateRange();
+                        });
+                      },
+                      onApply: () => Navigator.pop(ctx, true),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
-      child: const Icon(Icons.chevron_left_rounded, size: 26),
-    ),
-  );
-  Widget _badge(String text, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .12),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 10, color: color, fontWeight: AppFont.w700),
-    ),
-  );
-  Widget _info(
-    String label,
-    String value, {
-    CrossAxisAlignment alignment = CrossAxisAlignment.start,
-    TextAlign textAlign = TextAlign.left,
-  }) => Column(
-    crossAxisAlignment: alignment,
-    children: [
-      Text(
-        label,
-        textAlign: textAlign,
-        style: const TextStyle(fontSize: 11, color: AppPalette.muted),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        value,
-        textAlign: textAlign,
-        style: const TextStyle(fontSize: 14, fontWeight: AppFont.w700),
-      ),
-    ],
-  );
+    );
+    if (applied == true && mounted) {
+      setState(() {
+        _filterType = type;
+        _filterRange = range;
+      });
+    }
+  }
 
   Widget _movement(Map<String, dynamic> row, Map<String, dynamic> item) {
-    final before = (row['stock_before'] as num?)?.toDouble() ?? 0;
-    final after = (row['stock_after'] as num?)?.toDouble() ?? 0;
-    final delta = after - before;
     final type = row['type']?.toString() ?? '';
-    final title = type == 'initial'
-        ? 'Stok Awal'
-        : type == 'in'
-        ? 'Stok Masuk'
-        : type == 'out'
-        ? 'Stok Keluar'
-        : 'Sesuaikan Stok';
-    final isInitial = type == 'initial';
-    final isAdjustment = type != 'in' && type != 'initial' && type != 'out';
-    final color = isInitial
-        ? AppPalette.info
-        : isAdjustment
-        ? const Color(0xFF4385F5)
-        : delta >= 0
-        ? AppPalette.success
-        : AppPalette.danger;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    final isOut = type == 'out';
+    final isIn = type == 'in' || type == 'initial';
+    final color = isOut
+        ? AppPalette.danger
+        : isIn
+        ? const Color(0xFF1E9E4A)
+        : AppPalette.warning;
+    final title = switch (type) {
+      'initial' => 'Stok Awal',
+      'in' => 'Stok Masuk',
+      'out' => 'Stok Keluar',
+      _ => 'Penyesuaian Stok',
+    };
+    final note = row['note']?.toString().trim() ?? '';
+    final purchase = (row['purchase_total'] as num?)?.toDouble() ?? 0;
+    final reason = note.isNotEmpty
+        ? note
+        : purchase > 0
+        ? 'Pembelian ${_rupiah(purchase)}'
+        : switch (type) {
+            'in' => 'Pembelian barang baru',
+            'out' => 'Pemakaian operasional',
+            'initial' => 'Stok awal barang',
+            _ => 'Penyesuaian stok',
+          };
+    final created = DateTime.tryParse(
+      row['created_at']?.toString() ?? '',
+    )?.toLocal();
+    final now = DateTime.now();
+    final sameDay =
+        created != null &&
+        created.year == now.year &&
+        created.month == now.month &&
+        created.day == now.day;
+    final when = created == null
+        ? '-'
+        : DateFormat(
+            sameDay ? 'HH:mm' : 'dd MMM yy, HH:mm',
+            'id_ID',
+          ).format(created);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: .12),
+              color: color.withValues(alpha: .1),
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isInitial
-                  ? Icons.inventory_2_outlined
-                  : isAdjustment
-                  ? Icons.sync_alt_rounded
-                  : delta >= 0
-                  ? Icons.arrow_downward_rounded
-                  : Icons.arrow_upward_rounded,
-              size: 20,
+              isOut
+                  ? Icons.north_rounded
+                  : isIn
+                  ? Icons.south_rounded
+                  : Icons.sync_alt_rounded,
+              size: 16,
               color: color,
             ),
           ),
@@ -569,35 +611,27 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: 13,
                     fontWeight: AppFont.w700,
+                    color: color,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _dateTime(row['created_at']),
-                  style: const TextStyle(fontSize: 11, color: AppPalette.muted),
-                ),
-                Text(
-                  'Oleh ${_actorName(row)}',
+                  reason,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, color: AppPalette.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$when · ${_actorName(row)}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 10.5,
                     color: AppPalette.muted,
-                    fontWeight: AppFont.w600,
                   ),
                 ),
-                if (((row['purchase_total'] as num?)?.toDouble() ?? 0) > 0)
-                  Text(
-                    'Pembelian ${_rupiah((row['purchase_total'] as num).toDouble())}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppPalette.primary,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
               ],
             ),
           ),
@@ -607,11 +641,10 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
               row,
               fallbackUnit: item['unit']?.toString() ?? '',
             ),
-            textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: 13,
-              color: color,
               fontWeight: AppFont.w700,
+              color: color,
             ),
           ),
         ],
@@ -672,6 +705,8 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
             required initialStock,
             required minimumStock,
             required purchaseTotal,
+            required supplier,
+            required note,
           }) => provider.saveItem(
             id: item['id'].toString(),
             name: name,
@@ -680,19 +715,20 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
             usageUnit: usageUnit,
             usageConversion: usageConversion,
             minimumStock: minimumStock,
+            supplier: supplier,
+            note: note,
           ),
     );
   }
 
   Future<void> _updateStock(Map<String, dynamic> item) async {
-    await Navigator.push(
+    final saved = await InventoryStockFormSheet.show(
       context,
-      MaterialPageRoute(
-        builder: (_) =>
-            InventoryUpdateStockScreen(initialItemID: item['id']?.toString()),
-      ),
+      type: 'in',
+      initialItemID: item['id']?.toString(),
+      adjust: true,
     );
-    if (mounted) await _load();
+    if (saved && mounted) await _load();
   }
 
   Future<void> _delete(Map<String, dynamic> item) async {
@@ -792,13 +828,6 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
         isError: true,
       );
     }
-  }
-
-  String _date(dynamic raw) {
-    final value = DateTime.tryParse(raw?.toString() ?? '')?.toLocal();
-    return value == null
-        ? '-'
-        : DateFormat('d MMM yyyy', 'id_ID').format(value);
   }
 
   String _dateTime(dynamic raw) {

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+
 class AppFont {
   const AppFont._();
 
@@ -6,7 +7,12 @@ class AppFont {
   static const bool isAndroid = bool.fromEnvironment('APP_IS_ANDROID');
 
   /// Faktor ukuran font per-platform (dipakai di main.dart).
-  static const double sizeFactor = isAndroid ? 1.0 : 1.0;
+  /// Skala global teks UI. Sedikit diperkecil agar nominal panjang tetap
+  /// muat satu baris pada kartu-kartu ringkasan transaksi.
+  // Berlaku juga saat build debug tanpa --dart-define agar efeknya konsisten.
+  static const double sizeFactor = 0.90;
+
+  static double size(double value) => value * sizeFactor;
   static const FontWeight w400 = isAndroid ? FontWeight.w400 : FontWeight.w400;
   static const FontWeight w500 = isAndroid ? FontWeight.w500 : FontWeight.w500;
   static const FontWeight w600 = isAndroid ? FontWeight.w500 : FontWeight.w600;

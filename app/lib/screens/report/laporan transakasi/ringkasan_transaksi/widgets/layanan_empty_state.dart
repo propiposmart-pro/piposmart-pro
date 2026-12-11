@@ -9,6 +9,7 @@ class LayananEmptyState extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.all(32),
       child: EmptyStateWidget.laporan(
+        icon: Icons.local_laundry_service_outlined,
         imagePath: EmptyArt.laundry,
         title: 'Belum ada data layanan',
         message:

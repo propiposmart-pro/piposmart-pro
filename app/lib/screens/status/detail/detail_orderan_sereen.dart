@@ -163,7 +163,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     final skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     if (_readyPickupPromptShown ||
         skipProses ||
-        trx.orderStatus != 'Siap Ambil') {
+        trx.orderStatus != 'Siap Diambil') {
       return;
     }
 
@@ -179,11 +179,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       if (latestSkipProses ||
           latestTrx == null ||
           latestTrx.id.toString() != trx.id.toString() ||
-          latestTrx.orderStatus != 'Siap Ambil') {
+          latestTrx.orderStatus != 'Siap Diambil') {
         return;
       }
 
-      await _showKirimNotifDialog(latestTrx, statusLabel: 'Siap Ambil');
+      await _showKirimNotifDialog(latestTrx, statusLabel: 'Siap Diambil');
     });
   }
 
@@ -205,7 +205,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               backgroundColor: Colors.white,
               leading: IconButton(
                 icon: const Icon(
-                  Icons.arrow_back_ios_new,
+                  Icons.arrow_back_ios_new_rounded,
                   color: Colors.black,
                   size: 20,
                 ),
@@ -247,7 +247,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
   Widget _buildBody(TransactionProvider provider, TransactionModel trx) {
     final isBatal = trx.orderStatus == 'Batal';
-    final canCancel = trx.orderStatus == 'Antrian';
+    final canCancel = trx.orderStatus == 'Diterima';
     final belumLunas = trx.paymentStatus != 'Lunas' && !isBatal;
     final skipProses = context.watch<AppProvider>().outlet?.skipProses == 1;
 
@@ -445,7 +445,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       isError: !success,
     );
 
-    if (success && nextStatus == 'Siap Ambil') {
+    if (success && nextStatus == 'Siap Diambil') {
       _readyPickupPromptShown = true;
       await _showKirimNotifDialog(trx, statusLabel: nextStatus);
     }
@@ -543,8 +543,8 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   String? _getNextStatus(String current) {
     final skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     final flow = skipProses
-        ? const ['Antrian', 'Selesai']
-        : const ['Antrian', 'Proses', 'Siap Ambil', 'Selesai'];
+        ? const ['Diterima', 'Selesai']
+        : const ['Diterima', 'Diproses', 'Siap Diambil', 'Selesai'];
     final index = flow.indexOf(current);
     if (index == -1 || index == flow.length - 1) return null;
     return flow[index + 1];
@@ -776,7 +776,7 @@ class _BackButton extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(Icons.arrow_back_ios_new, size: 20),
+        child: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
       ),
     );
   }

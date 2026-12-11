@@ -1,11 +1,11 @@
 package controller
 
 import (
+	"github.com/gin-gonic/gin"
+	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"github.com/gin-gonic/gin"
-	"net/http"
 	"strconv"
 )
 
@@ -246,4 +246,76 @@ func (ctrl *InventoryController) SaveSetting(c *gin.Context) {
 		return
 	}
 	utils.JSONResponse(c, 200, "Pengaturan inventory berhasil disimpan", nil)
+}
+
+func (ctrl *InventoryController) ListUnits(c *gin.Context) {
+	data, err := ctrl.svc.ListUnits(inventoryOutlet(c))
+	if err != nil {
+		utils.ErrorResponse(c, 500, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Berhasil mengambil satuan inventory", data)
+}
+
+func (ctrl *InventoryController) CreateUnit(c *gin.Context) {
+	var req struct {
+		Name string `json:"name" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, 400, "nama satuan wajib diisi")
+		return
+	}
+	data, err := ctrl.svc.CreateUnit(inventoryOutlet(c), req.Name)
+	if err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 201, "Satuan ditambahkan", data)
+}
+
+func (ctrl *InventoryController) UpdateUnit(c *gin.Context) {
+	var req struct {
+		Name string `json:"name" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, 400, "nama satuan wajib diisi")
+		return
+	}
+	if err := ctrl.svc.UpdateUnit(inventoryOutlet(c), c.Param("id"), req.Name); err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Satuan diperbarui", nil)
+}
+
+func (ctrl *InventoryController) DeleteUnit(c *gin.Context) {
+	if err := ctrl.svc.DeleteUnit(inventoryOutlet(c), c.Param("id")); err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Satuan dihapus", nil)
+}
+
+func (ctrl *InventoryController) UploadItemPhoto(c *gin.Context) {
+	outletID := inventoryOutlet(c)
+	file, err := c.FormFile("foto")
+	if err != nil {
+		utils.ErrorResponse(c, 400, "Foto wajib diunggah")
+		return
+	}
+	url, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
+		SubFolder: "inventory/" + outletID,
+		Prefix:    "item",
+		MaxWidth:  1000,
+		Quality:   75,
+	})
+	if err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	if err := ctrl.svc.SetItemPhoto(outletID, c.Param("id"), url); err != nil {
+		utils.ErrorResponse(c, 400, err.Error())
+		return
+	}
+	utils.JSONResponse(c, 200, "Foto barang diperbarui", gin.H{"photo": url})
 }

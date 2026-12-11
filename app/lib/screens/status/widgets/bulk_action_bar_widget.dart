@@ -43,10 +43,7 @@ class BulkActionBarWidget extends StatelessWidget {
                 selectedCount > 0
                     ? "$selectedCount pesanan dipilih"
                     : "Pilih pesanan...",
-                style: const TextStyle(
-                  fontWeight: AppFont.w700,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(fontWeight: AppFont.w700, fontSize: 14),
               ),
             ),
             TextButton(
@@ -73,7 +70,7 @@ class BulkActionBarWidget extends StatelessWidget {
                     ),
                   ),
                   child: const Text(
-                    "Proses",
+                    "Diproses",
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: AppFont.w700,

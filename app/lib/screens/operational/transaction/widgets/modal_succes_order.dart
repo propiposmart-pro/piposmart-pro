@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/diskon_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
@@ -315,7 +316,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             'Pesanan Berhasil',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: Color(0xFF111827),
             ),
           ),
@@ -396,7 +397,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 19,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: Colors.white,
             ),
           ),
@@ -460,7 +461,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         text,
         style: const TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           letterSpacing: 1.1,
           color: Color(0xFF9AA4B2),
         ),
@@ -511,7 +512,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
                   'Total',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                     color: AppPalette.ink,
                   ),
                 ),
@@ -519,7 +520,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
                   CurrencyFormatter.formatToRupiah(widget.total),
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: AppPalette.primary,
                   ),
                 ),
@@ -563,15 +564,20 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 5,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+          flex: 6,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+            ),
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
-          flex: 6,
+          flex: 5,
           child: Text(
             value,
             style: TextStyle(fontSize: 13, color: valueColor ?? Colors.black87),
@@ -589,15 +595,20 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 5,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+          flex: 6,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+            ),
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
-          flex: 6,
+          flex: 5,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: items.map((item) {
@@ -678,7 +689,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             label,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: isSisa ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: isSisa ? AppFont.w700 : AppFont.w500,
               color: const Color(0xFF667085),
             ),
             softWrap: true,
@@ -692,7 +703,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             textAlign: TextAlign.right,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: isSisa ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: isSisa ? AppFont.w800 : AppFont.w600,
               color: amountColor,
             ),
             softWrap: true,

@@ -24,6 +24,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _priceController = TextEditingController();
   final _durationController = TextEditingController();
   final _minimumOrderController = TextEditingController();
+  final _customUnitController = TextEditingController();
+  static const String _lainnyaUnit = "Lainnya (isi sendiri)";
 
   String _selectedUnit = "Pilih salah satu";
   String _selectedDurationUnit = "Hari";
@@ -63,6 +65,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
           : value.toString();
     }
     _selectedUnit = _displayUnitLabel(p.unit);
+    if (_selectedUnit == _lainnyaUnit) _customUnitController.text = p.unit;
     _selectedDurationUnit = p.durationUnit;
     _selectedIcon =
         resolveLayananIconFileName(p.iconPath) ?? defaultLayananAssetFileName;
@@ -79,10 +82,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _customUnitController.dispose();
     _priceController.dispose();
     _durationController.dispose();
     _minimumOrderController.dispose();
     super.dispose();
+  }
+
+  /// Satuan yang akan disimpan: pilihan tetap, atau teks buatan sendiri.
+  String get _unitValue {
+    if (_selectedUnit == _lainnyaUnit) {
+      return _customUnitController.text.trim();
+    }
+    return _selectedUnit.contains('(')
+        ? _selectedUnit.split('(')[1].replaceAll(')', '')
+        : _selectedUnit;
   }
 
   String _displayUnitLabel(String unit) {
@@ -96,7 +110,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       case 'm²':
         return "Meter Persegi (m²)";
       default:
-        return unit;
+        return _lainnyaUnit;
     }
   }
 
@@ -319,9 +333,18 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     "Kilogram (kg)",
                     "Pieces (pcs)",
                     "Meter Persegi (m²)",
+                    _lainnyaUnit,
                   ],
-                  onSelected: (val) => _selectedUnit = val,
+                  onSelected: (val) => setState(() => _selectedUnit = val),
                 ),
+                if (_selectedUnit == _lainnyaUnit) ...[
+                  const SizedBox(height: 12),
+                  ManagementTextField(
+                    controller: _customUnitController,
+                    label: 'Nama satuan',
+                    hint: 'Contoh: Helai, Set, Stel',
+                  ),
+                ],
                 const SizedBox(height: 16),
                 ManagementTextField(
                   controller: _priceController,
@@ -475,6 +498,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _showError("Pilih satuan produk!");
       return;
     }
+    if (_selectedUnit == _lainnyaUnit && _unitValue.isEmpty) {
+      _showError("Isi nama satuan!");
+      return;
+    }
 
     final priceValue = CurrencyFormatter.parseRupiahToInt(
       _priceController.text,
@@ -503,9 +530,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       }
     }
 
-    String displayUnit = _selectedUnit.contains('(')
-        ? _selectedUnit.split('(')[1].replaceAll(')', '')
-        : _selectedUnit;
+    String displayUnit = _unitValue;
 
     // Satuan luas ditampilkan "m²" tapi disimpan ternormalisasi "m" (konvensi backend).
     if (displayUnit == 'm²' || displayUnit == 'm2') {
@@ -544,7 +569,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
     CustomToast.show(context, message: message, isError: true);
   }
 
-  String get _priceLabel => _selectedUnit.contains("Pilih")
-      ? "Harga Satuan"
-      : "Harga / ${_selectedUnit.contains('(') ? _selectedUnit.split('(')[1].replaceAll(')', '') : _selectedUnit}";
+  String get _priceLabel =>
+      _selectedUnit.contains("Pilih") ? "Harga Satuan" : "Harga / $_unitValue";
 }
