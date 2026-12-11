@@ -52,3 +52,20 @@ func TestSupportBotDirectQuestion(t *testing.T) {
 		t.Fatalf("short unknown input: %q %+v", alert, thread)
 	}
 }
+
+func TestSupportBotChangeTopic(t *testing.T) {
+	h := supportChat{db: dryDB(t)}
+	thread := model.SupportConversation{ID: 4, BotStep: botStepTopic}
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Akun & Login"})
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Lainnya"})
+	if thread.BotStep != botStepDescribe {
+		t.Fatalf("expected describe, got %+v", thread)
+	}
+	if alert := h.advanceBot(h.db, &thread, model.SupportMessage{Body: "ganti topik"}); alert != "" || thread.BotStep != botStepTopic || thread.Topic != "" {
+		t.Fatalf("change topic: %q %+v", alert, thread)
+	}
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Inventory"})
+	if thread.Topic != "Inventory" || thread.BotStep != botStepSub {
+		t.Fatalf("after re-pick: %+v", thread)
+	}
+}

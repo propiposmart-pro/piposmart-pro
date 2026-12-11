@@ -30,6 +30,9 @@ const (
 	botStepHandoff  = "handoff"
 	botStepDone     = "done"
 
+	// Opsi untuk kembali ke pilihan topik bila user salah pilih.
+	supportChangeTopic = "Ganti topik"
+
 	// Sesi yang diam 30 menit (dan tidak sedang menunggu balasan CS) ditutup,
 	// jadi kunjungan berikutnya mulai lagi dari sapaan.
 	supportIdleTimeout = 30 * time.Minute
@@ -152,16 +155,29 @@ func matchOption(input string, options []string) string {
 func (h supportChat) advanceBot(tx *gorm.DB, thread *model.SupportConversation, msg model.SupportMessage) (alert string) {
 	body := strings.TrimSpace(msg.Body)
 	describePrompt := "Silakan ceritakan kendala atau pertanyaanmu sedetail mungkin. Kamu juga bisa melampirkan foto, tangkapan layar, atau pesan suara."
+	if (thread.BotStep == botStepSub || thread.BotStep == botStepDescribe) &&
+		strings.EqualFold(body, supportChangeTopic) {
+		thread.BotStep = botStepTopic
+		thread.Topic, thread.SubTopic = "", ""
+		_ = h.addBotMessage(tx, thread, "Oke, silakan pilih topik yang sesuai.", supportTopicOrder)
+		return ""
+	}
+	changeTopic := []string{supportChangeTopic}
+	// Alert "chat baru" hanya untuk pesan pertama user di sesi ini.
+	newAlert := "new"
+	if thread.SupportUnread > 1 {
+		newAlert = ""
+	}
 	switch thread.BotStep {
 	case botStepTopic:
 		topic := matchOption(body, supportTopicOrder)
 		if topic == "" {
 			// User langsung menulis kendalanya tanpa memilih topik.
 			thread.Topic = "Lainnya"
-			alert = "new"
+			alert = newAlert
 			if utf8.RuneCountInString(body) >= 12 || msg.AttachmentURL != "" {
 				h.handoff(tx, thread)
-				return "new+summary"
+				return newAlert + "+summary"
 			}
 			thread.BotStep = botStepDescribe
 			_ = h.addBotMessage(tx, thread, describePrompt, nil)
@@ -170,19 +186,19 @@ func (h supportChat) advanceBot(tx *gorm.DB, thread *model.SupportConversation, 
 		thread.Topic = topic
 		if subs, ok := supportSubTopics[topic]; ok {
 			thread.BotStep = botStepSub
-			_ = h.addBotMessage(tx, thread, "Baik, seputar "+topic+". Bagian mana yang ingin ditanyakan?", subs)
+			_ = h.addBotMessage(tx, thread, "Baik, seputar "+topic+". Bagian mana yang ingin ditanyakan?", append(append([]string{}, subs...), supportChangeTopic))
 		} else {
 			thread.BotStep = botStepDescribe
-			_ = h.addBotMessage(tx, thread, describePrompt, nil)
+			_ = h.addBotMessage(tx, thread, describePrompt, changeTopic)
 		}
-		return "new"
+		return newAlert
 	case botStepSub:
 		thread.SubTopic = body
 		if len(thread.SubTopic) > 128 {
 			thread.SubTopic = string([]rune(thread.SubTopic)[:100])
 		}
 		thread.BotStep = botStepDescribe
-		_ = h.addBotMessage(tx, thread, describePrompt, nil)
+		_ = h.addBotMessage(tx, thread, describePrompt, changeTopic)
 		return ""
 	case botStepDescribe:
 		h.handoff(tx, thread)

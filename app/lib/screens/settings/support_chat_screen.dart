@@ -796,85 +796,119 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
 
   List<Widget> _quickReplies() {
     final last = _messages.isEmpty ? null : _messages.first;
-    final options = (last?['options'] as List?)?.cast<String>() ?? const [];
+    final all = (last?['options'] as List?)?.cast<String>() ?? const [];
     if (last == null ||
         last['from_bot'] != true ||
-        options.isEmpty ||
+        all.isEmpty ||
         _thread?['closed'] == true) {
       return const [];
     }
-    return [
-      Container(
-        margin: const EdgeInsets.fromLTRB(40, 6, 24, 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0F000000),
-              blurRadius: 10,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            for (var i = 0; i < options.length; i++) ...[
-              if (i > 0)
-                const Divider(height: 1, indent: 56, color: Color(0xFFF0F1F3)),
-              InkWell(
-                onTap: _sending
+    const change = 'Ganti topik';
+    final options = all.where((o) => o != change).toList();
+    final changeButton = all.contains(change)
+        ? Padding(
+            padding: const EdgeInsets.only(left: 36, bottom: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _sending
                     ? null
                     : () {
-                        _composer.text = options[i];
+                        _composer.text = change;
                         _send();
                       },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 11,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: AppPalette.primarySoft,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Icon(
-                          _topicIcons[options[i]] ??
-                              Icons.chat_bubble_outline_rounded,
-                          size: 18,
-                          color: AppPalette.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          options[i],
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: AppFont.w600,
-                            color: AppPalette.ink,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: AppPalette.muted,
-                      ),
-                    ],
+                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                label: const Text('Ganti topik'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppPalette.primary,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w600,
                   ),
                 ),
               ),
+            ),
+          )
+        : null;
+    // Daftar dibalik karena ListView chat memakai reverse: true.
+    return [
+      ?changeButton,
+      if (options.isNotEmpty)
+        Container(
+          margin: const EdgeInsets.fromLTRB(40, 6, 24, 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F000000),
+                blurRadius: 10,
+                offset: Offset(0, 2),
+              ),
             ],
-          ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < options.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    indent: 56,
+                    color: Color(0xFFF0F1F3),
+                  ),
+                InkWell(
+                  onTap: _sending
+                      ? null
+                      : () {
+                          _composer.text = options[i];
+                          _send();
+                        },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppPalette.primarySoft,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Icon(
+                            _topicIcons[options[i]] ??
+                                Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                            color: AppPalette.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            options[i],
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: AppFont.w600,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: AppPalette.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-      ),
     ];
   }
 
