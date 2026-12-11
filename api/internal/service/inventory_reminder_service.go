@@ -1,17 +1,17 @@
 package service
 
 import (
-	"piposmart/internal/utils"
 	"fmt"
 	"log"
+	"piposmart/internal/utils"
 	"strconv"
 	"strings"
 	"time"
 
-	"piposmart/internal/model"
-	"piposmart/internal/notifier"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"piposmart/internal/model"
+	"piposmart/internal/notifier"
 )
 
 type InventoryReminderService struct{ db *gorm.DB }

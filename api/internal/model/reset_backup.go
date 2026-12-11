@@ -29,25 +29,25 @@ func (ResetBackup) TableName() string {
 }
 
 type DeletedStats struct {
-	Orders               int64 `json:"orders"`
-	Customers            int64 `json:"customers"`
-	Expenses             int64 `json:"expenses"`
-	DetailTransaksi      int64 `json:"detail_transaksi"`
-	DPTransaksi          int64 `json:"dp_transaksi"`
-	ItemTransaksi        int64 `json:"item_transaksi"`
-	LogTransaksi         int64 `json:"log_transaksi"`
-	Diskon               int64 `json:"diskon"`
-	HistoryDiskon        int64 `json:"history_diskon"`
-	DPOutlet             int64 `json:"dp_outlet"`
-	Pegawai              int64 `json:"pegawai"`
-	Roles                int64 `json:"roles"`
-	Layanan              int64 `json:"layanan"`
-	JenisProduk          int64 `json:"jenis_produk"`
-	Parfums              int64 `json:"parfums"`
-	Items                int64 `json:"items"`
-	MetodePembayaran     int64 `json:"metode_pembayaran"`
-	KategoriPengeluaran  int64 `json:"kategori_pengeluaran"`
-	Notifications        int64 `json:"notifications"`
+	Orders              int64 `json:"orders"`
+	Customers           int64 `json:"customers"`
+	Expenses            int64 `json:"expenses"`
+	DetailTransaksi     int64 `json:"detail_transaksi"`
+	DPTransaksi         int64 `json:"dp_transaksi"`
+	ItemTransaksi       int64 `json:"item_transaksi"`
+	LogTransaksi        int64 `json:"log_transaksi"`
+	Diskon              int64 `json:"diskon"`
+	HistoryDiskon       int64 `json:"history_diskon"`
+	DPOutlet            int64 `json:"dp_outlet"`
+	Pegawai             int64 `json:"pegawai"`
+	Roles               int64 `json:"roles"`
+	Layanan             int64 `json:"layanan"`
+	JenisProduk         int64 `json:"jenis_produk"`
+	Parfums             int64 `json:"parfums"`
+	Items               int64 `json:"items"`
+	MetodePembayaran    int64 `json:"metode_pembayaran"`
+	KategoriPengeluaran int64 `json:"kategori_pengeluaran"`
+	Notifications       int64 `json:"notifications"`
 }
 
 func (ds DeletedStats) Value() (driver.Value, error) {

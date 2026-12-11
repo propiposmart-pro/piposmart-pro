@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/ringkasan_model.dart';
 
@@ -51,7 +52,7 @@ class RingkasanTransaksiDetailWidget extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),
@@ -79,7 +80,7 @@ class RingkasanTransaksiDetailWidget extends StatelessWidget {
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 13,
-            fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            fontWeight: bold ? AppFont.w800 : AppFont.w600,
           ),
         ),
       ],

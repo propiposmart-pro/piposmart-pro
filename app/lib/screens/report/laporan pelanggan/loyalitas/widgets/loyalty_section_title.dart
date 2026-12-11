@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 /// Judul section dengan keterangan jumlah di sisi kanan.
@@ -21,7 +22,7 @@ class LoyaltySectionTitle extends StatelessWidget {
             title,
             style: const TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),

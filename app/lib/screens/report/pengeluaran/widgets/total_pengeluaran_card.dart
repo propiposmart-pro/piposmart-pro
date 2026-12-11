@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -60,7 +61,7 @@ class TotalPengeluaranCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ),
@@ -129,7 +130,7 @@ class TotalPengeluaranCard extends StatelessWidget {
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppFont.w600,
                       ),
                     ),
                   ),
@@ -146,7 +147,7 @@ class TotalPengeluaranCard extends StatelessWidget {
                       '$totalTransaksi Transaksi',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         fontSize: 12,
                       ),
                     ),
@@ -162,7 +163,7 @@ class TotalPengeluaranCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 36,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     letterSpacing: -0.5,
                   ),
                 ),

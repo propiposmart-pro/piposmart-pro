@@ -29,7 +29,7 @@ class _SectionLabel extends StatelessWidget {
         style: const TextStyle(
           fontSize: 11,
           letterSpacing: 0.8,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           color: AppPalette.muted,
         ),
       ),
@@ -86,7 +86,7 @@ class _PlanSwitcher extends StatelessWidget {
                 p.nama,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: active ? Colors.white : AppPalette.ink,
                 ),
               ),
@@ -131,7 +131,7 @@ class _PlanHero extends StatelessWidget {
               value,
               style: const TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w900,
+                fontWeight: AppFont.w900,
                 color: Colors.white,
               ),
             ),
@@ -140,7 +140,7 @@ class _PlanHero extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 10.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppFont.w600,
                 color: Colors.white.withValues(alpha: 0.85),
               ),
             ),
@@ -161,7 +161,7 @@ class _PlanHero extends StatelessWidget {
         text,
         style: const TextStyle(
           fontSize: 10,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           letterSpacing: 0.6,
           color: Colors.white,
         ),
@@ -227,7 +227,7 @@ class _PlanHero extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 34,
                   height: 1.0,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: AppFont.w900,
                   color: Colors.white,
                   letterSpacing: -0.5,
                 ),
@@ -304,7 +304,7 @@ class _FeatureCard extends StatelessWidget {
               featureLabels[f] ?? f,
               style: TextStyle(
                 fontSize: 13.5,
-                fontWeight: emph ? FontWeight.w800 : FontWeight.w700,
+                fontWeight: emph ? AppFont.w800 : AppFont.w700,
                 color: AppPalette.ink,
               ),
             ),
@@ -320,7 +320,7 @@ class _FeatureCard extends StatelessWidget {
                 'Baru',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: Colors.white,
                 ),
               ),
@@ -358,7 +358,7 @@ class _FeatureCard extends StatelessWidget {
               featureLabels[f] ?? f,
               style: const TextStyle(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppFont.w600,
                 color: AppPalette.muted,
               ),
             ),
@@ -374,7 +374,7 @@ class _FeatureCard extends StatelessWidget {
                 'Paket $lock',
                 style: const TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.muted,
                 ),
               ),
@@ -406,7 +406,7 @@ class _FeatureCard extends StatelessWidget {
             'Yang kamu dapat di ${plan.nama}',
             style: const TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),
@@ -423,7 +423,7 @@ class _FeatureCard extends StatelessWidget {
                   '${plan.features.length} fitur',
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: accent,
                   ),
                 ),
@@ -440,7 +440,7 @@ class _FeatureCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   letterSpacing: 0.6,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   color: AppPalette.muted,
                 ),
               ),
@@ -538,7 +538,7 @@ class _DurationOption extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: AppFont.w900,
                                   color: selected
                                       ? Colors.white
                                       : AppPalette.ink,
@@ -562,7 +562,7 @@ class _DurationOption extends StatelessWidget {
                                   'Paling hemat',
                                   style: TextStyle(
                                     fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: AppFont.w800,
                                     color: selected
                                         ? Colors.white
                                         : const Color(0xFF15803D),
@@ -591,7 +591,7 @@ class _DurationOption extends StatelessWidget {
                     s?.priceString ?? 'Belum tersedia',
                     style: TextStyle(
                       fontSize: s != null ? 16 : 11.5,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: AppFont.w900,
                       color: selected
                           ? Colors.white
                           : (s != null ? AppPalette.ink : AppPalette.muted),
@@ -770,7 +770,7 @@ class _HistorySection extends StatelessWidget {
             'Riwayat pembelian (${history.length})',
             style: const TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: AppPalette.ink,
             ),
           ),
@@ -852,7 +852,7 @@ class _CheckoutBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w900,
+                fontWeight: AppFont.w900,
                 color: Colors.white,
               ),
             ),
@@ -883,7 +883,7 @@ class _CheckoutBar extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: AppFont.w800,
                             color: enabled
                                 ? Colors.white
                                 : Colors.white.withValues(alpha: 0.6),

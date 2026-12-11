@@ -782,7 +782,8 @@ class _CustomerPickerState extends State<DepositHistoryCustomerPicker> {
                       ? 'No. WA belum diisi'
                       : item.phone,
                   selected: item.id == widget.selectedCustomer?.id,
-                  onTap: () => Navigator.pop(context, DepositCustomerPick(item)),
+                  onTap: () =>
+                      Navigator.pop(context, DepositCustomerPick(item)),
                 );
               },
             ),

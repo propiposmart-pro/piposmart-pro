@@ -417,7 +417,7 @@ class _Hero extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFont.w600,
                   ),
                 ),
               ),
@@ -434,7 +434,7 @@ class _Hero extends StatelessWidget {
                   '$count nota',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     fontSize: 12,
                   ),
                 ),
@@ -450,7 +450,7 @@ class _Hero extends StatelessWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 34,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 letterSpacing: -0.5,
               ),
             ),

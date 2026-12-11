@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -54,7 +55,7 @@ class KeuntunganRingCard extends StatelessWidget {
                     center,
                     style: const TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -66,7 +67,7 @@ class KeuntunganRingCard extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               fontSize: 13,
               color: AppPalette.ink,
             ),

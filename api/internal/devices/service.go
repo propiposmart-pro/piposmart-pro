@@ -1,11 +1,11 @@
 package devices
 
 import (
-	"piposmart/internal/model"
 	"errors"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"piposmart/internal/model"
 	"strings"
 	"time"
 )

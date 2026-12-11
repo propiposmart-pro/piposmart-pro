@@ -1,9 +1,9 @@
 package service
 
 import (
-	"piposmart/internal/thirdparty/resend"
 	"fmt"
 	"html"
+	"piposmart/internal/thirdparty/resend"
 	"strings"
 	"time"
 )

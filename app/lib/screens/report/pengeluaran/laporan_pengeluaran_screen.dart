@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
@@ -411,7 +412,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
           ),
         ),
         centerTitle: true,
@@ -510,7 +511,8 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                         hasScrollBody: false,
                         child: Padding(
                           padding: EdgeInsets.only(top: 40),
-                          child: EmptyStateWidget.laporan(icon: Icons.money_off_outlined, 
+                          child: EmptyStateWidget.laporan(
+                            icon: Icons.money_off_outlined,
                             title: 'Belum ada data pengeluaran',
                             message: 'Belum ada data yang dapat ditampilkan',
                             imageWidth: 170,
@@ -554,7 +556,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
       style: TextStyle(
         fontSize: 15,
         color: AppPalette.ink,
-        fontWeight: FontWeight.w800,
+        fontWeight: AppFont.w800,
       ),
     );
   }

@@ -124,8 +124,8 @@ function TransactionsPageContent() {
             onChange={(e) => { setSelectedStatus(e.target.value); setPage(1); }}
           >
             <option value="all">Semua Status</option>
-            <option value="Antrian">Antrian</option>
-            <option value="Proses">Proses</option>
+            <option value="Diterima">Antrian</option>
+            <option value="Diproses">Proses</option>
             <option value="Selesai">Selesai</option>
             <option value="Diambil">Diambil</option>
             <option value="Batal">Batal</option>

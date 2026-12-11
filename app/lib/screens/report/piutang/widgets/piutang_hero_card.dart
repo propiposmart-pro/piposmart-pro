@@ -75,7 +75,7 @@ class PiutangHeroCard extends StatelessWidget {
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFont.w700,
                       ),
                     ),
                   ),
@@ -93,7 +93,7 @@ class PiutangHeroCard extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                       ),
                     ),
                   ),
@@ -112,7 +112,7 @@ class PiutangHeroCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 32,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -205,7 +205,7 @@ class PiutangHeroCard extends StatelessWidget {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                 ),
               ),
             ],

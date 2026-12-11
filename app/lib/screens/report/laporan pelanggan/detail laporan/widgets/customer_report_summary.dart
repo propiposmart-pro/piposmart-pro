@@ -125,7 +125,7 @@ class CustomerHeroCard extends StatelessWidget {
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                       ),
@@ -370,7 +370,7 @@ class CustomerGenderCard extends StatelessWidget {
                 style: TextStyle(
                   color: AppPalette.ink,
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                 ),
               ),
             ],

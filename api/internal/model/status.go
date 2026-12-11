@@ -19,9 +19,9 @@ type QueueDTO struct {
 // AggregatedQueueResponse adalah struktur pembungkus untuk optimasi 1 hit API dapat semua tab.
 // Digunakan oleh StatusService.GetFullQueueAggregated.
 type AggregatedQueueResponse struct {
-	Antrian   []QueueDTO `json:"Antrian"`
-	Proses    []QueueDTO `json:"Proses"`
-	SiapAmbil []QueueDTO `json:"Siap Ambil"`
+	Antrian   []QueueDTO `json:"Diterima"`
+	Proses    []QueueDTO `json:"Diproses"`
+	SiapAmbil []QueueDTO `json:"Siap Diambil"`
 	Selesai   []QueueDTO `json:"Selesai"`
 	Batal     []QueueDTO `json:"Batal"`
 }

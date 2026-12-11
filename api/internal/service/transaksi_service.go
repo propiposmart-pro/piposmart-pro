@@ -45,9 +45,9 @@ func isDiskonValidNow(d model.Diskon, now time.Time) bool {
 }
 
 var ValidStatusOrder = []string{
-	"Antrian",
-	"Proses",
-	"Siap Ambil",
+	"Diterima",
+	"Diproses",
+	"Siap Diambil",
 	"Selesai",
 }
 
@@ -375,7 +375,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 			return err
 		}
 		input.ID = trxID
-		input.StatusOrder = "Antrian"
+		input.StatusOrder = "Diterima"
 
 		input.KasirNama = s.resolveActorName(tx, *input.UserUpdate, *input.UserUpdateType)
 

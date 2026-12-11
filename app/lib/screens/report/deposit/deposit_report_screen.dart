@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -125,7 +126,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
           ),
         ),
       ),
@@ -211,7 +212,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
             ),
             label: const Text(
               'Riwayat Transaksi Deposit',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              style: TextStyle(fontWeight: AppFont.w700, fontSize: 15),
             ),
           ),
         ),
@@ -293,7 +294,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: AppFont.w600,
                       ),
                     ),
                   ),
@@ -322,7 +323,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
                             'Analitik',
                             style: TextStyle(
                               color: Colors.white,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: AppFont.w800,
                               fontSize: 12,
                             ),
                           ),
@@ -346,7 +347,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 36,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -449,7 +450,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: AppFont.w700,
                                       ),
                                     ),
                                   ),
@@ -499,7 +500,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
           style: const TextStyle(
             color: AppPalette.muted,
             fontSize: 11.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: AppFont.w600,
           ),
         ),
         const SizedBox(height: 3),
@@ -511,7 +512,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
             style: const TextStyle(
               color: AppPalette.ink,
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
             ),
           ),
         ),
@@ -556,7 +557,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
               Text(
                 title,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   fontSize: 14.5,
                   color: AppPalette.ink,
                 ),
@@ -613,7 +614,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
             style: const TextStyle(
               fontSize: 13,
               color: AppPalette.muted,
-              fontWeight: FontWeight.w500,
+              fontWeight: AppFont.w500,
             ),
           ),
         ),
@@ -622,7 +623,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
           value,
           style: const TextStyle(
             fontSize: 13.5,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),

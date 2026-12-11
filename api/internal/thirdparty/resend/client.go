@@ -1,12 +1,12 @@
 package resend
 
 import (
-	"piposmart/internal/config"
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"piposmart/internal/config"
 	"strings"
 	"time"
 )

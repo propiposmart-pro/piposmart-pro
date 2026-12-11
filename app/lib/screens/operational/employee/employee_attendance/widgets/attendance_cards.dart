@@ -19,7 +19,7 @@ Widget _header(String name) => Padding(
           style: const TextStyle(
             color: Colors.white,
             fontSize: 22,
-            fontWeight: FontWeight.w900,
+            fontWeight: AppFont.w900,
           ),
         ),
         const SizedBox(height: 4),
@@ -28,7 +28,7 @@ Widget _header(String name) => Padding(
           style: TextStyle(
             color: Colors.white70,
             fontSize: 12,
-            fontWeight: FontWeight.w500,
+            fontWeight: AppFont.w500,
           ),
         ),
       ],
@@ -148,7 +148,7 @@ Widget _locationCard(
               child: Text(
                 'Lokasi saat ini',
                 style: TextStyle(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFont.w700,
                   color: Color(0xFF34495E),
                 ),
               ),
@@ -269,7 +269,7 @@ Widget _locationCard(
                   style: TextStyle(
                     color: Color(0xFF9A6200),
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFont.w600,
                   ),
                 ),
               ),
@@ -312,7 +312,7 @@ Widget _outletLocationNotConfiguredCard() => Container(
             'Lokasi absensi belum tersedia',
             style: TextStyle(
               color: Color(0xFF34495E),
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               fontSize: 14,
             ),
           ),
@@ -337,7 +337,7 @@ Widget _statusPill(String text, bool active) => Container(
     text,
     style: TextStyle(
       fontSize: 10,
-      fontWeight: FontWeight.w700,
+      fontWeight: AppFont.w700,
       color: active ? const Color(0xFF16B979) : const Color(0xFFE45757),
     ),
   ),
@@ -371,7 +371,7 @@ Widget _actionButton(
 Widget _sectionTitle(String text) => Text(
   text,
   style: const TextStyle(
-    fontWeight: FontWeight.w700,
+    fontWeight: AppFont.w700,
     color: Color(0xFF34495E),
     fontSize: 15,
   ),
@@ -391,7 +391,7 @@ Widget _summary(String label, String value, Color color) => Expanded(
           label,
           style: const TextStyle(
             fontSize: 10,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFont.w700,
             color: Colors.black54,
           ),
         ),
@@ -400,7 +400,7 @@ Widget _summary(String label, String value, Color color) => Expanded(
           value,
           style: TextStyle(
             fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFont.w700,
             color: color,
           ),
         ),
@@ -425,7 +425,7 @@ Widget _noteChip(String text, Color color) => Container(
           text,
           style: TextStyle(
             fontSize: 10.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: AppFont.w600,
             color: color,
           ),
         ),

@@ -26,8 +26,12 @@ class StatusStepperWidget extends StatelessWidget {
       !_isBatal && _nextStatusLabels.containsKey(currentStatus);
 
   List<String> get _statuses => skipProses
-      ? const ['Antrian', 'Selesai']
-      : const ['Antrian', 'Proses', 'Siap Ambil', 'Selesai'];
+      ? const ['Diterima', 'Selesai']
+      : const ['Diterima', 'Diproses', 'Siap Diambil', 'Selesai'];
+
+  List<String> get _statusDisplayLabels => skipProses
+      ? const ['Diterima', 'Selesai']
+      : const ['Diterima', 'Diproses', 'Siap Diambil', 'Selesai'];
 
   List<String> get _icons => skipProses
       ? const [AppImages.icAntrian, AppImages.icSelesai]
@@ -39,23 +43,19 @@ class StatusStepperWidget extends StatelessWidget {
         ];
 
   Map<String, String> get _nextStatusLabels => skipProses
-      ? const {
-          'Antrian': 'Selesai',
-        }
+      ? const {'Diterima': 'Selesai'}
       : const {
-          'Antrian': 'Proses',
-          'Proses': 'Siap Ambil',
-          'Siap Ambil': 'Selesai',
+          'Diterima': 'Diproses',
+          'Diproses': 'Siap Diambil',
+          'Siap Diambil': 'Selesai',
         };
 
   Map<String, String> get _nextStatusIcons => skipProses
-      ? const {
-          'Antrian': AppImages.icSelesai,
-        }
+      ? const {'Diterima': AppImages.icSelesai}
       : const {
-          'Antrian': AppImages.icProses,
-          'Proses': AppImages.icSiapAmbil,
-          'Siap Ambil': AppImages.icSelesai,
+          'Diterima': AppImages.icProses,
+          'Diproses': AppImages.icSiapAmbil,
+          'Siap Diambil': AppImages.icSelesai,
         };
 
   Future<void> _showConfirmationDialog(BuildContext context) async {
@@ -180,7 +180,7 @@ class StatusStepperWidget extends StatelessWidget {
                     for (int i = 0; i < _statuses.length; i++)
                       Expanded(
                         child: _StepItem(
-                          label: _statuses[i],
+                          label: _statusDisplayLabels[i],
                           iconPath: _icons[i],
                           index: i,
                           currentIndex: currentIndex,
@@ -213,7 +213,10 @@ class StatusStepperWidget extends StatelessWidget {
                 ),
                 child: Text(
                   skipProses ? 'Selesaikan Pesanan' : 'Lanjutkan Proses',
-                  style: const TextStyle(fontSize: 14, fontWeight: AppFont.w700),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: AppFont.w700,
+                  ),
                 ),
               ),
             ),
@@ -288,7 +291,9 @@ class _ConfirmationDialogContent extends StatelessWidget {
                 height: 1.5,
               ),
               children: [
-                const TextSpan(text: 'Apakah kamu yakin ingin mengubah status dari '),
+                const TextSpan(
+                  text: 'Apakah kamu yakin ingin mengubah status dari ',
+                ),
                 TextSpan(
                   text: currentStatus,
                   style: const TextStyle(
@@ -387,7 +392,9 @@ class _StepItem extends StatelessWidget {
           height: 52,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isHighlighted ? AppColors.primaryLight : Colors.grey.shade100,
+            color: isHighlighted
+                ? AppColors.primaryLight
+                : Colors.grey.shade100,
             border: Border.all(
               color: isHighlighted ? AppColors.primary : Colors.grey.shade300,
               width: isHighlighted ? 2 : 1.5,
@@ -406,15 +413,28 @@ class _StepItem extends StatelessWidget {
             child: ColorFiltered(
               colorFilter: isBatal
                   ? const ColorFilter.matrix([
-                      0.2126, 0.7152, 0.0722, 0, 0,
-                      0.2126, 0.7152, 0.0722, 0, 0,
-                      0.2126, 0.7152, 0.0722, 0, 0,
-                      0, 0, 0, 1, 0,
+                      0.2126,
+                      0.7152,
+                      0.0722,
+                      0,
+                      0,
+                      0.2126,
+                      0.7152,
+                      0.0722,
+                      0,
+                      0,
+                      0.2126,
+                      0.7152,
+                      0.0722,
+                      0,
+                      0,
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
                     ])
-                  : const ColorFilter.mode(
-                      Colors.transparent,
-                      BlendMode.dst,
-                    ),
+                  : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
               child: AppAssetImage(iconPath, width: 26, height: 26),
             ),
           ),

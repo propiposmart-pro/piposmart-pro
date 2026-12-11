@@ -292,7 +292,11 @@ class FinanceChartCard extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          FinanceLegendItem(label: "Laba Bersih", color: colorProfit, isBold: true),
+          FinanceLegendItem(
+            label: "Laba Bersih",
+            color: colorProfit,
+            isBold: true,
+          ),
           SizedBox(width: 8),
           FinanceLegendItem(label: "Pendapatan", color: colorIncome),
           SizedBox(width: 8),
@@ -309,7 +313,8 @@ class FinanceChartCard extends StatelessWidget {
   }
 
   Widget _buildEmptyState() {
-    return const EmptyStateWidget.laporan(icon: Icons.show_chart_rounded, 
+    return const EmptyStateWidget.laporan(
+      icon: Icons.show_chart_rounded,
       title: 'Belum ada data',
       message: 'Belum ada data untuk ditampilkan',
       imageWidth: 140,

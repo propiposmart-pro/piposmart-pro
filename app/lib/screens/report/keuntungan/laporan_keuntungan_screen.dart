@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -387,7 +388,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         centerTitle: true,
         title: const Text(
           'Laporan Keuntungan',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+          style: TextStyle(fontWeight: AppFont.w800, fontSize: 17),
         ),
         actions: [
           IconButton(

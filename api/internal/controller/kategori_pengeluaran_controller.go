@@ -1,10 +1,10 @@
 package controller
 
 import (
+	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,12 +35,12 @@ func (ctrl *KategoriPengeluaranController) Create(c *gin.Context) {
 		Kategori:   req.Kategori,
 		UserUpdate: actorID, // String ID Pegawai/Owner
 	})
-	
+
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	
+
 	utils.JSONResponse(c, http.StatusCreated, "Kategori berhasil dibuat", kp)
 }
 
@@ -72,12 +72,12 @@ func (ctrl *KategoriPengeluaranController) Update(c *gin.Context) {
 		Kategori:   req.Kategori,
 		UserUpdate: actorID,
 	})
-	
+
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	
+
 	utils.JSONResponse(c, http.StatusOK, "Kategori berhasil diperbarui", nil)
 }
 

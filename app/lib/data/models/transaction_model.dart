@@ -169,7 +169,7 @@ class CartItem {
     this.potonganDiskon = 0.0,
     this.totalKotor = 0.0,
     this.paymentHistoryFull = const [],
-    this.orderStatus = 'Antrian',
+    this.orderStatus = 'Diterima',
     this.paymentStatus = 'Belum Bayar',
     this.readyAt,
     this.productId,
@@ -306,7 +306,7 @@ class CartItem {
       masterIcon: masterIcon,
     );
 
-    final orderStatus = (map['order_status'] ?? map['dtr_status'] ?? 'Antrian')
+    final orderStatus = (map['order_status'] ?? map['dtr_status'] ?? 'Diterima')
         .toString();
     final paymentStatus = (map['payment_status'] ?? 'Belum Bayar').toString();
 
@@ -462,9 +462,9 @@ class OrderLog {
 
   bool get isStatusLog => {
     'Nota Dibuat',
-    'Antrian',
-    'Proses',
-    'Siap Ambil',
+    'Diterima',
+    'Diproses',
+    'Siap Diambil',
     'Selesai',
     'Batal',
   }.contains(status);
@@ -519,7 +519,7 @@ class TransactionModel {
     this.potonganDiskon = 0.0,
     this.totalKotor = 0.0,
     this.roundingAmount = 0.0,
-    this.orderStatus = 'Antrian',
+    this.orderStatus = 'Diterima',
     this.paymentStatus = 'Belum Bayar',
     this.notes = '',
     this.optionalItems = const [],
@@ -601,7 +601,7 @@ class TransactionModel {
                 '0',
           ) ??
           0.0,
-      orderStatus: (json['order_status'] ?? json['status_order'] ?? 'Antrian')
+      orderStatus: (json['order_status'] ?? json['status_order'] ?? 'Diterima')
           .toString(),
       paymentStatus:
           (json['payment_status'] ?? json['status_pembayaran'] ?? 'Belum Bayar')

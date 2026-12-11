@@ -32,7 +32,13 @@ class LabaRugiExpenseSection extends StatelessWidget {
   final String token;
   final DateTime startDate;
   final DateTime endDate;
-  const LabaRugiExpenseSection({super.key, required this.report, required this.token, required this.startDate, required this.endDate});
+  const LabaRugiExpenseSection({
+    super.key,
+    required this.report,
+    required this.token,
+    required this.startDate,
+    required this.endDate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +61,10 @@ class LabaRugiExpenseSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          labaRugiSectionHeader(Icons.receipt_long_rounded, 'Kategori Pengeluaran'),
+          labaRugiSectionHeader(
+            Icons.receipt_long_rounded,
+            'Kategori Pengeluaran',
+          ),
           const SizedBox(height: 4),
           ...pengeluaranList.asMap().entries.map((entry) {
             final item = entry.value;

@@ -28,7 +28,11 @@ class LayananInsightCard extends StatelessWidget {
                   color: const Color(0xFFE4F6E7),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.insights_rounded, color: Color(0xFF2DBE7F), size: 19),
+                child: const Icon(
+                  Icons.insights_rounded,
+                  color: Color(0xFF2DBE7F),
+                  size: 19,
+                ),
               ),
               const SizedBox(width: 12),
               const Expanded(

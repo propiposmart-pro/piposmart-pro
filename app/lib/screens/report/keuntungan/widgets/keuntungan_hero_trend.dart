@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -45,7 +46,7 @@ class KeuntunganHeroTrend extends StatelessWidget {
             '${up ? '+' : ''}${pct.toStringAsFixed(1)}%',
             style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               fontSize: 12,
             ),
           ),

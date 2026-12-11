@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -101,7 +102,7 @@ class KeuntunganHero extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: AppFont.w600,
                           ),
                         ),
                       ),
@@ -120,7 +121,7 @@ class KeuntunganHero extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 36,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: AppFont.w800,
                           letterSpacing: -0.5,
                         ),
                       ),
@@ -193,7 +194,7 @@ class KeuntunganHero extends StatelessWidget {
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: AppFont.w700,
                                   ),
                                 ),
                               ),

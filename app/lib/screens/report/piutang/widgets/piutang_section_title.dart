@@ -6,7 +6,6 @@ import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'piutang_common.dart';
 
 class PiutangSectionTitle extends StatelessWidget {
-
   const PiutangSectionTitle({super.key});
 
   @override
@@ -17,7 +16,7 @@ class PiutangSectionTitle extends StatelessWidget {
           'Piutang Terbaru',
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),

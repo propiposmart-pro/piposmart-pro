@@ -19,9 +19,10 @@ class _CustomerReportSkeletonState extends State<CustomerReportSkeleton>
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     )..repeat();
-    _anim = Tween<double>(begin: -1.5, end: 1.5).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
-    );
+    _anim = Tween<double>(
+      begin: -1.5,
+      end: 1.5,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
   }
 
   @override
@@ -30,11 +31,7 @@ class _CustomerReportSkeletonState extends State<CustomerReportSkeleton>
     super.dispose();
   }
 
-  Widget _box({
-    double? width,
-    double height = 13,
-    double radius = 6,
-  }) {
+  Widget _box({double? width, double height = 13, double radius = 6}) {
     return AnimatedBuilder(
       animation: _anim,
       builder: (_, __) => Container(
@@ -57,10 +54,10 @@ class _CustomerReportSkeletonState extends State<CustomerReportSkeleton>
   }
 
   BoxDecoration get _cardDecor => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
-      );
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+  );
 
   // CustomerHeaderCard skeleton
   Widget _skHeaderCard() {
@@ -166,14 +163,19 @@ class _CustomerReportSkeletonState extends State<CustomerReportSkeleton>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final pct in [0.55, 0.75, 0.45, 0.90, 0.60, 0.80, 0.50]) ...[
+                for (final pct in [
+                  0.55,
+                  0.75,
+                  0.45,
+                  0.90,
+                  0.60,
+                  0.80,
+                  0.50,
+                ]) ...[
                   Expanded(
                     child: Opacity(
                       opacity: pct == 0.50 ? 0.5 : 1.0,
-                      child: _box(
-                        height: 100 * pct,
-                        radius: 4,
-                      ),
+                      child: _box(height: 100 * pct, radius: 4),
                     ),
                   ),
                   if (pct != 0.50) const SizedBox(width: 6),

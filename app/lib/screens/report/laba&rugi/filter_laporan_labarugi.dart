@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -193,7 +194,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
               title,
               style: const TextStyle(
                 fontSize: 14.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: AppPalette.ink,
               ),
             ),
@@ -237,7 +238,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                 label,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFont.w700,
                   color: selected
                       ? AppPalette.primary
                       : const Color(0xFF4B5563),
@@ -272,7 +273,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                     child: Text(
                       _dateFmt.format(d),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFont.w700,
                         fontSize: 13,
                         color: AppPalette.ink,
                       ),
@@ -303,7 +304,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
             '$_tahun',
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),
@@ -338,7 +339,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
           'Filter Laba & Rugi',
           style: TextStyle(
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),
@@ -349,7 +350,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
               'Reset',
               style: TextStyle(
                 color: AppPalette.primary,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
               ),
             ),
           ),
@@ -453,7 +454,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                   'Kembali',
                   style: TextStyle(
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                   ),
                 ),
               ),
@@ -474,7 +475,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
                 ),
                 child: const Text(
                   'Terapkan Filter',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  style: TextStyle(fontWeight: AppFont.w800),
                 ),
               ),
             ),

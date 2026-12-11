@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -285,7 +286,7 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
               style: TextStyle(
                 color: AppPalette.ink,
                 fontSize: 16,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFont.w700,
               ),
             ),
             actions: [

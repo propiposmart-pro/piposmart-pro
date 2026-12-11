@@ -1,10 +1,10 @@
 package service
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"errors"
 	"fmt"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 
 	"gorm.io/gorm"
 )
@@ -53,7 +53,7 @@ func (s *ParfumService) CreateDefaultParfums(tx *gorm.DB, outletID string, owner
 			return fmt.Errorf("gagal insert parfum %s: %v", nama, err)
 		}
 	}
-	
+
 	return nil
 }
 

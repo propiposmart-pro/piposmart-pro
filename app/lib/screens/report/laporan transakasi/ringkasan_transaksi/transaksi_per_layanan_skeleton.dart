@@ -21,9 +21,10 @@ class _TransaksiPerLayananSkeletonState
       vsync: this,
       duration: const Duration(milliseconds: 1400),
     )..repeat();
-    _anim = Tween<double>(begin: -1.5, end: 1.5).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
-    );
+    _anim = Tween<double>(
+      begin: -1.5,
+      end: 1.5,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
   }
 
   @override
@@ -49,8 +50,16 @@ class _TransaksiPerLayananSkeletonState
             begin: Alignment(_anim.value - 1, 0),
             end: Alignment(_anim.value + 1, 0),
             colors: white
-                ? const [Color(0x40FFFFFF), Color(0x73FFFFFF), Color(0x40FFFFFF)]
-                : const [Color(0xFFE8E8E8), Color(0xFFF5F5F5), Color(0xFFE8E8E8)],
+                ? const [
+                    Color(0x40FFFFFF),
+                    Color(0x73FFFFFF),
+                    Color(0x40FFFFFF),
+                  ]
+                : const [
+                    Color(0xFFE8E8E8),
+                    Color(0xFFF5F5F5),
+                    Color(0xFFE8E8E8),
+                  ],
           ),
         ),
       ),
@@ -181,10 +190,7 @@ class _TransaksiPerLayananSkeletonState
           const SizedBox(height: 6),
           _box(height: 11),
           const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity * 0.7,
-            child: _box(height: 11),
-          ),
+          SizedBox(width: double.infinity * 0.7, child: _box(height: 11)),
         ],
       ),
     );

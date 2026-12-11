@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 
@@ -60,7 +61,7 @@ class LoyaltySummaryCard extends StatelessWidget {
                     'RINGKASAN PERFORMA',
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       letterSpacing: 1.1,
                       color: AppPalette.muted,
                     ),
@@ -78,10 +79,13 @@ class LoyaltySummaryCard extends StatelessWidget {
                       align: CrossAxisAlignment.center,
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 58,
-                    color: const Color(0xFFF1F2F6),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 1,
+                      height: 54,
+                      child: ColoredBox(color: Color(0xFFF1F2F6)),
+                    ),
                   ),
                   Expanded(
                     child: _StatColumn(
@@ -91,10 +95,13 @@ class LoyaltySummaryCard extends StatelessWidget {
                       align: CrossAxisAlignment.center,
                     ),
                   ),
-                  Container(
-                    width: 1,
-                    height: 58,
-                    color: const Color(0xFFF1F2F6),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 1,
+                      height: 54,
+                      child: ColoredBox(color: Color(0xFFF1F2F6)),
+                    ),
                   ),
                   Expanded(
                     child: _StatColumn(
@@ -146,7 +153,7 @@ class _StatColumn extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 color: AppPalette.muted,
-                fontWeight: FontWeight.w500,
+                fontWeight: AppFont.w500,
               ),
             ),
           ),
@@ -160,7 +167,7 @@ class _StatColumn extends StatelessWidget {
               value,
               style: TextStyle(
                 fontSize: compact ? 18 : 28,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: color,
               ),
             ),

@@ -70,10 +70,7 @@ class _ModalInputQtyState extends State<ModalInputQty> {
 
   bool get _isWholeNumberUnit {
     final unit = widget.unit.trim().toLowerCase();
-    return unit == 'pcs' ||
-        unit == 'pcs.' ||
-        unit == 'piece' ||
-        unit == 'item';
+    return unit == 'pcs' || unit == 'pcs.' || unit == 'piece' || unit == 'item';
   }
 
   // Satuan berbasis luas: input dimensi (P × L dalam cm) dikonversi ke m².

@@ -49,7 +49,12 @@ class _OrangeSpinnerState extends State<OrangeSpinner>
 
               return Transform(
                 transform: Matrix4.identity()
-                  ..translateByDouble(radius * cos(angle), radius * sin(angle), 0, 1)
+                  ..translateByDouble(
+                    radius * cos(angle),
+                    radius * sin(angle),
+                    0,
+                    1,
+                  )
                   ..rotateZ(angle + pi / 2),
                 child: Opacity(
                   opacity: opacity,

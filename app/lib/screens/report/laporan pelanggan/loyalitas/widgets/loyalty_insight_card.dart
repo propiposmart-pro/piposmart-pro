@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 
@@ -58,7 +59,7 @@ class LoyaltyInsightCard extends StatelessWidget {
                   'EXCLUSIVE INSIGHT',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                     letterSpacing: 0.6,
                     color: Colors.white,
                   ),
@@ -70,7 +71,7 @@ class LoyaltyInsightCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: Colors.white,
                   ),
                 ),

@@ -1,11 +1,11 @@
 package controller
 
 import (
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"piposmart/internal/devices"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 	"strconv"
 	"time"
 )

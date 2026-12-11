@@ -118,7 +118,7 @@ class _SummaryCardState extends State<SummaryCard> {
                           hidden: _hidden,
                           canRead: canRead,
                           color: AppPalette.ink,
-                          fontSize: 26,
+                          fontSize: 22,
                         ),
                       ),
                       const SizedBox(width: 4),

@@ -53,9 +53,9 @@ class StatusProvider extends ChangeNotifier {
           "🔔 StatusProvider: OrderStatusChanged detected, refreshing data...",
         );
         fetchInitialData([
-          "Antrian",
-          "Proses",
-          "Siap Ambil",
+          "Diterima",
+          "Diproses",
+          "Siap Diambil",
           "Selesai",
           "Batal",
         ]);
@@ -70,9 +70,9 @@ class StatusProvider extends ChangeNotifier {
     _counts = {};
     notifyListeners();
     await fetchInitialData([
-      "Antrian",
-      "Proses",
-      "Siap Ambil",
+      "Diterima",
+      "Diproses",
+      "Siap Diambil",
       "Selesai",
       "Batal",
     ]);
@@ -123,7 +123,7 @@ class StatusProvider extends ChangeNotifier {
       if (_startDate != null) queryParams += "&start=$_startDate&end=$_endDate";
 
       const requestTimeout = Duration(seconds: 5);
-      final initialStatus = statuses.isEmpty ? 'Antrian' : statuses.first;
+      final initialStatus = statuses.isEmpty ? 'Diterima' : statuses.first;
       final queueUrl =
           '/status/queue?status=${Uri.encodeQueryComponent(initialStatus)}'
           '&page=1&limit=20&order=$_orderBy'
@@ -233,9 +233,9 @@ class StatusProvider extends ChangeNotifier {
       if (res.statusCode == 200) {
         // Refresh local data
         await fetchInitialData([
-          "Antrian",
-          "Proses",
-          "Siap Ambil",
+          "Diterima",
+          "Diproses",
+          "Siap Diambil",
           "Selesai",
           "Batal",
         ]);

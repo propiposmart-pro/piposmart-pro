@@ -1,8 +1,6 @@
 package fonnte
 
 import (
-	"time"
-	"piposmart/internal/config"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -11,8 +9,10 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
+	"piposmart/internal/config"
 	"strings"
 	"sync/atomic"
+	"time"
 )
 
 type SendResult struct {

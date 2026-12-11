@@ -105,7 +105,9 @@ class _LoadingButtonState extends State<LoadingButton>
           height: widget.height,
           decoration: BoxDecoration(
             color: _isActuallyDisabled
-                ? (widget.backgroundColor ?? AppPalette.primary).withValues(alpha: 0.7,)
+                ? (widget.backgroundColor ?? AppPalette.primary).withValues(
+                    alpha: 0.7,
+                  )
                 : widget.backgroundColor,
             borderRadius: BorderRadius.circular(widget.borderRadius),
           ),

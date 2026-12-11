@@ -83,13 +83,36 @@ class _NotaPreviewBody extends StatelessWidget {
   static final _estSelesai = _now.add(const Duration(days: 2));
 
   static final List<_DemoItem> _items = [
-    _DemoItem(name: 'Cuci Kiloan Reguler (2 Hari)', durasi: '2', durasiSatuan: 'Hari', qty: 2, satuan: 'Kg', hargaSatuan: 6000),
-    _DemoItem(name: 'Cuci Kiloan Ekspres (24 Jam)', durasi: '1', durasiSatuan: 'Hari', qty: 2, satuan: 'Kg', hargaSatuan: 12000),
+    _DemoItem(
+      name: 'Cuci Kiloan Reguler (2 Hari)',
+      durasi: '2',
+      durasiSatuan: 'Hari',
+      qty: 2,
+      satuan: 'Kg',
+      hargaSatuan: 6000,
+    ),
+    _DemoItem(
+      name: 'Cuci Kiloan Ekspres (24 Jam)',
+      durasi: '1',
+      durasiSatuan: 'Hari',
+      qty: 2,
+      satuan: 'Kg',
+      hargaSatuan: 12000,
+    ),
   ];
 
   static const List<Map<String, dynamic>> _optionalItems = [
-    {'service_name': 'Cuci Kiloan Reguler (2 Hari)', 'name': 'Kemeja', 'qty': 2},
-    {'service_name': 'Cuci Kiloan Reguler (2 Hari)', 'name': 'Celana Panjang', 'qty': 1, 'keterangan': 'sobek kecil'},
+    {
+      'service_name': 'Cuci Kiloan Reguler (2 Hari)',
+      'name': 'Kemeja',
+      'qty': 2,
+    },
+    {
+      'service_name': 'Cuci Kiloan Reguler (2 Hari)',
+      'name': 'Celana Panjang',
+      'qty': 1,
+      'keterangan': 'sobek kecil',
+    },
   ];
 
   static const double _jemputBiaya = 5000;
@@ -112,15 +135,17 @@ class _NotaPreviewBody extends StatelessWidget {
       'antar_alamat': 'Jl. Sudirman No. 5, Jakarta',
       'antar_biaya': _antarBiaya,
       'details': _items
-          .map((i) => {
-                'dtr_nama_layanan': i.name,
-                'dtr_qty': i.qty,
-                'dtr_satuan': i.satuan,
-                'dtr_subtotal': i.subtotal,
-                'duration': i.durasi,
-                'duration_unit': i.durasiSatuan,
-                'dtr_ready_at': _estSelesai.toIso8601String(),
-              })
+          .map(
+            (i) => {
+              'dtr_nama_layanan': i.name,
+              'dtr_qty': i.qty,
+              'dtr_satuan': i.satuan,
+              'dtr_subtotal': i.subtotal,
+              'duration': i.durasi,
+              'duration_unit': i.durasiSatuan,
+              'dtr_ready_at': _estSelesai.toIso8601String(),
+            },
+          )
           .toList(),
       'optional_items': _optionalItems,
       'tr_subtotal': subtotal,
@@ -131,7 +156,7 @@ class _NotaPreviewBody extends StatelessWidget {
       'tr_sisa': 0,
       'tr_cash': _cashAmount,
       'tr_status_pembayaran': 'Lunas',
-      'tr_status_order': 'Antrian',
+      'tr_status_order': 'Diterima',
     };
   }
 
@@ -140,7 +165,7 @@ class _NotaPreviewBody extends StatelessWidget {
     final snapshot = _demoSnapshot();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 72),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

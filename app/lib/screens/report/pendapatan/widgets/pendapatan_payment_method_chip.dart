@@ -23,7 +23,10 @@ class PendapatanPaymentMethodChip extends StatelessWidget {
   final String label;
   final String assetPath;
 
-  const PendapatanPaymentMethodChip({required this.label, required this.assetPath});
+  const PendapatanPaymentMethodChip({
+    required this.label,
+    required this.assetPath,
+  });
 
   @override
   Widget build(BuildContext context) {

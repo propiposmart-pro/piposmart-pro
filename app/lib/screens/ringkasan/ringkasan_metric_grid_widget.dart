@@ -59,7 +59,7 @@ class RingkasanMetricGridWidget extends StatelessWidget {
                   Text(
                     CurrencyFormatter.formatToRupiah(value),
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 15,
                       fontWeight: AppFont.w800,
                       color: color,
                     ),
