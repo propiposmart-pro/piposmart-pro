@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"piposmart/internal/config"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
@@ -100,10 +101,22 @@ func (h supportChat) typing(c *gin.Context) {
 	c.Status(204)
 }
 
+// supportInHours: Senin–Sabtu 08.00–17.00 WIB.
+func supportInHours(now time.Time) bool {
+	wib := now.In(time.FixedZone("WIB", 7*60*60))
+	if wib.Weekday() == time.Sunday {
+		return false
+	}
+	return wib.Hour() >= 8 && wib.Hour() < 17
+}
+
 func (h supportChat) status(c *gin.Context) {
 	c.JSON(200, gin.H{
 		"support_online": supportStaffOnline(c.Request.Context()),
 		"hours":          supportHours,
+		"in_hours":       supportInHours(time.Now()),
+		// Nomor telepon/WhatsApp CS (format 62xxx). Kosong = tombol telepon disembunyikan.
+		"phone": strings.TrimSpace(config.GetEnv("SUPPORT_PHONE", "")),
 	})
 }
 

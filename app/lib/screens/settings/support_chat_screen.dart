@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:web_socket_channel/io.dart';
 
 import 'support_chat_widgets.dart';
@@ -72,6 +73,8 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   String? _pendingClientId;
   bool _online = false;
   bool _typing = false;
+  String _phone = '';
+  bool _inHours = true;
   String _hours = 'Senin–Sabtu, 08.00–17.00 WIB';
   DateTime _lastTypingPing = DateTime(2000);
   final _recorder = AudioRecorder();
@@ -136,6 +139,9 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       setState(() {
         _online = data['support_online'] == true;
         _hours = data['hours']?.toString() ?? _hours;
+        _phone =
+            data['phone']?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '';
+        _inHours = data['in_hours'] != false;
       });
     } catch (_) {}
   }
@@ -333,6 +339,101 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     if (send && long && path != null) {
       await _sendFile(path, 'Pesan suara.m4a');
     }
+  }
+
+  Future<void> _showCallOptions() async {
+    final phone = _phone.startsWith('0') ? '62${_phone.substring(1)}' : _phone;
+    Future<void> open(Uri uri) async {
+      Navigator.pop(context);
+      final ok = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      ).catchError((_) => false);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak bisa membuka aplikasi telepon.')),
+        );
+      }
+    }
+
+    Widget option({
+      required IconData icon,
+      required Color color,
+      required String title,
+      required String subtitle,
+      required Uri uri,
+    }) => ListTile(
+      enabled: _inHours,
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: _inHours ? .12 : .06),
+        child: Icon(icon, color: _inHours ? color : AppPalette.muted),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: AppFont.w600),
+      ),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      onTap: () => open(uri),
+    );
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Hubungi Customer Support',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  _inHours
+                      ? 'Jam layanan: $_hours'
+                      : 'Di luar jam layanan ($_hours). Silakan tinggalkan pesan di chat, CS akan membalas saat jam layanan.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: _inHours ? AppPalette.muted : AppPalette.primary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              option(
+                icon: Icons.call_rounded,
+                color: AppPalette.primary,
+                title: 'Telepon',
+                subtitle: '+$phone',
+                uri: Uri(scheme: 'tel', path: '+$phone'),
+              ),
+              option(
+                icon: Icons.chat_rounded,
+                color: const Color(0xFF16A34A),
+                title: 'WhatsApp',
+                subtitle: 'Chat atau telepon lewat WhatsApp',
+                uri: Uri.parse('https://wa.me/$phone'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _newSession() async {
@@ -700,6 +801,13 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
           actions: [
+            if (inChat && _phone.isNotEmpty)
+              IconButton(
+                onPressed: _showCallOptions,
+                tooltip: 'Telepon CS',
+                icon: const Icon(Icons.call_outlined, size: 22),
+                color: _inHours ? AppPalette.primary : colors.onSurfaceVariant,
+              ),
             if (inChat && !closed && _id != null)
               IconButton(
                 onPressed: _sending ? null : _newSession,

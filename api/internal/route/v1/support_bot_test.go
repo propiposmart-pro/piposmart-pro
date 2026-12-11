@@ -2,6 +2,7 @@ package v1
 
 import (
 	"testing"
+	"time"
 
 	"piposmart/internal/model"
 
@@ -82,5 +83,21 @@ func TestSupportBotBackStep(t *testing.T) {
 	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "kembali"})
 	if thread.BotStep != botStepTopic || thread.Topic != "" {
 		t.Fatalf("back from sub: %+v", thread)
+	}
+}
+
+func TestSupportInHours(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*60*60)
+	cases := map[time.Time]bool{
+		time.Date(2026, 12, 11, 9, 0, 0, 0, wib):  true,  // Jumat pagi
+		time.Date(2026, 12, 11, 17, 0, 0, 0, wib): false, // tutup jam 17.00
+		time.Date(2026, 12, 12, 8, 0, 0, 0, wib):  true,  // Sabtu
+		time.Date(2026, 12, 13, 10, 0, 0, 0, wib): false, // Minggu
+		time.Date(2026, 12, 11, 7, 59, 0, 0, wib): false,
+	}
+	for at, want := range cases {
+		if got := supportInHours(at); got != want {
+			t.Errorf("%v: got %v want %v", at, got, want)
+		}
 	}
 }
