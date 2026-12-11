@@ -310,7 +310,24 @@ function Inbox() {
   const clock = (value: string) => new Date(value).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
   const day = (value: string) => new Date(value).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
   const query = search.trim().toLowerCase();
-  const visibleThreads = threads.filter((thread) => [readableName(thread), thread.account_id, thread.last_message].some((value) => value?.toLowerCase().includes(query)));
+  // Satu baris per pengguna: setiap kunjungan membuat sesi baru, jadi sesi
+  // dikelompokkan per akun dan yang terbaru ditampilkan.
+  const sessionsByAccount = new Map<string, Conversation[]>();
+  for (const thread of threads) {
+    const list = sessionsByAccount.get(thread.account_id) ?? [];
+    list.push(thread);
+    sessionsByAccount.set(thread.account_id, list);
+  }
+  for (const list of sessionsByAccount.values()) list.sort((a, b) => b.id - a.id);
+  const grouped = [...sessionsByAccount.values()].map((list) => ({
+    latest: list[0],
+    sessions: list,
+    // Sesi yang sudah selesai tidak lagi menunggu balasan.
+    unread: list.filter((row) => !row.closed).reduce((sum, row) => sum + row.support_unread, 0),
+  }));
+  const visibleThreads = grouped.filter(({ latest, sessions }) => [readableName(latest), latest.account_id, ...sessions.map((row) => row.last_message)].some((value) => value?.toLowerCase().includes(query)));
+  const activeSessions = activeThread ? sessionsByAccount.get(activeThread.account_id) ?? [] : [];
+  const sessionLabel = (row: Conversation) => `${row.updated_at ? `${new Date(row.updated_at).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} ${clock(row.updated_at)}` : `#${row.id}`}${row.topic ? ` · ${row.topic}` : ""}${row.closed ? " · Selesai" : " · Terbuka"}`;
   const pushLabel = pushEnabled ? "Matikan notifikasi browser" : "Aktifkan notifikasi browser";
 
   return (
@@ -334,10 +351,12 @@ function Inbox() {
           {!selected && error && <p role="alert" className="p-3 text-sm text-red-800">{error}</p>}
           {loading && <p className="p-3 text-sm text-slate-500">Memuat percakapan…</p>}
           {!loading && visibleThreads.length === 0 && <p className="p-3 text-sm text-slate-500">{query ? "Percakapan tidak ditemukan." : "Belum ada percakapan."}</p>}
-          {visibleThreads.map((thread) => (
-            <button type="button" key={thread.id} onClick={() => select(thread.id)} disabled={busy}
-              aria-current={selected === thread.id}
-              className={`mb-1 flex w-full items-center gap-3 rounded-xl p-2.5 text-left ${selected === thread.id ? "bg-primary/5 ring-1 ring-inset ring-primary/20" : "hover:bg-slate-50"}`}>
+          {visibleThreads.map(({ latest: thread, sessions, unread }) => {
+            const active = sessions.some((row) => row.id === selected);
+            return (
+            <button type="button" key={thread.account_id} onClick={() => select(thread.id)} disabled={busy}
+              aria-current={active}
+              className={`mb-1 flex w-full items-center gap-3 rounded-xl p-2.5 text-left ${active ? "bg-primary/5 ring-1 ring-inset ring-primary/20" : "hover:bg-slate-50"}`}>
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-bold text-primary">{readableName(thread).slice(0, 1).toUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
@@ -346,12 +365,14 @@ function Inbox() {
                 </span>
                 <span className="mt-1 flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-slate-500">{thread.last_message || (thread.closed ? "Percakapan selesai" : `Percakapan #${thread.id}`)}</span>
-                  {thread.support_unread > 0 && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{thread.support_unread}</span>}
-                  {thread.closed && !thread.support_unread && <span className="shrink-0 text-[11px] text-slate-500">Selesai</span>}
+                  {unread > 0 && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">{unread}</span>}
+                  {!unread && sessions.length > 1 && <span className="shrink-0 text-[11px] text-slate-500">{sessions.length} sesi</span>}
+                  {!unread && sessions.length === 1 && thread.closed && <span className="shrink-0 text-[11px] text-slate-500">Selesai</span>}
                 </span>
               </span>
             </button>
-          ))}
+            );
+          })}
           {threads.length >= 50 && <button type="button" className="w-full p-3 text-sm font-medium text-primary" onClick={loadInbox}>Muat percakapan lama</button>}
         </div>
       </aside>
@@ -364,7 +385,15 @@ function Inbox() {
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><UserRound size={18} /></span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-slate-900">{activeThread ? readableName(activeThread) : detail ? readableName(detail.conversation) : "Percakapan"}</p>
-                <p className="truncate text-xs text-slate-500">#{selected}{detail ? detail.conversation.closed ? " · Selesai" : " · Terbuka" : ""}{detail?.conversation.topic ? ` · ${detail.conversation.topic}${detail.conversation.sub_topic ? ` › ${detail.conversation.sub_topic}` : ""}` : ""}</p>
+                {activeSessions.length > 1 ? (
+                  <select aria-label="Pilih sesi" value={selected ?? ""} disabled={busy} onChange={(event) => select(Number(event.target.value))}
+                    className="max-w-full truncate rounded-md bg-transparent py-0.5 text-xs text-slate-500 outline-none hover:text-slate-700 focus:ring-2 focus:ring-primary/30">
+                    {activeSessions.map((row, index) => (
+                      <option key={row.id} value={row.id}>{index === 0 ? "Sesi terbaru" : `Sesi ${activeSessions.length - index}`} · {sessionLabel(row)}</option>
+                    ))}
+                  </select>
+                ) : null}
+                <p className={`${activeSessions.length > 1 ? "hidden" : ""} truncate text-xs text-slate-500`}>#{selected}{detail ? detail.conversation.closed ? " · Selesai" : " · Terbuka" : ""}{detail?.conversation.topic ? ` · ${detail.conversation.topic}${detail.conversation.sub_topic ? ` › ${detail.conversation.sub_topic}` : ""}` : ""}</p>
               </div>
             </div>
             {detail && !detail.conversation.closed && (
