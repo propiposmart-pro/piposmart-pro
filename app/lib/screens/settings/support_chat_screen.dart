@@ -867,33 +867,40 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
         _thread?['closed'] == true) {
       return const [];
     }
-    const change = 'Ganti topik';
-    final options = all.where((o) => o != change).toList();
-    final changeButton = all.contains(change)
-        ? Padding(
+    const nav = {
+      'Kembali': Icons.arrow_back_rounded,
+      'Ganti topik': Icons.swap_horiz_rounded,
+    };
+    final options = all.where((o) => !nav.containsKey(o)).toList();
+    final navOptions = all.where(nav.containsKey).toList();
+    final changeButton = navOptions.isEmpty
+        ? null
+        : Padding(
             padding: const EdgeInsets.only(left: 36, bottom: 6),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _sending
-                    ? null
-                    : () {
-                        _composer.text = change;
-                        _send();
-                      },
-                icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: const Text('Ganti topik'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppPalette.primary,
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w600,
+            child: Wrap(
+              spacing: 4,
+              children: [
+                for (final option in navOptions)
+                  TextButton.icon(
+                    onPressed: _sending
+                        ? null
+                        : () {
+                            _composer.text = option;
+                            _send();
+                          },
+                    icon: Icon(nav[option], size: 18),
+                    label: Text(option),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppPalette.primary,
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
                   ),
-                ),
-              ),
+              ],
             ),
-          )
-        : null;
+          );
     // Daftar dibalik karena ListView chat memakai reverse: true.
     return [
       ?changeButton,

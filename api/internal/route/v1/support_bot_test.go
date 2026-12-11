@@ -69,3 +69,18 @@ func TestSupportBotChangeTopic(t *testing.T) {
 		t.Fatalf("after re-pick: %+v", thread)
 	}
 }
+
+func TestSupportBotBackStep(t *testing.T) {
+	h := supportChat{db: dryDB(t)}
+	thread := model.SupportConversation{ID: 5, BotStep: botStepTopic}
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Inventory"})
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Stok tidak sesuai"})
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Kembali"})
+	if thread.BotStep != botStepSub || thread.Topic != "Inventory" || thread.SubTopic != "" {
+		t.Fatalf("back from describe: %+v", thread)
+	}
+	h.advanceBot(h.db, &thread, model.SupportMessage{Body: "kembali"})
+	if thread.BotStep != botStepTopic || thread.Topic != "" {
+		t.Fatalf("back from sub: %+v", thread)
+	}
+}

@@ -32,6 +32,8 @@ const (
 
 	// Opsi untuk kembali ke pilihan topik bila user salah pilih.
 	supportChangeTopic = "Ganti topik"
+	// Opsi untuk kembali satu langkah ke pertanyaan sebelumnya.
+	supportBack = "Kembali"
 
 	// Sesi yang diam 30 menit (dan tidak sedang menunggu balasan CS) ditutup,
 	// jadi kunjungan berikutnya mulai lagi dari sapaan.
@@ -155,14 +157,26 @@ func matchOption(input string, options []string) string {
 func (h supportChat) advanceBot(tx *gorm.DB, thread *model.SupportConversation, msg model.SupportMessage) (alert string) {
 	body := strings.TrimSpace(msg.Body)
 	describePrompt := "Silakan ceritakan kendala atau pertanyaanmu sedetail mungkin. Kamu juga bisa melampirkan foto, tangkapan layar, atau pesan suara."
+	// "Kembali" dari langkah ceritakan kendala: tampilkan lagi sub-topik.
+	if thread.BotStep == botStepDescribe && strings.EqualFold(body, supportBack) {
+		if subs, ok := supportSubTopics[thread.Topic]; ok {
+			thread.BotStep = botStepSub
+			thread.SubTopic = ""
+			_ = h.addBotMessage(tx, thread, "Baik, seputar "+thread.Topic+". Bagian mana yang ingin ditanyakan?", append(append([]string{}, subs...), supportBack))
+			return ""
+		}
+	}
 	if (thread.BotStep == botStepSub || thread.BotStep == botStepDescribe) &&
-		strings.EqualFold(body, supportChangeTopic) {
+		(strings.EqualFold(body, supportChangeTopic) || strings.EqualFold(body, supportBack)) {
 		thread.BotStep = botStepTopic
 		thread.Topic, thread.SubTopic = "", ""
 		_ = h.addBotMessage(tx, thread, "Oke, silakan pilih topik yang sesuai.", supportTopicOrder)
 		return ""
 	}
-	changeTopic := []string{supportChangeTopic}
+	changeTopic := []string{supportBack}
+	if _, ok := supportSubTopics[thread.Topic]; ok && thread.BotStep == botStepSub {
+		changeTopic = []string{supportBack, supportChangeTopic}
+	}
 	// Alert "chat baru" hanya untuk pesan pertama user di sesi ini.
 	newAlert := "new"
 	if thread.SupportUnread > 1 {
@@ -186,7 +200,7 @@ func (h supportChat) advanceBot(tx *gorm.DB, thread *model.SupportConversation, 
 		thread.Topic = topic
 		if subs, ok := supportSubTopics[topic]; ok {
 			thread.BotStep = botStepSub
-			_ = h.addBotMessage(tx, thread, "Baik, seputar "+topic+". Bagian mana yang ingin ditanyakan?", append(append([]string{}, subs...), supportChangeTopic))
+			_ = h.addBotMessage(tx, thread, "Baik, seputar "+topic+". Bagian mana yang ingin ditanyakan?", append(append([]string{}, subs...), supportBack))
 		} else {
 			thread.BotStep = botStepDescribe
 			_ = h.addBotMessage(tx, thread, describePrompt, changeTopic)
