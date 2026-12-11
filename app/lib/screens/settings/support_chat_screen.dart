@@ -957,14 +957,60 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     );
   }
 
-  static const _topicIcons = <String, IconData>{
-    'Akun & Login': Icons.person_outline_rounded,
-    'Transaksi & Nota': Icons.receipt_long_outlined,
-    'Pembayaran & Membership': Icons.workspace_premium_outlined,
-    'Printer & Perangkat': Icons.print_outlined,
-    'Inventory': Icons.inventory_2_outlined,
-    'Lainnya': Icons.help_outline_rounded,
+  // Ikon dan warna tiap topik/sub-topik, supaya menu tidak monoton.
+  static const _optionStyles = <String, (IconData, Color)>{
+    'Akun & Login': (Icons.person_outline_rounded, Color(0xFF2563EB)),
+    'Transaksi & Nota': (Icons.receipt_long_outlined, Color(0xFF059669)),
+    'Pembayaran & Membership': (
+      Icons.workspace_premium_outlined,
+      Color(0xFFD97706),
+    ),
+    'Printer & Perangkat': (Icons.print_outlined, Color(0xFF7C3AED)),
+    'Inventory': (Icons.inventory_2_outlined, Color(0xFF0891B2)),
+    'Lainnya': (Icons.help_outline_rounded, Color(0xFF64748B)),
+    // Akun & Login
+    'Tidak bisa masuk / lupa password': (
+      Icons.lock_reset_rounded,
+      Color(0xFF2563EB),
+    ),
+    'Ganti nomor HP atau email': (
+      Icons.alternate_email_rounded,
+      Color(0xFF0891B2),
+    ),
+    'Kelola karyawan & akses': (Icons.groups_2_outlined, Color(0xFF7C3AED)),
+    // Transaksi & Nota
+    'Transaksi tidak tersimpan': (Icons.cloud_off_outlined, Color(0xFFDC2626)),
+    'Nota tidak terkirim atau salah': (
+      Icons.mark_chat_unread_outlined,
+      Color(0xFF059669),
+    ),
+    'Edit / batalkan transaksi': (Icons.edit_note_rounded, Color(0xFFD97706)),
+    // Pembayaran & Membership
+    'Pembayaran gagal': (Icons.credit_card_off_outlined, Color(0xFFDC2626)),
+    'Paket belum aktif': (Icons.hourglass_top_rounded, Color(0xFFD97706)),
+    'Tagihan atau invoice': (Icons.request_quote_outlined, Color(0xFF059669)),
+    // Printer & Perangkat
+    'Printer tidak terhubung': (
+      Icons.bluetooth_disabled_rounded,
+      Color(0xFF2563EB),
+    ),
+    'Hasil cetak tidak sesuai': (
+      Icons.print_disabled_outlined,
+      Color(0xFF7C3AED),
+    ),
+    'Aplikasi error atau lambat': (
+      Icons.bug_report_outlined,
+      Color(0xFFDC2626),
+    ),
+    // Inventory
+    'Stok tidak sesuai': (Icons.rule_rounded, Color(0xFFD97706)),
+    'Tambah atau edit barang': (Icons.add_box_outlined, Color(0xFF059669)),
+    'Laporan inventory': (Icons.bar_chart_rounded, Color(0xFF0891B2)),
   };
+
+  static (IconData, Color) _optionStyle(String option) =>
+      _optionStyles[option] ??
+      (Icons.chat_bubble_outline_rounded, AppPalette.primary);
 
   List<Widget> _quickReplies() {
     final last = _messages.isEmpty ? null : _messages.first;
@@ -1054,14 +1100,15 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: AppPalette.primarySoft,
+                            color: _optionStyle(
+                              options[i],
+                            ).$2.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Icon(
-                            _topicIcons[options[i]] ??
-                                Icons.chat_bubble_outline_rounded,
+                            _optionStyle(options[i]).$1,
                             size: 18,
-                            color: AppPalette.primary,
+                            color: _optionStyle(options[i]).$2,
                           ),
                         ),
                         const SizedBox(width: 12),
