@@ -11,6 +11,7 @@ import 'package:piposmart_pro/screens/inventory/inventory_units_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -731,6 +732,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
   Future<void> _pickInDate() async {
     final picked = await showDatePicker(
       context: context,
+      builder: inventoryPickerTheme,
       initialDate: _inDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
@@ -739,10 +741,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_inDate),
-      builder: (ctx, child) => MediaQuery(
-        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
+      builder: inventoryPickerTheme,
     );
     if (!mounted) return;
     final t = time ?? TimeOfDay.fromDateTime(_inDate);

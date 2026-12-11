@@ -67,6 +67,7 @@ class InventoryDateRangeFields extends StatelessWidget {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
+      builder: inventoryPickerTheme,
       initialDate: (isStart ? value.start : value.end) ?? now,
       firstDate: DateTime(2020),
       lastDate: now,
@@ -243,3 +244,42 @@ Widget inventoryFilterActions({
     ],
   ),
 );
+
+/// Tema date/time picker inventory: header merah, isi putih (sesuai desain).
+Widget inventoryPickerTheme(BuildContext context, Widget? child) {
+  final base = Theme.of(context);
+  return Theme(
+    data: base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: const Color(0xFFB80000),
+        onPrimary: Colors.white,
+        surface: Colors.white,
+        onSurface: const Color(0xFF1F2933),
+      ),
+      dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: const Color(0xFFB80000),
+        headerForegroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        todayBorder: const BorderSide(color: Color(0xFFB80000)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: const Color(0xFFB80000)),
+      ),
+      timePickerTheme: const TimePickerThemeData(
+        backgroundColor: Colors.white,
+        dialBackgroundColor: Color(0xFFEDEDED),
+        dayPeriodColor: Color(0xFFFFE3E6),
+        dialHandColor: Color(0xFFB80000),
+        hourMinuteColor: Color(0xFFB80000),
+        hourMinuteTextColor: Colors.white,
+      ),
+    ),
+    child: MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -131,6 +132,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
+      builder: inventoryPickerTheme,
       initialDate: _date,
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now(),
@@ -139,10 +141,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_date),
-      builder: (ctx, child) => MediaQuery(
-        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
+      builder: inventoryPickerTheme,
     );
     if (!mounted) return;
     final t = time ?? TimeOfDay.fromDateTime(_date);
