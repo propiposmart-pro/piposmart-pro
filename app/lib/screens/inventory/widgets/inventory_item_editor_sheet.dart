@@ -879,28 +879,47 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
             ),
           ),
         );
-        return AlertDialog(
+        return Dialog(
           backgroundColor: Colors.white,
-          title: const Text(
-            'Pilih Foto',
-            style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          content: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              option(ImageSource.camera, Icons.photo_camera_outlined, 'Kamera'),
-              option(ImageSource.gallery, Icons.image_outlined, 'Galeri'),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text(
-                'Batal',
-                style: TextStyle(color: AppPalette.primary),
-              ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 10, 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pilih Foto',
+                  style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    option(
+                      ImageSource.camera,
+                      Icons.photo_camera_outlined,
+                      'Kamera',
+                    ),
+                    option(ImageSource.gallery, Icons.image_outlined, 'Galeri'),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(color: AppPalette.primary),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
