@@ -152,8 +152,7 @@ class _DiscountModalState extends State<DiscountModal> {
                         itemCount:
                             activeDiscounts.length +
                             (selectedDiskon != null ? 1 : 0),
-                        separatorBuilder: (_, _) =>
-                            const Divider(height: 1, indent: 16, endIndent: 16),
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           if (selectedDiskon != null && index == 0) {
                             return _buildNoDiscountItem(transactionProvider);
@@ -296,80 +295,111 @@ class _DiscountModalState extends State<DiscountModal> {
     NumberFormat formatter,
     TransactionProvider provider,
   ) {
-    return InkWell(
-      onTap: () {
-        provider.selectDiskon(isSelected ? null : discount);
-        Navigator.pop(context);
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Row(
-          children: [
-            Container(
-              width: 4,
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppPalette.primary,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    discount.nama,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: AppFont.w600,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _getDiscountDescription(discount, formatter),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF888888),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppPalette.primary.withValues(alpha: 0.12)
-                    : AppPalette.primary,
-                borderRadius: BorderRadius.circular(999),
-                border: isSelected
-                    ? Border.all(color: AppPalette.primary, width: 1.5)
-                    : null,
-              ),
-              child: Text(
-                isSelected ? 'Terpilih' : 'Pilih',
-                style: TextStyle(
-                  color: isSelected ? AppPalette.primary : Colors.white,
-                  fontSize: 14,
-                  fontWeight: AppFont.w600,
-                ),
-              ),
-            ),
-            if (isSelected)
+    final displayValue = discount.tipe.toLowerCase() == 'persen'
+        ? discount.formattedPercentage
+        : formatter.format(discount.nilai);
+    final schedule = discount.isRecurring
+        ? 'Setiap: ${discount.hariText}'
+        : '${DateFormat('dd MMM yyyy').format(discount.tanggalMulai)} - '
+              '${DateFormat('dd MMM yyyy').format(discount.tanggalAkhir)}';
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: isSelected ? AppPalette.primary : const Color(0xFFE7EBF0),
+          width: isSelected ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          provider.selectDiskon(isSelected ? null : discount);
+          Navigator.pop(context);
+        },
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Container(
-                margin: const EdgeInsets.only(left: 6),
-                width: 20,
-                height: 20,
-                decoration: const BoxDecoration(
-                  color: AppPalette.primary,
-                  shape: BoxShape.circle,
+                width: 92,
+                color: AppPalette.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        displayValue,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: AppFont.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'POTONGAN',
+                      style: TextStyle(
+                        fontSize: 9,
+                        letterSpacing: .8,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.check, size: 12, color: Colors.white),
               ),
-          ],
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              discount.nama,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: AppFont.w800,
+                                color: AppPalette.ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _PickBadge(isSelected: isSelected),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        _getDiscountDescription(discount, formatter),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        schedule,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      const _ActiveBadge(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -381,6 +411,52 @@ class _DiscountModalState extends State<DiscountModal> {
     }
     return 'Potongan: ${formatter.format(discount.nilai)} / Transaksi';
   }
+}
+
+class _PickBadge extends StatelessWidget {
+  final bool isSelected;
+  const _PickBadge({required this.isSelected});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: isSelected
+          ? AppPalette.primary.withValues(alpha: .12)
+          : AppPalette.primary,
+      borderRadius: BorderRadius.circular(999),
+      border: isSelected ? Border.all(color: AppPalette.primary) : null,
+    ),
+    child: Text(
+      isSelected ? 'Terpilih' : 'Pilih',
+      style: TextStyle(
+        color: isSelected ? AppPalette.primary : Colors.white,
+        fontSize: 12,
+        fontWeight: AppFont.w700,
+      ),
+    ),
+  );
+}
+
+class _ActiveBadge extends StatelessWidget {
+  const _ActiveBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: const Color(0xFFDDF7EA),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: const Text(
+      'Aktif',
+      style: TextStyle(
+        color: Color(0xFF17A673),
+        fontSize: 10,
+        fontWeight: AppFont.w700,
+      ),
+    ),
+  );
 }
 
 void showDiscountModal(

@@ -100,10 +100,19 @@ class _SummaryCardState extends State<SummaryCard> {
                           ),
                         ),
                       ),
-                      _InfoDot(
-                        onTap: () => _explain(
-                          'Penjualan Hari Ini',
-                          'Total nilai pesanan yang dibuat hari ini, termasuk yang belum dibayar.',
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: _toggleHidden,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            _hidden
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 17,
+                            color: AppPalette.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -119,21 +128,6 @@ class _SummaryCardState extends State<SummaryCard> {
                           canRead: canRead,
                           color: AppPalette.ink,
                           fontSize: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      InkWell(
-                        onTap: _toggleHidden,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            _hidden
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            size: 20,
-                            color: AppPalette.muted,
-                          ),
                         ),
                       ),
                     ],
@@ -180,10 +174,6 @@ class _SummaryCardState extends State<SummaryCard> {
                 color: AppPalette.success,
                 hidden: _hidden,
                 canRead: canRead,
-                onInfo: () => _explain(
-                  'Pendapatan Bersih',
-                  'Uang yang diterima hari ini dikurangi pengeluaran hari ini.',
-                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -194,36 +184,11 @@ class _SummaryCardState extends State<SummaryCard> {
                 color: const Color(0xFF2F6FE4),
                 hidden: _hidden,
                 canRead: canRead,
-                onInfo: () => _explain(
-                  'Pendapatan Kotor',
-                  'Semua uang yang diterima hari ini dari pembayaran pesanan, sebelum dikurangi pengeluaran.',
-                ),
               ),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _InfoDot extends StatelessWidget {
-  final VoidCallback onTap;
-  const _InfoDot({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: const Padding(
-        padding: EdgeInsets.all(4),
-        child: Icon(
-          Icons.info_outline_rounded,
-          size: 15,
-          color: AppPalette.muted,
-        ),
-      ),
     );
   }
 }
@@ -234,7 +199,6 @@ class _MetricTile extends StatelessWidget {
   final Color color;
   final bool hidden;
   final bool canRead;
-  final VoidCallback onInfo;
 
   const _MetricTile({
     required this.label,
@@ -242,7 +206,6 @@ class _MetricTile extends StatelessWidget {
     required this.color,
     required this.hidden,
     required this.canRead,
-    required this.onInfo,
   });
 
   @override
@@ -273,7 +236,6 @@ class _MetricTile extends StatelessWidget {
                   ),
                 ),
               ),
-              _InfoDot(onTap: onInfo),
             ],
           ),
           const SizedBox(height: 4),

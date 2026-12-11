@@ -48,12 +48,12 @@
 
         /* ── Header ── */
         .header-band {
-            width: 100%;
+            width: min(100%, 640px);
             background:
                 radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 55%),
                 linear-gradient(160deg, var(--brand) 0%, #A10F2E 100%);
             color: #fff;
-            padding: 36px 24px 84px;
+            padding: 34px 24px 78px;
             text-align: center;
             position: relative;
             overflow: hidden;
@@ -98,13 +98,13 @@
 
         /* ── Card ── */
         .card {
-            width: calc(100% - 32px);
-            max-width: 440px;
-            margin: -60px auto 0;
+            width: min(calc(100% - 24px), 520px);
+            max-width: 520px;
+            margin: -54px auto 0;
             background: var(--surface);
             border-radius: var(--radius);
             box-shadow: var(--shadow);
-            padding: 20px 18px 24px;
+            padding: 22px 22px 30px;
             position: relative;
             z-index: 2;
         }
@@ -186,8 +186,8 @@
             gap: 12px; padding: 16px 4px 6px;
         }
         .customer-name {
-            font-size: 20px; font-weight: 700; letter-spacing: -.01em;
-            word-break: break-word;
+            font-size: 17px; font-weight: 700; letter-spacing: -.01em;
+            line-height: 1.25; overflow-wrap: anywhere;
         }
         .customer-address { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
@@ -211,7 +211,10 @@
             font-size: 11px; font-weight: 600; color: var(--muted);
             text-transform: uppercase; letter-spacing: .06em;
         }
-        .info-item .value { font-size: 14px; font-weight: 600; margin-top: 3px; color: var(--ink); }
+        .info-item .value {
+            font-size: 13px; font-weight: 600; line-height: 1.25;
+            margin-top: 3px; color: var(--ink); overflow-wrap: anywhere;
+        }
 
         /* ── Antar jemput ── */
         .aj-section { margin-top: 18px; }
@@ -360,7 +363,7 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
         @media (min-width: 640px) {
-            .card { padding: 26px 28px 30px; }
+            .card { padding: 28px 30px 34px; }
             .info-grid { grid-template-columns: 1fr 1fr 1fr; }
         }
     </style>
