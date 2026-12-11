@@ -118,6 +118,19 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     ];
   }
 
+  /// Stok tersedia dalam satuan yang dipilih (untuk Kurangi Stok).
+  double? get _available {
+    final item = _item;
+    if (item == null) return null;
+    final stock = (item['stock'] as num?)?.toDouble() ?? 0;
+    final usage = item['usage_unit']?.toString() ?? '';
+    final conversion = (item['usage_conversion'] as num?)?.toDouble() ?? 0;
+    if (usage.isNotEmpty && _unit == usage && usage != item['unit']) {
+      return conversion > 0 ? stock * conversion : stock;
+    }
+    return stock;
+  }
+
   void _selectItem(String? id) {
     _itemID = id;
     final units = _units;
@@ -168,8 +181,9 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
       final price = _parsePrice(_price.text);
       if (price == null || price <= 0) return false;
       if (_asExpense && _expenseCategoryID == null) return false;
-    } else if (_note.text.trim().isEmpty) {
-      return false;
+    } else {
+      if (_note.text.trim().isEmpty) return false;
+      if (qty > (_available ?? 0)) return false;
     }
     return true;
   }
@@ -233,6 +247,16 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     }
     if (_isIn && _asExpense && _expenseCategoryID == null) {
       errors['expense'] = 'Pilih kategori pengeluaran';
+    }
+    final available = _available;
+    if (!_isIn &&
+        qty != null &&
+        qty > 0 &&
+        available != null &&
+        qty > available) {
+      errors['qty'] = available <= 0
+          ? 'Stok item ini sudah habis'
+          : 'Melebihi stok tersedia (${_fmt(available)} ${_unit ?? ''})';
     }
     if (!_isIn && _note.text.trim().isEmpty) {
       errors['note'] = 'Alasan stok keluar wajib diisi';
@@ -373,6 +397,19 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                       suffix: _unitSuffix(),
                     ),
                     _error('qty'),
+                    if (!_isIn && _available != null && _errors['qty'] == null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5, left: 2),
+                        child: Text(
+                          'Stok tersedia: ${_fmt(_available!)} ${_unit ?? ''}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: (_parseQty(_qty.text) ?? 0) > _available!
+                                ? AppPalette.danger
+                                : AppPalette.muted,
+                          ),
+                        ),
+                      ),
                     _label(
                       Icons.calendar_month_outlined,
                       _isIn ? 'Tanggal Stok Masuk' : 'Tanggal Stok Keluar',
@@ -521,29 +558,30 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                   ),
                 ),
               );
-            }).toList()..add(
-              const DropdownMenuItem(
-                value: '__new__',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 18,
-                      color: AppPalette.primary,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Tambah Item',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: AppFont.w700,
+            }).toList()..addAll([
+              if (_isIn)
+                const DropdownMenuItem(
+                  value: '__new__',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.add_circle_outline_rounded,
+                        size: 18,
                         color: AppPalette.primary,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 8),
+                      Text(
+                        'Tambah Item',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: AppFont.w700,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+            ]),
         onChanged: (v) {
           if (v == '__new__') {
             _addNewItem();
