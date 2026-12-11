@@ -229,6 +229,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(10),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     CircleAvatar(
                       radius: 26,
@@ -334,11 +335,27 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     }
   }
 
+  Future<int?> _startSession() async {
+    final response = await ApiClient.post(
+      '/support-chat/start',
+      token: AuthStorage.token,
+    );
+    if (response.statusCode != 200) return null;
+    return (jsonDecode(response.body)['conversation_id'] as num?)?.toInt();
+  }
+
   Future<void> _refresh() async {
     if (_draft) return;
     final request = ++_request;
     final id = _id;
     try {
+      if (id == null && !_showHistory) {
+        final started = await _startSession();
+        if (!mounted || request != _request) return;
+        if (started == null) throw StateError('Chat unavailable');
+        _select(started, preserveDraft: true);
+        return;
+      }
       final response = await ApiClient.get(
         id == null ? '/support-chat' : '/support-chat/$id/messages',
         token: AuthStorage.token,
@@ -500,12 +517,23 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     }
     setState(() => _sending = true);
     try {
-      final id = _id;
-      final response = await ApiClient.post(
-        id == null ? '/support-chat' : '/support-chat/$id/messages',
+      var id = _id ?? await _startSession();
+      if (id == null) throw StateError('Send failed');
+      var response = await ApiClient.post(
+        '/support-chat/$id/messages',
         body: {'body': body, 'client_id': _pendingClientId},
         token: AuthStorage.token,
       );
+      if (response.statusCode == 409) {
+        // Sesi lama sudah berakhir: mulai sesi baru lalu kirim ulang.
+        id = await _startSession();
+        if (id == null) throw StateError('Send failed');
+        response = await ApiClient.post(
+          '/support-chat/$id/messages',
+          body: {'body': body, 'client_id': _newClientId()},
+          token: AuthStorage.token,
+        );
+      }
       if (!mounted) return;
       if (response.statusCode != 201) throw StateError('Send failed');
       final message = jsonDecode(response.body);
@@ -536,42 +564,6 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     _socket?.sink.close();
     _composer.dispose();
     super.dispose();
-  }
-
-  Future<void> _reopen() async {
-    final id = _id;
-    if (id == null || _sending) return;
-    int? activeId;
-    setState(() => _sending = true);
-    try {
-      final response = await ApiClient.post(
-        '/support-chat/$id/reopen',
-        token: AuthStorage.token,
-      );
-      if (!mounted) return;
-      if (response.statusCode == 409) {
-        activeId = jsonDecode(response.body)['active_conversation_id'] as int?;
-        if (activeId == null) throw StateError('Active conversation missing');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Membuka percakapan yang masih aktif.')),
-        );
-      } else if (response.statusCode == 204) {
-        await _refresh();
-      } else {
-        throw StateError('Reopen failed');
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Chat gagal dibuka kembali. Coba lagi.'),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _sending = false);
-    }
-    if (mounted && activeId != null) _select(activeId);
   }
 
   @override
@@ -698,12 +690,14 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                               ),
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
                               child: FilledButton(
-                                onPressed: _sending ? null : _reopen,
+                                onPressed: _sending
+                                    ? null
+                                    : () => _select(null),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: AppPalette.primary,
                                   foregroundColor: Colors.white,
                                 ),
-                                child: const Text('Buka kembali'),
+                                child: const Text('Mulai chat baru'),
                               ),
                             )
                           : _composerBar(context),
@@ -767,7 +761,10 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     final atStart = _messages.length < 50;
     final rows = <Widget>[
       if (_typing) const SupportTypingBubble(),
-      for (var i = 0; i < _messages.length; i++) _messageRow(context, i),
+      for (var i = 0; i < _messages.length; i++) ...[
+        if (i == 0) ..._quickReplies(),
+        _messageRow(context, i),
+      ],
       if (!atStart)
         Center(
           child: TextButton(
@@ -778,7 +775,6 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             ),
           ),
         ),
-      if (atStart) SupportWelcomeCard(hours: _hours),
     ];
     return ListView.builder(
       reverse: true,
@@ -787,6 +783,48 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       itemCount: rows.length,
       itemBuilder: (context, index) => rows[index],
     );
+  }
+
+  List<Widget> _quickReplies() {
+    final last = _messages.isEmpty ? null : _messages.first;
+    final options = (last?['options'] as List?)?.cast<String>() ?? const [];
+    if (last == null ||
+        last['from_bot'] != true ||
+        options.isEmpty ||
+        _thread?['closed'] == true) {
+      return const [];
+    }
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final option in options)
+              ActionChip(
+                label: Text(option),
+                labelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w600,
+                  color: AppPalette.primary,
+                ),
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: AppPalette.primaryBorder),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                onPressed: _sending
+                    ? null
+                    : () {
+                        _composer.text = option;
+                        _send();
+                      },
+              ),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _statusLine(bool closed) {

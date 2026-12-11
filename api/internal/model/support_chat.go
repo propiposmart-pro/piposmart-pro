@@ -11,6 +11,9 @@ type SupportConversation struct {
 	LastMessageID uint64    `json:"last_message_id"`
 	AccountReadID uint64    `json:"account_read_id"`
 	SupportReadID uint64    `json:"support_read_id"`
+	BotStep       string    `json:"bot_step" gorm:"size:16"`
+	Topic         string    `json:"topic" gorm:"size:64"`
+	SubTopic      string    `json:"sub_topic" gorm:"size:128"`
 	UpdatedAt     time.Time `json:"updated_at" gorm:"index"`
 }
 
@@ -19,6 +22,8 @@ type SupportMessage struct {
 	ConversationID uint64    `json:"conversation_id" gorm:"index;not null"`
 	SenderID       string    `json:"-" gorm:"size:64;not null;uniqueIndex:idx_support_sender_retry"`
 	FromSupport    bool      `json:"from_support" gorm:"uniqueIndex:idx_support_sender_retry"`
+	FromBot        bool      `json:"from_bot"`
+	Options        []string  `json:"options,omitempty" gorm:"serializer:json;type:text"`
 	ClientID       *string   `json:"-" gorm:"size:36;uniqueIndex:idx_support_sender_retry"`
 	Body           string    `json:"body" gorm:"type:text;not null"`
 	AttachmentURL  string    `json:"attachment_url,omitempty" gorm:"size:512"`

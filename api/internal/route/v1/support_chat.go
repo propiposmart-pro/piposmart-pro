@@ -43,6 +43,7 @@ func registerSupportAccountRoutes(group *gin.RouterGroup, db *gorm.DB) {
 	r.POST("/:id/read", h.read)
 	r.POST("/:id/reopen", h.reopen)
 	r.POST("/:id/typing", h.typing)
+	r.POST("/start", h.start)
 	r.POST("/upload", h.upload)
 	r.GET("/status", h.status)
 	r.GET("/live", h.live)
@@ -123,6 +124,7 @@ func (h supportChat) list(c *gin.Context) {
 		AccountName string `json:"account_name"`
 		LastMessage string `json:"last_message"`
 	}
+	expireIdleSupport(h.db.WithContext(c.Request.Context()))
 	rows := make([]summary, 0)
 	q := h.scope(c, h.db.WithContext(c.Request.Context())).
 		Joins("LEFT JOIN support_messages sm ON sm.id = support_conversations.last_message_id AND sm.conversation_id = support_conversations.id")
@@ -210,6 +212,10 @@ func (h supportChat) send(c *gin.Context) {
 	var thread model.SupportConversation
 	var msg model.SupportMessage
 	created := false
+	alert := ""
+	if !h.staff {
+		expireIdleSupport(h.db.WithContext(c.Request.Context()))
+	}
 	lock := clause.Locking{Strength: "UPDATE"}
 	err := h.db.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
 		findExisting := func() (bool, error) {
@@ -264,9 +270,13 @@ func (h supportChat) send(c *gin.Context) {
 		if h.staff {
 			thread.AccountUnread++
 			thread.SupportReadID = msg.ID
+			if thread.BotStep != "" {
+				thread.BotStep = botStepDone
+			}
 		} else {
 			thread.SupportUnread++
 			thread.AccountReadID = msg.ID
+			alert = h.advanceBot(tx, &thread, msg)
 		}
 		return tx.Save(&thread).Error
 	})
@@ -276,6 +286,7 @@ func (h supportChat) send(c *gin.Context) {
 	}
 	if created {
 		supportClearTyping(c.Request.Context(), thread.ID, h.staff)
+		h.supportGroupAlert(thread, alert, msg.Body)
 		h.broadcast(thread)
 		go h.notify(thread)
 	}

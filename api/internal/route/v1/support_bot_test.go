@@ -1,0 +1,54 @@
+package v1
+
+import (
+	"testing"
+
+	"piposmart/internal/model"
+
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
+)
+
+func dryDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(mysql.New(mysql.Config{DSN: "u:p@tcp(127.0.0.1:1)/x", SkipInitializeWithVersion: true}), &gorm.Config{DryRun: true, DisableAutomaticPing: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestSupportBotFlow(t *testing.T) {
+	h := supportChat{db: dryDB(t)}
+	tx := h.db
+	thread := model.SupportConversation{ID: 1, BotStep: botStepTopic}
+
+	if alert := h.advanceBot(tx, &thread, model.SupportMessage{Body: "printer & perangkat"}); alert != "new" {
+		t.Fatalf("topic pick alert = %q", alert)
+	}
+	if thread.Topic != "Printer & Perangkat" || thread.BotStep != botStepSub {
+		t.Fatalf("after topic: %+v", thread)
+	}
+	if alert := h.advanceBot(tx, &thread, model.SupportMessage{Body: "Printer tidak terhubung"}); alert != "" || thread.BotStep != botStepDescribe {
+		t.Fatalf("after sub: %q %+v", alert, thread)
+	}
+	if alert := h.advanceBot(tx, &thread, model.SupportMessage{Body: "printer bluetooth tidak muncul"}); alert != "summary" || thread.BotStep != botStepHandoff {
+		t.Fatalf("after describe: %q %+v", alert, thread)
+	}
+	if alert := h.advanceBot(tx, &thread, model.SupportMessage{Body: "halo?"}); alert != "" {
+		t.Fatalf("after handoff the bot must stay quiet, got %q", alert)
+	}
+}
+
+func TestSupportBotDirectQuestion(t *testing.T) {
+	h := supportChat{db: dryDB(t)}
+	thread := model.SupportConversation{ID: 2, BotStep: botStepTopic}
+	alert := h.advanceBot(h.db, &thread, model.SupportMessage{Body: "Nota saya tidak terkirim ke pelanggan"})
+	if alert != "new+summary" || thread.BotStep != botStepHandoff || thread.Topic != "Lainnya" {
+		t.Fatalf("direct question: %q %+v", alert, thread)
+	}
+	thread = model.SupportConversation{ID: 3, BotStep: botStepTopic}
+	if alert := h.advanceBot(h.db, &thread, model.SupportMessage{Body: "p"}); alert != "new" || thread.BotStep != botStepDescribe {
+		t.Fatalf("short unknown input: %q %+v", alert, thread)
+	}
+}

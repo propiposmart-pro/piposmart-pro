@@ -19,9 +19,12 @@ type Conversation = {
   support_unread: number;
   last_message_id: number;
   account_read_id?: number;
+  topic?: string;
+  sub_topic?: string;
+  bot_step?: string;
 };
 type Message = {
-  id: number; from_support: boolean; body: string; created_at: string;
+  id: number; from_support: boolean; from_bot?: boolean; options?: string[]; body: string; created_at: string;
   attachment_url?: string; attachment_type?: "image" | "file" | "audio"; attachment_name?: string; attachment_size?: number;
 };
 type Detail = { conversation: Conversation; messages: Message[]; typing?: boolean };
@@ -361,7 +364,7 @@ function Inbox() {
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><UserRound size={18} /></span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-slate-900">{activeThread ? readableName(activeThread) : detail ? readableName(detail.conversation) : "Percakapan"}</p>
-                <p className="truncate text-xs text-slate-500">#{selected}{detail ? detail.conversation.closed ? " · Selesai" : " · Terbuka" : ""}</p>
+                <p className="truncate text-xs text-slate-500">#{selected}{detail ? detail.conversation.closed ? " · Selesai" : " · Terbuka" : ""}{detail?.conversation.topic ? ` · ${detail.conversation.topic}${detail.conversation.sub_topic ? ` › ${detail.conversation.sub_topic}` : ""}` : ""}</p>
               </div>
             </div>
             {detail && !detail.conversation.closed && (
@@ -392,12 +395,18 @@ function Inbox() {
                     {(!index || day(messages[index - 1].created_at) !== day(message.created_at)) && (
                       <div className="my-2 self-center rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">{day(message.created_at)}</div>
                     )}
-                    <div className={`max-w-[86%] whitespace-pre-wrap break-words px-3 py-2 text-sm leading-relaxed shadow-sm sm:max-w-[72%] ${message.from_support ? "self-end rounded-2xl rounded-br-sm bg-primary text-white" : "self-start rounded-2xl rounded-bl-sm bg-white text-slate-900"}`}>
+                    <div className={`max-w-[86%] whitespace-pre-wrap break-words px-3 py-2 text-sm leading-relaxed shadow-sm sm:max-w-[72%] ${message.from_bot ? "self-end rounded-2xl rounded-br-sm bg-slate-200 text-slate-700" : message.from_support ? "self-end rounded-2xl rounded-br-sm bg-primary text-white" : "self-start rounded-2xl rounded-bl-sm bg-white text-slate-900"}`}>
+                      {message.from_bot && <span className="mb-0.5 block text-[11px] font-semibold text-slate-500">Bot otomatis</span>}
                       {message.attachment_url && <Attachment message={message} outgoing={message.from_support} />}
                       {message.body && <span className={message.attachment_url ? "mt-1.5 block" : ""}>{message.body}</span>}
-                      <span className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] ${message.from_support ? "text-white/75" : "text-slate-500"}`}>
+                      {!!message.options?.length && (
+                        <span className="mt-1.5 flex flex-wrap gap-1">
+                          {message.options.map((option) => <span key={option} className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-600">{option}</span>)}
+                        </span>
+                      )}
+                      <span className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] ${message.from_support && !message.from_bot ? "text-white/75" : "text-slate-500"}`}>
                         <time dateTime={message.created_at}>{clock(message.created_at)}</time>
-                        {message.from_support && (message.id <= (detail.conversation.account_read_id ?? 0)
+                        {message.from_support && !message.from_bot && (message.id <= (detail.conversation.account_read_id ?? 0)
                           ? <CheckCheck size={14} className="text-sky-200" aria-label="Dibaca" />
                           : <Check size={14} aria-label="Terkirim" />)}
                       </span>
