@@ -6,6 +6,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/providers/kategori_pengeluaran_provider.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_editor_sheet.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 
 /// Sheet "Tambah Stok" (type `in`) / "Kurangi Stok" (type `out`).
@@ -41,6 +42,9 @@ class InventoryStockFormSheet extends StatefulWidget {
         adjust: adjust,
       ),
     );
+    if (saved == true && context.mounted) {
+      await showInventoryStockSuccess(context);
+    }
     return saved == true;
   }
 
@@ -60,6 +64,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
   bool _asExpense = false;
   String? _expenseCategoryID;
   bool _saving = false;
+  Map<String, String> _errors = {};
 
   late String _type = widget.type;
   bool get _isIn => _type == 'in';
@@ -67,6 +72,9 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_qty, _price, _note]) {
+      c.addListener(_onFieldChanged);
+    }
     final items = context.read<InventoryProvider>().items;
     if (widget.initialItemID != null &&
         items.any((i) => i['id']?.toString() == widget.initialItemID)) {
@@ -127,26 +135,111 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now(),
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_date),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (!mounted) return;
+    final t = time ?? TimeOfDay.fromDateTime(_date);
+    var value = DateTime(
+      picked.year,
+      picked.month,
+      picked.day,
+      t.hour,
+      t.minute,
+    );
+    if (value.isAfter(DateTime.now())) value = DateTime.now();
+    setState(() => _date = value);
+  }
+
+  void _onFieldChanged() {
+    if (_errors.isNotEmpty || mounted) setState(() => _errors = {});
+  }
+
+  bool get _canSave {
+    if (_itemID == null) return false;
+    final qty = _parseQty(_qty.text);
+    if (qty == null || qty <= 0) return false;
+    if (_isIn) {
+      final price = _parsePrice(_price.text);
+      if (price == null || price <= 0) return false;
+      if (_asExpense && _expenseCategoryID == null) return false;
+    } else if (_note.text.trim().isEmpty) {
+      return false;
+    }
+    return true;
+  }
+
+  Widget _error(String key) {
+    final text = _errors[key];
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, left: 2),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 11, color: AppPalette.danger),
+      ),
+    );
+  }
+
+  Future<void> _addNewItem() async {
+    final provider = context.read<InventoryProvider>();
+    provider.lastSavedItemID = null;
+    await InventoryItemEditorSheet.show(
+      context,
+      categories: provider.categories,
+      onSave:
+          ({
+            required name,
+            required categoryID,
+            required unit,
+            required usageUnit,
+            required usageConversion,
+            required initialStock,
+            required minimumStock,
+            required purchaseTotal,
+            required supplier,
+            required note,
+          }) => provider.saveItem(
+            name: name,
+            categoryID: categoryID,
+            unit: unit,
+            usageUnit: usageUnit,
+            usageConversion: usageConversion,
+            initialStock: initialStock,
+            minimumStock: minimumStock,
+            purchaseTotal: purchaseTotal,
+            supplier: supplier,
+            note: note,
+          ),
+    );
+    if (!mounted) return;
+    final id = provider.lastSavedItemID;
+    if (id != null) setState(() => _selectItem(id));
   }
 
   Future<void> _save() async {
-    String? err;
     final qty = _parseQty(_qty.text);
     final price = _parsePrice(_price.text);
-    if (_itemID == null) {
-      err = 'Pilih item terlebih dahulu';
-    } else if (qty == null || qty <= 0) {
-      err = 'Isi kuantitas dengan benar';
-    } else if (_isIn && (price == null || price <= 0)) {
-      err = 'Isi harga beli';
-    } else if (_isIn && _asExpense && _expenseCategoryID == null) {
-      err = 'Pilih kategori pengeluaran';
-    } else if (!_isIn && _note.text.trim().isEmpty) {
-      err = 'Isi alasan stok keluar';
+    final errors = <String, String>{};
+    if (_itemID == null) errors['item'] = 'Pilih item terlebih dahulu';
+    if (qty == null || qty <= 0) errors['qty'] = 'Kuantitas wajib diisi';
+    if (_isIn && (price == null || price <= 0)) {
+      errors['price'] = 'Harga beli wajib diisi';
     }
-    if (err != null) {
-      CustomToast.show(context, message: err, isError: true);
+    if (_isIn && _asExpense && _expenseCategoryID == null) {
+      errors['expense'] = 'Pilih kategori pengeluaran';
+    }
+    if (!_isIn && _note.text.trim().isEmpty) {
+      errors['note'] = 'Alasan stok keluar wajib diisi';
+    }
+    if (errors.isNotEmpty) {
+      setState(() => _errors = errors);
       return;
     }
     setState(() => _saving = true);
@@ -158,7 +251,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
         'quantity': qty,
         'unit': _unit ?? '',
         'note': _note.text.trim(),
-        'date': DateFormat('yyyy-MM-dd').format(_date),
+        'date': DateFormat('yyyy-MM-dd HH:mm').format(_date),
         if (_isIn) 'purchase_total': price,
         if (_isIn) 'supplier': _supplier.text.trim(),
         if (_isIn && _asExpense) 'expense_category_id': _expenseCategoryID,
@@ -177,10 +270,6 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     await provider.fetchOverview();
     if (!mounted) return;
     Navigator.pop(context, true);
-    CustomToast.show(
-      context,
-      message: _isIn ? 'Stok berhasil ditambahkan' : 'Stok berhasil dikurangi',
-    );
   }
 
   @override
@@ -262,6 +351,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                     ),
                     const SizedBox(height: 16),
                     _itemPicker(items),
+                    _error('item'),
                     if (widget.adjust) ...[
                       const SizedBox(height: 12),
                       Row(
@@ -283,6 +373,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                       number: true,
                       suffix: _unitSuffix(),
                     ),
+                    _error('qty'),
                     _label(
                       Icons.calendar_month_outlined,
                       _isIn ? 'Tanggal Stok Masuk' : 'Tanggal Stok Keluar',
@@ -298,8 +389,10 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                         prefix: 'Rp ',
                         thousands: true,
                       ),
+                      _error('price'),
                       const SizedBox(height: 14),
                       _expenseToggle(),
+                      _error('expense'),
                       _label(
                         Icons.storefront_outlined,
                         'Supplier (Opsional)',
@@ -315,6 +408,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                     ] else ...[
                       _label(Icons.notes_rounded, 'Alasan Stok Keluar', true),
                       _input(_note, 'Masukkan Alasan'),
+                      _error('note'),
                     ],
                     const SizedBox(height: 18),
                   ],
@@ -352,7 +446,9 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
                         onPressed: _saving ? null : _save,
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(44),
-                          backgroundColor: AppPalette.primary,
+                          backgroundColor: _canSave
+                              ? AppPalette.primary
+                              : AppPalette.primary.withValues(alpha: .4),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -411,22 +507,54 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
             ),
           ],
         ),
-        items: items.map((i) {
-          final stock = (i['stock'] as num?)?.toDouble() ?? 0;
-          return DropdownMenuItem(
-            value: i['id']?.toString(),
-            child: Text(
-              '${i['name']}  ·  ${_fmt(stock)} ${i['unit'] ?? ''}',
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: AppFont.w600,
-                color: AppPalette.ink,
+        items:
+            items.map((i) {
+              final stock = (i['stock'] as num?)?.toDouble() ?? 0;
+              return DropdownMenuItem(
+                value: i['id']?.toString(),
+                child: Text(
+                  '${i['name']}  ·  ${_fmt(stock)} ${i['unit'] ?? ''}',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: AppFont.w600,
+                    color: AppPalette.ink,
+                  ),
+                ),
+              );
+            }).toList()..add(
+              const DropdownMenuItem(
+                value: '__new__',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Tambah Item',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: AppFont.w700,
+                        color: AppPalette.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          );
-        }).toList(),
-        onChanged: (v) => setState(() => _selectItem(v)),
+        onChanged: (v) {
+          if (v == '__new__') {
+            _addNewItem();
+            return;
+          }
+          setState(() {
+            _selectItem(v);
+            _errors = {};
+          });
+        },
       ),
     ),
   );
@@ -521,14 +649,14 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     borderRadius: BorderRadius.circular(8),
     child: InputDecorator(
       decoration: _decoration(
-        'dd/mm/yyyy',
+        'dd/mm/yyyy hh:mm',
         suffix: const Padding(
           padding: EdgeInsets.only(right: 12),
           child: Icon(Icons.event_outlined, size: 18, color: AppPalette.muted),
         ),
       ),
       child: Text(
-        DateFormat('dd/MM/yyyy').format(_date),
+        DateFormat('dd/MM/yyyy  HH:mm').format(_date),
         style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
       ),
     ),
@@ -569,7 +697,10 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
             Switch(
               value: _asExpense,
               activeTrackColor: AppPalette.primary,
-              onChanged: (v) => setState(() => _asExpense = v),
+              onChanged: (v) => setState(() {
+                _asExpense = v;
+                _errors = {};
+              }),
             ),
           ],
         ),
@@ -684,3 +815,69 @@ class _ThousandsFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// Popup "Stok berhasil diperbarui!".
+Future<void> showInventoryStockSuccess(BuildContext context) =>
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 44),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF1E9E4A), width: 3),
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 36,
+                  color: Color(0xFF1E9E4A),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Stok berhasil diperbarui!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppFont.w700,
+                  color: AppPalette.ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Data stok sudah tersimpan.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: AppPalette.muted),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    backgroundColor: AppPalette.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: const Text(
+                    'Selesai',
+                    style: TextStyle(fontWeight: AppFont.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
