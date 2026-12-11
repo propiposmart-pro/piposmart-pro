@@ -8,7 +8,7 @@ import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
-import 'package:piposmart_pro/screens/report/deposit/deposit_period_filter_sheet.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -37,6 +37,8 @@ class _InventoryGlobalHistoryScreenState
   late String _type;
   DateTime? _startDate;
   DateTime? _endDate;
+  String? _quick;
+  Set<String> _categoryFilter = {};
   bool _loading = true;
   bool _isExporting = false;
   String? _error;
@@ -94,17 +96,19 @@ class _InventoryGlobalHistoryScreenState
 
   Widget _buildContent(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    final rows = q.isEmpty
-        ? _rows
-        : _rows
-              .where(
-                (r) =>
-                    (r['item_name']?.toString().toLowerCase() ?? '').contains(
-                      q,
-                    ) ||
-                    (r['note']?.toString().toLowerCase() ?? '').contains(q),
-              )
-              .toList();
+    final itemCategory = {
+      for (final i in context.watch<InventoryProvider>().items)
+        i['id']?.toString(): i['category_id']?.toString(),
+    };
+    final rows = _rows.where((r) {
+      if (_categoryFilter.isNotEmpty &&
+          !_categoryFilter.contains(itemCategory[r['item_id']?.toString()])) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      return (r['item_name']?.toString().toLowerCase() ?? '').contains(q) ||
+          (r['note']?.toString().toLowerCase() ?? '').contains(q);
+    }).toList();
     return AppScaffold(
       backgroundColor: const Color(0xFFF1F2F4),
       body: SafeArea(
@@ -166,10 +170,21 @@ class _InventoryGlobalHistoryScreenState
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Filter & export',
-                    onPressed: _showOptions,
+                    tooltip: 'Export riwayat',
+                    onPressed: _rows.isEmpty || _isExporting
+                        ? null
+                        : _showExportSheet,
+                    icon: const Icon(
+                      Icons.file_download_outlined,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Filter riwayat',
+                    onPressed: _showFilter,
                     icon: Badge(
-                      isLabelVisible: _startDate != null,
+                      isLabelVisible:
+                          _startDate != null || _categoryFilter.isNotEmpty,
                       smallSize: 7,
                       backgroundColor: AppPalette.primary,
                       child: const Icon(
@@ -244,45 +259,218 @@ class _InventoryGlobalHistoryScreenState
     );
   }
 
-  Future<void> _showOptions() async {
-    final choice = await showModalBottomSheet<String>(
+  Future<void> _showFilter() async {
+    final categories = context.read<InventoryProvider>().categories;
+    var selected = {..._categoryFilter};
+    var range = InventoryDateRange(
+      start: _startDate,
+      end: _endDate,
+      quick: _quick,
+    );
+    final applied = await showDialog<bool>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(
-                Icons.date_range_outlined,
-                color: AppPalette.primary,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final hasFilter = selected.isNotEmpty || !range.isEmpty;
+          String nameOf(String id) =>
+              categories
+                  .firstWhere(
+                    (c) => c['id']?.toString() == id,
+                    orElse: () => {'name': '-'},
+                  )['name']
+                  ?.toString() ??
+              '-';
+          Future<void> pickCategories() async {
+            final temp = {...selected};
+            final result = await showDialog<Set<String>>(
+              context: ctx,
+              builder: (c2) => StatefulBuilder(
+                builder: (c2, set2) => AlertDialog(
+                  backgroundColor: Colors.white,
+                  title: const Text(
+                    'Pilihan Kategori',
+                    style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
+                  ),
+                  contentPadding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                  content: SizedBox(
+                    width: double.maxFinite,
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        CheckboxListTile(
+                          value: temp.isEmpty,
+                          dense: true,
+                          activeColor: AppPalette.primary,
+                          title: const Text('Semua'),
+                          onChanged: (_) => set2(temp.clear),
+                        ),
+                        for (final c in categories)
+                          CheckboxListTile(
+                            value: temp.contains(c['id'].toString()),
+                            dense: true,
+                            activeColor: AppPalette.primary,
+                            title: Text(c['name']?.toString() ?? '-'),
+                            onChanged: (v) => set2(() {
+                              v == true
+                                  ? temp.add(c['id'].toString())
+                                  : temp.remove(c['id'].toString());
+                            }),
+                          ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(c2),
+                      child: const Text('Batal'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(c2, temp),
+                      child: const Text(
+                        'Pilih',
+                        style: TextStyle(color: AppPalette.primary),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              title: const Text('Filter Tanggal'),
-              subtitle: Text(_rangeLabel),
-              onTap: () => Navigator.pop(ctx, 'date'),
+            );
+            if (result != null) setLocal(() => selected = result);
+          }
+
+          return Dialog(
+            backgroundColor: Colors.white,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-            ListTile(
-              leading: const Icon(
-                Icons.file_download_outlined,
-                color: AppPalette.primary,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Filter Riwayat Inventori',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFont.w700,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => Navigator.pop(ctx),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE9ECEF),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.close_rounded, size: 16),
+                          ),
+                        ),
+                      ],
+                    ),
+                    inventoryFilterLabel('Pilihan Kategori'),
+                    InkWell(
+                      onTap: pickCategories,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: double.infinity,
+                        constraints: const BoxConstraints(minHeight: 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFD5DAE0)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: selected.isEmpty
+                                  ? const Text(
+                                      'Semua',
+                                      style: TextStyle(fontSize: 13),
+                                    )
+                                  : Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        for (final id in selected)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFFE3E6),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              nameOf(id),
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppPalette.primary,
+                                                fontWeight: AppFont.w600,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                            ),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: AppPalette.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    InventoryDateRangeFields(
+                      value: range,
+                      onChanged: (v) => setLocal(() => range = v),
+                    ),
+                    inventoryFilterActions(
+                      hasFilter: hasFilter,
+                      onReset: () {
+                        if (!hasFilter) {
+                          Navigator.pop(ctx);
+                          return;
+                        }
+                        setLocal(() {
+                          selected = {};
+                          range = const InventoryDateRange();
+                        });
+                      },
+                      onApply: () => Navigator.pop(ctx, true),
+                    ),
+                  ],
+                ),
               ),
-              title: const Text('Export Riwayat'),
-              subtitle: const Text('PDF atau Excel, mengikuti filter aktif'),
-              enabled: _rows.isNotEmpty && !_isExporting,
-              onTap: () => Navigator.pop(ctx, 'export'),
             ),
-            const SizedBox(height: 8),
-          ],
-        ),
+          );
+        },
       ),
     );
-    if (!mounted) return;
-    if (choice == 'date') await _showDateFilter();
-    if (choice == 'export') await _showExportSheet();
+    if (applied != true || !mounted) return;
+    final dateChanged = range.start != _startDate || range.end != _endDate;
+    setState(() {
+      _categoryFilter = selected;
+      _startDate = range.start;
+      _endDate = range.end ?? (range.start == null ? null : DateTime.now());
+      _quick = range.quick;
+      if (dateChanged) _tabCache.clear();
+    });
+    if (dateChanged) await _load(force: true);
   }
 
   Widget _tab(String value, String label) {
@@ -699,28 +887,6 @@ class _InventoryGlobalHistoryScreenState
         ),
       ),
     );
-  }
-
-  Future<void> _showDateFilter() async {
-    final today = DateTime.now();
-    final initialRange = DateTimeRange(
-      start: _startDate ?? today.subtract(const Duration(days: 6)),
-      end: _endDate ?? today,
-    );
-    final range = await showModalBottomSheet<DateTimeRange>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => DepositPeriodFilterSheet(initialRange: initialRange),
-    );
-    if (range == null || !mounted) return;
-    setState(() {
-      _startDate = range.start;
-      _endDate = range.end;
-      _tabCache.clear();
-    });
-    await _load(force: true);
   }
 
   DateTime? _parseDate(dynamic raw) =>
