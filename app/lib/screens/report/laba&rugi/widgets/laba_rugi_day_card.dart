@@ -67,7 +67,7 @@ class LabaRugiDayCard extends StatelessWidget {
             child: Text(
               v,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: AppFont.w800,
                 color: c,
               ),

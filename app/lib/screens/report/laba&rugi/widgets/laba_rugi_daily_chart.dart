@@ -75,16 +75,13 @@ class LabaRugiDailyChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          labaRugiSectionHeader(Icons.show_chart_rounded, 'Tren Harian'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: labaRugiSectionHeader(
-                  Icons.show_chart_rounded,
-                  'Tren Harian',
-                ),
-              ),
               dot(labaRugiGreen, 'Pendapatan'),
-              const SizedBox(width: 10),
               dot(AppPalette.danger, 'Pengeluaran'),
             ],
           ),

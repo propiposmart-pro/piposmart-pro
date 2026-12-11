@@ -108,23 +108,27 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
       _locationRadiusMeters = data.locationRadiusMeters;
     }
 
-    final provData = await auth.getProvinces();
-
-    if (_selectedProvince != null) {
-      final cityData = await auth.getCities(_selectedProvince!);
-      _cities = cityData;
-      if (_selectedCity != null) {
-        final distData = await auth.getDistricts(_selectedCity!);
-        _districts = distData;
-      }
-    }
-
+    // Form langsung tampil dengan data outlet; daftar wilayah dimuat paralel
+    // di belakang layar agar tidak menahan layar (sebelumnya tiga request
+    // berurutan membuat layar tertahan dan terasa lag).
     if (mounted) {
-      setState(() {
-        _provinces = provData;
-        _isInitialDataLoading = false;
-      });
+      setState(() => _isInitialDataLoading = false);
     }
+
+    final results = await Future.wait([
+      auth.getProvinces(),
+      if (_selectedProvince != null) auth.getCities(_selectedProvince!),
+      if (_selectedProvince != null && _selectedCity != null)
+        auth.getDistricts(_selectedCity!),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _provinces = results[0];
+      if (_selectedProvince != null) _cities = results[1];
+      if (_selectedProvince != null && _selectedCity != null) {
+        _districts = results[2];
+      }
+    });
   }
 
   Future<void> _pickImage() async {

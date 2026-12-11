@@ -564,15 +564,20 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 5,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+          flex: 6,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+            ),
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
-          flex: 6,
+          flex: 5,
           child: Text(
             value,
             style: TextStyle(fontSize: 13, color: valueColor ?? Colors.black87),
@@ -590,15 +595,20 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 5,
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+          flex: 6,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+            ),
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
-          flex: 6,
+          flex: 5,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: items.map((item) {

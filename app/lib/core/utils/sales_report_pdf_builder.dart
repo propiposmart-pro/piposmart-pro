@@ -420,6 +420,11 @@ class SalesReportPdfBuilder {
       cellStyle: pw.TextStyle(color: PdfColor.fromHex(_ink), fontSize: 6.5),
       oddRowDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#FAFAFA')),
       cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      // Garis abu-abu halus (bukan hitam default).
+      border: pw.TableBorder.all(
+        color: PdfColor.fromHex('#E5E7EB'),
+        width: 0.5,
+      ),
       // Lebar relatif agar tabel tidak melebihi margin halaman.
       columnWidths: {
         0: const pw.FlexColumnWidth(2.2),

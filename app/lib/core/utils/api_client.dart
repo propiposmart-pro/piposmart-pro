@@ -211,13 +211,20 @@ class ApiClient {
   // menerima permintaan ganda untuk hasil yang sama.
   static final Map<String, Future<http.Response>> _inflightGets = {};
 
-  static Future<http.Response> get(String endpoint, {String? token}) {
+  static Future<http.Response> get(
+    String endpoint, {
+    String? token,
+    bool dedupe = true,
+  }) {
     final uri = _getUri(endpoint);
     final key = '${token == null ? '' : _stableHash(token)}|$uri';
-    final existing = _inflightGets[key];
-    if (existing != null) return existing;
+    if (dedupe) {
+      final existing = _inflightGets[key];
+      if (existing != null) return existing;
+    }
 
     final future = _doGet(uri, token);
+    if (!dedupe) return future;
     _inflightGets[key] = future;
     // Hapus dari daftar begitu selesai (sukses maupun gagal).
     future.then<void>(

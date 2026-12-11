@@ -171,7 +171,8 @@ class _SummaryCardState extends State<SummaryCard> {
               child: _MetricTile(
                 label: 'Pendapatan Bersih',
                 value: net,
-                color: AppPalette.success,
+                // Minus = rugi (merah), untung = hijau.
+                color: net < 0 ? AppPalette.danger : AppPalette.success,
                 hidden: _hidden,
                 canRead: canRead,
               ),

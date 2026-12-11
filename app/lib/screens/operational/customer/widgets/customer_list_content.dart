@@ -57,7 +57,9 @@ extension _CustomerListContent on _CustomerListScreenState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            customer.name,
+                            customer.kode.isEmpty
+                                ? customer.name
+                                : '#${customer.kode} | ${customer.name}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -195,7 +197,7 @@ extension _CustomerListContent on _CustomerListScreenState {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: AppPalette.primary,
+                                gradient: _redGradient,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Text(
@@ -220,3 +222,9 @@ extension _CustomerListContent on _CustomerListScreenState {
     );
   }
 }
+
+const LinearGradient _redGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: AppPalette.heroGradient,
+);

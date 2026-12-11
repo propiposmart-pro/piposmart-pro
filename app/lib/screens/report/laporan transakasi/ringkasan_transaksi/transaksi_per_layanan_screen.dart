@@ -34,8 +34,8 @@ class TransaksiPerLayananScreen extends StatefulWidget {
 
 class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   TransaksiFilter _filter = TransaksiFilter(
-    filterBerdasarkan: 'Minggu Ini',
-    startDate: DateTime.now().subtract(const Duration(days: 6)),
+    filterBerdasarkan: 'Hari Ini',
+    startDate: DateTime.now(),
     endDate: DateTime.now(),
   );
   late DateTime _startDate;
@@ -47,7 +47,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
   @override
   void initState() {
     super.initState();
-    _startDate = DateTime.now().subtract(const Duration(days: 6));
+    _startDate = DateTime.now();
     _endDate = DateTime.now();
     _scrollController.addListener(() {
       if (_scrollController.position.extentAfter < 240) {
@@ -123,6 +123,9 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       final tahun = filter.tahun ?? DateTime.now().year;
       start = DateTime(tahun, 1, 1);
       end = DateTime(tahun, 12, 31);
+    } else if (filter.filterBerdasarkan == 'Hari Ini') {
+      start = DateTime.now();
+      end = DateTime.now();
     } else if (filter.filterBerdasarkan == 'Minggu Ini') {
       start = DateTime.now().subtract(const Duration(days: 6));
       end = DateTime.now();
@@ -161,6 +164,8 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
 
   String get _exportPeriodLabel {
     switch (_filter.filterBerdasarkan) {
+      case 'Hari Ini':
+        return 'Hari Ini';
       case 'Minggu Ini':
         return 'Minggu Ini';
       case 'Custom':
@@ -493,8 +498,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                   children: [
                     Text(
                       item.namaLayanan,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: AppFont.w800,
@@ -504,8 +507,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                     if (item.subLabel.isNotEmpty)
                       Text(
                         item.subLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppPalette.muted,
@@ -735,8 +736,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                       Expanded(
                         child: Text(
                           parts[i].key,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11.5,
                             color: AppPalette.ink,
@@ -874,7 +873,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
               ? ReportFilterFab(
                   heroTag: 'layanan_filter_fab',
                   onPressed: _openFilter,
-                  active: _filter.filterBerdasarkan != 'Minggu Ini',
+                  active: _filter.filterBerdasarkan != 'Hari Ini',
                 )
               : null,
           body: !canRead

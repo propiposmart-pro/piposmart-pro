@@ -20,18 +20,18 @@ class ReportHeaderCard extends StatelessWidget {
       children: [
         // Card Profil Outlet
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: AppDecorations.card(radius: 16, shadow: AppShadows.card),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: AppDecorations.card(radius: 14, shadow: AppShadows.card),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // Gambar Outlet Dinamis
               Container(
-                width: 56,
-                height: 56,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppPalette.primaryPale,
+                  borderRadius: BorderRadius.circular(12),
                   image: imageUrl != null
                       ? DecorationImage(
                           image: CachedNetworkImageProvider(
@@ -50,7 +50,7 @@ class ReportHeaderCard extends StatelessWidget {
                         ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
 
               // Nama & Greeting
               Expanded(
@@ -62,7 +62,7 @@ class ReportHeaderCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                         letterSpacing: 0.3,
@@ -70,10 +70,14 @@ class ReportHeaderCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     const Text(
-                      "Halo teman cuci, ini laporan harian Anda!",
-                      style: TextStyle(fontSize: 12, color: AppPalette.muted),
+                      "Semoga cucian hari ini lancar terus.",
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: AppFont.w600,
+                        color: AppPalette.primary,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     // Alamat outlet: ikon dan teks sejajar di tengah
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,

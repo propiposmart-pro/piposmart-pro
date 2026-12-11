@@ -59,12 +59,16 @@ class PiutangRincianCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              label,
-              style: const TextStyle(
-                fontWeight: AppFont.w700,
-                fontSize: 13,
-                color: AppPalette.ink,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontWeight: AppFont.w700,
+                  fontSize: 13,
+                  color: AppPalette.ink,
+                ),
               ),
             ),
             Text(

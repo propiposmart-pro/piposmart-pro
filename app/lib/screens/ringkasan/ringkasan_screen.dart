@@ -26,6 +26,15 @@ const _cPengeluaran = AppPalette.primary;
 
 enum _Series { semua, pendapatan, pengeluaran, penjualan }
 
+/// Warna aksen chip dan legenda mengikuti seri: Pendapatan hijau,
+/// Pengeluaran merah, Penjualan biru, Semua merah utama.
+Color _seriesAccent(_Series s) => switch (s) {
+  _Series.pendapatan => _cPendapatan,
+  _Series.pengeluaran => _cPengeluaran,
+  _Series.penjualan => _cPenjualan,
+  _Series.semua => AppPalette.primary,
+};
+
 /// Halaman Ringkasan: grafik, kartu angka, dan rincian keuangan/transaksi
 /// untuk periode terpilih (bawaan: hari ini). Dibuka dari beranda.
 class RingkasanScreen extends StatefulWidget {
@@ -696,6 +705,7 @@ class _SeriesChips extends StatelessWidget {
       child: Row(
         children: labels.entries.map((e) {
           final active = e.key == value;
+          final accent = _seriesAccent(e.key);
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: InkWell(
@@ -708,12 +718,10 @@ class _SeriesChips extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: active ? AppPalette.primarySoft : Colors.white,
+                  color: active ? accent.withValues(alpha: 0.12) : Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: active
-                        ? AppPalette.primary
-                        : const Color(0xFFDDE2E8),
+                    color: active ? accent : const Color(0xFFDDE2E8),
                   ),
                 ),
                 child: Text(
@@ -721,7 +729,7 @@ class _SeriesChips extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: active ? AppFont.w700 : AppFont.w500,
-                    color: active ? AppPalette.primary : AppPalette.ink,
+                    color: active ? accent : AppPalette.ink,
                   ),
                 ),
               ),
@@ -762,7 +770,7 @@ class _Legend extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 e.$1,
-                style: const TextStyle(fontSize: 11, color: AppPalette.ink),
+                style: const TextStyle(fontSize: 12, color: AppPalette.ink),
               ),
             ],
           ),

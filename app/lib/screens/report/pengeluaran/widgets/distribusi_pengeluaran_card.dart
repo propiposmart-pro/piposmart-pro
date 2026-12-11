@@ -273,11 +273,19 @@ class _LegendRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SizedBox(
-                width: 34,
-                child: Text(
-                  '$percent%',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                width: 44,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '$percent%',
+                    maxLines: 1,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppPalette.muted,
+                    ),
+                  ),
                 ),
               ),
             ],

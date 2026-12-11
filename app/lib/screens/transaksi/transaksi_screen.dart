@@ -200,11 +200,21 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
 
   bool get _isCategory => widget.category != null;
 
+  // Filter tanggal hanya untuk Pesanan Terlambat (dan daftar transaksi biasa).
+  bool get _showDateFilter => !_isCategory || widget.category == 'terlambat';
+
   bool get _skipProses => context.read<AppProvider>().outlet?.skipProses == 1;
 
   List<String> get _tabs => _skipProses
       ? const [_semua, 'Diterima', 'Selesai', 'Batal']
-      : const [_semua, 'Diterima', 'Diproses', 'Siap Diambil', 'Selesai', 'Batal'];
+      : const [
+          _semua,
+          'Diterima',
+          'Diproses',
+          'Siap Diambil',
+          'Selesai',
+          'Batal',
+        ];
 
   @override
   void initState() {
@@ -470,7 +480,10 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       centerTitle: false,
       titleSpacing: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
+        icon: const Icon(
+          Icons.arrow_back_ios_new_rounded,
+          color: AppPalette.ink,
+        ),
         onPressed: () {
           if (_searching) {
             setState(() => _searching = false);
@@ -515,14 +528,15 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
             icon: const Icon(Icons.search_rounded, color: AppPalette.ink),
             onPressed: () => setState(() => _searching = true),
           ),
-        IconButton(
-          tooltip: 'Filter',
-          icon: Icon(
-            Icons.tune_rounded,
-            color: _filter.active ? AppPalette.primary : AppPalette.ink,
+        if (_showDateFilter)
+          IconButton(
+            tooltip: 'Filter',
+            icon: Icon(
+              Icons.tune_rounded,
+              color: _filter.active ? AppPalette.primary : AppPalette.ink,
+            ),
+            onPressed: _openFilter,
           ),
-          onPressed: _openFilter,
-        ),
         const SizedBox(width: 4),
       ],
     );
@@ -613,13 +627,15 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      _SquareButton(
-                        icon: Icons.tune_rounded,
-                        active: _filter.active,
-                        onTap: _openFilter,
-                        tooltip: 'Filter',
-                      ),
+                      if (_showDateFilter) ...[
+                        const SizedBox(width: 8),
+                        _SquareButton(
+                          icon: Icons.tune_rounded,
+                          active: _filter.active,
+                          onTap: _openFilter,
+                          tooltip: 'Filter',
+                        ),
+                      ],
                       const SizedBox(width: 8),
                       _SquareButton(
                         icon: _selecting
@@ -701,7 +717,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                 Icon(
                   _error != null
                       ? Icons.cloud_off_rounded
-                      : Icons.receipt_long_outlined,
+                      : Icons.access_time_rounded,
                   size: 48,
                   color: AppPalette.muted,
                 ),
@@ -796,31 +812,55 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                   }
                 }),
               ),
-              Text(
-                _selected.isEmpty ? 'Semua' : '${_selected.length} dipilih',
-                style: const TextStyle(fontSize: 13, color: AppPalette.ink),
-              ),
-              const Spacer(),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppPalette.ink,
-                  side: const BorderSide(color: Color(0xFFDDE2E8)),
+              Flexible(
+                child: Text(
+                  _selected.isEmpty ? 'Semua' : '${_selected.length} dipilih',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: AppFont.w600,
+                    color: AppPalette.ink,
+                  ),
                 ),
-                onPressed: _toggleSelecting,
-                child: const Text('BATAL'),
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppPalette.primary,
-                  disabledBackgroundColor: const Color(0xFFE5E8EC),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppPalette.ink,
+                    side: const BorderSide(color: Color(0xFFDDE2E8)),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w700,
+                    ),
+                  ),
+                  onPressed: _toggleSelecting,
+                  child: const Text('BATAL'),
                 ),
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => _changeStatus(
-                        _orders.where((o) => _selected.contains(o.id)).toList(),
-                      ),
-                child: const Text('GANTI STATUS'),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppPalette.primary,
+                    disabledBackgroundColor: const Color(0xFFE5E8EC),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    textStyle: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w700,
+                    ),
+                  ),
+                  onPressed: _selected.isEmpty
+                      ? null
+                      : () => _changeStatus(
+                          _orders
+                              .where((o) => _selected.contains(o.id))
+                              .toList(),
+                        ),
+                  child: const Text('GANTI STATUS'),
+                ),
               ),
             ],
           ),

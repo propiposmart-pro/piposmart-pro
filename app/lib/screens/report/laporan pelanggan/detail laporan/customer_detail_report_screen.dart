@@ -38,7 +38,7 @@ class _CustomerDetailReportScreenState
     extends State<CustomerDetailReportScreen> {
   late DateTime _startDate;
   late DateTime _endDate;
-  CustomerQuickRange _quick = CustomerQuickRange.month;
+  CustomerQuickRange _quick = CustomerQuickRange.today;
   String? _payStatus;
   TopCustomerItem? _customer;
 
@@ -61,7 +61,7 @@ class _CustomerDetailReportScreenState
   @override
   void initState() {
     super.initState();
-    _applyQuick(CustomerQuickRange.month);
+    _applyQuick(CustomerQuickRange.today);
     _scroll.addListener(() {
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 160) {
         context.read<LaporanProvider>().loadMoreAllTransactions();
@@ -454,15 +454,7 @@ class _CustomerDetailReportScreenState
                 onChanged: _onSearchChanged,
               ),
               const SizedBox(height: 16),
-              CustomerQuickRangeBar(
-                selected: _quick,
-                onSelected: (range) {
-                  setState(() => _applyQuick(range));
-                  _fetchData();
-                },
-                onCustom: _openFilter,
-              ),
-              const SizedBox(height: 14),
+
               CustomerGenderCard(
                 male: summary?.totalPria ?? 0,
                 female: summary?.totalWanita ?? 0,

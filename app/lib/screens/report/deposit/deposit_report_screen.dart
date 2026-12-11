@@ -90,7 +90,11 @@ class _DepositReportScreenState extends State<DepositReportScreen>
       context,
       MaterialPageRoute(
         builder: (_) => DepositActivityHistoryScreen(
-          startDate: DateTime.now().subtract(const Duration(days: 6)),
+          startDate: DateTime(
+            DateTime.now().year,
+            DateTime.now().month,
+            DateTime.now().day,
+          ),
           endDate: DateTime.now(),
         ),
       ),
@@ -115,7 +119,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_rounded,
+            Icons.arrow_back_ios_new_rounded,
             color: AppPalette.ink,
             size: 22,
           ),

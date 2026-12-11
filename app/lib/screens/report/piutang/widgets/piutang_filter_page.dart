@@ -34,12 +34,16 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
   static final _fmt = DateFormat('dd MMM yyyy', 'id_ID');
 
   late PiutangTab _tab = widget.initialTab;
-  late String _mode = widget.initialFilter.filterBerdasarkan;
+  late String _mode = widget.initialFilter.tanggalMulai == null
+      ? 'Hari Ini'
+      : widget.initialFilter.filterBerdasarkan;
   late String? _pelanggan = widget.initialFilter.namaPelanggan;
   late DateTime _start =
       widget.initialFilter.tanggalMulai ??
-      DateTime.now().subtract(const Duration(days: 6));
-  late DateTime _end = widget.initialFilter.tanggalSelesai ?? DateTime.now();
+      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  late DateTime _end =
+      widget.initialFilter.tanggalSelesai ??
+      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
 
   DateTime get _today {
     final n = DateTime.now();
@@ -64,14 +68,15 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
       _tab = PiutangTab.jatuhTempo;
       _pelanggan = null;
     });
-    _quick('Minggu Ini');
+    _quick('Hari Ini');
   }
 
   Future<void> _pickDate(bool isStart) async {
     final r = await showDatePicker(
       context: context,
       initialDate: isStart ? _start : _end,
-      firstDate: DateTime(2020),
+      // Maksimum riwayat 2 tahun ke belakang; tanggal masa depan dikunci.
+      firstDate: DateTime(_today.year - 2, _today.month, _today.day),
       lastDate: _today,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
@@ -200,8 +205,10 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
             Flexible(
               child: Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+
+                overflow: TextOverflow.visible,
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: AppFont.w700,
@@ -275,7 +282,7 @@ class _PiutangFilterPageState extends State<PiutangFilterPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Filter Piutang',
+          'Filter Piutang Pelanggan',
           style: TextStyle(
             fontSize: 17,
             fontWeight: AppFont.w800,

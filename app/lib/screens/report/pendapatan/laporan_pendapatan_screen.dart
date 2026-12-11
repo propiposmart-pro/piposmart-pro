@@ -42,8 +42,8 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   static const Color kBg = Color(0xFFF6F7FB);
 
   PendapatanFilter _activeFilter = PendapatanFilter(
-    filterBerdasarkan: 'Minggu Ini',
-    startDate: DateTime.now().subtract(const Duration(days: 6)),
+    filterBerdasarkan: 'Hari Ini',
+    startDate: DateTime.now(),
     endDate: DateTime.now(),
   );
   DateTime _selectedMonth = DateTime.now().subtract(const Duration(days: 6));
@@ -73,6 +73,9 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   }
 
   String get _startDate {
+    if (_activeFilter.filterBerdasarkan == 'Hari Ini') {
+      return DateFormat('yyyy-MM-dd').format(DateTime.now());
+    }
     if (_activeFilter.filterBerdasarkan == 'Minggu Ini') {
       return DateFormat(
         'yyyy-MM-dd',
@@ -94,6 +97,9 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   }
 
   String get _endDate {
+    if (_activeFilter.filterBerdasarkan == 'Hari Ini') {
+      return DateFormat('yyyy-MM-dd').format(DateTime.now());
+    }
     if (_activeFilter.filterBerdasarkan == 'Minggu Ini') {
       return DateFormat('yyyy-MM-dd').format(DateTime.now());
     }
@@ -114,10 +120,12 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
 
   bool get _isFilterActive =>
       _activeFilter.metodePembayaran != null ||
-      _activeFilter.filterBerdasarkan != 'Bulanan';
+      _activeFilter.filterBerdasarkan != 'Hari Ini';
 
   String get _periodLabel {
     switch (_activeFilter.filterBerdasarkan) {
+      case 'Hari Ini':
+        return DateFormat('d MMM yyyy', 'id_ID').format(DateTime.now());
       case 'Minggu Ini':
         final fmt = DateFormat('d MMM', 'id_ID');
         final start = DateTime.now().subtract(const Duration(days: 6));
@@ -139,6 +147,8 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
 
   String get _exportPeriodLabel {
     switch (_activeFilter.filterBerdasarkan) {
+      case 'Hari Ini':
+        return 'Hari Ini';
       case 'Minggu Ini':
         return 'Minggu Ini';
       case 'Tahunan':
@@ -377,7 +387,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(
-            Icons.arrow_back_rounded,
+            Icons.arrow_back_ios_new_rounded,
             color: AppPalette.ink,
             size: 22,
           ),

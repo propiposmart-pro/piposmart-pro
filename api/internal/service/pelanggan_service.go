@@ -377,3 +377,41 @@ func (s *PelangganService) BulkDelete(
 
 	return result, nil
 }
+
+// PelangganRingkasan: angka keuangan dan transaksi satu pelanggan, dihitung
+// dari nota (ac_transaksi) dan pembayarannya (ac_dp_transaksi).
+type PelangganRingkasan struct {
+	TransaksiAwal     *time.Time `json:"transaksi_awal"`
+	TransaksiTerakhir *time.Time `json:"transaksi_terakhir"`
+	JumlahTransaksi   int64      `json:"jumlah_transaksi"`
+	TagihanBelumLunas float64    `json:"tagihan_belum_lunas"`
+	NominalSeluruh    float64    `json:"nominal_seluruh"`
+	NominalSelesai    float64    `json:"nominal_selesai"`
+	NominalBatal      float64    `json:"nominal_batal"`
+}
+
+// GetRingkasan merangkum transaksi pelanggan di satu outlet.
+// Aturan: nota Batal tidak masuk tagihan dan total seluruh;
+// tagihan = sisa (total - sudah dibayar) dari nota yang belum lunas.
+func (s *PelangganService) GetRingkasan(id string, outletID string) (PelangganRingkasan, error) {
+	var out PelangganRingkasan
+	err := s.db.Raw(`
+		SELECT
+			COUNT(*) AS jumlah_transaksi,
+			MIN(x.created) AS transaksi_awal,
+			MAX(x.created) AS transaksi_terakhir,
+			COALESCE(SUM(CASE WHEN x.status != 'Batal' AND x.bayar != 'Lunas'
+				THEN GREATEST(x.total - x.paid, 0) ELSE 0 END), 0) AS tagihan_belum_lunas,
+			COALESCE(SUM(CASE WHEN x.status != 'Batal' THEN x.total ELSE 0 END), 0) AS nominal_seluruh,
+			COALESCE(SUM(CASE WHEN x.status = 'Selesai' THEN x.total ELSE 0 END), 0) AS nominal_selesai,
+			COALESCE(SUM(CASE WHEN x.status = 'Batal' THEN x.total ELSE 0 END), 0) AS nominal_batal
+		FROM (
+			SELECT t.tr_created AS created, t.tr_status_order AS status,
+				t.tr_status_pembayaran AS bayar, t.tr_total AS total,
+				COALESCE((SELECT SUM(dp.dptr_jumlah_dp) FROM ac_dp_transaksi dp
+					WHERE dp.dptr_transaksi = t.tr_id), 0) AS paid
+			FROM ac_transaksi t
+			WHERE t.tr_pelanggan = ? AND t.tr_outlet = ?
+		) x`, id, outletID).Scan(&out).Error
+	return out, err
+}

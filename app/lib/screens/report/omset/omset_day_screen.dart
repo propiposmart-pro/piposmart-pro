@@ -88,6 +88,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       MaterialPageRoute(
         builder: (_) => OmsetFilterSheet(
           currentDate: current?.date ?? _todayStr,
+          currentEndDate: current?.endDate ?? _todayStr,
           statusBayar: current?.statusBayar ?? widget.statusPembayaran ?? '',
           statusPesanan: current?.statusPesanan,
           metode: current?.metode,
@@ -175,10 +176,17 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   /// jika tidak hari ini.
   String get _activeDate => _filter?.date ?? _todayStr;
 
+  /// Akhir rentang yang dipakai ringkasan dan Riwayat (sama dengan awal bila satu hari).
+  String get _activeEndDate => _filter?.endDate ?? _activeDate;
+
   /// Label kartu total: tanggal yang sedang dipakai.
   String get _headerLabel {
-    final parsed = DateTime.tryParse(_activeDate) ?? DateTime.now();
-    return DateFormat('d MMM yyyy', 'id_ID').format(parsed);
+    final fmt = DateFormat('d MMM yyyy', 'id_ID');
+    final start = DateTime.tryParse(_activeDate) ?? DateTime.now();
+    final end = DateTime.tryParse(_activeEndDate) ?? start;
+    return start == end
+        ? fmt.format(start)
+        : '${fmt.format(start)} - ${fmt.format(end)}';
   }
 
   Future<void> _load() async {
@@ -190,7 +198,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       final f = _filter;
       final statusBayar = f != null ? f.statusBayar : widget.statusPembayaran;
       // Ringkasan memakai filter yang sama dengan Riwayat Transaksi.
-      final query = <String, String>{'date': _activeDate};
+      final query = <String, String>{
+        'date': _activeDate,
+        'end_date': _activeEndDate,
+      };
       void put(String key, String? value) {
         if (value != null && value.trim().isNotEmpty) query[key] = value;
       }
@@ -231,6 +242,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           child: OmsetDetailPage(
             dateLabel: label,
             date: date,
+            endDate: f?.endDate,
             token: widget.token,
             statusPembayaran: (statusBayar?.trim().isEmpty ?? true)
                 ? null
@@ -589,6 +601,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         color: AppPalette.danger,
         rows: [
           omsetDayRow('Total Diskon', money('total_diskon')),
+          omsetDayRow('Total Pembulatan', money('total_pembulatan')),
           omsetDayRow('Total Batal', money('total_batal')),
           omsetDayRow('Total Batal Lunas (Refund)', money('total_batal_lunas')),
           omsetDayRow(

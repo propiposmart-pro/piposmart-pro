@@ -32,7 +32,7 @@ String pendapatanDayLabel(String tanggal) {
   try {
     final dt = parseReportDate(tanggal);
     if (dt == null) return tanggal;
-    return DateFormat('EEE, dd MMM yyyy', 'id_ID').format(dt);
+    return DateFormat('EEE, dd MMM yy', 'id_ID').format(dt);
   } catch (_) {
     return tanggal;
   }

@@ -57,12 +57,16 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
 
   String get currentDate => _currentDate ?? widget.date;
 
+  /// Akhir rentang dari filter; null bila belum diubah lewat filter.
+  String? _currentEnd;
+
   String _ymd(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
   /// Rentang yang diminta ke server: periode filter (dari laporan) bila
   /// tanggal belum diubah lewat filter, selain itu satu hari terpilih.
   ({String start, String? end}) _range() {
-    final end = currentDate == widget.date ? widget.endDate : null;
+    final end =
+        _currentEnd ?? (currentDate == widget.date ? widget.endDate : null);
     return (start: currentDate, end: end);
   }
 
@@ -187,6 +191,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       MaterialPageRoute(
         builder: (_) => OmsetFilterSheet(
           currentDate: currentDate,
+          currentEndDate: _currentEnd ?? currentDate,
           statusBayar: _currentStatus ?? '',
           statusPesanan: _statusPesanan,
           metode: _metode,
@@ -204,6 +209,7 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
         _pelangganId = result.pelangganId;
         _pelangganNama = result.pelangganNama;
         _currentDate = result.date;
+        _currentEnd = result.endDate;
         _hasActiveFilter = _isFilterActive();
       });
       await _fetchData();
@@ -215,7 +221,8 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       _statusPesanan != null ||
       _metode != null ||
       _pelangganId != null ||
-      currentDate != widget.date;
+      currentDate != widget.date ||
+      (_currentEnd != null && _currentEnd != currentDate);
 
   List<OmsetDetail> _getProcessedList(List<OmsetDetail> rawList) {
     List<OmsetDetail> list = List.from(rawList);

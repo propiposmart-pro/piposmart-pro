@@ -1,7 +1,15 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../shared/widgets/currency_formatter.dart';
+import '../../../core/utils/api_client.dart';
+import '../../../core/utils/auth_storage.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/customer_model.dart';
+import '../../../providers/customer_provider.dart';
+import 'customer_deposit_screen.dart';
+import 'package:provider/provider.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'manage_customer_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,10 +25,156 @@ class CustomerDetailScreen extends StatefulWidget {
 class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   late Customer customer;
 
+  Map<String, dynamic>? _ringkasan;
+  bool _ringkasanLoading = true;
+
   @override
   void initState() {
     super.initState();
     customer = widget.customer;
+    _loadRingkasan();
+  }
+
+  Future<void> _loadRingkasan() async {
+    try {
+      final res = await ApiClient.get(
+        '/pelanggan/${customer.id}/ringkasan',
+        token: AuthStorage.token,
+      );
+      final body = jsonDecode(res.body);
+      if (!mounted) return;
+      setState(() {
+        _ringkasan = body is Map && body['data'] is Map
+            ? Map<String, dynamic>.from(body['data'] as Map)
+            : null;
+        _ringkasanLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _ringkasanLoading = false);
+    }
+  }
+
+  String _rp(dynamic v) {
+    final n = (v is num) ? v.toDouble() : 0.0;
+    return CurrencyFormatter.formatToRupiah(n);
+  }
+
+  String _tgl(dynamic v) {
+    final dt = v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
+    if (dt == null) return '-';
+    return DateFormat('dd/MM/yyyy HH:mm').format(dt);
+  }
+
+  Widget _keuanganCard() {
+    final r = _ringkasan ?? const {};
+    Widget line(String label, String value, {bool bold = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: bold ? AppPalette.ink : const Color(0xFF6B7280),
+                fontWeight: bold ? AppFont.w800 : AppFont.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w800,
+              color: AppPalette.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      decoration: AppDecorations.card(radius: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Data Keuangan',
+            style: TextStyle(fontWeight: AppFont.w800, fontSize: 15),
+          ),
+          const SizedBox(height: 8),
+          if (_ringkasanLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else ...[
+            line('Tagihan Belum Lunas', _rp(r['tagihan_belum_lunas'] ?? 0)),
+            line('Nominal Seluruh Transaksi', _rp(r['nominal_seluruh'] ?? 0)),
+            line(
+              'Total Nominal Transaksi Selesai',
+              _rp(r['nominal_selesai'] ?? 0),
+            ),
+            line('Total Nominal Transaksi Batal', _rp(r['nominal_batal'] ?? 0)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _transaksiCard() {
+    final r = _ringkasan ?? const {};
+    Widget line(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF6B7280),
+                fontWeight: AppFont.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w800,
+              color: AppPalette.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      decoration: AppDecorations.card(radius: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Data Transaksi',
+            style: TextStyle(fontWeight: AppFont.w800, fontSize: 15),
+          ),
+          const SizedBox(height: 8),
+          if (_ringkasanLoading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else ...[
+            line('Tanggal Transaksi Awal', _tgl(r['transaksi_awal'])),
+            line('Tanggal Transaksi Terakhir', _tgl(r['transaksi_terakhir'])),
+            line('Jumlah Transaksi', '${r['jumlah_transaksi'] ?? 0}'),
+          ],
+        ],
+      ),
+    );
   }
 
   String get displayId {
@@ -60,6 +214,44 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     }
   }
 
+  Future<void> _confirmDelete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => AlertDialog(
+        title: const Text('Hapus Pelanggan?'),
+        content: Text("Yakin ingin menghapus pelanggan '${customer.name}'?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('BATAL'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dCtx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppPalette.primary,
+            ),
+            child: const Text('HAPUS', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final res = await context.read<CustomerProvider>().deleteCustomer(
+      customer.id,
+    );
+    if (!mounted) return;
+    if (res['success'] == true) {
+      CustomToast.show(context, message: 'Pelanggan berhasil dihapus');
+      Navigator.pop(context, true);
+    } else {
+      CustomToast.show(
+        context,
+        message: res['message']?.toString() ?? 'Gagal menghapus pelanggan',
+        isError: true,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final systemBottomInset = MediaQuery.viewPaddingOf(context).bottom;
@@ -83,6 +275,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           ],
           const SizedBox(height: 24),
           _informationCard(),
+          const SizedBox(height: 16),
+          _keuanganCard(),
+          const SizedBox(height: 16),
+          _transaksiCard(),
         ],
       ),
       // Keep an explicit visual gap above Android's navigation bar. Some
@@ -118,6 +314,48 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               ),
               const SizedBox(height: 8),
             ],
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _confirmDelete,
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: const Text('Hapus'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppPalette.primary,
+                      side: const BorderSide(color: AppPalette.primary),
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CustomerDepositScreen(customer: customer),
+                      ),
+                    ),
+                    icon: const Icon(Icons.savings_outlined, size: 18),
+                    label: const Text('Deposit'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF16A568),
+                      side: const BorderSide(color: Color(0xFF16A568)),
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             ElevatedButton.icon(
               onPressed: () async {
                 final updated = await Navigator.push<Customer>(

@@ -232,7 +232,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            c.name,
+                            c.kode.isEmpty ? c.name : '#${c.kode} | ${c.name}',
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: AppFont.w600,
@@ -307,7 +307,9 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            customer.name,
+                            customer.kode.isEmpty
+                                ? customer.name
+                                : '#${customer.kode} | ${customer.name}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

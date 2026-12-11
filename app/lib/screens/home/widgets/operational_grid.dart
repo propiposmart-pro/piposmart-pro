@@ -267,6 +267,7 @@ class _MenuTile extends StatelessWidget {
                       height: 48,
                       fit: BoxFit.contain,
                       cacheWidth: 160,
+                      cacheHeight: 160,
                       errorWidget: const Icon(
                         Icons.apps_rounded,
                         color: AppPalette.primary,

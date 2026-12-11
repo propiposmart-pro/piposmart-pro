@@ -35,7 +35,7 @@ class LaporanKeuntunganScreen extends StatefulWidget {
 }
 
 class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
-  KeuntunganPeriode _periode = KeuntunganPeriode.bulanan;
+  KeuntunganPeriode _periode = KeuntunganPeriode.harian;
   late DateTime _start;
   late DateTime _end;
   KeuntunganData? _data;
@@ -48,7 +48,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
   @override
   void initState() {
     super.initState();
-    _applyPeriode(KeuntunganPeriode.bulanan);
+    _applyPeriode(KeuntunganPeriode.harian);
     _load();
   }
 
@@ -155,21 +155,28 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     );
   }
 
+  /// Susun dokumen PDF dengan urutan bagian sama seperti tampilan layar
+  /// (Transaksi, Piutang, Top Up, Pendapatan dari Penjualan, lalu Pendapatan Kotor,
+  /// Beban Operasional, Pembatalan, dan Pendapatan Bersih/Net Profit).
   ReportPdfDocument _buildDocument(Uint8List? logo) {
     final d = _data!;
-    final outlet = context.read<AppProvider>().outlet;
     String rp(num v) => ReportExportBuilder.formatRupiah(v);
+    final metodeTop5 =
+        (d.metode.toList()..sort((a, b) => b.total.compareTo(a.total)))
+            .take(5)
+            .toList();
     final bersihNegatif = d.pendapatanBersih < 0;
     return ReportPdfDocument(
       title: 'Laporan Keuntungan',
-      subtitle: outlet?.nama ?? 'Outlet',
+      subtitle: '',
       periodLabel: _periodLabel,
+      rangeLabel: ReportExportBuilder.formatDateRange(_start, _end),
       generatedAtLabel: DateFormat(
-        'd MMM yyyy HH:mm',
+        'd MMMM yyyy',
         'id_ID',
       ).format(DateTime.now()),
       primaryValue: rp(d.pendapatanBersih),
-      primaryCaption: 'Pendapatan Bersih',
+      primaryCaption: bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
       logoBytes: logo,
       metrics: [
         ReportPdfMetric(
@@ -191,38 +198,77 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           accent: PdfColors.red700,
         ),
       ],
+      disclaimers: const [
+        'Laporan ini dibuat otomatis oleh sistem Piposmart berdasarkan data transaksi dan pengeluaran yang tercatat pada periode yang terkait.',
+        'Pendapatan bersih dihitung dari pendapatan kotor dikurangi beban operasional dan pembatalan transaksi, belum memperhitungkan pajak atau penyesuaian akuntansi lainnya.',
+        'Piutang yang belum terealisasi tidak termasuk dalam pendapatan bersih.',
+        'Laporan ini bersifat rahasia dan hanya ditujukan untuk kebutuhan internal usaha.',
+      ],
       tables: [
         ReportPdfTable(
-          title: 'Ringkasan',
-          headers: const ['Keterangan', 'Nilai'],
+          title: '',
+          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
           rows: [
-            ['Total Transaksi', '${d.totalTransaksi}'],
-            ['Transaksi Selesai', '${d.transaksiSelesai}'],
-            ['Transaksi Belum Lunas', '${d.transaksiBelumLunas}'],
-            ['Piutang DP', rp(d.piutangDp)],
-            ['Piutang Belum Lunas', rp(d.piutangBelumLunas)],
-            ['Total Piutang', rp(d.piutangTotal)],
-            ['Top Up Deposit', rp(d.topUpDeposit)],
-            ['Total Pendapatan Kotor', rp(d.pendapatanKotor)],
-            ['Total Beban Operasional', rp(d.bebanOperasional)],
-            ['Total Pembatalan Transaksi', rp(d.pembatalan)],
             [
-              bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
-              rp(d.pendapatanBersih),
+              'Total Transaksi',
+              '${d.totalTransaksi}',
+              'Transaksi Lunas',
+              '${d.transaksiSelesai}',
             ],
+            ['Transaksi Belum Lunas', '${d.transaksiBelumLunas}', '', ''],
+          ],
+        ),
+        ReportPdfTable(
+          title: '',
+          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          rows: [
+            [
+              'Piutang (Sisa DP)',
+              rp(d.piutangDp),
+              'Piutang (Belum Lunas)',
+              rp(d.piutangBelumLunas),
+            ],
+            ['Total Piutang Penjualan', rp(d.piutangTotal), '', ''],
+          ],
+        ),
+        ReportPdfTable(
+          title: '',
+          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          rows: [
+            ['Total Top Up Deposit', rp(d.topUpDeposit), '', ''],
           ],
         ),
         ReportPdfTable(
           title: 'Pendapatan Dari Penjualan',
-          subtitle: 'Per metode pembayaran',
+          subtitle: 'Top 5 metode pembayaran',
           headers: const ['Metode Pembayaran', 'Nominal'],
-          rows: d.metode.isEmpty
+          rows: metodeTop5.isEmpty
               ? [
                   ['-', '-'],
                 ]
               : [
-                  for (final m in d.metode) [m.nama, rp(m.total)],
+                  for (final m in metodeTop5) [m.nama, rp(m.total)],
                 ],
+        ),
+        ReportPdfTable(
+          title: '',
+          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          rows: [
+            [
+              'Total Pendapatan Kotor',
+              rp(d.pendapatanKotor),
+              'Total Beban Operasional',
+              rp(d.bebanOperasional),
+            ],
+            [
+              'Total Pembatalan Transaksi',
+              rp(d.pembatalan),
+              bersihNegatif
+                  ? 'Kerugian Bersih'
+                  : 'Pendapatan Bersih/Net Profit',
+              rp(d.pendapatanBersih),
+            ],
+          ],
         ),
       ],
     );
@@ -239,7 +285,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         title: 'Laporan Keuntungan',
         subtitle: outletName,
         periodLabel: _periodLabel,
-        lines: _receiptLines(),
+        sections: _receiptSections(),
         onPrint: () {
           Navigator.of(ctx).pop();
           _printReport();
@@ -252,46 +298,69 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     );
   }
 
-  /// Baris struk monospace (lebar 32 kolom) untuk pratinjau dan WhatsApp.
-  List<String> _receiptLines() {
+  /// Bagian struk: urutan dan isi sama dengan export PDF.
+  List<KeuntunganReceiptSection> _receiptSections() {
     final d = _data!;
-    const width = 32;
-    final line = '-' * width;
     String rp(num v) => ReportExportBuilder.formatRupiah(v);
-    String row(String label, String value) {
-      final space = width - label.length - value.length;
-      return space < 1 ? '$label $value' : '$label${' ' * space}$value';
-    }
-
     final bersihNegatif = d.pendapatanBersih < 0;
     return [
-      'RINGKASAN TRANSAKSI',
-      row('Total Transaksi', '${d.totalTransaksi}'),
-      row('Transaksi Selesai', '${d.transaksiSelesai}'),
-      row('Transaksi Belum Lunas', '${d.transaksiBelumLunas}'),
-      line,
-      'PIUTANG',
-      row('Total Piutang (Sisa DP)', rp(d.piutangDp)),
-      row('Total Piutang (Belum Lunas)', rp(d.piutangBelumLunas)),
-      row('Total Piutang', rp(d.piutangTotal)),
-      line,
-      'DEPOSIT',
-      row('Total Top Up Deposit', rp(d.topUpDeposit)),
-      '*Tidak termasuk pendapatan',
-      line,
-      'METODE PEMBAYARAN',
-      for (final m in d.metode) row(m.nama, rp(m.total)),
-      line,
-      'PENDAPATAN',
-      row('Total Pendapatan Kotor', rp(d.pendapatanKotor)),
-      row('Total Beban Operasional', rp(d.bebanOperasional)),
-      row('Total Pembatalan', rp(d.pembatalan)),
-      line,
-      row(
-        bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
-        rp(d.pendapatanBersih),
-      ),
+      KeuntunganReceiptSection('RINGKASAN TRANSAKSI', [
+        KeuntunganReceiptRow('Total Transaksi', '${d.totalTransaksi}'),
+        KeuntunganReceiptRow('Transaksi Lunas', '${d.transaksiSelesai}'),
+        KeuntunganReceiptRow(
+          'Transaksi Belum Lunas',
+          '${d.transaksiBelumLunas}',
+        ),
+      ]),
+      KeuntunganReceiptSection('PIUTANG', [
+        KeuntunganReceiptRow('Total Piutang (Sisa DP)', rp(d.piutangDp)),
+        KeuntunganReceiptRow(
+          'Total Piutang (Belum Lunas)',
+          rp(d.piutangBelumLunas),
+        ),
+        KeuntunganReceiptRow(
+          'Total Piutang Penjualan',
+          rp(d.piutangTotal),
+          bold: true,
+        ),
+      ], note: 'Tidak mempengaruhi pendapatan bersih'),
+      KeuntunganReceiptSection('DEPOSIT', [
+        KeuntunganReceiptRow('Total Top Up Deposit', rp(d.topUpDeposit)),
+      ], note: 'Tidak termasuk pendapatan'),
+      KeuntunganReceiptSection('METODE PEMBAYARAN', [
+        if (d.metode.isEmpty) KeuntunganReceiptRow('Belum ada pembayaran', '-'),
+        for (final m in d.metode) KeuntunganReceiptRow(m.nama, rp(m.total)),
+      ]),
+      KeuntunganReceiptSection('PENDAPATAN', [
+        KeuntunganReceiptRow('Total Pendapatan Kotor', rp(d.pendapatanKotor)),
+        KeuntunganReceiptRow('Total Beban Operasional', rp(d.bebanOperasional)),
+        KeuntunganReceiptRow('Total Pembatalan Transaksi', rp(d.pembatalan)),
+        KeuntunganReceiptRow(
+          bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
+          rp(d.pendapatanBersih),
+          bold: true,
+        ),
+      ]),
     ];
+  }
+
+  /// Teks WhatsApp: judul tebal, setiap baris "Label: Nilai".
+  String _whatsAppText(String outletName) {
+    final buf = StringBuffer()
+      ..writeln('*Laporan Keuntungan*')
+      ..writeln(outletName)
+      ..writeln(_periodLabel)
+      ..writeln();
+    for (final section in _receiptSections()) {
+      buf.writeln('*${section.title}*');
+      for (final row in section.rows) {
+        final text = '${row.label}: ${row.value}';
+        buf.writeln(row.bold ? '*$text*' : text);
+      }
+      if (section.note != null) buf.writeln('_${section.note}_');
+      buf.writeln();
+    }
+    return buf.toString().trimRight();
   }
 
   Future<void> _printReport() async {
@@ -317,13 +386,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
   }
 
   Future<void> _sendWhatsApp(String outletName) async {
-    final text = [
-      'Laporan Keuntungan',
-      outletName,
-      _periodLabel,
-      '',
-      ..._receiptLines(),
-    ].join('\n');
+    final text = _whatsAppText(outletName);
     final uri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(text)}');
     final opened = await launchUrl(
       uri,
@@ -480,7 +543,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 progress: selesai,
                 color: AppPalette.primary,
                 center: '${d.transaksiSelesai}',
-                label: 'Transaksi Selesai',
+                label: 'Transaksi Lunas',
                 caption: 'dari ${d.totalTransaksi} transaksi',
               ),
             ),
@@ -533,7 +596,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           color: const Color(0xFF3B82F6),
           rows: [
             KeuntunganRow('Total Transaksi', '${d.totalTransaksi}'),
-            KeuntunganRow('Transaksi Selesai', '${d.transaksiSelesai}'),
+            KeuntunganRow('Transaksi Lunas', '${d.transaksiSelesai}'),
             KeuntunganRow('Transaksi Belum Lunas', '${d.transaksiBelumLunas}'),
           ],
         ),

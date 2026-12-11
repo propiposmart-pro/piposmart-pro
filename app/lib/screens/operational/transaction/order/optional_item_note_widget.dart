@@ -5,6 +5,7 @@ import 'item_selection_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/ticket_shell.dart';
 
 class OptionalItemsNotesWidget extends StatefulWidget {
   final bool showItems;
@@ -108,7 +109,7 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFF1E7E4), width: 1.2),
+              border: Border.all(color: AppPalette.primaryBorder, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -284,8 +285,8 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
                       text: 'Item yang dicuci ',
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: AppFont.w600,
-                        color: Colors.black87,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.ink,
                       ),
                     ),
                     TextSpan(
@@ -390,215 +391,208 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
       }
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF0E4E1), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3FBFA),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.checkroom_rounded,
-              color: Color(0xFF7BC7BE),
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "Nama Item",
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: AppFont.w600,
-                    color: _textMuted,
-                  ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TicketShell(
+        shadowColor: AppPalette.primary.withValues(alpha: 0.10),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3FBFA),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _toTitle(resolvedName),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: AppFont.w700,
-                    color: _textDark,
-                  ),
+                child: const Icon(
+                  Icons.checkroom_rounded,
+                  color: Color(0xFF7BC7BE),
+                  size: 22,
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFBFA),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFF0D7D1), width: 1),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                InkWell(
-                  onTap: () {
-                    if (qty > 1) {
-                      provider.decrementOptionalItemQuantity(
-                        id,
-                        serviceName: serviceName,
-                      );
-                      qtyController.text = '${qty - 1}';
-                      qtyController.selection = TextSelection.collapsed(
-                        offset: '${qty - 1}'.length,
-                      );
-                    }
-                  },
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(8),
-                    bottomLeft: Radius.circular(8),
-                  ),
-                  child: Container(
-                    width: 32,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: qty > 1
-                          ? AppPalette.primary.withValues(alpha: 0.1)
-                          : Colors.grey.shade100,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Nama Item",
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: AppFont.w600,
+                        color: _textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _toTitle(resolvedName),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w700,
+                        color: _textDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFBFA),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF0D7D1), width: 1),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () {
+                        if (qty > 1) {
+                          provider.decrementOptionalItemQuantity(
+                            id,
+                            serviceName: serviceName,
+                          );
+                          qtyController.text = '${qty - 1}';
+                          qtyController.selection = TextSelection.collapsed(
+                            offset: '${qty - 1}'.length,
+                          );
+                        }
+                      },
                       borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                        bottomLeft: Radius.circular(12),
+                        topLeft: Radius.circular(8),
+                        bottomLeft: Radius.circular(8),
+                      ),
+                      child: Container(
+                        width: 32,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: qty > 1
+                              ? AppPalette.primary.withValues(alpha: 0.1)
+                              : Colors.grey.shade100,
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(12),
+                            bottomLeft: Radius.circular(12),
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.remove,
+                          size: 18,
+                          color: qty > 1
+                              ? AppPalette.primary
+                              : Colors.grey.shade400,
+                        ),
                       ),
                     ),
-                    child: Icon(
-                      Icons.remove,
-                      size: 18,
-                      color: qty > 1
-                          ? AppPalette.primary
-                          : Colors.grey.shade400,
-                    ),
-                  ),
-                ),
-                Container(
-                  width: 46,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: Border.symmetric(
-                      vertical: BorderSide(
-                        color: Colors.grey.shade300,
-                        width: 1,
+                    Container(
+                      width: 46,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        border: Border.symmetric(
+                          vertical: BorderSide(
+                            color: Colors.grey.shade300,
+                            width: 1,
+                          ),
+                        ),
+                      ),
+                      child: TextField(
+                        controller: qtyController,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: AppFont.w600,
+                          color: Colors.black87,
+                        ),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onChanged: (value) {
+                          final parsed = int.tryParse(value);
+                          if (parsed != null && parsed > 0) {
+                            provider.updateOptionalItemQuantity(
+                              id,
+                              parsed,
+                              serviceName: serviceName,
+                            );
+                          }
+                        },
+                        onSubmitted: (value) {
+                          final parsed = int.tryParse(value);
+                          if (parsed == null || parsed <= 0) {
+                            qtyController.text = '$qty';
+                            qtyController.selection = TextSelection.collapsed(
+                              offset: '$qty'.length,
+                            );
+                          }
+                        },
                       ),
                     ),
-                  ),
-                  child: TextField(
-                    controller: qtyController,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: AppFont.w600,
-                      color: Colors.black87,
-                    ),
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    onChanged: (value) {
-                      final parsed = int.tryParse(value);
-                      if (parsed != null && parsed > 0) {
-                        provider.updateOptionalItemQuantity(
+                    InkWell(
+                      onTap: () {
+                        provider.incrementOptionalItemQuantity(
                           id,
-                          parsed,
                           serviceName: serviceName,
                         );
-                      }
-                    },
-                    onSubmitted: (value) {
-                      final parsed = int.tryParse(value);
-                      if (parsed == null || parsed <= 0) {
-                        qtyController.text = '$qty';
+                        qtyController.text = '${qty + 1}';
                         qtyController.selection = TextSelection.collapsed(
-                          offset: '$qty'.length,
+                          offset: '${qty + 1}'.length,
                         );
-                      }
-                    },
-                  ),
-                ),
-                InkWell(
-                  onTap: () {
-                    provider.incrementOptionalItemQuantity(
-                      id,
-                      serviceName: serviceName,
-                    );
-                    qtyController.text = '${qty + 1}';
-                    qtyController.selection = TextSelection.collapsed(
-                      offset: '${qty + 1}'.length,
-                    );
-                  },
-                  borderRadius: const BorderRadius.only(
-                    topRight: Radius.circular(8),
-                    bottomRight: Radius.circular(8),
-                  ),
-                  child: Container(
-                    width: 32,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: AppPalette.primary.withValues(alpha: 0.1),
+                      },
                       borderRadius: const BorderRadius.only(
-                        topRight: Radius.circular(12),
-                        bottomRight: Radius.circular(12),
+                        topRight: Radius.circular(8),
+                        bottomRight: Radius.circular(8),
+                      ),
+                      child: Container(
+                        width: 32,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppPalette.primary.withValues(alpha: 0.1),
+                          borderRadius: const BorderRadius.only(
+                            topRight: Radius.circular(12),
+                            bottomRight: Radius.circular(12),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.add,
+                          size: 18,
+                          color: AppPalette.primary,
+                        ),
                       ),
                     ),
-                    child: const Icon(
-                      Icons.add,
-                      size: 18,
-                      color: AppPalette.primary,
-                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () {
+                  _qtyControllers.remove(controllerKey)?.dispose();
+                  provider.removeOptionalItem(id, serviceName: serviceName);
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.delete_outline,
+                    size: 18,
+                    color: Colors.red.shade400,
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          InkWell(
-            onTap: () {
-              _qtyControllers.remove(controllerKey)?.dispose();
-              provider.removeOptionalItem(id, serviceName: serviceName);
-            },
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 38,
-              height: 38,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                Icons.delete_outline,
-                size: 18,
-                color: Colors.red.shade400,
-              ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -649,7 +643,13 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
             decoration: InputDecoration(
               hintText: "Contoh: Celana Merah Luntur",
               hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+              filled: false,
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
               contentPadding: const EdgeInsets.all(16),
               counterText: '',
             ),

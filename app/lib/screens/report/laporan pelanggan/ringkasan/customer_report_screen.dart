@@ -378,7 +378,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new,
+            Icons.arrow_back_ios_new_rounded,
             color: Colors.black,
             size: 20,
           ),

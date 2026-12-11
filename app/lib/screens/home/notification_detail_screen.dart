@@ -182,29 +182,39 @@ class NotificationDetailScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (hasAction || !canAskAboutPromo)
-                SizedBox(
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      if (hasAction) {
-                        await NotificationNavigationService.open(notif.payload);
-                        return;
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                Center(
+                  child: Container(
+                    width: 220,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: const LinearGradient(
+                        colors: AppPalette.heroGradient,
                       ),
                     ),
-                    child: Text(
-                      buttonLabel,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFont.w600,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        if (hasAction) {
+                          await NotificationNavigationService.open(
+                            notif.payload,
+                          );
+                          return;
+                        }
+                        if (context.mounted) Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        shadowColor: Colors.transparent,
+                        elevation: 0,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        buttonLabel,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: AppFont.w600,
+                        ),
                       ),
                     ),
                   ),

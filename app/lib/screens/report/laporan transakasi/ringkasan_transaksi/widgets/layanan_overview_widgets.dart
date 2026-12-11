@@ -188,20 +188,6 @@ class LayananSummaryCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -20,
-            bottom: -20,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.06,
-                child: Icon(
-                  Icons.category_rounded,
-                  size: 130,
-                  color: AppPalette.primary,
-                ),
-              ),
-            ),
-          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

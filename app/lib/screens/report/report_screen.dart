@@ -273,7 +273,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const ReportHeaderCard(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   SummaryGridSection(
                     summary: provider.dashboardSummary,
                     dateLabel: todayLabel,
@@ -332,7 +332,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         Navigator.pushNamed(context, '/customer-growth'),
                   ),
                   MenuReportTile(
-                    title: "Laporan Loyalitas Pelanggan",
+                    title: "Loyalitas Pelanggan",
                     subtitle: "Peringkat pelanggan paling loyal per periode",
                     image: const AppAssetImage(
                       'assets/laporan/ic_loyalitas_pelanggan.webp',

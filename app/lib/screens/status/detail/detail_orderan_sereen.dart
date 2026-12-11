@@ -205,7 +205,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               backgroundColor: Colors.white,
               leading: IconButton(
                 icon: const Icon(
-                  Icons.arrow_back_ios_new,
+                  Icons.arrow_back_ios_new_rounded,
                   color: Colors.black,
                   size: 20,
                 ),
@@ -776,7 +776,7 @@ class _BackButton extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(Icons.arrow_back_ios_new, size: 20),
+        child: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
       ),
     );
   }

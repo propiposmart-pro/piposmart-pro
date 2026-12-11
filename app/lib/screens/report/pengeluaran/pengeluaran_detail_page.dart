@@ -95,7 +95,7 @@ class PengeluaranDetailPage extends StatelessWidget {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_rounded,
+            Icons.arrow_back_ios_new_rounded,
             color: AppPalette.ink,
             size: 22,
           ),

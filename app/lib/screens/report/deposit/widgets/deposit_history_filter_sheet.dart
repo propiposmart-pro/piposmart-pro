@@ -472,7 +472,11 @@ class _HistoryFilterSheetState extends State<DepositHistoryFilterSheet> {
                           onTap: () async {
                             final selected = await showDateRangePicker(
                               context: context,
-                              firstDate: DateTime(2020),
+                              firstDate: DateTime(
+                                DateTime.now().year - 2,
+                                DateTime.now().month,
+                                DateTime.now().day,
+                              ),
                               lastDate: today,
                               initialDateRange: activePeriod(),
                             );
@@ -493,7 +497,11 @@ class _HistoryFilterSheetState extends State<DepositHistoryFilterSheet> {
                           onTap: () async {
                             final selected = await showDateRangePicker(
                               context: context,
-                              firstDate: DateTime(2020),
+                              firstDate: DateTime(
+                                DateTime.now().year - 2,
+                                DateTime.now().month,
+                                DateTime.now().day,
+                              ),
                               lastDate: today,
                               initialDateRange: activePeriod(),
                             );

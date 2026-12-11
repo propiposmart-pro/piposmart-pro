@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
@@ -13,6 +14,7 @@ import 'package:piposmart_pro/screens/operational/transaction/payment/widgets/pr
 import 'package:piposmart_pro/screens/operational/transaction/payment/widgets/transaction_summary_section.dart';
 import 'package:piposmart_pro/shared/orange_spinner.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/transaction_provider.dart';
@@ -82,9 +84,10 @@ class _PaymentPageState extends State<PaymentPage> {
         return Stack(
           children: [
             AppScaffold(
-              backgroundColor: Colors.grey.shade100,
+              backgroundColor: Colors.white,
               appBar: AppBar(
                 backgroundColor: Colors.white,
+                surfaceTintColor: Colors.transparent,
                 elevation: 0,
                 leading: IconButton(
                   icon: const Icon(
@@ -99,7 +102,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 title: Text(
                   isPelunasan ? 'Pelunasan Nota' : 'Pembayaran',
                   style: const TextStyle(
-                    color: Colors.black,
+                    color: AppPalette.ink,
                     fontSize: 16,
                     fontWeight: AppFont.w800,
                   ),
@@ -110,24 +113,35 @@ class _PaymentPageState extends State<PaymentPage> {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      // Status pembayaran hanya di mode transaksi baru
-                      if (!isPelunasan) const PaymentStatusSection(),
+                      _SummaryHeader(
+                        name: provider.selectedCustomer?.name ?? 'Pelanggan',
+                        itemCount: provider.displayCartItems.length,
+                        total: provider.grandTotal,
+                      ),
 
-                      // Diskon hanya di mode transaksi baru
-                      if (!isPelunasan && isDiskonEnabled)
+                      // 1. Status pembayaran (mode transaksi baru)
+                      if (!isPelunasan) ...[
+                        const _StepHeader(
+                          number: 1,
+                          title: 'Status pembayaran',
+                        ),
+                        const PaymentStatusSection(),
+                      ],
+
+                      // 2. Diskon
+                      if (!isPelunasan && isDiskonEnabled) ...[
+                        const _StepHeader(number: 2, title: 'Diskon'),
                         const DiscountSection(),
+                      ],
 
-                      // Ringkasan item
+                      // 3. Layanan
+                      const _StepHeader(number: 3, title: 'Layanan'),
                       TransactionSummarySection(
                         cartItems: provider.displayCartItems,
                       ),
 
-                      // FIX: Widget Jemput & Antar tampil di kedua mode
-                      // - Mode baru: untuk input jemput/antar baru
-                      // - Mode pelunasan: menampilkan data dari nota (sudah di-prefill),
-                      //   kasir bisa ubah jika ada koreksi biaya
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                         child: JemputAntarWidget(
                           initialData: provider.jemputAntar,
                           lockDeliveryFee:
@@ -145,16 +159,43 @@ class _PaymentPageState extends State<PaymentPage> {
                         ),
                       ),
 
-                      // Informasi pembayaran (subtotal, diskon, dll)
                       const PaymentInfoSection(),
 
-                      // Pembulatan
                       if (showRounding) const RoundingSelector(),
 
-                      // Metode pembayaran
+                      // 4. Metode pembayaran
+                      const _StepHeader(number: 4, title: 'Metode pembayaran'),
                       if (provider.canShowPaymentMethod ||
                           !isPaymentFeatureActive)
-                        PaymentMethodSection(key: _paymentMethodKey),
+                        PaymentMethodSection(key: _paymentMethodKey)
+                      else
+                        Container(
+                          margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF6F7FA),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 20,
+                                color: AppPalette.muted,
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Pilih Lunas atau centang Bayar DP untuk memilih metode pembayaran.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
                       const SizedBox(height: 120),
                     ],
@@ -198,6 +239,115 @@ class _PaymentPageState extends State<PaymentPage> {
           ],
         );
       },
+    );
+  }
+}
+
+class _StepHeader extends StatelessWidget {
+  final int number;
+  final String title;
+
+  const _StepHeader({required this.number, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: AppFont.w800,
+            color: AppPalette.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryHeader extends StatelessWidget {
+  final String name;
+  final int itemCount;
+  final double total;
+
+  const _SummaryHeader({
+    required this.name,
+    required this.itemCount,
+    required this.total,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = name.trim().isEmpty
+        ? '?'
+        : name
+              .trim()
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((e) => e[0].toUpperCase())
+              .join();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F7FA),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              initials,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: AppFont.w800,
+                color: AppPalette.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: AppFont.w800,
+                    color: AppPalette.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$itemCount layanan',
+                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            CurrencyFormatter.formatToRupiah(total),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: AppFont.w900,
+              color: AppPalette.primary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

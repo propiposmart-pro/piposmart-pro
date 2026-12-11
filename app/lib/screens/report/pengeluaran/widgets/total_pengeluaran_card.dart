@@ -92,16 +92,17 @@ class TotalPengeluaranCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          const Positioned(
+          Positioned(
             right: -15,
             bottom: -15,
             child: IgnorePointer(
               child: Opacity(
-                opacity: 0.1,
-                child: Icon(
-                  Icons.shopping_bag_rounded,
-                  size: 140,
-                  color: Colors.white,
+                opacity: 0.12,
+                child: Image.asset(
+                  'assets/laporan/ic_pengeluaran.webp',
+                  width: 140,
+                  height: 140,
+                  fit: BoxFit.contain,
                 ),
               ),
             ),

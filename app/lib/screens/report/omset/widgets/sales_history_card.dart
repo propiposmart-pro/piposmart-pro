@@ -288,14 +288,6 @@ class SalesHistoryCard extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            _money.format(p.jumlah),
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w700,
-              color: _ink,
-            ),
-          ),
         ],
       ),
     );
@@ -305,6 +297,7 @@ class SalesHistoryCard extends StatelessWidget {
   static String? _statusAsset(String status) {
     switch (status) {
       case 'Diterima':
+      case 'Antrian':
         return AppImages.icAntrian;
       case 'Diproses':
         return AppImages.icProses;
@@ -320,7 +313,9 @@ class SalesHistoryCard extends StatelessWidget {
   }
 
   Widget _statusPill(String status) {
-    final asset = _statusAsset(status);
+    // Status "Antrian" dari data ditampilkan sebagai "Diterima".
+    final label = status == 'Antrian' ? 'Diterima' : status;
+    final asset = _statusAsset(label);
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
       decoration: BoxDecoration(
@@ -335,7 +330,7 @@ class SalesHistoryCard extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           Text(
-            status,
+            label,
             style: const TextStyle(
               fontSize: 11,
               fontWeight: AppFont.w700,

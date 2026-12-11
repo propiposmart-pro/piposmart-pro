@@ -836,19 +836,25 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ? null
           : Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: SizedBox(
+              child: Container(
                 width: MediaQuery.of(context).size.width * 0.72,
                 height: 52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: const LinearGradient(
+                    colors: AppPalette.heroGradient,
+                  ),
+                ),
                 child: FilledButton.icon(
                   onPressed: _showAddCustomerActions,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.primary,
+                    backgroundColor: Colors.transparent,
                     foregroundColor: Colors.white,
+                    shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(26),
                     ),
-                    elevation: 6,
-                    shadowColor: AppPalette.primary.withValues(alpha: 0.35),
+                    elevation: 0,
                   ),
                   icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
                   label: const Text(

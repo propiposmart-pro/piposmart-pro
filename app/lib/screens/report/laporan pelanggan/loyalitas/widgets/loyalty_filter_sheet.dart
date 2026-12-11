@@ -136,18 +136,28 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
               const SizedBox(height: 14),
               _sectionTitle('Urutkan berdasarkan'),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (var i = 0; i < loyaltySortOptions.length; i++)
-                    _chip(
-                      label: loyaltySortOptions[i],
-                      selected: _sort == i,
-                      onTap: () => setState(() => _sort = i),
-                    ),
-                ],
-              ),
+              // Grid 2 kolom: opsi tersusun rapi (baris 1: Nominal, baris 2: Transaksi).
+              for (var row = 0; row < loyaltySortOptions.length; row += 2) ...[
+                if (row > 0) const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (
+                      var i = row;
+                      i < row + 2 && i < loyaltySortOptions.length;
+                      i++
+                    ) ...[
+                      if (i > row) const SizedBox(width: 8),
+                      Expanded(
+                        child: _chip(
+                          label: loyaltySortOptions[i],
+                          selected: _sort == i,
+                          onTap: () => setState(() => _sort = i),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
               const SizedBox(height: 18),
               _sectionTitle('Jenis kelamin'),
               const SizedBox(height: 8),

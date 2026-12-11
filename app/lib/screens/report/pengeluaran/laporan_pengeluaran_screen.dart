@@ -45,10 +45,11 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
   void initState() {
     super.initState();
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     _currentFilter = PengeluaranFilter(
-      filterBerdasarkan: 'Minggu Ini',
-      tanggalMulai: now.subtract(const Duration(days: 6)),
-      tanggalSelesai: now,
+      filterBerdasarkan: 'Hari Ini',
+      tanggalMulai: today,
+      tanggalSelesai: today,
       bulan: now.month,
       tahun: now.year,
     );
@@ -80,6 +81,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
 
   DateTimeRange get _currentDateRange {
     if (_currentFilter.filterBerdasarkan == 'Custom' ||
+        _currentFilter.filterBerdasarkan == 'Hari Ini' ||
         _currentFilter.filterBerdasarkan == 'Minggu Ini') {
       final start =
           _currentFilter.tanggalMulai ??
@@ -169,6 +171,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
 
   String get _filterLabel {
     if ((_currentFilter.filterBerdasarkan == 'Custom' ||
+            _currentFilter.filterBerdasarkan == 'Hari Ini' ||
             _currentFilter.filterBerdasarkan == 'Minggu Ini') &&
         _currentFilter.tanggalMulai != null) {
       final fmt = DateFormat('dd MMM yyyy', 'id_ID');
@@ -192,6 +195,8 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
     switch (_currentFilter.filterBerdasarkan) {
       case 'Harian':
         return 'Harian';
+      case 'Hari Ini':
+        return 'Hari Ini';
       case 'Minggu Ini':
         return 'Minggu Ini';
       case 'Custom':
@@ -401,7 +406,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_rounded,
+            Icons.arrow_back_ios_new_rounded,
             color: AppPalette.ink,
             size: 22,
           ),
@@ -512,7 +517,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                         child: Padding(
                           padding: EdgeInsets.only(top: 40),
                           child: EmptyStateWidget.laporan(
-                            icon: Icons.money_off_outlined,
+                            imagePath: 'assets/laporan/ic_pengeluaran.webp',
                             title: 'Belum ada data pengeluaran',
                             message: 'Belum ada data yang dapat ditampilkan',
                             imageWidth: 170,

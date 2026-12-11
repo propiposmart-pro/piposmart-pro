@@ -11,6 +11,7 @@ class LoadingButton extends StatefulWidget {
   final Color? backgroundColor;
   final double height;
   final double borderRadius;
+  final IconData? icon;
 
   /// Durasi minimum loading terlihat (default 1.5 detik)
   final Duration minLoadingDuration;
@@ -24,6 +25,7 @@ class LoadingButton extends StatefulWidget {
     this.backgroundColor = AppPalette.primary,
     this.height = 50,
     this.borderRadius = 12,
+    this.icon,
     this.minLoadingDuration = const Duration(milliseconds: 1500),
   });
 
@@ -124,16 +126,31 @@ class _LoadingButtonState extends State<LoadingButton>
                       strokeWidth: 2.5,
                     ),
                   )
-                : Text(
+                : Row(
                     key: ValueKey(widget.label),
-                    widget.label,
-                    style: TextStyle(
-                      color: _isActuallyDisabled
-                          ? Colors.white.withValues(alpha: 0.6)
-                          : Colors.white,
-                      fontSize: 16,
-                      fontWeight: AppFont.w600,
-                    ),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icon != null) ...[
+                        Icon(
+                          widget.icon,
+                          size: 20,
+                          color: _isActuallyDisabled
+                              ? Colors.white.withValues(alpha: 0.6)
+                              : Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        widget.label,
+                        style: TextStyle(
+                          color: _isActuallyDisabled
+                              ? Colors.white.withValues(alpha: 0.6)
+                              : Colors.white,
+                          fontSize: 16,
+                          fontWeight: AppFont.w600,
+                        ),
+                      ),
+                    ],
                   ),
           ),
         ),

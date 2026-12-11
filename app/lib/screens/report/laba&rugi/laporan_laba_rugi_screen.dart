@@ -61,11 +61,16 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   void initState() {
     super.initState();
 
-    _startDate = DateTime.now().subtract(const Duration(days: 6));
-    _endDate = DateTime.now();
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    _startDate = today;
+    _endDate = today;
 
     _filter = LaporanRugiFilter(
-      filterBerdasarkan: 'Minggu Ini',
+      filterBerdasarkan: 'Hari Ini',
       startDate: _startDate,
       endDate: _endDate,
     );
@@ -117,7 +122,10 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
     late DateTime start;
     late DateTime end;
 
-    if (result.filterBerdasarkan == 'Custom') {
+    if (result.filterBerdasarkan == 'Hari Ini') {
+      start = result.startDate ?? DateTime(now.year, now.month, now.day);
+      end = result.endDate ?? start;
+    } else if (result.filterBerdasarkan == 'Custom') {
       start = result.startDate ?? DateTime(tahun, bulan, 1);
       end = result.endDate ?? DateTime(tahun, bulan + 1, 0);
     } else if (result.filterBerdasarkan == 'Tahunan') {
@@ -142,6 +150,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
 
   String get _periodLabel {
     if (_filter.filterBerdasarkan == 'Custom' ||
+        _filter.filterBerdasarkan == 'Hari Ini' ||
         _filter.filterBerdasarkan == 'Minggu Ini') {
       return '${DateFormat('dd MMM yyyy', 'id_ID').format(_startDate)} - ${DateFormat('dd MMM yyyy', 'id_ID').format(_endDate)}';
     }
@@ -153,6 +162,8 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
 
   String get _exportPeriodLabel {
     switch (_filter.filterBerdasarkan) {
+      case 'Hari Ini':
+        return 'Hari Ini';
       case 'Minggu Ini':
         return 'Minggu Ini';
       case 'Custom':

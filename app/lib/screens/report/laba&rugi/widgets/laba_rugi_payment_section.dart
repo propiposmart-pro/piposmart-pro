@@ -75,10 +75,6 @@ class LabaRugiPaymentSection extends StatelessWidget {
         }
       }
       final entries = grouped.entries.toList();
-      final sectionTotal = entries.fold<double>(
-        0,
-        (sum, e) => sum + (e.value['total'] as double),
-      );
 
       return Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -88,17 +84,7 @@ class LabaRugiPaymentSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              children: [
-                Expanded(child: labaRugiSectionHeader(icon, title)),
-                Text(
-                  labaRugiRp.format(sectionTotal),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.primary,
-                  ),
-                ),
-              ],
+              children: [Expanded(child: labaRugiSectionHeader(icon, title))],
             ),
             const SizedBox(height: 4),
             if (entries.isEmpty)

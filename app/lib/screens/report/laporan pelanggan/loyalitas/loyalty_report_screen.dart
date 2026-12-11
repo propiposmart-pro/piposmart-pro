@@ -282,7 +282,7 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
               onPressed: () => Navigator.pop(context),
             ),
             title: const Text(
-              'Laporan Loyalitas Pelanggan',
+              'Loyalitas Pelanggan',
               style: TextStyle(
                 color: AppPalette.ink,
                 fontSize: 16,

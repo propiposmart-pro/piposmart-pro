@@ -101,6 +101,7 @@ ReportPdfDocument buildSalesExcelDocument({
       'Transaksi Diskon',
       cnt(transaksi['diskon']),
     ],
+    ['Total Pembulatan', rp(keuangan['total_pembulatan']), '', ''],
     [
       'DP Diterima',
       rp(keuangan['total_dp']),
