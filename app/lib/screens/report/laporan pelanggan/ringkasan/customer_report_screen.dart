@@ -399,18 +399,10 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
               onPressed: _isExporting ? null : () => _showExportSheet(provider),
               icon: _isExporting
                   ? const ReportExportIconSkeleton()
-                  : Image.asset(
-                      'assets/icons/ic_download.webp',
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.download_rounded,
-                          size: 22,
-                          color: Colors.black87,
-                        );
-                      },
+                  : const Icon(
+                      Icons.file_download_outlined,
+                      size: 22,
+                      color: AppPalette.ink,
                     ),
             ),
           ),
