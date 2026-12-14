@@ -676,7 +676,7 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
     keyboardType: number
         ? const TextInputType.numberWithOptions(decimal: true)
         : TextInputType.text,
-    inputFormatters: thousands ? [_ThousandsFormatter()] : null,
+    inputFormatters: thousands ? [InventoryThousandsFormatter()] : null,
     style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
     decoration: _decoration(hint, prefix: prefix, suffix: suffix),
   );
@@ -837,7 +837,8 @@ class _InventoryStockFormSheetState extends State<InventoryStockFormSheet> {
 }
 
 /// Format angka ribuan "1.250.000" saat diketik.
-class _ThousandsFormatter extends TextInputFormatter {
+/// Format angka rupiah dengan titik ribuan (10.000).
+class InventoryThousandsFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
