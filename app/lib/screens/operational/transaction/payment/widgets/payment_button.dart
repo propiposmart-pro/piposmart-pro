@@ -11,7 +11,6 @@ import 'package:piposmart_pro/screens/operational/transaction/widgets/modal_succ
 import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/loading_scren.dart';
-import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -473,15 +472,6 @@ class PaymentBottomButton extends StatelessWidget {
       nota = context.read<NotaSettingsProvider>().notaSettings;
     }
 
-    // Perakitan pesan WA dipusatkan di NotaTextBuilder.buildWhatsAppMessage
-    // supaya identik dengan jalur "kirim text" dari detail transaksi
-    // (termasuk footer WhatsApp "Terima Kasih" yang sebelumnya hilang di sini).
-    final notaTextWithLink = NotaTextBuilder.buildWhatsAppMessage(
-      snapshot: snapshot,
-      customer: customer,
-      nota: nota,
-    );
-
     final jemputAntar = snapshot['jemput_antar'] as Map<String, dynamic>?;
     final jemputBiaya =
         (jemputAntar?['jemput_biaya'] ?? snapshot['jemput_biaya'] ?? 0.0)
@@ -498,7 +488,6 @@ class PaymentBottomButton extends StatelessWidget {
           snapshot: snapshot,
           nota: nota,
           customer: customer,
-          notaText: notaTextWithLink,
           customerId: customer?.kode ?? '000',
           customerName: customer?.name ?? '-',
           orderDetail: snapshot['order_detail'] ?? '-',

@@ -295,18 +295,12 @@ class CustomerReportPdfBuilder {
                 'Filter Aktif:  ',
                 style: pw.TextStyle(color: PdfColors.white, fontSize: 8.5),
               ),
-              pw.Container(
-                padding: const pw.EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 2,
-                ),
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.white),
-                  borderRadius: pw.BorderRadius.circular(10),
-                ),
-                child: pw.Text(
-                  input.filterLabel,
-                  style: pw.TextStyle(color: PdfColors.white, fontSize: 8.5),
+              pw.Text(
+                input.filterLabel,
+                style: pw.TextStyle(
+                  color: PdfColors.white,
+                  fontSize: 8.5,
+                  fontWeight: pw.FontWeight.bold,
                 ),
               ),
             ],
@@ -438,8 +432,13 @@ class CustomerReportPdfBuilder {
       ),
       headerAlignment: pw.Alignment.center,
       cellStyle: pw.TextStyle(color: PdfColor.fromHex(_ink), fontSize: 6.5),
-      oddRowDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#FFF0F1')),
-      cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      oddRowDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#FAFAFA')),
+      cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      // Garis abu-abu halus, sama dengan PDF laporan lain.
+      border: pw.TableBorder.all(
+        color: PdfColor.fromHex('#E5E7EB'),
+        width: 0.5,
+      ),
       columnWidths: {
         0: const pw.FlexColumnWidth(0.8),
         1: const pw.FlexColumnWidth(2.2),

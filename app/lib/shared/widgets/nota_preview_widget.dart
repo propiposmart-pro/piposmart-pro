@@ -6,7 +6,9 @@ import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 
 // Warna teks nota — sengaja pekat & tebal karena nota dibagikan sebagai GAMBAR
 // dan dibaca pelanggan (mayoritas ibu-ibu) di layar HP. Tolak ukur legibility
@@ -20,12 +22,14 @@ class NotaPreviewWidget extends StatelessWidget {
   final Map snapshot;
   final Customer? customer;
   final NotaSettings? nota;
+  final bool digital;
 
   const NotaPreviewWidget({
     super.key,
     required this.snapshot,
     required this.customer,
     this.nota,
+    this.digital = false,
   });
 
   @override
@@ -157,7 +161,7 @@ class NotaPreviewWidget extends StatelessWidget {
         snapshot['payment_status']?.toString() ??
         snapshot['status_pembayaran']?.toString() ??
         '-';
-    final paymentStatus = paymentStatusText.toLowerCase();
+    final paymentStatus = paymentStatusText.trim().toLowerCase();
     final isLunas = paymentStatus == 'lunas';
     final isBelumLunasWithoutDP = !isLunas && nominalDP <= 0;
     final isDPBelumLunas = !isLunas && nominalDP > 0;
@@ -226,6 +230,11 @@ class NotaPreviewWidget extends StatelessWidget {
     // Footer nota gambar memakai footer WhatsApp ("Terima Kasih"), BUKAN footer
     // fisik ("Harap membawa bon…") yang hanya relevan untuk cetak thermal.
     final waFooter = nota?.whatsappFooterText ?? '';
+    final showDigitalQr =
+        digital &&
+        (nota?.cnSettQr ?? true) &&
+        trxCode.trim().isNotEmpty &&
+        trxCode != '-';
 
     return Material(
       color: Colors.white,
@@ -485,6 +494,25 @@ class NotaPreviewWidget extends StatelessWidget {
               ],
 
               const SizedBox(height: 12),
+
+              if (showDigitalQr)
+                Center(
+                  child: Column(
+                    children: [
+                      QrImageView(
+                        data: NotaTextBuilder.getLinkNota(snapshot),
+                        size: 104,
+                        backgroundColor: Colors.white,
+                        semanticsLabel: 'QR nota online',
+                      ),
+                      const Text(
+                        'Pindai untuk lihat nota online',
+                        style: TextStyle(fontSize: 11, color: _kNotaMuted),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
 
               // ── Footer (pakai footer WhatsApp, bukan footer fisik) ──
               if (waFooter.isNotEmpty)

@@ -186,7 +186,7 @@ class _KonfigurasiProfilOutletPageState
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: enabled
-                ? AppPalette.primary.withValues(alpha: 0.1)
+                ? AppPalette.primaryBorder
                 : const Color(0xFFE5E7EB),
           ),
           boxShadow: enabled ? AppShadows.card : AppShadows.cardSoft,

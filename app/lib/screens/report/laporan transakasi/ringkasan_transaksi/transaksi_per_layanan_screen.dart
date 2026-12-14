@@ -183,6 +183,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     double totalKg = 0;
     double totalPcs = 0;
     double totalM = 0;
+    double totalKoin = 0;
 
     for (final item in items) {
       final rawQty = item.totalQty.trim().toLowerCase();
@@ -197,7 +198,9 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       final unit = (match.group(2) ?? '').trim();
       final value = double.tryParse(valueText) ?? 0.0;
 
-      if (unit.contains('kg')) {
+      if (unit.contains('koin') || unit.contains('coin')) {
+        totalKoin += value;
+      } else if (unit.contains('kg')) {
         totalKg += value;
       } else if (unit.contains('pc')) {
         totalPcs += value;
@@ -210,6 +213,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       'kg': double.parse(totalKg.toStringAsFixed(2)),
       'pcs': double.parse(totalPcs.toStringAsFixed(0)),
       'm': double.parse(totalM.toStringAsFixed(2)),
+      'koin': double.parse(totalKoin.toStringAsFixed(0)),
     };
   }
 

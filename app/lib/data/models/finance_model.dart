@@ -914,8 +914,9 @@ class TransaksiPerLayananHeader {
               'kg': parseDouble(tq['kg']),
               'pcs': parseDouble(tq['pcs']),
               'm': parseDouble(tq['m']),
+              'koin': parseDouble(tq['koin']),
             }
-          : {'kg': 0.0, 'pcs': 0.0, 'm': 0.0},
+          : {'kg': 0.0, 'pcs': 0.0, 'm': 0.0, 'koin': 0.0},
     );
   }
 
@@ -923,6 +924,7 @@ class TransaksiPerLayananHeader {
     final kg = totalQuantity['kg'] ?? 0;
     final pcs = totalQuantity['pcs'] ?? 0;
     final m = totalQuantity['m'] ?? 0;
+    final koin = totalQuantity['koin'] ?? 0;
 
     String clean(double value, {bool whole = false}) {
       if (whole || value == value.truncateToDouble()) {
@@ -934,9 +936,13 @@ class TransaksiPerLayananHeader {
           .replaceAll(RegExp(r'\.$'), '');
     }
 
-    return '${clean(kg)}Kg/'
-        '${clean(pcs, whole: true)}Pcs/'
-        '${clean(m)}M';
+    final parts = [
+      if (kg > 0) '${clean(kg)} Kg',
+      if (pcs > 0) '${clean(pcs, whole: true)} Pcs',
+      if (m > 0) '${clean(m)} M',
+      if (koin > 0) '${clean(koin, whole: true)} Koin',
+    ];
+    return parts.isEmpty ? '0' : parts.join(' / ');
   }
 }
 

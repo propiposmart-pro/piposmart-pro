@@ -25,6 +25,7 @@ import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20lapora
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_report_summary.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_transaction_card.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_filter_sheet.dart';
+import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_new_list_card.dart';
 
 class CustomerDetailReportScreen extends StatefulWidget {
   const CustomerDetailReportScreen({super.key});
@@ -453,6 +454,12 @@ class _CustomerDetailReportScreenState
                 female: summary?.totalWanita ?? 0,
                 loading: loading,
               ),
+              if (!loading && _customer == null) ...[
+                const SizedBox(height: 16),
+                CustomerNewListCard(
+                  customers: summary?.newCustomers ?? const [],
+                ),
+              ],
               const SizedBox(height: 22),
               Row(
                 children: [

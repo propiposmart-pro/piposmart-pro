@@ -12,7 +12,7 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:piposmart_pro/shared/widgets/send_nota_image.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class OrderSuccessModal extends StatefulWidget {
@@ -20,7 +20,6 @@ class OrderSuccessModal extends StatefulWidget {
   final Customer? customer;
   final Map<String, dynamic> snapshot;
   final NotaSettings? nota;
-  final String notaText;
   final String customerId;
   final String customerName;
   final String orderDetail;
@@ -45,7 +44,6 @@ class OrderSuccessModal extends StatefulWidget {
     required this.snapshot,
     this.nota,
     this.customer,
-    required this.notaText,
     required this.customerId,
     required this.customerName,
     required this.orderDetail,
@@ -218,31 +216,13 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
   // ─── KIRIM VIA WHATSAPP ──────────────────────────────────────────────────
 
   Future<void> _sendWhatsApp() async {
-    final phoneRaw =
-        widget.customer?.phone ??
-        widget.snapshot['customer_phone']?.toString() ??
-        '';
-
-    // Bersihkan nomor: hilangkan non-digit, ganti awalan 0 → 62
-    String phone = phoneRaw.replaceAll(RegExp(r'\D'), '');
-    if (phone.startsWith('0')) phone = '62${phone.substring(1)}';
-
-    final text = Uri.encodeComponent(widget.notaText);
-    final uri = phone.isNotEmpty
-        ? Uri.parse('https://wa.me/$phone?text=$text')
-        : Uri.parse('https://wa.me/?text=$text');
-
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      if (mounted) {
-        CustomToast.show(
-          context,
-          message: 'Tidak dapat membuka WhatsApp',
-          isError: true,
-        );
-      }
-    }
+    await SendNotaImage.share(
+      context: context,
+      snapshot: widget.snapshot,
+      customer: widget.customer,
+      nota: widget.nota,
+      directToWhatsApp: true,
+    );
   }
 
   // ─── CETAK STRUK ─────────────────────────────────────────────────────────

@@ -12,6 +12,7 @@ import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import '../../../data/models/outlet_model.dart'; // Import model
+import '../../settings/outlet/list_konfigurasi.dart';
 import 'add_outlet_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -45,6 +46,7 @@ class _OutletListScreenState extends State<OutletListScreen> {
     final appProv = context.watch<AppProvider>();
     final auth = context.watch<AuthProvider>();
     final isOwner = auth.actorType == 'user';
+    final canConfigureOutlet = auth.isOwnerOrAdmin;
 
     // Ambil ID outlet aktif langsung dari model Outlet di AppProvider
     final activeId = appProv.outlet?.id;
@@ -53,7 +55,7 @@ class _OutletListScreenState extends State<OutletListScreen> {
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
         title: Text(
-          isOwner ? "Manajemen Outlet" : "Pilih Outlet",
+          canConfigureOutlet ? "Manajemen Outlet" : "Pilih Outlet",
           style: TextStyle(
             color: Color(0xFF2C3E50),
             fontWeight: AppFont.w800,
@@ -141,68 +143,108 @@ class _OutletListScreenState extends State<OutletListScreen> {
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: isSelected
-                            ? AppPalette.primary
+                            ? AppPalette.primaryBorder
                             : Colors.grey.shade100,
-                        width: 2,
                       ),
                       boxShadow: AppShadows.card,
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildOutletImage(item.gambar),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.nama,
-                                style: const TextStyle(
-                                  fontWeight: AppFont.w900,
-                                  fontSize: 15,
-                                  color: Color(0xFF2C3E50),
-                                ),
+                        Row(
+                          children: [
+                            _buildOutletImage(item.gambar),
+                            const SizedBox(width: 15),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    item.nama,
+                                    style: const TextStyle(
+                                      fontWeight: AppFont.w900,
+                                      fontSize: 15,
+                                      color: Color(0xFF2C3E50),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    item.alamat ?? "Alamat belum diatur",
+                                    style: const TextStyle(
+                                      color: Colors.grey,
+                                      fontSize: 12,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                item.alamat ?? "Alamat belum diatur",
-                                style: const TextStyle(
-                                  color: Colors.grey,
-                                  fontSize: 12,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(width: 10),
+                            if (isSelected)
+                              const Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppPalette.primary,
+                                    size: 24,
+                                  ),
+                                  Text(
+                                    "Aktif",
+                                    style: TextStyle(
+                                      color: AppPalette.primary,
+                                      fontSize: 11,
+                                      fontWeight: AppFont.w900,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              _buildSwitchButton(
+                                context,
+                                currentLoopId,
+                                isItemProcessing,
+                                appProv,
                               ),
-                            ],
-                          ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        if (isSelected)
-                          const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_circle_rounded,
-                                color: AppPalette.primary,
-                                size: 24,
+                        if (isSelected && canConfigureOutlet) ...[
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: _processingOutletId == null
+                                ? _openOutletConfiguration
+                                : null,
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppPalette.primaryPale,
+                              foregroundColor: AppPalette.primaryDeep,
+                              minimumSize: const Size(0, 48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
                               ),
-                              Text(
-                                "Aktif",
-                                style: TextStyle(
-                                  color: AppPalette.primary,
-                                  fontSize: 11,
-                                  fontWeight: AppFont.w900,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(Icons.settings_outlined, size: 18),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Konfigurasi Outlet',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: AppFont.w700,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          )
-                        else
-                          _buildSwitchButton(
-                            context,
-                            currentLoopId,
-                            isItemProcessing,
-                            appProv,
+                                Icon(Icons.chevron_right_rounded, size: 20),
+                              ],
+                            ),
                           ),
+                        ],
                       ],
                     ),
                   );
@@ -210,6 +252,14 @@ class _OutletListScreenState extends State<OutletListScreen> {
               ),
             ),
     );
+  }
+
+  Future<void> _openOutletConfiguration() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => const KonfigurasiProfilOutletPage()),
+    );
+    if (mounted) await context.read<AppProvider>().fetchUserOutlets();
   }
 
   Widget _buildOutletImage(String? path) {
