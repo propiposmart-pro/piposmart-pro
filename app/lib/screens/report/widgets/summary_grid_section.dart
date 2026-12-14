@@ -149,7 +149,7 @@ class SummaryGridSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 116,
+          height: 120,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -680,8 +680,8 @@ class _ChipStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 156,
-      height: 116,
+      width: 180,
+      height: 120,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -703,42 +703,50 @@ class _ChipStat extends StatelessWidget {
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  data.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: SummaryGridSection._muted,
-                    fontSize: 11,
-                    fontWeight: AppFont.w700,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 2, 6, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      data.title,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: SummaryGridSection._muted,
+                        fontSize: 12,
+                        fontWeight: AppFont.w700,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  data.value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: data.accent,
-                    fontSize: 15,
-                    fontWeight: AppFont.w900,
+                  const SizedBox(height: 12),
+                  Text(
+                    data.value,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: data.accent,
+                      fontSize: 18,
+                      height: 1.3,
+                      fontWeight: AppFont.w900,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  data.showTrend && !data.isLocked ? _trendText(data) : ' ',
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: _trendColor(data),
-                    fontSize: 10,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
+            if (data.showTrend && !data.isLocked)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Icon(
+                  data.trend >= 0
+                      ? Icons.trending_up_rounded
+                      : Icons.trending_down_rounded,
+                  size: 18,
+                  color: _trendColor(data),
+                ),
+              ),
           ],
         ),
       ),

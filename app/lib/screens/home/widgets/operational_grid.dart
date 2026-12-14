@@ -304,13 +304,12 @@ class _MenuTile extends StatelessWidget {
             child: Text(
               menu.label,
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.2,
-                fontWeight: AppFont.w400,
-                letterSpacing: 0,
+              style: TextStyle(
+                fontSize: AppFont.size(12),
+                height: 1.1,
+                letterSpacing: -0.05,
+                fontWeight: AppFont.w600,
                 color: AppPalette.ink,
               ),
             ),
