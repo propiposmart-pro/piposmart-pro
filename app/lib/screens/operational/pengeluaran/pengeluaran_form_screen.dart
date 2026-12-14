@@ -1,28 +1,26 @@
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
-// lib/screens/operational/pengeluaran/pengeluaran_form_screen.dart
-
-import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
-import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:provider/provider.dart';
-import '../../../../core/utils/api_client.dart';
-import '../../../../providers/pengeluaran_provider.dart';
-import '../../../../providers/kategori_pengeluaran_provider.dart';
-import '../../../../shared/widgets/app_cached_network_image.dart';
-import '../../../../shared/widgets/currency_formatter.dart';
-import '../../../../shared/widgets/custom_textfield.dart';
-import '../../../../shared/widgets/custom_toast.dart';
-import '../../../../data/models/pengeluaran_model.dart';
-import '../../settings/keuangan/kategori%20pengeluaran/kategori_list.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/data/models/pengeluaran_model.dart';
+import 'package:piposmart_pro/providers/kategori_pengeluaran_provider.dart';
+import 'package:piposmart_pro/providers/pengeluaran_provider.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
+import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
+import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'expense_categories_screen.dart';
+
+/// Tambah / Edit Pengeluaran (desain Piposmart Pro).
 class PengeluaranFormScreen extends StatefulWidget {
-  final Pengeluaran? item; // Parameter untuk mode edit
+  final Pengeluaran? item;
 
   const PengeluaranFormScreen({super.key, this.item});
 
@@ -30,47 +28,62 @@ class PengeluaranFormScreen extends StatefulWidget {
   State<PengeluaranFormScreen> createState() => _PengeluaranFormScreenState();
 }
 
+const expensePaymentMethods = <(String, IconData)>[
+  ('Cash', Icons.payments_outlined),
+  ('Transfer Bank', Icons.account_balance_outlined),
+  ('E-wallet', Icons.account_balance_wallet_outlined),
+  ('QRIS', Icons.qr_code_2_rounded),
+];
+const _expenseUnits = ['Kilogram', 'Gram', 'Liter', 'Pcs', 'Satuan', 'Orang'];
+
 class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
   static const double _maxExpenseAmount = 999999999;
-  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
   final _totalController = TextEditingController();
   final _ketController = TextEditingController();
-  final _dateController = TextEditingController();
+  final _qtyController = TextEditingController();
+  final _otherMethodController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
-  String? _selectedKategoriId;
-  String? _selectedKategoriNama;
-  DateTime _selectedDate = DateTime.now();
+  String? _kategoriId;
+  DateTime _date = DateTime.now();
+  String? _method;
+  bool _otherMethod = false;
+  String? _unit;
   bool _isSaving = false;
-  File? _selectedImage;
-  String? _existingImageUrl; // Menyimpan URL foto lama jika ada
+  File? _image;
+  String? _existingImageUrl;
+  Map<String, String> _errors = {};
 
   bool get isEditMode => widget.item != null;
-
   bool get _isPayrollLocked => widget.item?.isPayrollSource == true;
 
   @override
   void initState() {
     super.initState();
-
-    // Inisialisasi data jika dalam mode edit
-    if (isEditMode) {
-      final item = widget.item!;
-      _selectedKategoriId = item.kategoriId;
-      _selectedKategoriNama = item.kategoriNama;
-      _selectedDate = item.tanggal;
+    final item = widget.item;
+    if (item != null) {
+      _kategoriId = item.kategoriId;
+      _date = item.tanggal.toLocal();
+      _nameController.text = item.nama;
       _totalController.text = CurrencyFormatter.formatToRupiah(item.total);
-      _ketController.text = item.keterangan;
+      if (item.judul.trim().isNotEmpty) _ketController.text = item.keterangan;
+      if (item.kuantitas > 0) {
+        _qtyController.text = _fmtQty(item.kuantitas);
+      }
+      _unit = item.satuan.isEmpty ? null : item.satuan;
+      if (item.metodeBayar.isNotEmpty) {
+        if (expensePaymentMethods.any((m) => m.$1 == item.metodeBayar)) {
+          _method = item.metodeBayar;
+        } else {
+          _otherMethod = true;
+          _otherMethodController.text = item.metodeBayar;
+        }
+      }
       if (item.bukti.isNotEmpty) {
         _existingImageUrl = ApiClient.resolveUploadUrl(item.bukti.first);
       }
     }
-
-    _dateController.text = DateFormat(
-      'dd MMMM yyyy',
-      'id',
-    ).format(_selectedDate);
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<KategoriPengeluaranProvider>().fetchKategoriPengeluaran();
     });
@@ -78,378 +91,211 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
 
   @override
   void dispose() {
-    _totalController.dispose();
-    _ketController.dispose();
-    _dateController.dispose();
+    for (final c in [
+      _nameController,
+      _totalController,
+      _ketController,
+      _qtyController,
+      _otherMethodController,
+    ]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  void _showKategoriPicker() {
-    showModalBottomSheet(
+  String _fmtQty(double v) => v == v.roundToDouble()
+      ? v.toInt().toString()
+      : v.toString().replaceAll('.', ',');
+
+  String get _methodValue =>
+      _otherMethod ? _otherMethodController.text.trim() : (_method ?? '');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
       context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Consumer<KategoriPengeluaranProvider>(
-        builder: (context, kategoriProv, _) {
-          final kategoriList = kategoriProv.kategoriList;
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              MediaQuery.of(context).padding.bottom + 18,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE5DCD8),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AppPalette.primarySoft,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.category_rounded,
-                        color: AppPalette.primary,
-                        size: 21,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Pilih Kategori',
-                            style: TextStyle(
-                              fontWeight: AppFont.w900,
-                              fontSize: 18,
-                              color: Color(0xFF241815),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            kategoriList.isEmpty
-                                ? 'Belum ada kategori pengeluaran'
-                                : '${kategoriList.length} kategori tersedia',
-                            style: const TextStyle(
-                              fontWeight: AppFont.w600,
-                              fontSize: 12.5,
-                              color: Color(0xFF9A8F8A),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xFFF7F3F1),
-                      ),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: Color(0xFF9A8F8A),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.48,
-                  ),
-                  child: kategoriProv.isLoading && kategoriList.isEmpty
-                      ? const SizedBox(
-                          height: 150,
-                          child: Center(
-                            child: AppCircularLoader(color: AppPalette.primary),
-                          ),
-                        )
-                      : kategoriList.isEmpty
-                      ? _buildKategoriEmptyState()
-                      : ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: kategoriList.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final kat = kategoriList[index];
-                            final bool isSelected =
-                                _selectedKategoriId == kat.id;
-                            return Material(
-                              color: isSelected
-                                  ? AppPalette.primarySoft
-                                  : const Color(0xFFFCFAF9),
-                              borderRadius: BorderRadius.circular(18),
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedKategoriId = kat.id;
-                                    _selectedKategoriNama = kat.kategori;
-                                  });
-                                  Navigator.pop(context);
-                                },
-                                borderRadius: BorderRadius.circular(18),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: isSelected
-                                          ? AppPalette.primaryBorderStrong
-                                          : const Color(0xFFF0E7E3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 42,
-                                        height: 42,
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? AppPalette.primary
-                                              : AppPalette.primarySoft,
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          Icons.receipt_long_rounded,
-                                          color: isSelected
-                                              ? Colors.white
-                                              : AppPalette.primary,
-                                          size: 20,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          kat.kategori,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 14.5,
-                                            fontWeight: AppFont.w800,
-                                            color: Color(0xFF2E2521),
-                                            height: 1.25,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 180,
-                                        ),
-                                        width: 28,
-                                        height: 28,
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? AppPalette.primary
-                                              : Colors.white,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: isSelected
-                                                ? AppPalette.primary
-                                                : const Color(0xFFE4D8D3),
-                                          ),
-                                        ),
-                                        child: isSelected
-                                            ? const Icon(
-                                                Icons.check_rounded,
-                                                color: Colors.white,
-                                                size: 18,
-                                              )
-                                            : null,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        this.context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const KategoriPengeluaranListScreen(),
-                        ),
-                      );
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppPalette.primary,
-                      side: const BorderSide(color: AppPalette.primaryBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    icon: const Icon(Icons.add_rounded, size: 20),
-                    label: const Text(
-                      'KELOLA KATEGORI',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w900,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      builder: inventoryPickerTheme,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
     );
+    if (picked == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_date),
+      builder: inventoryPickerTheme,
+    );
+    if (!mounted) return;
+    final t = time ?? TimeOfDay.fromDateTime(_date);
+    var value = DateTime(
+      picked.year,
+      picked.month,
+      picked.day,
+      t.hour,
+      t.minute,
+    );
+    if (value.isAfter(DateTime.now())) value = DateTime.now();
+    setState(() => _date = value);
   }
 
-  Widget _buildKategoriEmptyState() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFCFAF9),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF0E7E3)),
-      ),
-      child: const Column(
-        children: [
-          EmptyArt(icon: Icons.receipt_outlined, size: 110),
-          SizedBox(height: 10),
-          Text(
-            'Belum ada kategori',
-            style: TextStyle(
-              fontWeight: AppFont.w800,
-              fontSize: 15,
-              color: Color(0xFF2E2521),
-            ),
+  Future<void> _choosePhoto() async {
+    final source = await showDialog<ImageSource>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 40),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 12, 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pilih Foto',
+                style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _photoSource(
+                    ctx,
+                    Icons.photo_camera_outlined,
+                    'Kamera',
+                    ImageSource.camera,
+                  ),
+                  _photoSource(
+                    ctx,
+                    Icons.photo_library_outlined,
+                    'Galeri',
+                    ImageSource.gallery,
+                  ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    'Batal',
+                    style: TextStyle(color: AppPalette.primary),
+                  ),
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: 4),
-          Text(
-            'Tambahkan kategori agar pengeluaran lebih rapi.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: AppFont.w600,
-              fontSize: 12.5,
-              color: Color(0xFF9A8F8A),
-            ),
-          ),
-        ],
+        ),
       ),
     );
-  }
-
-  Future<void> _pickImage(ImageSource source) async {
+    if (source == null) return;
     try {
-      final XFile? pickedFile = await _picker.pickImage(
-        source: source,
-        imageQuality: 80,
-      );
-      if (pickedFile != null) {
+      final file = await _picker.pickImage(source: source, imageQuality: 80);
+      if (file != null && mounted) {
         setState(() {
-          _selectedImage = File(pickedFile.path);
-          _existingImageUrl =
-              null; // Hapus referensi foto lama jika pilih foto baru
+          _image = File(file.path);
+          _existingImageUrl = null;
         });
       }
-    } catch (e) {
-      if (!mounted) return;
-      CustomToast.show(
-        context,
-        message: "Gagal mengambil gambar",
-        isError: true,
-      );
+    } catch (_) {
+      if (mounted) {
+        CustomToast.show(
+          context,
+          message: 'Gagal mengambil gambar',
+          isError: true,
+        );
+      }
     }
   }
 
-  Future<void> _handleSave() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedKategoriId == null) {
-      CustomToast.show(
-        context,
-        message: "Pilih kategori pengeluaran",
-        isError: true,
-      );
-      return;
-    }
+  Widget _photoSource(
+    BuildContext ctx,
+    IconData icon,
+    String label,
+    ImageSource source,
+  ) => InkWell(
+    borderRadius: BorderRadius.circular(10),
+    onTap: () => Navigator.pop(ctx, source),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      child: Column(
+        children: [
+          Icon(icon, size: 34, color: AppPalette.ink),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontSize: 12.5)),
+        ],
+      ),
+    ),
+  );
 
+  Future<void> _save() async {
     final total = CurrencyFormatter.parseRupiahToDouble(_totalController.text);
-    if (total > _maxExpenseAmount) {
-      CustomToast.show(
-        context,
-        message: "Nominal pengeluaran maksimal Rp 999.999.999",
-        isError: true,
-      );
-      return;
+    final errors = <String, String>{};
+    if (_kategoriId == null) errors['kategori'] = 'Pilih kategori pengeluaran';
+    if (_nameController.text.trim().isEmpty) {
+      errors['name'] = 'Nama pengeluaran wajib diisi';
     }
+    if (total <= 0) errors['total'] = 'Biaya pengeluaran wajib diisi';
+    if (total > _maxExpenseAmount) {
+      errors['total'] = 'Maksimal Rp 999.999.999';
+    }
+    if (_methodValue.isEmpty) errors['method'] = 'Pilih metode pembayaran';
+    final qty = double.tryParse(
+      _qtyController.text.replaceAll(',', '.').trim(),
+    );
+    if (_qtyController.text.trim().isNotEmpty && (qty == null || qty <= 0)) {
+      errors['qty'] = 'Kuantitas tidak valid';
+    }
+    if (qty != null && qty > 0 && _unit == null) {
+      errors['qty'] = 'Pilih satuan';
+    }
+    setState(() => _errors = errors);
+    if (errors.isNotEmpty) return;
 
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
-
-    Map<String, dynamic> res;
-
-    if (isEditMode) {
-      // LOGIKA UPDATE (Gunakan ID dari item yang ada)
-      res = await context.read<PengeluaranProvider>().updateExpense(
-        id: widget.item!.id,
-        kategoriId: _selectedKategoriId!,
-        total: total,
-        keterangan: _ketController.text,
-        tanggal: DateFormat('yyyy-MM-dd').format(_selectedDate),
-        images: _selectedImage != null ? [_selectedImage!] : [],
+    final provider = context.read<PengeluaranProvider>();
+    final name = _nameController.text.trim();
+    final note = _ketController.text.trim();
+    final tanggal = DateFormat('yyyy-MM-dd HH:mm').format(_date);
+    final images = _image != null ? [_image!] : <File>[];
+    final res = isEditMode
+        ? await provider.updateExpense(
+            id: widget.item!.id,
+            kategoriId: _kategoriId!,
+            total: total,
+            keterangan: note.isEmpty ? name : note,
+            tanggal: tanggal,
+            images: images,
+            judul: name,
+            metodeBayar: _methodValue,
+            kuantitas: qty,
+            satuan: qty != null && qty > 0 ? (_unit ?? '') : '',
+          )
+        : await provider.createExpense(
+            kategoriId: _kategoriId!,
+            total: total,
+            keterangan: note.isEmpty ? name : note,
+            tanggal: tanggal,
+            images: images,
+            judul: name,
+            metodeBayar: _methodValue,
+            kuantitas: qty,
+            satuan: qty != null && qty > 0 ? (_unit ?? '') : '',
+          );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    if (res['success'] == true) {
+      CustomToast.show(
+        context,
+        message: isEditMode ? 'Pengeluaran diperbarui' : 'Pengeluaran disimpan',
       );
+      Navigator.pop(context, true);
     } else {
-      // LOGIKA CREATE
-      res = await context.read<PengeluaranProvider>().createExpense(
-        kategoriId: _selectedKategoriId!,
-        total: total,
-        keterangan: _ketController.text,
-        tanggal: DateFormat('yyyy-MM-dd').format(_selectedDate),
-        images: _selectedImage != null ? [_selectedImage!] : [],
+      CustomToast.show(
+        context,
+        message: res['message']?.toString() ?? 'Gagal menyimpan',
+        isError: true,
       );
-    }
-
-    if (mounted) {
-      setState(() => _isSaving = false);
-      if (res['success']) {
-        CustomToast.show(
-          context,
-          message: isEditMode ? "Data diperbarui" : "Pengeluaran disimpan",
-        );
-        Navigator.pop(context, true); // Kembali dengan sinyal refresh
-      } else {
-        CustomToast.show(context, message: res['message'], isError: true);
-      }
     }
   }
 
@@ -545,350 +391,482 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
         ),
       );
     }
-
+    final kategoriList = context
+        .watch<KategoriPengeluaranProvider>()
+        .kategoriList;
+    final hasKategori = kategoriList.any((k) => k.id == _kategoriId);
     return AppScaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF1F2F4),
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
+        titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          color: AppPalette.ink,
         ),
         title: Text(
-          isEditMode ? "Edit Pengeluaran" : "Catat Pengeluaran",
+          isEditMode ? 'Edit Pengeluaran' : 'Tambah Pengeluaran',
           style: const TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
+            fontSize: 17,
+            fontWeight: AppFont.w700,
+            color: AppPalette.ink,
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLabel("Tanggal Transaksi"),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _dateController,
-                readOnly: true,
-                onTap: () async {
-                  DateTime? picked = await showDatePicker(
-                    context: context,
-                    initialDate: _selectedDate,
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime.now(),
-                    locale: const Locale('id', 'ID'),
-                    builder: (context, child) => Theme(
-                      data: Theme.of(context).copyWith(
-                        colorScheme: const ColorScheme.light(
-                          primary: AppPalette.primary,
-                          onPrimary: Colors.white,
-                          onSurface: Color(0xFF2C3E50),
-                        ),
-                        textButtonTheme: TextButtonThemeData(
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppPalette.primary,
-                          ),
-                        ),
-                      ),
-                      child: child!,
-                    ),
-                  );
-                  if (picked != null) {
-                    setState(() {
-                      _selectedDate = picked;
-                      _dateController.text = DateFormat(
-                        'dd MMMM yyyy',
-                        'id',
-                      ).format(picked);
-                    });
-                  }
-                },
-                decoration: _inputDecoration(
-                  Icons.calendar_month_rounded,
-                  "Pilih Tanggal",
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          color: Colors.white,
+          child: SizedBox(
+            height: 48,
+            child: FilledButton(
+              onPressed: _isSaving ? null : _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildLabel("Kategori"),
-                  GestureDetector(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            const KategoriPengeluaranListScreen(),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
                       ),
+                    )
+                  : const Text(
+                      'Simpan',
+                      style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
                     ),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppPalette.primarySoft,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: AppPalette.primaryBorder),
-                      ),
-                      child: const Icon(
-                        Icons.add_rounded,
+            ),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          _label('Kategori', required: true),
+          _dropdownBox(
+            value: hasKategori ? _kategoriId : null,
+            hint: 'Pilih Kategori',
+            items: [
+              for (final k in kategoriList)
+                DropdownMenuItem(value: k.id, child: Text(k.kategori)),
+              const DropdownMenuItem(
+                value: '__manage__',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Kelola Kategori',
+                      style: TextStyle(
                         color: AppPalette.primary,
-                        size: 18,
+                        fontWeight: AppFont.w700,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: _showKategoriPicker,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200),
+            ],
+            onChanged: (v) async {
+              if (v == '__manage__') {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ExpenseCategoriesScreen(),
                   ),
+                );
+                return;
+              }
+              setState(() {
+                _kategoriId = v;
+                _errors.remove('kategori');
+              });
+            },
+          ),
+          _error('kategori'),
+          _label('Pengeluaran', required: true),
+          _textField(
+            _nameController,
+            'Nama Pengeluaran',
+            icon: Icons.shopping_bag_outlined,
+            error: 'name',
+          ),
+          _error('name'),
+          _label('Tanggal Pengeluaran', required: true),
+          _tapField(
+            icon: Icons.calendar_month_outlined,
+            text: DateFormat('dd/MM/yyyy  HH:mm').format(_date),
+            onTap: _pickDate,
+          ),
+          _label('Biaya Pengeluaran', required: true),
+          _textField(
+            _totalController,
+            'Biaya Pengeluaran',
+            prefix: 'Rp',
+            number: true,
+            rupiah: true,
+            error: 'total',
+          ),
+          _error('total'),
+          _label('Metode Pembayaran', required: true),
+          _dropdownBox(
+            value: _otherMethod ? '__other__' : _method,
+            hint: 'Pilih metode pembayaran',
+            icon: Icons.account_balance_wallet_outlined,
+            items: [
+              for (final m in expensePaymentMethods)
+                DropdownMenuItem(
+                  value: m.$1,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: Text(
-                          _selectedKategoriNama ?? "Pilih Kategori",
-                          style: TextStyle(
-                            color: _selectedKategoriNama == null
-                                ? Colors.grey
-                                : Colors.black,
-                            fontSize: 14,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.expand_more_rounded, color: Colors.grey),
+                      Icon(m.$2, size: 18, color: AppPalette.primary),
+                      const SizedBox(width: 10),
+                      Text(m.$1),
                     ],
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 16),
-              _buildLabel("Nominal (Rp)"),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _totalController,
-                keyboardType: TextInputType.number,
-                style: const TextStyle(
-                  fontWeight: AppFont.w900,
-                  color: Color(0xFFE03131),
+              const DropdownMenuItem(
+                value: '__other__',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.more_horiz_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
+                    SizedBox(width: 10),
+                    Text('Lainnya'),
+                  ],
                 ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(9),
-                ],
-                onChanged: (v) => _totalController.value = TextEditingValue(
-                  text: CurrencyFormatter.formatInputToRupiah(v),
-                  selection: TextSelection.collapsed(
-                    offset: CurrencyFormatter.formatInputToRupiah(v).length,
-                  ),
+              ),
+            ],
+            onChanged: (v) => setState(() {
+              _otherMethod = v == '__other__';
+              _method = _otherMethod ? null : v;
+              _errors.remove('method');
+            }),
+          ),
+          if (_otherMethod) ...[
+            const SizedBox(height: 8),
+            _textField(
+              _otherMethodController,
+              'Tulis metode pembayaran',
+              error: 'method',
+            ),
+          ],
+          _error('method'),
+          _label('Keterangan'),
+          _textField(
+            _ketController,
+            'Masukkan Keterangan Pengeluaran',
+            icon: Icons.notes_rounded,
+            maxLines: 3,
+          ),
+          _label('Kuantitas (Opsional)'),
+          Row(
+            children: [
+              Expanded(
+                child: _textField(
+                  _qtyController,
+                  'Jumlah',
+                  icon: Icons.inventory_2_outlined,
+                  number: true,
+                  decimal: true,
+                  error: 'qty',
                 ),
-                decoration: _inputDecoration(Icons.payments_outlined, "0"),
               ),
-
-              const SizedBox(height: 16),
-              _buildLabel("Keterangan"),
-              const SizedBox(height: 8),
-              CustomTextField(
-                controller: _ketController,
-                hintText: "Contoh: Beli Token Listrik",
-                maxLines: 2,
-                fillColor: const Color(0xFFFBFBFE),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _dropdownBox(
+                  value: _unit,
+                  hint: 'Satuan',
+                  icon: Icons.straighten_rounded,
+                  items: [
+                    for (final u in {..._expenseUnits, ?_unit})
+                      DropdownMenuItem(value: u, child: Text(u)),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _unit = v;
+                    _errors.remove('qty');
+                  }),
+                ),
               ),
-
-              const SizedBox(height: 16),
-              _buildLabel("Bukti Nota (Optional)"),
-              const SizedBox(height: 12),
-              _buildModernImagePicker(),
-
-              const SizedBox(height: 50),
-              Center(child: _buildSubmitButton()),
-              const SizedBox(height: 40),
             ],
           ),
-        ),
+          _error('qty'),
+          _label('Upload Foto Pengeluaran (Opsional)'),
+          _photoBox(),
+        ],
       ),
     );
   }
 
-  Widget _buildLabel(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontWeight: AppFont.w900,
-        fontSize: 13,
-        color: Color(0xFF2C3E50),
-        letterSpacing: 0.5,
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration(IconData icon, String hint) {
-    return InputDecoration(
-      prefixIcon: Icon(icon, size: 20, color: Colors.grey),
-      hintText: hint,
-      filled: true,
-      fillColor: const Color(0xFFFBFBFE),
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppPalette.primary),
-      ),
-    );
-  }
-
-  Widget _buildModernImagePicker() {
-    // Tampilkan foto terpilih atau foto lama (untuk mode edit)
-    if (_selectedImage != null || _existingImageUrl != null) {
-      return Stack(
+  Widget _label(String text, {bool required = false}) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 6),
+    child: Text.rich(
+      TextSpan(
+        text: text,
         children: [
-          Container(
-            width: double.infinity,
-            height: 300,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8F9FA),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
+          if (required)
+            const TextSpan(
+              text: ' *',
+              style: TextStyle(color: AppPalette.danger),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: _selectedImage != null
-                  ? Image.file(_selectedImage!, fit: BoxFit.contain)
-                  : AppCachedNetworkImage(
-                      imageUrl: ApiClient.resolveImageVariantUrl(
-                        _existingImageUrl,
-                        width: 900,
-                        quality: 82,
-                      ),
-                      fit: BoxFit.contain,
-                      errorWidget: const Icon(Icons.broken_image),
-                    ),
-            ),
-          ),
-          Positioned(
-            top: 10,
-            right: 10,
-            child: GestureDetector(
-              onTap: () => setState(() {
-                _selectedImage = null;
-                _existingImageUrl = null;
+        ],
+      ),
+      style: const TextStyle(
+        fontSize: 12.5,
+        fontWeight: AppFont.w600,
+        color: AppPalette.ink,
+      ),
+    ),
+  );
+
+  Widget _error(String key) {
+    final text = _errors[key];
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 5, left: 2),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 11, color: AppPalette.danger),
+      ),
+    );
+  }
+
+  BoxDecoration _boxDecoration(bool hasError) => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(10),
+    border: Border.all(
+      color: hasError ? AppPalette.danger : const Color(0xFFE3E6EA),
+    ),
+  );
+
+  Widget _textField(
+    TextEditingController controller,
+    String hint, {
+    IconData? icon,
+    String? prefix,
+    bool number = false,
+    bool decimal = false,
+    bool rupiah = false,
+    int maxLines = 1,
+    String? error,
+  }) => Container(
+    decoration: _boxDecoration(error != null && _errors[error] != null),
+    child: TextField(
+      controller: controller,
+      maxLines: maxLines,
+      minLines: 1,
+      keyboardType: number
+          ? TextInputType.numberWithOptions(decimal: decimal)
+          : TextInputType.text,
+      textCapitalization: number
+          ? TextCapitalization.none
+          : TextCapitalization.sentences,
+      inputFormatters: rupiah
+          ? [
+              FilteringTextInputFormatter.digitsOnly,
+              TextInputFormatter.withFunction((old, value) {
+                if (value.text.isEmpty) return value;
+                final text = NumberFormat.decimalPattern(
+                  'id',
+                ).format(int.parse(value.text));
+                return TextEditingValue(
+                  text: text,
+                  selection: TextSelection.collapsed(offset: text.length),
+                );
               }),
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Colors.red,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.close, size: 18, color: Colors.white),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      children: [
-        _buildPickerBtn(
-          Icons.camera_alt_rounded,
-          "Kamera",
-          () => _pickImage(ImageSource.camera),
+            ]
+          : decimal
+          ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))]
+          : null,
+      onChanged: (_) {
+        if (error != null && _errors.containsKey(error)) {
+          setState(() => _errors.remove(error));
+        }
+      },
+      style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFFADB5BD)),
+        border: InputBorder.none,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 14,
         ),
-        const SizedBox(width: 12),
-        _buildPickerBtn(
-          Icons.image_rounded,
-          "Galeri",
-          () => _pickImage(ImageSource.gallery),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPickerBtn(IconData icon, String label, VoidCallback onTap) {
-    return Expanded(
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 18),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 15),
-          foregroundColor: const Color(0xFF607D8B),
-          side: BorderSide(color: Colors.grey.shade300),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubmitButton() {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: AppPalette.primary.withValues(alpha: 0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: SizedBox(
-        width: MediaQuery.of(context).size.width * 0.75,
-        height: 56,
-        child: ElevatedButton(
-          onPressed: _isSaving ? null : _handleSave,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppPalette.primary,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-            ),
-            elevation: 0,
-          ),
-          child: _isSaving
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: AppCircularLoader(color: Colors.white, strokeWidth: 3),
-                )
-              : Text(
-                  isEditMode ? "PERBARUI DATA" : "SIMPAN PENGELUARAN",
+        prefixIcon: icon != null
+            ? Icon(icon, size: 19, color: AppPalette.muted)
+            : prefix != null
+            ? Padding(
+                padding: const EdgeInsets.only(left: 12, right: 6),
+                child: Text(
+                  prefix,
                   style: const TextStyle(
-                    fontWeight: AppFont.w900,
-                    fontSize: 14,
-                    letterSpacing: 1,
+                    fontSize: 13.5,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.ink,
                   ),
                 ),
+              )
+            : null,
+        prefixIconConstraints: const BoxConstraints(minWidth: 40),
+      ),
+    ),
+  );
+
+  Widget _tapField({
+    required IconData icon,
+    required String text,
+    required VoidCallback onTap,
+  }) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(10),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: _boxDecoration(false),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: AppPalette.muted),
+            const SizedBox(width: 10),
+            Text(
+              text,
+              style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
+            ),
+          ],
         ),
+      ),
+    ),
+  );
+
+  Widget _dropdownBox({
+    required String? value,
+    required String hint,
+    required List<DropdownMenuItem<String>> items,
+    required ValueChanged<String?> onChanged,
+    IconData? icon,
+  }) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: _boxDecoration(false),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: value,
+        isExpanded: true,
+        dropdownColor: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+        hint: Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 19, color: AppPalette.muted),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: Text(
+                hint,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: Color(0xFFADB5BD)),
+              ),
+            ),
+          ],
+        ),
+        style: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
+        items: items,
+        onChanged: onChanged,
+      ),
+    ),
+  );
+
+  Widget _photoBox() {
+    final hasPhoto = _image != null || _existingImageUrl != null;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: _choosePhoto,
+      child: Container(
+        height: hasPhoto ? 220 : 130,
+        decoration: BoxDecoration(
+          color: hasPhoto ? Colors.white : AppPalette.primarySoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: AppPalette.primary.withValues(alpha: 0.6),
+            style: BorderStyle.solid,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: hasPhoto
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  _image != null
+                      ? Image.file(_image!, fit: BoxFit.cover)
+                      : AppCachedNetworkImage(
+                          imageUrl: _existingImageUrl!,
+                          fit: BoxFit.cover,
+                        ),
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: Colors.white,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        onPressed: () => setState(() {
+                          _image = null;
+                          _existingImageUrl = null;
+                        }),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 32,
+                    color: AppPalette.primary,
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Unggah Foto disini',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: AppFont.w600,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                  Text(
+                    'Jelajahi',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppPalette.primary,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppPalette.primary,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
