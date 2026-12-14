@@ -48,7 +48,7 @@ class OperationalGrid extends StatelessWidget {
       label: 'Inventory',
       icon: '$_pp/icons/icon_inventory.webp',
       route: '/item-list',
-      hasAccess: auth.isOwnerOrAdmin,
+      hasAccess: auth.canAccess('inventory', 'read'),
     ),
     _HomeMenu(
       label: 'Pusat Bantuan',

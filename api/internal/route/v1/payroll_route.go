@@ -14,15 +14,15 @@ func RegisterPayrollRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 
 	payroll := rg.Group("/payroll", middleware.JWTAuth())
 	{
-		payroll.GET("/pending-employees", middleware.AuthPermission("pegawai", "read"), ctrl.GetPendingEmployees)
-		payroll.GET("/configs", middleware.AuthPermission("pegawai", "read"), ctrl.GetConfigs)
-		payroll.POST("/configs/:pegawai_id", middleware.AuthPermission("pegawai", "update"), ctrl.SaveSalaryConfig)
-		payroll.GET("/active", middleware.AuthPermission("pegawai", "read"), ctrl.GetActive)
-		payroll.GET("/history", middleware.AuthPermission("pegawai", "read"), ctrl.GetHistory)
-		payroll.GET("/items/:id", middleware.AuthPermission("pegawai", "read"), ctrl.GetItemDetail)
-		payroll.PUT("/items/:id", middleware.AuthPermission("pegawai", "update"), ctrl.UpdateItemComponents)
-		payroll.DELETE("/items/:id", middleware.AuthPermission("pegawai", "update"), ctrl.DeleteItem)
-		payroll.POST("/items/:id/paid", middleware.AuthPermission("pegawai", "update"), ctrl.MarkPaid)
-		payroll.POST("/items/bulk-paid", middleware.AuthPermission("pegawai", "update"), ctrl.MarkBulkPaid)
+		payroll.GET("/pending-employees", middleware.AuthPermission("payroll", "read"), ctrl.GetPendingEmployees)
+		payroll.GET("/configs", middleware.AuthPermission("payroll", "read"), ctrl.GetConfigs)
+		payroll.POST("/configs/:pegawai_id", middleware.AuthPermission("payroll", "update"), ctrl.SaveSalaryConfig)
+		payroll.GET("/active", middleware.AuthPermission("payroll", "read"), ctrl.GetActive)
+		payroll.GET("/history", middleware.AuthPermission("payroll", "read"), ctrl.GetHistory)
+		payroll.GET("/items/:id", middleware.AuthPermission("payroll", "read"), ctrl.GetItemDetail)
+		payroll.PUT("/items/:id", middleware.AuthPermission("payroll", "update"), ctrl.UpdateItemComponents)
+		payroll.DELETE("/items/:id", middleware.AuthPermission("payroll", "update"), ctrl.DeleteItem)
+		payroll.POST("/items/:id/paid", middleware.AuthPermission("payroll", "update"), ctrl.MarkPaid)
+		payroll.POST("/items/bulk-paid", middleware.AuthPermission("payroll", "update"), ctrl.MarkBulkPaid)
 	}
 }
