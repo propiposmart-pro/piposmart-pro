@@ -278,7 +278,7 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
                                   ),
                                 ),
                                 errorText: isDpInvalid
-                                    ? 'Nominal DP tidak boleh melebihi total transaksi'
+                                    ? 'DP melebihi total transaksi'
                                     : null,
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 16,

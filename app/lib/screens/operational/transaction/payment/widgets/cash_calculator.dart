@@ -1,9 +1,11 @@
-import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 
+/// Input uang tunai: nominal besar di atas, lalu pilihan cepat berbentuk pill.
+/// Pilihan cepat = Uang Pas, saran pembulatan di atas total, dan Lainnya.
 class CashCalculatorWidget extends StatefulWidget {
   final double grandTotal;
   final Function(double) onCashChanged;
@@ -19,17 +21,18 @@ class CashCalculatorWidget extends StatefulWidget {
 }
 
 class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
+  static const String _keyPas = 'pas';
+  static const String _keyCustom = 'custom';
+
   final TextEditingController _cashController = TextEditingController();
-  int? _selectedQuickAmount;
-  bool _showCustomInput = false;
+  String _selected = _keyPas;
+  double _cash = 0;
 
   @override
   void initState() {
     super.initState();
-    _selectedQuickAmount = 0;
-    _cashController.text = CurrencyFormatter.formatInputToRupiah(
-      widget.grandTotal.toInt().toString(),
-    );
+    _cash = widget.grandTotal;
+    _cashController.text = _format(widget.grandTotal);
     Future.microtask(() {
       if (mounted) widget.onCashChanged(widget.grandTotal);
     });
@@ -38,11 +41,9 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
   @override
   void didUpdateWidget(CashCalculatorWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.grandTotal != widget.grandTotal &&
-        _selectedQuickAmount == 0) {
-      _cashController.text = CurrencyFormatter.formatInputToRupiah(
-        widget.grandTotal.toInt().toString(),
-      );
+    if (oldWidget.grandTotal != widget.grandTotal && _selected == _keyPas) {
+      _cash = widget.grandTotal;
+      _cashController.text = _format(widget.grandTotal);
       widget.onCashChanged(widget.grandTotal);
     }
   }
@@ -53,81 +54,65 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
     super.dispose();
   }
 
-  void _selectQuickAmount(int index, double amount) {
-    final actualAmount = index == 0 ? widget.grandTotal : amount;
+  String _format(double amount) =>
+      CurrencyFormatter.formatInputToRupiah(amount.toInt().toString());
+
+  void _pick(String key, double amount) {
     setState(() {
-      _selectedQuickAmount = index;
-      _showCustomInput = false;
-      _cashController.text = CurrencyFormatter.formatInputToRupiah(
-        actualAmount.toInt().toString(),
-      );
+      _selected = key;
+      _cash = amount;
+      _cashController.text = _format(amount);
     });
-    widget.onCashChanged(actualAmount);
+    widget.onCashChanged(amount);
   }
 
-  void _showCustomInputField() {
+  void _pickCustom() {
     setState(() {
-      _selectedQuickAmount = null;
-      _showCustomInput = true;
+      _selected = _keyCustom;
+      _cash = 0;
       _cashController.clear();
     });
     widget.onCashChanged(0);
   }
 
-  Widget _buildQuickAmountButton({
-    required int index,
-    required double amount,
-    required String label,
-    bool isCustom = false,
-  }) {
-    final isSelected = isCustom
-        ? _showCustomInput
-        : _selectedQuickAmount == index;
-    final displayAmount = index == 0 ? widget.grandTotal : amount;
-
-    String displayLabel = label;
-    if (!isCustom && label != 'Uang Pas') {
-      displayLabel = CurrencyFormatter.formatToRupiah(
-        displayAmount,
-      ).replaceAll('Rp', '').trim();
+  /// Saran nominal di atas total: pembulatan ke 10.000, 50.000, dan 100.000.
+  List<double> _suggestions() {
+    final total = widget.grandTotal;
+    final values = <double>{};
+    for (final step in [10000.0, 50000.0, 100000.0]) {
+      final rounded = (total / step).ceil() * step;
+      if (rounded > total) values.add(rounded);
     }
+    final sorted = values.toList()..sort();
+    return sorted.take(3).toList();
+  }
 
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          if (isCustom) {
-            _showCustomInputField();
-          } else {
-            _selectQuickAmount(index, displayAmount);
-          }
-        },
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          height: 48,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: isSelected ? AppPalette.primary : Colors.grey.shade300,
-              width: isSelected ? 2 : 1,
-            ),
-            borderRadius: BorderRadius.circular(8),
-            color: isSelected
-                ? AppPalette.primary.withValues(alpha: 0.08)
-                : Colors.white,
+  Widget _chip({
+    required String keyName,
+    required String label,
+    required double amount,
+    bool custom = false,
+  }) {
+    final selected = _selected == keyName;
+    return InkWell(
+      onTap: custom ? _pickCustom : () => _pick(keyName, amount),
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? AppPalette.primary : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppPalette.primary : Colors.grey.shade300,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              displayLabel,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: AppFont.w600,
-                color: isSelected ? AppPalette.primary : Colors.grey.shade700,
-                height: 1.3,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-            ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: AppFont.w700,
+            color: selected ? Colors.white : Colors.grey.shade800,
           ),
         ),
       ),
@@ -136,91 +121,136 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final showCustom = _selected == _keyCustom;
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            _buildQuickAmountButton(
-              index: 0,
-              amount: widget.grandTotal,
-              label: 'Uang Pas',
-            ),
-            const SizedBox(width: 8),
-            _buildQuickAmountButton(index: 1, amount: 50000, label: '50.000'),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _buildQuickAmountButton(index: 2, amount: 100000, label: '100.000'),
-            const SizedBox(width: 8),
-            _buildQuickAmountButton(
-              index: 3,
-              amount: 0,
-              label: 'Lainnya',
-              isCustom: true,
-            ),
-          ],
-        ),
-        if (_showCustomInput) ...[
-          const SizedBox(height: 12),
-          TextField(
-            controller: _cashController,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              TextInputFormatter.withFunction((oldValue, newValue) {
-                if (newValue.text.isEmpty) return newValue;
-                final formatted = CurrencyFormatter.formatInputToRupiah(
-                  newValue.text,
-                );
-                return TextEditingValue(
-                  text: formatted,
-                  selection: TextSelection.collapsed(offset: formatted.length),
-                );
-              }),
-            ],
-            decoration: InputDecoration(
-              hintText: 'Contoh: 500.000',
-              hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
-              prefixText: 'Rp ',
-              prefixStyle: const TextStyle(
-                fontSize: 15,
-                color: Colors.black87,
-                fontWeight: AppFont.w500,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: AppPalette.primary,
-                  width: 2,
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7F8FA),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFEEF0F4)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Uang diterima',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w600,
+                  color: Colors.grey.shade600,
                 ),
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
+              const SizedBox(height: 4),
+              Text(
+                CurrencyFormatter.formatToRupiah(_cash),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
               ),
-            ),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: AppFont.w500,
-              letterSpacing: 0.5,
-            ),
-            onChanged: (value) {
-              final amount = CurrencyFormatter.parseRupiahToDouble(value);
-              widget.onCashChanged(amount);
-            },
+              if (showCustom) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _cashController,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    TextInputFormatter.withFunction((oldValue, newValue) {
+                      if (newValue.text.isEmpty) return newValue;
+                      final formatted = CurrencyFormatter.formatInputToRupiah(
+                        newValue.text,
+                      );
+                      return TextEditingValue(
+                        text: formatted,
+                        selection: TextSelection.collapsed(
+                          offset: formatted.length,
+                        ),
+                      );
+                    }),
+                  ],
+                  decoration: InputDecoration(
+                    hintText: 'Masukkan nominal',
+                    hintStyle: TextStyle(
+                      fontSize: 15,
+                      color: Colors.grey.shade400,
+                    ),
+                    prefixText: 'Rp ',
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: AppPalette.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFont.w600,
+                  ),
+                  onChanged: (value) {
+                    final amount = CurrencyFormatter.parseRupiahToDouble(value);
+                    setState(() => _cash = amount);
+                    widget.onCashChanged(amount);
+                  },
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Pilihan cepat',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: AppFont.w600,
+            color: Colors.grey.shade600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _chip(
+              keyName: _keyPas,
+              label: 'Uang Pas',
+              amount: widget.grandTotal,
+            ),
+            for (final value in _suggestions())
+              _chip(
+                keyName: 'amt:${value.toInt()}',
+                label: CurrencyFormatter.formatToRupiah(value),
+                amount: value,
+              ),
+            _chip(
+              keyName: _keyCustom,
+              label: 'Lainnya',
+              amount: 0,
+              custom: true,
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -591,6 +591,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           omsetDayRow('Total Deposit', money('total_deposit')),
           omsetDayRow('Total DP', money('total_dp')),
           omsetDayRow('Total Pelunasan', money('total_lunas')),
+          omsetDayRow('Total Pendapatan Kotor', money('pendapatan_kotor')),
         ],
       ),
       omsetDaySection(

@@ -677,10 +677,14 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
                       final t = _tabs[i];
+                      final st = _styles[t];
                       return _StatusChip(
-                        label: t == _semua ? 'Semua' : _styles[t]!.label,
+                        label: t == _semua ? 'Semua' : st!.label,
                         count: _counts[t] ?? 0,
                         active: t == _tab,
+                        color: st?.color ?? AppPalette.primary,
+                        bg: st?.bg ?? const Color(0xFFFDE8E8),
+                        icon: st?.icon ?? Icons.apps_rounded,
                         onTap: () => _setTab(t),
                       );
                     },
@@ -938,11 +942,17 @@ class _StatusChip extends StatelessWidget {
   final String label;
   final int count;
   final bool active;
+  final Color color;
+  final Color bg;
+  final IconData icon;
   final VoidCallback onTap;
   const _StatusChip({
     required this.label,
     required this.count,
     required this.active,
+    required this.color,
+    required this.bg,
+    required this.icon,
     required this.onTap,
   });
 
@@ -952,20 +962,25 @@ class _StatusChip extends StatelessWidget {
     borderRadius: BorderRadius.circular(20),
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
       decoration: BoxDecoration(
-        color: active ? AppPalette.primary : Colors.transparent,
+        color: active ? color : bg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: active ? color : color.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Icon(icon, size: 16, color: active ? Colors.white : color),
+          const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: active ? AppFont.w700 : AppFont.w500,
-              color: active ? Colors.white : AppPalette.muted,
+              fontSize: 13,
+              fontWeight: AppFont.w700,
+              color: active ? Colors.white : color,
             ),
           ),
           const SizedBox(width: 6),
@@ -973,16 +988,16 @@ class _StatusChip extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 22),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: active ? Colors.white : const Color(0xFFEDEFF3),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               count > 99 ? '99+' : '$count',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: AppFont.w700,
-                color: active ? AppPalette.primary : AppPalette.ink,
+                fontSize: 11,
+                fontWeight: AppFont.w800,
+                color: color,
               ),
             ),
           ),

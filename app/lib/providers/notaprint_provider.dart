@@ -5,7 +5,9 @@ import 'package:android_intent_plus/flag.dart';
 import 'package:piposmart_pro/core/constants/api_endpoints.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/auth_storage.dart';
+import 'package:piposmart_pro/core/utils/label_text_builder.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
+import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/permission_provider.dart';
@@ -333,6 +335,36 @@ class NotaPrintProvider extends ChangeNotifier {
       notifyListeners();
     } finally {
       _setLoading(false);
+    }
+  }
+
+  /// Cetak label cucian (no transaksi, nama, status bayar, tgl ambil, harga).
+  Future<Map<String, dynamic>> printLabel({
+    required BuildContext context,
+    required TransactionModel trx,
+  }) async {
+    _setLoading(true);
+    _lastError = null;
+    try {
+      final nota = _getNota(context);
+      final paperWidth = _getPaperWidth(nota);
+      final perm = context.read<PermissionProvider>();
+      final result = await perm.printLabel(
+        title: LabelTextBuilder.title,
+        fields: LabelTextBuilder.fields(trx),
+        context: context,
+        paperWidth: paperWidth,
+      );
+      if (result['success'] != true) {
+        _lastError = result['message'] ?? 'Gagal mencetak label';
+      }
+      return result;
+    } catch (e) {
+      _lastError = e.toString();
+      return {'success': false, 'message': _lastError};
+    } finally {
+      _setLoading(false);
+      notifyListeners();
     }
   }
 

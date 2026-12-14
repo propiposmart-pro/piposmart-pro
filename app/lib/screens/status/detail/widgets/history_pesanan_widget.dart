@@ -251,7 +251,16 @@ class _HistoryItem extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Oleh: ${log.adminName}, ${AppHelpers.formatDate(log.createdAt)}',
+                      'Oleh: ${log.adminName}',
+                      style: TextStyle(
+                        fontSize: AppFont.size(13),
+                        fontWeight: AppFont.w400,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppHelpers.formatDate(log.createdAt),
                       style: TextStyle(
                         fontSize: AppFont.size(13),
                         fontWeight: AppFont.w400,

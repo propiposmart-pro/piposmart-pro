@@ -13,6 +13,7 @@ import 'package:image/image.dart' as img;
 import 'package:piposmart_pro/core/utils/logo_thermal.dart';
 import 'dart:convert';
 import 'dart:async';
+import 'package:piposmart_pro/core/utils/label_text_builder.dart';
 
 class PermissionProvider extends ChangeNotifier {
   static const _keyLastDeviceAddress = 'last_printer_address';
@@ -823,6 +824,101 @@ class PermissionProvider extends ChangeNotifier {
         CustomToast.show(context, message: errorMsg, isError: true);
       }
       return {'success': false, 'message': errorMsg};
+    }
+  }
+
+  /// Cetak label cucian: judul besar di tengah, isi tebal dan lebih tinggi
+  /// rata kiri dengan kolom sejajar, garis penuh atas dan bawah, tanpa footer.
+  Future<Map<String, dynamic>> printLabel({
+    required String title,
+    required List<MapEntry<String, String>> fields,
+    BuildContext? context,
+    int paperWidth = 58,
+  }) async {
+    if (!_supportsBluetoothPrinter || !_isConnected) {
+      const message = 'Tidak terhubung ke printer';
+      if (context != null) {
+        CustomToast.show(context, message: message, isError: true);
+      }
+      return {'success': false, 'message': message};
+    }
+    try {
+      final int lineChars = paperWidth == 88
+          ? 56
+          : (paperWidth == 80 ? 48 : 28);
+      final String rule = '${'-' * lineChars}\n';
+
+      final List<int> bytes = [];
+      bytes.addAll(_buildPrinterInitBytes(paperWidth: paperWidth));
+
+      // Judul: tengah, tebal, lebar + tinggi double.
+      bytes.addAll([0x1B, 0x61, 0x01]);
+      bytes.addAll([0x1B, 0x45, 0x01]);
+      bytes.addAll([0x1D, 0x21, 0x11]);
+      bytes.addAll(_safeUtf8Encode('$title\n'));
+      bytes.addAll([0x1D, 0x21, 0x00]);
+      bytes.addAll([0x1B, 0x45, 0x00]);
+
+      // Garis dan isi: rata kiri.
+      bytes.addAll([0x1B, 0x61, 0x00]);
+      bytes.addAll(_safeUtf8Encode(rule));
+
+      for (final field in fields) {
+        // Harga: satu baris seperti total, label di kiri dan nominal di kanan.
+        if (field.key == LabelTextBuilder.bigFieldKey) {
+          final int gap = lineChars - field.key.length - field.value.length;
+          bytes.addAll([0x1B, 0x45, 0x01]);
+          bytes.addAll([0x1D, 0x21, 0x01]);
+          if (gap >= 1) {
+            bytes.addAll(
+              _safeUtf8Encode('${field.key}${' ' * gap}${field.value}\n'),
+            );
+          } else {
+            bytes.addAll(_safeUtf8Encode('${field.key}\n${field.value}\n'));
+          }
+          bytes.addAll([0x1D, 0x21, 0x00]);
+          bytes.addAll([0x1B, 0x45, 0x00]);
+          continue;
+        }
+
+        // Label kecil dan tidak tebal.
+        bytes.addAll([0x1B, 0x45, 0x00]);
+        bytes.addAll([0x1D, 0x21, 0x00]);
+        bytes.addAll(_safeUtf8Encode('${field.key}\n'));
+
+        // Nilai besar dan tebal. Harga dibuat paling besar.
+        final bool isBig = field.key == LabelTextBuilder.bigFieldKey;
+        final int valueSize = isBig ? 0x11 : 0x01;
+        final int valueChars = isBig ? lineChars ~/ 2 : lineChars;
+        bytes.addAll([0x1B, 0x45, 0x01]);
+        bytes.addAll([0x1D, 0x21, valueSize]);
+        for (final line in LabelTextBuilder.wrap(
+          field.value.isEmpty ? '-' : field.value,
+          valueChars,
+        )) {
+          bytes.addAll(_safeUtf8Encode('$line\n'));
+        }
+        bytes.addAll([0x1D, 0x21, 0x00]);
+        bytes.addAll([0x1B, 0x45, 0x00]);
+        bytes.addAll([0x1B, 0x64, 0x01]); // jarak antar field
+      }
+
+      bytes.addAll(_safeUtf8Encode(rule));
+      bytes.addAll([0x1B, 0x64, 0x03]); // feed 3 baris
+
+      await _sendInChunks(bytes);
+
+      if (context != null) {
+        CustomToast.show(context, message: 'Label berhasil dicetak');
+      }
+      return {'success': true, 'message': 'Label berhasil dicetak'};
+    } catch (e) {
+      debugPrint('Print label error: $e');
+      const message = 'Gagal mencetak label';
+      if (context != null) {
+        CustomToast.show(context, message: message, isError: true);
+      }
+      return {'success': false, 'message': message};
     }
   }
 

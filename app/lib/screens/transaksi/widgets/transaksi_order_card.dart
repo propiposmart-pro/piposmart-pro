@@ -226,7 +226,7 @@ class _OrderCard extends StatelessWidget {
                                 ),
                                 _timeCell(
                                   Icons.event_available_rounded,
-                                  'Estimasi',
+                                  'Estimasi Selesai',
                                   order.estimasi,
                                 ),
                               ],
@@ -238,53 +238,47 @@ class _OrderCard extends StatelessWidget {
                             children: [
                               if (canChange && !selecting)
                                 Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: onChange,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppPalette.ink,
-                                      side: const BorderSide(
-                                        color: Color(0xFFE3E6EC),
+                                  child: SizedBox(
+                                    height: 44,
+                                    child: OutlinedButton(
+                                      onPressed: onChange,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppPalette.ink,
+                                        side: const BorderSide(
+                                          color: Color(0xFFD5DAE2),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: AppFont.w700,
+                                        ),
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      textStyle: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: AppFont.w700,
-                                      ),
+                                      child: const Text('Ganti status'),
                                     ),
-                                    child: const Text('Ganti status'),
                                   ),
                                 ),
                               if (canChange && !selecting)
                                 const SizedBox(width: 10),
                               Expanded(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: AppPalette.primary,
-                                      width: 1.2,
-                                    ),
-                                  ),
-                                  child: FilledButton(
+                                child: SizedBox(
+                                  height: 44,
+                                  child: OutlinedButton(
                                     onPressed: onDetail,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
+                                    style: OutlinedButton.styleFrom(
                                       foregroundColor: AppPalette.primary,
-                                      shadowColor: Colors.transparent,
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
+                                      side: const BorderSide(
+                                        color: AppPalette.primary,
+                                        width: 1.2,
                                       ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       textStyle: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: AppFont.w700,
                                       ),
                                     ),
