@@ -8,6 +8,7 @@ import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/providers/kategori_pengeluaran_provider.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_categories_screen.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_units_screen.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:flutter/material.dart';
@@ -683,12 +684,17 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
     String hint, {
     required IconData icon,
     String? suffixText,
+    bool rupiah = false,
   }) => TextField(
     controller: controller,
     enabled: !_isSaving,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    keyboardType: rupiah
+        ? TextInputType.number
+        : const TextInputType.numberWithOptions(decimal: true),
     inputFormatters: [
-      FilteringTextInputFormatter.allow(RegExp(r'^\d*[.,]?\d{0,3}')),
+      rupiah
+          ? InventoryThousandsFormatter()
+          : FilteringTextInputFormatter.allow(RegExp(r'^\d*[.,]?\d{0,3}')),
     ],
     onChanged: (_) => setState(() => _validationMessage = null),
     decoration: _decoration(icon: icon, hint: hint).copyWith(
@@ -767,6 +773,7 @@ class _InventoryItemEditorSheetState extends State<InventoryItemEditorSheet> {
         'Harga',
         icon: Icons.payments_outlined,
         suffixText: 'Rp',
+        rupiah: true,
       ),
       const SizedBox(height: 10),
       Row(
