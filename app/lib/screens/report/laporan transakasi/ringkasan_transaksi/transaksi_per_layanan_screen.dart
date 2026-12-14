@@ -904,11 +904,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 20,
-          color: AppPalette.ink,
-        ),
+        icon: const Icon(Icons.arrow_back, size: 20, color: AppPalette.ink),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(

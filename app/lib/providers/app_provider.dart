@@ -88,6 +88,9 @@ class AppProvider extends ChangeNotifier {
           Future.delayed(const Duration(milliseconds: 1500), () {
             fetchDashboardSummary(forceRefresh: true);
           });
+          Future.delayed(const Duration(milliseconds: 4000), () {
+            fetchDashboardSummary(forceRefresh: true);
+          });
         }
       } else if (event is OutletReset) {
         fetchOutletProfile(force: true);

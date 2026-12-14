@@ -307,10 +307,8 @@ func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, reset
 }
 
 func (s *resetDataService) deleteTransactionTrees(tx *gorm.DB, outletID string) error {
-	// Saldo deposit yang dipakai transaksi harus dikembalikan dulu, sebelum transaksinya dihapus.
-	if err := refundDepositUsages(tx, outletID); err != nil {
-		return fmt.Errorf("failed to refund deposit usage: %w", err)
-	}
+	// Saldo deposit TIDAK dikembalikan: pemakaian deposit tetap dihitung
+	// sebagai pengurangan saldo meskipun transaksinya direset.
 
 	// Child records first, then transaction headers.
 	if err := tx.Exec(`

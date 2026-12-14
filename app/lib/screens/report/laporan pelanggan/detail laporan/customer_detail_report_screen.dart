@@ -381,11 +381,7 @@ class _CustomerDetailReportScreenState
       scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: AppPalette.ink,
-          size: 20,
-        ),
+        icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(

@@ -343,7 +343,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
             centerTitle: true,
             leading: IconButton(
               icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
+                Icons.arrow_back,
                 color: AppPalette.ink,
                 size: 20,
               ),

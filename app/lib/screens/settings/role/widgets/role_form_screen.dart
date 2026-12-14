@@ -322,7 +322,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
                         width: 40,
                         height: 40,
                         child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
+                          Icons.arrow_back,
                           color: Colors.white,
                           size: 18,
                         ),

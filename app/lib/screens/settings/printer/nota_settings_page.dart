@@ -354,11 +354,7 @@ class _NotaSettingsPageState extends State<NotaSettingsPage> {
             elevation: 0,
             centerTitle: true,
             leading: IconButton(
-              icon: const Icon(
-                Icons.arrow_back_ios_new,
-                color: darkColor,
-                size: 20,
-              ),
+              icon: const Icon(Icons.arrow_back, color: darkColor, size: 20),
               onPressed: () => Navigator.pop(context),
             ),
           ),

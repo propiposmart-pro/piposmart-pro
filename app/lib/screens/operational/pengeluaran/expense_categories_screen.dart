@@ -105,7 +105,7 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
         titleSpacing: 0,
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.arrow_back, size: 20),
           color: AppPalette.ink,
         ),
         title: const Text(

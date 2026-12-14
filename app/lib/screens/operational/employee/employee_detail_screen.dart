@@ -80,11 +80,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
         toolbarHeight: 56,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: AppPalette.ink,
-            size: 19,
-          ),
+          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 19),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

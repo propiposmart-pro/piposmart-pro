@@ -91,7 +91,7 @@ class TentangKamiPage extends StatelessWidget {
                               ),
                               child: const Center(
                                 child: Icon(
-                                  Icons.arrow_back_ios_new,
+                                  Icons.arrow_back,
                                   color: Colors.white,
                                   size: 16,
                                 ),

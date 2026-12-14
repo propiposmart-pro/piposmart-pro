@@ -309,11 +309,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
           elevation: 0,
           centerTitle: true,
           leading: IconButton(
-            icon: const Icon(
-              Icons.arrow_back_ios_new,
-              color: Colors.black,
-              size: 20,
-            ),
+            icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
@@ -405,7 +401,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
         titleSpacing: 0,
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.chevron_left_rounded, size: 30),
           color: AppPalette.ink,
         ),
         title: Text(
@@ -450,165 +446,277 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          _label('Kategori', required: true),
-          _dropdownBox(
-            value: hasKategori ? _kategoriId : null,
-            hint: 'Pilih Kategori',
-            items: [
-              for (final k in kategoriList)
-                DropdownMenuItem(value: k.id, child: Text(k.kategori)),
-              const DropdownMenuItem(
-                value: '__manage__',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 18,
-                      color: AppPalette.primary,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Kelola Kategori',
-                      style: TextStyle(
-                        color: AppPalette.primary,
-                        fontWeight: AppFont.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            onChanged: (v) async {
-              if (v == '__manage__') {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ExpenseCategoriesScreen(),
-                  ),
-                );
-                return;
-              }
-              setState(() {
-                _kategoriId = v;
-                _errors.remove('kategori');
-              });
-            },
-          ),
-          _error('kategori'),
-          _label('Pengeluaran', required: true),
-          _textField(
-            _nameController,
-            'Nama Pengeluaran',
-            icon: Icons.shopping_bag_outlined,
-            error: 'name',
-          ),
-          _error('name'),
-          _label('Tanggal Pengeluaran', required: true),
-          _tapField(
-            icon: Icons.calendar_month_outlined,
-            text: DateFormat('dd/MM/yyyy  HH:mm').format(_date),
-            onTap: _pickDate,
-          ),
-          _label('Biaya Pengeluaran', required: true),
-          _textField(
-            _totalController,
-            'Biaya Pengeluaran',
-            prefix: 'Rp',
-            number: true,
-            rupiah: true,
-            error: 'total',
-          ),
-          _error('total'),
-          _label('Metode Pembayaran', required: true),
-          _dropdownBox(
-            value: _otherMethod ? '__other__' : _method,
-            hint: 'Pilih metode pembayaran',
-            icon: Icons.account_balance_wallet_outlined,
-            items: [
-              for (final m in expensePaymentMethods)
-                DropdownMenuItem(
-                  value: m.$1,
+          _heroTotal(),
+          const SizedBox(height: 14),
+          _formSection('Detail', Icons.receipt_long_rounded, [
+            _label('Kategori', required: true),
+            _dropdownBox(
+              value: hasKategori ? _kategoriId : null,
+              hint: 'Pilih Kategori',
+              items: [
+                for (final k in kategoriList)
+                  DropdownMenuItem(value: k.id, child: Text(k.kategori)),
+                const DropdownMenuItem(
+                  value: '__manage__',
                   child: Row(
                     children: [
-                      Icon(m.$2, size: 18, color: AppPalette.primary),
-                      const SizedBox(width: 10),
-                      Text(m.$1),
+                      Icon(
+                        Icons.add_circle_outline_rounded,
+                        size: 18,
+                        color: AppPalette.primary,
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Kelola Kategori',
+                        style: TextStyle(
+                          color: AppPalette.primary,
+                          fontWeight: AppFont.w700,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              const DropdownMenuItem(
-                value: '__other__',
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.more_horiz_rounded,
-                      size: 18,
-                      color: AppPalette.primary,
+              ],
+              onChanged: (v) async {
+                if (v == '__manage__') {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ExpenseCategoriesScreen(),
                     ),
-                    SizedBox(width: 10),
-                    Text('Lainnya'),
-                  ],
+                  );
+                  return;
+                }
+                setState(() {
+                  _kategoriId = v;
+                  _errors.remove('kategori');
+                });
+              },
+            ),
+            _error('kategori'),
+            _label('Pengeluaran', required: true),
+            _textField(
+              _nameController,
+              'Nama Pengeluaran',
+              icon: Icons.shopping_bag_outlined,
+              error: 'name',
+            ),
+            _error('name'),
+            _label('Tanggal Pengeluaran', required: true),
+            _tapField(
+              icon: Icons.calendar_month_outlined,
+              text: DateFormat('dd/MM/yyyy  HH:mm').format(_date),
+              onTap: _pickDate,
+            ),
+          ]),
+          const SizedBox(height: 12),
+          _formSection('Biaya & Pembayaran', Icons.payments_rounded, [
+            _label('Biaya Pengeluaran', required: true),
+            _textField(
+              _totalController,
+              '100.000',
+              prefix: 'Rp',
+              number: true,
+              rupiah: true,
+              error: 'total',
+            ),
+            _error('total'),
+            _label('Metode Pembayaran', required: true),
+            _dropdownBox(
+              value: _otherMethod ? '__other__' : _method,
+              hint: 'Pilih metode pembayaran',
+              icon: Icons.account_balance_wallet_outlined,
+              items: [
+                for (final m in expensePaymentMethods)
+                  DropdownMenuItem(
+                    value: m.$1,
+                    child: Row(
+                      children: [
+                        Icon(m.$2, size: 18, color: AppPalette.primary),
+                        const SizedBox(width: 10),
+                        Text(m.$1),
+                      ],
+                    ),
+                  ),
+                const DropdownMenuItem(
+                  value: '__other__',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.more_horiz_rounded,
+                        size: 18,
+                        color: AppPalette.primary,
+                      ),
+                      SizedBox(width: 10),
+                      Text('Lainnya'),
+                    ],
+                  ),
+                ),
+              ],
+              onChanged: (v) => setState(() {
+                _otherMethod = v == '__other__';
+                _method = _otherMethod ? null : v;
+                _errors.remove('method');
+              }),
+            ),
+            if (_otherMethod) ...[
+              const SizedBox(height: 8),
+              _textField(
+                _otherMethodController,
+                'Tulis metode pembayaran',
+                error: 'method',
+              ),
+            ],
+            _error('method'),
+          ]),
+          const SizedBox(height: 12),
+          _formSection('Keterangan & Kuantitas', Icons.edit_note_rounded, [
+            _label('Keterangan'),
+            _textField(
+              _ketController,
+              'Masukkan Keterangan Pengeluaran',
+              icon: Icons.notes_rounded,
+              maxLines: 3,
+            ),
+            _label('Kuantitas (Opsional)'),
+            Row(
+              children: [
+                Expanded(
+                  child: _textField(
+                    _qtyController,
+                    'Jumlah',
+                    icon: Icons.inventory_2_outlined,
+                    number: true,
+                    decimal: true,
+                    error: 'qty',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _dropdownBox(
+                    value: _unit,
+                    hint: 'Satuan',
+                    icon: Icons.straighten_rounded,
+                    items: [
+                      for (final u in {..._expenseUnits, ?_unit})
+                        DropdownMenuItem(value: u, child: Text(u)),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _unit = v;
+                      _errors.remove('qty');
+                    }),
+                  ),
+                ),
+              ],
+            ),
+            _error('qty'),
+          ]),
+          const SizedBox(height: 12),
+          _formSection('Lampiran', Icons.photo_camera_back_rounded, [
+            _label('Upload Foto Pengeluaran (Opsional)'),
+            _photoBox(),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _heroTotal() {
+    return ListenableBuilder(
+      listenable: _totalController,
+      builder: (context, _) {
+        final raw = _totalController.text.trim();
+        final amount = raw.isEmpty
+            ? 'Rp 0'
+            : (raw.startsWith('Rp') ? raw : 'Rp $raw');
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFE0455F), Color(0xFFC8193A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFC8193A).withValues(alpha: 0.25),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isEditMode ? 'Total pengeluaran' : 'Total pengeluaran baru',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                  fontWeight: AppFont.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  amount,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: AppFont.w900,
+                  ),
                 ),
               ),
             ],
-            onChanged: (v) => setState(() {
-              _otherMethod = v == '__other__';
-              _method = _otherMethod ? null : v;
-              _errors.remove('method');
-            }),
           ),
-          if (_otherMethod) ...[
-            const SizedBox(height: 8),
-            _textField(
-              _otherMethodController,
-              'Tulis metode pembayaran',
-              error: 'method',
-            ),
-          ],
-          _error('method'),
-          _label('Keterangan'),
-          _textField(
-            _ketController,
-            'Masukkan Keterangan Pengeluaran',
-            icon: Icons.notes_rounded,
-            maxLines: 3,
-          ),
-          _label('Kuantitas (Opsional)'),
+        );
+      },
+    );
+  }
+
+  Widget _formSection(String title, IconData icon, List<Widget> children) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEDEFF3)),
+        boxShadow: AppShadows.cardSoft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(
             children: [
-              Expanded(
-                child: _textField(
-                  _qtyController,
-                  'Jumlah',
-                  icon: Icons.inventory_2_outlined,
-                  number: true,
-                  decimal: true,
-                  error: 'qty',
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
                 ),
+                child: Icon(icon, size: 16, color: AppPalette.primary),
               ),
               const SizedBox(width: 10),
-              Expanded(
-                child: _dropdownBox(
-                  value: _unit,
-                  hint: 'Satuan',
-                  icon: Icons.straighten_rounded,
-                  items: [
-                    for (final u in {..._expenseUnits, ?_unit})
-                      DropdownMenuItem(value: u, child: Text(u)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _unit = v;
-                    _errors.remove('qty');
-                  }),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 14,
+                  fontWeight: AppFont.w800,
                 ),
               ),
             ],
           ),
-          _error('qty'),
-          _label('Upload Foto Pengeluaran (Opsional)'),
-          _photoBox(),
+          const SizedBox(height: 10),
+          ...children,
         ],
       ),
     );
