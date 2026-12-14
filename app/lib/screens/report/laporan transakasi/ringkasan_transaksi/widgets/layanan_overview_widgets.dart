@@ -178,6 +178,13 @@ class LayananSummaryCard extends StatelessWidget {
           Icons.square_foot_rounded,
           const Color(0xFF8B5CF6),
         ),
+      if ((q['koin'] ?? 0) > 0)
+        (
+          'Quantity (Koin)',
+          '${(q['koin'] ?? 0).toInt()}',
+          Icons.toll_rounded,
+          const Color(0xFFE0A100),
+        ),
     ];
     return Container(
       width: double.infinity,
