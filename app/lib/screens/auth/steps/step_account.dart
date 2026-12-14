@@ -215,7 +215,7 @@ class _StepAccountState extends State<StepAccount> {
                     accentColor: AppPalette.primary,
                     controller: regProv.nameController,
                     labelText: 'Nama lengkap anda',
-                    hintText: 'Helwiza Fahry',
+                    hintText: 'Contoh: Budi Santoso',
                     isRequired: true,
                     textCapitalization: TextCapitalization.words,
                   ),
