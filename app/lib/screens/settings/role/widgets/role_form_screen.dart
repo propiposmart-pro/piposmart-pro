@@ -42,8 +42,15 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
       'pembayaran',
     ],
     'pegawai': ['pegawai'],
+    'absensi': ['absensi'],
+    'payroll': ['payroll'],
+    'inventory': ['inventory'],
     'laporan': ['laporan'],
   };
+
+  // Modul yang dulu belum ada di form; selalu disimpan eksplisit (meski
+  // kosong) supaya API tidak memakai aturan kompatibilitas role lama.
+  static const _explicitModules = ['absensi', 'payroll', 'inventory'];
 
   List<String> get _uiModules => _uiModuleMapping.keys.toList();
 
@@ -59,6 +66,9 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'pengeluaran': 'Pengeluaran',
     'layanan_&_konfigurasi': 'Layanan & Konfigurasi',
     'pegawai': 'Karyawan',
+    'absensi': 'Absensi',
+    'payroll': 'Payroll',
+    'inventory': 'Inventory',
     'laporan': 'Laporan',
   };
 
@@ -68,6 +78,9 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'pengeluaran': Icons.payments_rounded,
     'layanan_&_konfigurasi': Icons.tune_rounded,
     'pegawai': Icons.badge_rounded,
+    'absensi': Icons.fact_check_outlined,
+    'payroll': Icons.account_balance_wallet_outlined,
+    'inventory': Icons.inventory_2_outlined,
     'laporan': Icons.bar_chart_rounded,
   };
 
@@ -117,6 +130,19 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
         }
       });
     }
+    // Role lama belum punya Absensi/Payroll: tampilkan izin yang selama ini
+    // berlaku (mengikuti Karyawan) supaya tidak hilang saat disimpan ulang.
+    final legacy = widget.existingRole?.permissions;
+    if (legacy != null) {
+      final pegawai = (legacy['pegawai'] as List?)?.cast<String>() ?? const [];
+      for (final module in const ['absensi', 'payroll']) {
+        if (legacy.containsKey(module)) continue;
+        final carried = pegawai
+            .where((a) => const ['all', 'read', 'update'].contains(a))
+            .toList();
+        if (carried.isNotEmpty) _selectedPermissions[module] = carried;
+      }
+    }
     _expandedModule = _uiModules.first;
   }
 
@@ -141,6 +167,9 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
         'read_customer',
         'read_debt',
       ];
+    }
+    if (moduleName == 'absensi' || moduleName == 'payroll') {
+      return ['all', 'read', 'update'];
     }
     final actions = ['all', ..._commonActions];
     if (moduleName == 'transaksi') {
@@ -218,6 +247,10 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
         finalPermissions[key] = List<String>.from(actions);
       }
     });
+
+    for (final key in _explicitModules) {
+      finalPermissions.putIfAbsent(key, () => <String>[]);
+    }
 
     final res = await context.read<RoleProvider>().saveRole(
       id: widget.existingRole?.id,

@@ -86,6 +86,19 @@ func HasPermission(jsonStr string, module string, action string) bool {
 	// Cek Hak Akses Modul Spesifik
 	actions, ok := permissions[module]
 	if !ok {
+		// Role lama (dibuat sebelum Absensi & Payroll ada di form Role)
+		// mengikuti izin Karyawan. Role yang disimpan ulang selalu punya
+		// key eksplisit, jadi aturan ini hanya berlaku untuk role lama.
+		switch module {
+		case "absensi", "payroll":
+			if legacy, has := permissions["pegawai"]; has {
+				for _, a := range legacy {
+					if a == action || a == "*" || a == "all" {
+						return true
+					}
+				}
+			}
+		}
 		// Cek Wildcard Global (jika ada role yang punya akses "all": ["*"])
 		if globalActions, ok := permissions["all"]; ok {
 			for _, a := range globalActions {
