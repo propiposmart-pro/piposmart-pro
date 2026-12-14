@@ -926,6 +926,10 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 			if TerminalStatus[trx.StatusOrder] {
 				continue
 			}
+			// Pesanan hanya boleh Selesai setelah lunas.
+			if status == "Selesai" && trx.StatusPembayaran != "Lunas" {
+				return fmt.Errorf("Pesanan %s belum lunas. Lunasi pembayaran dulu sebelum mengubah status ke Selesai", id)
+			}
 
 			oldStatus := trx.StatusOrder
 			updates := map[string]interface{}{

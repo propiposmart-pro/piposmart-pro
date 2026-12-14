@@ -120,6 +120,19 @@ func (s *StatusService) GetFullQueueAggregated(outletID, startDate, endDate stri
 // Parameter alasan diisi saat newStatus == "Batal", kosong untuk status lainnya.
 // UpdateStatusBulk: Update status massal dengan dukungan alasan pembatalan.
 func (s *StatusService) UpdateStatusBulk(ids []string, outletID, newStatus, actorID, actorType string, alasan string) error {
+	// Pesanan hanya boleh Selesai setelah lunas.
+	if newStatus == "Selesai" {
+		var belumLunas int64
+		if err := s.db.Table("ac_transaksi").
+			Where("tr_id IN ? AND tr_outlet = ? AND tr_status_pembayaran <> ?", ids, outletID, "Lunas").
+			Count(&belumLunas).Error; err != nil {
+			return err
+		}
+		if belumLunas > 0 {
+			return fmt.Errorf("Ada pesanan yang belum lunas. Lunasi pembayaran dulu sebelum mengubah status ke Selesai")
+		}
+	}
+
 	// Fetch OldValue dulu sebelum update
 	oldStatusMap := make(map[string]string)
 	rows, err := s.db.Table("ac_transaksi").
