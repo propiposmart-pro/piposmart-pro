@@ -171,6 +171,13 @@ class LayananSummaryCard extends StatelessWidget {
           Icons.inventory_2_rounded,
           const Color(0xFFFF8A1F),
         ),
+      if ((q['m'] ?? 0) > 0)
+        (
+          'Quantity (m²)',
+          '${q['m']}',
+          Icons.square_foot_rounded,
+          const Color(0xFF8B5CF6),
+        ),
     ];
     return Container(
       width: double.infinity,

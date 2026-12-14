@@ -680,7 +680,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       child: Row(
         children: [
           roundButton(
-            icon: _selectionMode ? Icons.close_rounded : Icons.arrow_back,
+            icon: _selectionMode
+                ? Icons.close_rounded
+                : Icons.chevron_left_rounded,
             tooltip: _selectionMode ? 'Batal' : 'Kembali',
             onTap: () => _selectionMode
                 ? _toggleSelectionMode(false)

@@ -24,13 +24,24 @@ extension _OrderScreenWidgets on _OrderScreenState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (customer != null && customer.kode.isNotEmpty) ...[
+                  Text(
+                    '#${customer.kode}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: AppFont.w400,
+                      fontSize: 11.5,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 Text(
-                  customer == null
-                      ? 'Pilih Customer'
-                      : '#${customer.kode} | ${customer.name}',
+                  customer == null ? 'Pilih Customer' : customer.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontWeight: AppFont.w800,
                     fontSize: 15,
                     color: AppPalette.ink,
@@ -940,6 +951,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppPalette.primaryBorder, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF9B1229).withValues(alpha: 0.06),
@@ -1021,10 +1033,6 @@ extension _OrderScreenWidgets on _OrderScreenState {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (hasItems) ...[
-              _buildSummaryRow(
-                'Subtotal',
-                _currencyFormatter.format(provider.subtotalRaw),
-              ),
               if (provider.discountAmount > 0)
                 _buildSummaryRow(
                   'Diskon',
@@ -1216,6 +1224,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: AppPalette.primaryBorder),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF9B1229).withValues(alpha: 0.06),

@@ -118,25 +118,14 @@ class _MyAppState extends State<MyApp> {
 
   bool _subscriptionRedirecting = false;
 
+  /// 403 SUBSCRIPTION_EXPIRED dari request mana pun hanya menyegarkan status
+  /// langganan. Tidak pindah halaman: Beranda tetap terbuka, dan layanan yang
+  /// diblokir sudah menampilkan pesannya sendiri saat dipilih.
   Future<void> _handleSubscriptionExpired(NavigatorState navigator) async {
     if (_subscriptionRedirecting) return;
     _subscriptionRedirecting = true;
     try {
       await navigator.context.read<SubscriptionProvider>().loadStatus();
-      if (!navigator.mounted) return;
-      final current = ModalRoute.of(navigator.context)?.settings.name;
-      if (current != '/membership') {
-        navigator.pushNamed('/membership');
-      }
-      final context = _navigatorKey.currentContext;
-      if (context != null && context.mounted) {
-        CustomToast.show(
-          context,
-          message:
-              'Masa langganan outlet sudah habis. Perpanjang untuk melanjutkan.',
-          isError: true,
-        );
-      }
     } finally {
       _subscriptionRedirecting = false;
     }

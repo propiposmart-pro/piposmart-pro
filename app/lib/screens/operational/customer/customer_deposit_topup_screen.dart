@@ -1167,7 +1167,7 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
       );
       await _audioPlayer.setReleaseMode(ReleaseMode.stop);
       await _audioPlayer.setVolume(1);
-      await _audioPlayer.play(AssetSource('sounds/success_warm.wav'));
+      await _audioPlayer.play(AssetSource('sounds/success_soft_01.m4a'));
     } catch (error) {
       debugPrint('Top up success sound playback failed: $error');
     }

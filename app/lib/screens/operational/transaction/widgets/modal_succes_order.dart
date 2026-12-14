@@ -184,7 +184,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
       );
       await _audioPlayer.setReleaseMode(ReleaseMode.stop);
       await _audioPlayer.setVolume(1.0);
-      await _audioPlayer.play(AssetSource('sounds/success_warm.wav'));
+      await _audioPlayer.play(AssetSource('sounds/success_soft_01.m4a'));
     } catch (e) {
       debugPrint('🔇 Order success sound playback failed: $e');
     }

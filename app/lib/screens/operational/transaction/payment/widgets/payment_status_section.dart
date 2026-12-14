@@ -133,11 +133,6 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
           children: [
             // Segmented control
             Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F7),
-                borderRadius: BorderRadius.circular(16),
-              ),
               child: Row(
                 children: [
                   Expanded(
@@ -148,6 +143,7 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
                       onTap: isFromDetail || payWithDP ? null : pickLunas,
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _Segment(
                       label: 'Belum Lunas',
@@ -336,7 +332,7 @@ class _Segment extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppPalette.primary : Colors.transparent,
+          color: selected ? AppPalette.primary : const Color(0xFFF3F4F7),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(

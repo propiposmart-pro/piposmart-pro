@@ -20,6 +20,10 @@ class _HomeMenu {
   final bool hasAccess;
   final double iconScale;
 
+  /// Menu yang tetap bisa dibuka saat langganan habis (sheet "Lainnya",
+  /// Membership, Tutorial, Pusat Bantuan). Item layanan lain tetap dikunci.
+  final bool subscriptionExempt;
+
   const _HomeMenu({
     required this.label,
     required this.icon,
@@ -27,6 +31,7 @@ class _HomeMenu {
     this.onTap,
     this.hasAccess = true,
     this.iconScale = 1.15,
+    this.subscriptionExempt = false,
   });
 }
 
@@ -54,18 +59,21 @@ class OperationalGrid extends StatelessWidget {
       label: 'Pusat Bantuan',
       icon: '$_pp/icons/icon_support_24_7.webp',
       route: '/settings',
+      subscriptionExempt: true,
     ),
     _HomeMenu(
       label: 'Membership',
       icon: '$_pp/status/badge_reward.webp',
       route: '/membership',
       hasAccess: auth.isOwnerOrAdmin,
+      subscriptionExempt: true,
     ),
     const _HomeMenu(
       label: 'Tutorial',
       icon: '$_pp/icons/icon_tutorial.webp',
       route: '/tutorial',
       iconScale: 1.35,
+      subscriptionExempt: true,
     ),
     _HomeMenu(
       label: 'Absensi & Payroll',
@@ -129,6 +137,7 @@ class OperationalGrid extends StatelessWidget {
         label: 'Lainnya',
         icon: _dotsIcon,
         onTap: () => _showMore(context, _extraMenus(auth)),
+        subscriptionExempt: true,
       ),
     ];
 
@@ -223,7 +232,7 @@ class _MenuTile extends StatelessWidget {
       );
       return;
     }
-    if (menu.route != '/membership' && blockIfSubscriptionExpired(context)) {
+    if (!menu.subscriptionExempt && blockIfSubscriptionExpired(context)) {
       return;
     }
     beforeNavigate?.call();

@@ -156,7 +156,9 @@ class PaymentBottomButton extends StatelessWidget {
                   '- ${currencyFormatter.format(provider.discountAmount)}',
                   highlight: true,
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              const Divider(height: 1, color: Color(0xFFEDEEF2)),
+              const SizedBox(height: 12),
             ],
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),

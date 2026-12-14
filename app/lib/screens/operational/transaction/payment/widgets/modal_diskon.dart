@@ -12,8 +12,9 @@ import 'package:piposmart_pro/shared/widgets/diskon_ticket.dart';
 
 class DiscountModal extends StatefulWidget {
   final ScrollController? scrollController;
+  final DraggableScrollableController? sheetController;
 
-  const DiscountModal({super.key, this.scrollController});
+  const DiscountModal({super.key, this.scrollController, this.sheetController});
 
   @override
   State<DiscountModal> createState() => _DiscountModalState();
@@ -23,9 +24,28 @@ class _DiscountModalState extends State<DiscountModal> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<DiskonProvider>().fetchDiscounts();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final diskonProvider = context.read<DiskonProvider>();
+      await diskonProvider.fetchDiscounts();
+      if (!mounted) return;
+      _fitSheetToCount(diskonProvider.discounts.length);
     });
+  }
+
+  // Sesuaikan tinggi sheet dengan jumlah diskon agar tidak ada ruang kosong.
+  void _fitSheetToCount(int count) {
+    final controller = widget.sheetController;
+    if (controller == null || !controller.isAttached) return;
+    final double target = count <= 1
+        ? 0.38
+        : count == 2
+        ? 0.53
+        : 0.74;
+    controller.animateTo(
+      target,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
   }
 
   @override

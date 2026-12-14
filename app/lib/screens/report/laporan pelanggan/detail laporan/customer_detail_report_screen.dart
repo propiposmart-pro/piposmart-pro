@@ -430,7 +430,7 @@ class _CustomerDetailReportScreenState
           periodText: '${_periodShort(_startDate)} - ${_periodShort(_endDate)}',
           total: header?.totalPendapatan ?? 0,
           transactions: header?.totalTransaksi ?? items.length,
-          customers: summary?.totalPelanggan,
+          customers: summary?.totalTransactingCustomers,
           newCustomers: summary?.newCustomers.length,
           customerName: _customer?.nama,
           onClearCustomer: () {

@@ -186,33 +186,37 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
                     children: [
                       Center(
                         child: SizedBox(
-                          width: 220,
-                          height: 220,
-                          child: Container(
-                            child: Image.network(
-                              ApiClient.resolveImageVariantUrl(
-                                selectedPaymentMethod.qrisImage!,
-                                width: 600,
-                              ),
-                              fit: BoxFit.contain,
-                              loadingBuilder: (context, child, progress) =>
-                                  progress == null
-                                  ? child
-                                  : const Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    ),
-                              errorBuilder: (context, error, stack) => Center(
-                                child: Text(
-                                  'QR gagal dimuat',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade600,
+                          width: double.infinity,
+                          child: Stack(
+                            children: [
+                              Container(
+                                child: Image.network(
+                                  ApiClient.resolveImageVariantUrl(
+                                    selectedPaymentMethod.qrisImage!,
+                                    width: 600,
                                   ),
+                                  fit: BoxFit.fitWidth,
+                                  loadingBuilder: (context, child, progress) =>
+                                      progress == null
+                                      ? child
+                                      : const Center(
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        ),
+                                  errorBuilder: (context, error, stack) =>
+                                      Center(
+                                        child: Text(
+                                          'QR gagal dimuat',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                        ),
+                                      ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
                       ),
