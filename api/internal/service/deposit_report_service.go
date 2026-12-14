@@ -101,6 +101,9 @@ func (s *DepositReportService) GetAnalytics(outletID, customerID, start, end str
 	}
 	result.TotalPaidTopUpRupiah = paid.TotalPaidTopUpRupiah
 	result.TotalPaidTopUpKg = paid.TotalPaidTopUpKg
+	// Pembayaran top up Kg (uang yang diterima) ikut dihitung sebagai Rp
+	// di total top up, supaya Rp 30.000 dari top up 10 Kg tidak tampil Rp 0.
+	result.TotalTopUpRupiah += result.TotalPaidTopUpKg
 	result.TotalDiscountRupiah = paid.TotalDiscountRupiah
 	result.TotalDiscountKg = paid.TotalDiscountKg
 	var balance struct {
@@ -295,6 +298,8 @@ func (s *DepositReportService) GetReport(outletID, start, end, activityType, dep
 	}
 	header.TotalPaidTopUpRupiah = paid.Rupiah
 	header.TotalPaidTopUpKg = paid.Kg
+	// Sama seperti analitik: pembayaran top up Kg ikut dihitung sebagai Rp.
+	header.TotalTopUpRupiah += header.TotalPaidTopUpKg
 	header.TotalDiscountRupiah = paid.DiscountRupiah
 	header.TotalDiscountKg = paid.DiscountKg
 	var balance struct {
