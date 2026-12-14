@@ -95,6 +95,10 @@ class PengeluaranProvider extends ChangeNotifier {
     required String keterangan,
     required String tanggal,
     required List<File> images,
+    String judul = '',
+    String metodeBayar = '',
+    double? kuantitas,
+    String satuan = '',
   }) async {
     _setLoading(true);
     try {
@@ -106,6 +110,10 @@ class PengeluaranProvider extends ChangeNotifier {
       request.fields['total'] = total.toString();
       request.fields['keterangan'] = keterangan;
       request.fields['tanggal'] = tanggal;
+      request.fields['judul'] = judul;
+      request.fields['metode_bayar'] = metodeBayar;
+      request.fields['kuantitas'] = (kuantitas ?? 0).toString();
+      request.fields['satuan'] = satuan;
 
       for (var img in images) {
         final compressed = await UploadImageHelper.compressImage(
@@ -155,6 +163,10 @@ class PengeluaranProvider extends ChangeNotifier {
     required String keterangan,
     required String tanggal,
     required List<File> images,
+    String judul = '',
+    String metodeBayar = '',
+    double? kuantitas,
+    String satuan = '',
   }) async {
     _setLoading(true);
     try {
@@ -166,6 +178,10 @@ class PengeluaranProvider extends ChangeNotifier {
       request.fields['total'] = total.toString();
       request.fields['keterangan'] = keterangan;
       request.fields['tanggal'] = tanggal;
+      request.fields['judul'] = judul;
+      request.fields['metode_bayar'] = metodeBayar;
+      request.fields['kuantitas'] = (kuantitas ?? 0).toString();
+      request.fields['satuan'] = satuan;
 
       for (var img in images) {
         final compressed = await UploadImageHelper.compressImage(

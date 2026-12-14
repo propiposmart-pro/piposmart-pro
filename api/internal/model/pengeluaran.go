@@ -14,6 +14,10 @@ type Pengeluaran struct {
 	DueDate        *time.Time     `gorm:"column:pg_due_date;index" json:"due_date,omitempty"`
 	Total          float64        `gorm:"column:pg_total" json:"total"`
 	Keterangan     string         `gorm:"column:pg_keterangan" json:"keterangan"`
+	Judul          string         `gorm:"column:pg_judul;size:150" json:"judul"`
+	MetodeBayar    string         `gorm:"column:pg_metode_bayar;size:60" json:"metode_bayar"`
+	Kuantitas      float64        `gorm:"column:pg_kuantitas" json:"kuantitas"`
+	Satuan         string         `gorm:"column:pg_satuan;size:40" json:"satuan"`
 	Bukti          datatypes.JSON `gorm:"column:pg_bukti" json:"bukti"`
 	SourceType     string         `gorm:"column:pg_source_type;size:30;index" json:"source_type,omitempty"`
 	SourceID       string         `gorm:"column:pg_source_id;size:50;index" json:"source_id,omitempty"`
