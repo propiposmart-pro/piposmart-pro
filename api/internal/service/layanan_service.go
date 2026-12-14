@@ -285,6 +285,10 @@ func (s *LayananService) UpdateLayanan(ly model.Layanan, actorID string, actorTy
 			// LOGIKA PENENTUAN: Jika ID mengandung 'JP.' berarti Update, jika tidak berarti Produk Baru
 			if prod.ID != "" && strings.HasPrefix(prod.ID, "JP.") {
 				// PROSES UPDATE
+				var oldName string
+				if err := tx.Model(&model.JenisProduk{}).Where("jp_id = ?", prod.ID).Select("jp_nama").Scan(&oldName).Error; err != nil {
+					return err
+				}
 				if err := tx.Model(&model.JenisProduk{}).Where("jp_id = ?", prod.ID).Updates(map[string]interface{}{
 					"jp_nama":            prod.Nama,
 					"jp_harga":           prod.Harga,
@@ -298,6 +302,15 @@ func (s *LayananService) UpdateLayanan(ly model.Layanan, actorID string, actorTy
 					"jp_userupdate_type": actorType,
 				}).Error; err != nil {
 					return err
+				}
+				// Nama layanan di transaksi ikut diganti supaya detail
+				// transaksi, nota, dan laporan memakai nama yang sama.
+				if newName := strings.TrimSpace(prod.Nama); newName != "" && newName != oldName {
+					if err := tx.Model(&model.DetailTransaksi{}).
+						Where("dtr_layanan = ?", prod.ID).
+						Update("dtr_nama_layanan", newName).Error; err != nil {
+						return err
+					}
 				}
 			} else {
 				// PROSES INSERT PRODUK BARU
