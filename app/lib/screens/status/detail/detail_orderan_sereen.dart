@@ -649,7 +649,6 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
           parentContext: context,
           snapshot: trx.toJson(),
           customer: trx.customer,
-          notaText: '',
           customerId: trx.customer?.kode ?? '-',
           customerName: trx.customer?.name ?? '-',
           orderDetail: orderDetail,
