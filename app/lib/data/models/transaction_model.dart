@@ -480,6 +480,8 @@ class TransactionModel {
   final Customer? customer;
   final List<CartItem> items;
   final Parfum? parfum;
+  final String? rakId;
+  final String? rakNama;
   final Diskon? diskon;
   final double totalPrice;
   final double potonganDiskon;
@@ -514,6 +516,8 @@ class TransactionModel {
     this.customer,
     required this.items,
     this.parfum,
+    this.rakId,
+    this.rakNama,
     this.diskon,
     required this.totalPrice,
     this.potonganDiskon = 0.0,
@@ -621,6 +625,8 @@ class TransactionModel {
       parfum: json['parfum'] != null
           ? Parfum.fromJson(json['parfum'] as Map<String, dynamic>)
           : null,
+      rakId: json['rak_id']?.toString(),
+      rakNama: (json['rak'] as Map<String, dynamic>?)?['nama']?.toString(),
       diskon: json['diskon'] != null
           ? Diskon.fromJson(json['diskon'] as Map<String, dynamic>)
           : null,

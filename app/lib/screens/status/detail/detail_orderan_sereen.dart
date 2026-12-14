@@ -205,9 +205,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               backgroundColor: Colors.white,
               leading: IconButton(
                 icon: const Icon(
-                  Icons.arrow_back,
+                  Icons.chevron_left,
                   color: Colors.black,
-                  size: 20,
+                  size: 28,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -299,6 +299,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   Widget _buildBottomNav(TransactionModel trx) {
     return DetailBottomNavWidget(
       orderStatus: trx.orderStatus,
+      isLunas: trx.paymentStatus == 'Lunas',
       onEdit: widget.readOnly ? null : () => _onEdit(trx),
     );
   }
@@ -308,6 +309,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   void _onEdit(TransactionModel trx) {
     final provider = context.read<TransactionProvider>();
     provider.startNewOrder();
+    provider.setEditLunas(trx.paymentStatus == 'Lunas');
     if (trx.customer != null) provider.setCustomer(trx.customer!);
     provider.loadCartFromEdit(trx);
     provider.setNotes(trx.notes);
@@ -776,7 +778,7 @@ class _BackButton extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(Icons.arrow_back, size: 20),
+        child: const Icon(Icons.chevron_left, size: 28),
       ),
     );
   }

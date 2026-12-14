@@ -147,7 +147,17 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
       _formCard(
         icon: Icons.tune_rounded,
         title: 'Jenis deposit',
-        child: _depositTypeSelector(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _depositTypeSelector(),
+            _formHelp(
+              kind == 'KG'
+                  ? 'Kiloan: saldo berupa berat cucian (Kg), dipakai untuk menghitung pesanan per kilo.'
+                  : 'Rupiah: saldo berupa uang, dipakai untuk membayar pesanan apa pun.',
+            ),
+          ],
+        ),
       ),
       const SizedBox(height: 12),
       _formCard(
@@ -167,6 +177,11 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
                   ? [const _DecimalLimitInputFormatter(_maxKg)]
                   : [const _RupiahInputFormatter(maxValue: _maxRupiah)],
               onChanged: (_) => setState(() {}),
+            ),
+            _formHelp(
+              kind == 'KG'
+                  ? 'Jumlah kilo yang ditambahkan ke saldo pelanggan.'
+                  : 'Total saldo yang masuk ke akun pelanggan, termasuk diskon/bonus.',
             ),
             if (showValidation && value <= 0)
               _fieldError('Masukkan nilai deposit.'),
@@ -188,6 +203,12 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
           children: [
             _miniLabel('Kas diterima'),
             const SizedBox(height: 6),
+            _formHelp(
+              kind == 'KG'
+                  ? 'Uang yang dibayar pelanggan setelah diskon. Harga normal = kas + diskon.'
+                  : 'Uang yang benar-benar dibayar pelanggan sekarang.',
+              beforeField: true,
+            ),
             _inputField(
               controller: paid,
               hintText: kind == 'KG' ? '70.000' : '270.000',
@@ -209,6 +230,12 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
             const SizedBox(height: 12),
             _miniLabel('Diskon (opsional)'),
             const SizedBox(height: 6),
+            _formHelp(
+              kind == 'KG'
+                  ? 'Potongan dari program deposit kiloan. Isi 0 jika tidak ada.'
+                  : 'Bonus dari program deposit, tidak dibayar pelanggan. Isi 0 jika tidak ada.',
+              beforeField: true,
+            ),
             _inputField(
               controller: discount,
               hintText: '0',
@@ -241,6 +268,7 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _paymentField(),
+            _formHelp('Cara pelanggan membayar kas yang diterima.'),
             if (showValidation && paymentMethodId == null)
               _fieldError('Pilih metode pembayaran.'),
           ],
@@ -250,11 +278,17 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
       _formCard(
         icon: Icons.edit_note_rounded,
         title: 'Catatan (opsional)',
-        child: _inputField(
-          controller: note,
-          hintText: 'Tambahkan catatan',
-          maxLines: 3,
-          alignTop: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _inputField(
+              controller: note,
+              hintText: 'Tambahkan catatan',
+              maxLines: 3,
+              alignTop: true,
+            ),
+            _formHelp('Opsional. Keterangan tambahan untuk transaksi ini.'),
+          ],
         ),
       ),
     ],
@@ -363,6 +397,23 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
       ),
     );
   }
+
+  /// Keterangan kecil. [beforeField] = teks ada di atas kolom input, jadi
+  /// diberi jarak ke kolom; selain itu diberi jarak dari elemen di atasnya.
+  Widget _formHelp(String text, {bool beforeField = false}) => Padding(
+    padding: EdgeInsets.only(
+      top: beforeField ? 0 : 8,
+      bottom: beforeField ? 8 : 0,
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: AppPalette.muted,
+        fontSize: 11,
+        height: 1.35,
+      ),
+    ),
+  );
 
   Widget _miniLabel(String text) => Text(
     text,
@@ -785,6 +836,12 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
     ),
   );
 
+  /// Nominal yang harus dibayar pelanggan setelah diskon (= kas diterima).
+  double get payableValue {
+    final paidInput = _parseAmount(paid.text, true);
+    return paidInput == 0 ? value : paidInput;
+  }
+
   Widget _card({bool success = false}) => Container(
     width: double.infinity,
     padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
@@ -840,31 +897,10 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
                   fontWeight: AppFont.w700,
                 ),
               ),
-              const SizedBox(height: 5),
-              const Text(
-                'Kas Diterima',
-                style: TextStyle(
-                  color: AppPalette.muted,
-                  fontSize: 11,
-                  fontWeight: AppFont.w500,
-                ),
-              ),
-              Text(
-                _formatRupiah(
-                  _parseAmount(paid.text, true) == 0
-                      ? value
-                      : _parseAmount(paid.text, true),
-                ),
-                style: const TextStyle(
-                  color: AppPalette.ink,
-                  fontSize: 13,
-                  fontWeight: AppFont.w600,
-                ),
-              ),
               if (discountValue > 0) ...[
                 const SizedBox(height: 7),
                 const Text(
-                  'Diskon',
+                  'Harga sebelum diskon',
                   style: TextStyle(
                     color: AppPalette.muted,
                     fontSize: 11,
@@ -872,7 +908,24 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
                   ),
                 ),
                 Text(
-                  _formatRupiah(discountValue),
+                  _formatRupiah(payableValue + discountValue),
+                  style: const TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 13,
+                    fontWeight: AppFont.w600,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                const Text(
+                  'Diskon program',
+                  style: TextStyle(
+                    color: AppPalette.muted,
+                    fontSize: 11,
+                    fontWeight: AppFont.w500,
+                  ),
+                ),
+                Text(
+                  '- ${_formatRupiah(discountValue)}',
                   style: const TextStyle(
                     color: AppPalette.primary,
                     fontSize: 13,
@@ -880,6 +933,23 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
                   ),
                 ),
               ],
+              const Divider(height: 18, color: Color(0xFFDCE3E8)),
+              const Text(
+                'Yang dibayar pelanggan',
+                style: TextStyle(
+                  color: AppPalette.muted,
+                  fontSize: 11,
+                  fontWeight: AppFont.w500,
+                ),
+              ),
+              Text(
+                _formatRupiah(payableValue),
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 20,
+                  fontWeight: AppFont.w700,
+                ),
+              ),
             ],
           ),
         ),

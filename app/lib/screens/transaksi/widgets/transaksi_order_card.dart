@@ -111,7 +111,7 @@ class _OrderCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                               ],
-                              Expanded(
+                              Flexible(
                                 child: Text(
                                   order.id,
                                   maxLines: 1,
@@ -124,13 +124,18 @@ class _OrderCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (s != null)
+                              const Spacer(),
+                              if (s != null) ...[
                                 _Badge(
                                   s.label.toUpperCase(),
                                   s.color,
                                   s.bg,
                                   icon: s.icon,
+                                  iconAsset: _statusBadgeAsset(s.label),
                                 ),
+                                const SizedBox(width: 6),
+                              ],
+                              _Badge(pay, payColor, payBg),
                             ],
                           ),
                           const SizedBox(height: 14),
@@ -188,8 +193,6 @@ class _OrderCard extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  _Badge(pay, payColor, payBg),
                                 ],
                               ),
                             ],
@@ -262,23 +265,16 @@ class _OrderCard extends StatelessWidget {
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(12),
-                                    gradient: const LinearGradient(
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                      colors: [
-                                        Color(0xFFE0455F),
-                                        AppPalette.primary,
-                                        AppPalette.primary,
-                                        Color(0xFFE0455F),
-                                      ],
-                                      stops: [0.0, 0.18, 0.82, 1.0],
+                                    border: Border.all(
+                                      color: AppPalette.primary,
+                                      width: 1.2,
                                     ),
                                   ),
                                   child: FilledButton(
                                     onPressed: onDetail,
                                     style: FilledButton.styleFrom(
                                       backgroundColor: Colors.transparent,
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: AppPalette.primary,
                                       shadowColor: Colors.transparent,
                                       elevation: 0,
                                       padding: const EdgeInsets.symmetric(

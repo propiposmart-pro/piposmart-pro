@@ -83,7 +83,8 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                   )
                 : filteredCustomers.isEmpty
                 ? const EmptyStateWidget(
-                    icon: Icons.person_search_outlined,
+                    imagePath: 'assets/no-data/empty_pelanggan_mascot.webp',
+                    imageWidth: 200,
                     message: "Customer tidak ditemukan",
                   )
                 : Column(

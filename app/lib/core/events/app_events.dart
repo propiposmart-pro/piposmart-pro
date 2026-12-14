@@ -7,6 +7,13 @@ abstract class AppEvent {}
 // --- EVENT TRANSAKSI & OPERASIONAL ---
 class OrderStatusChanged extends AppEvent {}
 
+/// Pesanan baru tersimpan: penjualan hari ini langsung ditambah (sementara),
+/// lalu diganti angka server dari refresh OrderStatusChanged.
+class SalesOptimistic extends AppEvent {
+  final double amount;
+  SalesOptimistic(this.amount);
+}
+
 class OutletSwitched extends AppEvent {}
 
 class AppDataReady extends AppEvent {}

@@ -184,7 +184,9 @@ extension _CustomerListContent on _CustomerListScreenState {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'Rp ${NumberFormat.decimalPattern('id_ID').format(customer.depositRupiah)}',
+                                customer.hasDeposit
+                                    ? customer.depositSummary
+                                    : 'Rp 0',
                                 style: const TextStyle(
                                   color: AppPalette.ink,
                                   fontSize: 15,

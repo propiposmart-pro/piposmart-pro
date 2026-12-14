@@ -120,6 +120,8 @@ class OperationalGrid extends StatelessWidget {
         icon: '$_pp/illustrations/illustration_storefront.webp',
         route: '/manage-outlet',
         hasAccess: canManageOutlet || auth.allOutletAccess,
+        // Pindah outlet tetap bisa saat langganan habis.
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Pengeluaran',

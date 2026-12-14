@@ -170,10 +170,12 @@ class _CustomerDepositScreenState extends State<CustomerDepositScreen> {
               color: Color(0xFFFFE5DD),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.person_rounded,
-              size: 25,
-              color: AppPalette.primary,
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: Image.asset(
+                customerAvatarAsset(widget.customer.gender),
+                fit: BoxFit.contain,
+              ),
             ),
           ),
           const SizedBox(width: 12),

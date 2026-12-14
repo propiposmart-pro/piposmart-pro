@@ -520,7 +520,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
               ],
             ),
           ),
-          if (!_isPaidEditMode) ...[
+          ...[
             const SizedBox(width: 12),
             InkWell(
               onTap: () => _showEditQtyBottomSheet(item, index, provider),
@@ -721,10 +721,16 @@ extension _OrderScreenWidgets on _OrderScreenState {
                           children: [
                             Expanded(
                               child: OutlinedButton(
-                                onPressed: () {
-                                  Navigator.pop(dialogContext);
-                                  _showDeleteDialog(item, index, provider);
-                                },
+                                onPressed: _isPaidEditMode
+                                    ? null
+                                    : () {
+                                        Navigator.pop(dialogContext);
+                                        _showDeleteDialog(
+                                          item,
+                                          index,
+                                          provider,
+                                        );
+                                      },
                                 style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(56),
                                   padding: const EdgeInsets.symmetric(
@@ -874,6 +880,14 @@ extension _OrderScreenWidgets on _OrderScreenState {
     bool fromInput = false,
   }) {
     if (nextQty <= 0) {
+      if (_isPaidEditMode) {
+        CustomToast.show(
+          context,
+          message: 'Pesanan lunas tidak bisa menghapus layanan',
+          isError: true,
+        );
+        return;
+      }
       _showDeleteDialog(item, index, provider);
       return;
     }

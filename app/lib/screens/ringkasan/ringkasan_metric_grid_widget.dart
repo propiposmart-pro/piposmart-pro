@@ -92,7 +92,8 @@ class RingkasanMetricGridWidget extends StatelessWidget {
             tile(
               'Pendapatan Kotor',
               v.pendapatanKotor,
-              AppPalette.primary,
+              // Sama dengan warna seri Penjualan di grafik (_cPenjualan).
+              const Color(0xFF2F6FE4),
               'Pembayaran transaksi ditambah top up deposit.',
             ),
           ],

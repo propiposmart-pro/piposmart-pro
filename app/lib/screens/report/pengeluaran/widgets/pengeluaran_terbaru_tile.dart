@@ -64,8 +64,6 @@ class PengeluaranTerbaruTile extends StatelessWidget {
                   children: [
                     Text(
                       item.nama.isEmpty ? '-' : item.nama,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 14,
                         color: AppPalette.ink,

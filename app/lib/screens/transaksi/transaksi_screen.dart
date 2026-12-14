@@ -225,7 +225,19 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       }
     });
     _events = appEventBus.stream.listen((e) {
-      if (e is OrderStatusChanged || e is OutletSwitched) _reload();
+      if (e is OrderStatusChanged) {
+        _reload();
+        // Server kadang baru selesai menghitung total beberapa saat setelah
+        // pesanan diubah; refresh tambahan memastikan nominal ikut terbaru.
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted) _reload();
+        });
+        Future.delayed(const Duration(milliseconds: 4000), () {
+          if (mounted) _reload();
+        });
+      } else if (e is OutletSwitched) {
+        _reload();
+      }
     });
     if (!_isCategory) statusScanRequest.addListener(_onScan);
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
@@ -980,12 +992,23 @@ class _StatusChip extends StatelessWidget {
   );
 }
 
+/// Ikon status yang sama dengan stepper status (Diterima, Diproses, dst).
+String? _statusBadgeAsset(String label) => switch (label) {
+  'Diterima' => AppImages.icAntrian,
+  'Diproses' => AppImages.icProses,
+  'Siap Diambil' => AppImages.icSiapAmbil,
+  'Selesai' => AppImages.icSelesai,
+  'Dibatalkan' => AppImages.icBatal,
+  _ => null,
+};
+
 class _Badge extends StatelessWidget {
   final String text;
   final Color color;
   final Color bg;
   final IconData? icon;
-  const _Badge(this.text, this.color, this.bg, {this.icon});
+  final String? iconAsset;
+  const _Badge(this.text, this.color, this.bg, {this.icon, this.iconAsset});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -997,7 +1020,10 @@ class _Badge extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[
+        if (iconAsset != null) ...[
+          Image.asset(iconAsset!, width: 14, height: 14, fit: BoxFit.contain),
+          const SizedBox(width: 4),
+        ] else if (icon != null) ...[
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
         ],

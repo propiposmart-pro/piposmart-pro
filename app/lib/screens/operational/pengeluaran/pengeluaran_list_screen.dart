@@ -249,19 +249,6 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
     return DateFormat('EEEE, d MMMM yyyy', 'id').format(day);
   }
 
-  String get _rangeLabel {
-    final fmt = DateFormat('d MMM yyyy', 'id');
-    return switch (_range.quick) {
-      'today' => 'Hari ini',
-      'week' => 'Minggu ini',
-      'month' => 'Bulan ini',
-      _ =>
-        _range.isEmpty
-            ? 'Semua waktu'
-            : '${_range.start == null ? '…' : fmt.format(_range.start!)} – ${_range.end == null ? '…' : fmt.format(_range.end!)}',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final canRead = context.select<AuthProvider, bool>(
@@ -276,19 +263,10 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
             .where((e) => _kategoriId == null || e.kategoriId == _kategoriId)
             .toList()
           ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
-    final total = expenses.fold<double>(0, (sum, e) => sum + e.total);
     final grouped = <String, List<Pengeluaran>>{};
     for (final e in expenses) {
       grouped.putIfAbsent(_dayLabel(e.tanggal.toLocal()), () => []).add(e);
     }
-    final kategoriNama = _kategoriId == null
-        ? null
-        : context
-              .watch<KategoriPengeluaranProvider>()
-              .kategoriList
-              .where((k) => k.id == _kategoriId)
-              .map((k) => k.kategori)
-              .firstOrNull;
 
     return AppScaffold(
       backgroundColor: const Color(0xFFF1F2F4),
@@ -353,8 +331,6 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
-            _totalCard(total, kategoriNama),
-            const SizedBox(height: 16),
             if (provider.isLoading && provider.expenses.isEmpty)
               const ManagementListSkeleton(
                 showSearch: false,
@@ -392,49 +368,6 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
       ),
     );
   }
-
-  Widget _totalCard(double total, String? kategoriNama) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(16),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFE2283A), AppPalette.primary],
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: AppPalette.primary.withValues(alpha: 0.25),
-          blurRadius: 14,
-          offset: const Offset(0, 6),
-        ),
-      ],
-    ),
-    child: Column(
-      children: [
-        const Text(
-          'Total Pengeluaran',
-          style: TextStyle(fontSize: 12.5, color: Colors.white70),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          child: Text(
-            CurrencyFormatter.formatToRupiah(total),
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: AppFont.w800,
-              color: Colors.white,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          [_rangeLabel, ?kategoriNama].join(' · '),
-          style: const TextStyle(fontSize: 11.5, color: Colors.white70),
-        ),
-      ],
-    ),
-  );
 
   Widget _expenseCard(Pengeluaran e, AuthProvider auth) {
     final category = e.isPayrollSource ? 'Payroll' : e.kategoriNama;

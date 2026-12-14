@@ -15,6 +15,7 @@ import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.d
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
+import 'package:piposmart_pro/shared/widgets/rupiah_input_formatter.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'expense_categories_screen.dart';
 
@@ -786,19 +787,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
           ? TextCapitalization.none
           : TextCapitalization.sentences,
       inputFormatters: rupiah
-          ? [
-              FilteringTextInputFormatter.digitsOnly,
-              TextInputFormatter.withFunction((old, value) {
-                if (value.text.isEmpty) return value;
-                final text = NumberFormat.decimalPattern(
-                  'id',
-                ).format(int.parse(value.text));
-                return TextEditingValue(
-                  text: text,
-                  selection: TextSelection.collapsed(offset: text.length),
-                );
-              }),
-            ]
+          ? [RupiahThousandsInputFormatter()]
           : decimal
           ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))]
           : null,

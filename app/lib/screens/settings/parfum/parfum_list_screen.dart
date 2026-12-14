@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 
 import '../../../providers/parfum_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -138,11 +139,15 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
             if (provider.isLoading && all.isEmpty)
               const ManagementListSkeleton(showSearch: false, itemCount: 5)
             else if (items.isEmpty)
-              ManagementEmpty(
-                icon: Icons.opacity_rounded,
-                message: all.isEmpty
-                    ? 'Belum ada data parfum'
-                    : 'Aroma tidak ditemukan',
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.5,
+                child: EmptyStateWidget(
+                  imagePath: 'assets/no-data/empty_parfum_mascot.webp',
+                  imageWidth: 200,
+                  message: all.isEmpty
+                      ? 'Belum ada data parfum'
+                      : 'Aroma tidak ditemukan',
+                ),
               )
             else
               for (final item in items)

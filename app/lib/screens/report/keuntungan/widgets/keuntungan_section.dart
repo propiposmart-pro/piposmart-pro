@@ -83,29 +83,45 @@ class KeuntunganSection extends StatelessWidget {
           const SizedBox(height: 8),
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(height: 1, color: Color(0xFFF1F2F6)),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      rows[i].label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: rows[i].bold ? AppPalette.ink : AppPalette.muted,
-                        fontWeight: rows[i].bold ? AppFont.w700 : AppFont.w500,
+            InkWell(
+              onTap: rows[i].onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        rows[i].label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: rows[i].bold
+                              ? AppPalette.ink
+                              : AppPalette.muted,
+                          fontWeight: rows[i].bold
+                              ? AppFont.w700
+                              : AppFont.w500,
+                        ),
                       ),
                     ),
-                  ),
-                  Text(
-                    rows[i].value,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: AppFont.w800,
-                      color: AppPalette.ink,
+                    Text(
+                      rows[i].value,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.ink,
+                      ),
                     ),
-                  ),
-                ],
+                    if (rows[i].onTap != null)
+                      const Padding(
+                        padding: EdgeInsets.only(left: 4),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

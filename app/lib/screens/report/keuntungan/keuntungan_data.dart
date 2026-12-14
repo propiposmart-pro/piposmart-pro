@@ -14,6 +14,13 @@ class KeuntunganMetode {
   const KeuntunganMetode(this.nama, this.total);
 }
 
+class KeuntunganKategori {
+  final String id;
+  final String nama;
+  final double total;
+  const KeuntunganKategori(this.id, this.nama, this.total);
+}
+
 /// Ringkasan keuntungan satu periode (gabungan period-summary dan laba-rugi).
 class KeuntunganData {
   final int totalTransaksi;
@@ -23,6 +30,7 @@ class KeuntunganData {
   final double piutangBelumLunas;
   final double topUpDeposit;
   final List<KeuntunganMetode> metode;
+  final List<KeuntunganKategori> kategoriPengeluaran;
   final double pendapatanKotor;
   final double bebanOperasional;
   final double pembatalan;
@@ -35,6 +43,7 @@ class KeuntunganData {
     required this.piutangBelumLunas,
     required this.topUpDeposit,
     required this.metode,
+    this.kategoriPengeluaran = const [],
     required this.pendapatanKotor,
     required this.bebanOperasional,
     required this.pembatalan,
@@ -90,6 +99,16 @@ Future<KeuntunganData> loadKeuntungan({
   // Top Up Deposit ditampilkan terpisah, jadi keluarkan dari daftar metode.
   metode.removeWhere((m) => m.nama.toLowerCase().contains('top up'));
 
+  final kategori = <KeuntunganKategori>[];
+  for (final e in (pl['detail_pengeluaran'] as List? ?? const [])) {
+    final k = _map(e);
+    final id = '${k['id'] ?? ''}';
+    final nama = '${k['nama'] ?? k['kategori'] ?? 'Umum'}';
+    final total = _n(k['nominal'] ?? k['total']).toDouble();
+    if (total != 0) kategori.add(KeuntunganKategori(id, nama, total));
+  }
+  kategori.sort((a, b) => b.total.compareTo(a.total));
+
   return KeuntunganData(
     totalTransaksi: _n(trx['total']).toInt(),
     transaksiSelesai: _n(trx['lunas']).toInt(),
@@ -98,6 +117,7 @@ Future<KeuntunganData> loadKeuntungan({
     piutangBelumLunas: _n(keu['total_belum_lunas']).toDouble(),
     topUpDeposit: topUp,
     metode: metode,
+    kategoriPengeluaran: kategori,
     pendapatanKotor: _n(sum['total_income']).toDouble(),
     bebanOperasional: _n(sum['total_expense']).toDouble(),
     pembatalan: _n(keu['total_batal_lunas']).toDouble(),
