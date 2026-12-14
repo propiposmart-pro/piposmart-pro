@@ -746,10 +746,7 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 17,
-                      ),
+                      icon: const Icon(Icons.arrow_back, size: 17),
                       visualDensity: VisualDensity.compact,
                     ),
                     Expanded(

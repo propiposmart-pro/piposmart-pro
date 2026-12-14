@@ -23,6 +23,8 @@ class ReportScreen extends StatefulWidget {
 
 class _ReportScreenState extends State<ReportScreen> {
   DateTime _chartMonth = DateTime.now();
+  // Default grafik adalah hari ini; berubah jadi bulan saat user memilih periode.
+  bool _chartIsToday = true;
   bool _isChartExpanded = false;
 
   @override
@@ -36,7 +38,9 @@ class _ReportScreenState extends State<ReportScreen> {
         provider.fetchSummary(isDashboard: true);
       }
       if (auth.canReadFinanceOverview) {
-        provider.fetchChartData();
+        final today = DateTime.now();
+        final start = DateTime(today.year, today.month, today.day);
+        provider.fetchChartData(start: start, end: start);
       }
     });
   }
@@ -47,13 +51,28 @@ class _ReportScreenState extends State<ReportScreen> {
       provider.fetchSummary(isDashboard: true, forceRefresh: true),
     ];
     if (auth.canReadFinanceOverview) {
-      final start = DateTime(_chartMonth.year, _chartMonth.month, 1);
-      final end = DateTime(_chartMonth.year, _chartMonth.month + 1, 0);
+      final range = _chartRange();
       futures.add(
-        provider.fetchChartData(start: start, end: end, forceRefresh: true),
+        provider.fetchChartData(
+          start: range.$1,
+          end: range.$2,
+          forceRefresh: true,
+        ),
       );
     }
     await Future.wait(futures);
+  }
+
+  (DateTime, DateTime) _chartRange() {
+    if (_chartIsToday) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      return (today, today);
+    }
+    return (
+      DateTime(_chartMonth.year, _chartMonth.month, 1),
+      DateTime(_chartMonth.year, _chartMonth.month + 1, 0),
+    );
   }
 
   Future<void> _selectChartMonth() async {
@@ -216,7 +235,10 @@ class _ReportScreenState extends State<ReportScreen> {
       ),
     );
     if (selected == null || !mounted) return;
-    setState(() => _chartMonth = selected);
+    setState(() {
+      _chartMonth = selected;
+      _chartIsToday = false;
+    });
     final start = DateTime(selected.year, selected.month, 1);
     final end = DateTime(selected.year, selected.month + 1, 0);
     await context.read<ReportProvider>().fetchChartData(
@@ -284,10 +306,9 @@ class _ReportScreenState extends State<ReportScreen> {
                       data: provider.chartData,
                       isLoading: provider.isChartLoading,
                       isExpanded: _isChartExpanded,
-                      periodLabel: DateFormat(
-                        'MMM yy',
-                        'id_ID',
-                      ).format(_chartMonth),
+                      periodLabel: _chartIsToday
+                          ? 'Hari Ini'
+                          : DateFormat('MMM yy', 'id_ID').format(_chartMonth),
                       onToggle: () =>
                           setState(() => _isChartExpanded = !_isChartExpanded),
                       onFilterTap: _selectChartMonth,

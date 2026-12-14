@@ -210,7 +210,7 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(Icons.arrow_back, size: 20),
           color: AppPalette.ink,
           onPressed: () => Navigator.maybePop(context),
         ),

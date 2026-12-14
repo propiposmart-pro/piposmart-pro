@@ -480,10 +480,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       centerTitle: false,
       titleSpacing: 0,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: AppPalette.ink,
-        ),
+        icon: const Icon(Icons.arrow_back, color: AppPalette.ink),
         onPressed: () {
           if (_searching) {
             setState(() => _searching = false);

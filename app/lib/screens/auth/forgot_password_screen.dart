@@ -367,7 +367,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                         width: 44,
                         height: 44,
                         child: Icon(
-                          Icons.arrow_back_rounded,
+                          Icons.arrow_back,
                           color: Colors.white,
                           size: 21,
                         ),

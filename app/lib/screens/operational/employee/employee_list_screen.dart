@@ -54,11 +54,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: darkColor,
-            size: 18,
-          ),
+          icon: const Icon(Icons.arrow_back, color: darkColor, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

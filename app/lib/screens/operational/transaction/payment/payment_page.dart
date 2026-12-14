@@ -91,7 +91,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 elevation: 0,
                 leading: IconButton(
                   icon: const Icon(
-                    Icons.arrow_back_ios_new,
+                    Icons.arrow_back,
                     color: Colors.black,
                     size: 20,
                   ),

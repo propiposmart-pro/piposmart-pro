@@ -94,11 +94,7 @@ class PengeluaranDetailPage extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppPalette.ink,
-            size: 22,
-          ),
+          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 22),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
