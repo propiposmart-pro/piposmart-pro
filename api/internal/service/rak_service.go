@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -92,6 +93,25 @@ func (s *RakService) validate(rak *model.Rak, excludeID string) error {
 	}
 	if count > 0 {
 		return errors.New("nama rak sudah terdaftar di outlet ini")
+	}
+	return nil
+}
+
+// CreateDefaultRaks membuat rak default (1, 2, 3) untuk outlet baru.
+// Dipanggil di dalam transaksi registrasi outlet.
+func CreateDefaultRaks(tx *gorm.DB, outletID string, ownerID string) error {
+	for _, nama := range []string{"1", "2", "3"} {
+		rak := model.Rak{
+			ID:             utils.GenRakID(tx, outletID),
+			OutletID:       outletID,
+			Nama:           nama,
+			Status:         1,
+			UserUpdate:     ownerID,
+			UserUpdateType: "user",
+		}
+		if err := tx.Create(&rak).Error; err != nil {
+			return fmt.Errorf("gagal insert rak default: %v", err)
+		}
 	}
 	return nil
 }

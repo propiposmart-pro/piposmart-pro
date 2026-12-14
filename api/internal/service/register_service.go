@@ -105,6 +105,9 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 		if err := s.paySvc.CreateDefaultMethods(tx, outletData.ID, ownerIDStr); err != nil {
 			return fmt.Errorf("gagal membuat metode pembayaran default: %v", err)
 		}
+		if err := CreateDefaultRaks(tx, outletData.ID, ownerIDStr); err != nil {
+			return fmt.Errorf("gagal membuat rak default: %v", err)
+		}
 		if err := s.itemSvc.CreateDefaultItems(tx, outletData.ID, ownerIDStr); err != nil {
 			return fmt.Errorf("gagal membuat item default: %v", err)
 		}

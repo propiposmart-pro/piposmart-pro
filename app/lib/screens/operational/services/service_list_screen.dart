@@ -140,10 +140,10 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
       ..sort((a, b) => a == 'Semua' ? -1 : a.compareTo(b));
 
     return SizedBox(
-      height: 60,
+      height: 56,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
         itemCount: sortedUnits.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
@@ -154,14 +154,23 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
             onTap: () => setState(() => _selectedUnitFilter = unit),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected ? AppPalette.primary : Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: isSelected ? AppPalette.primary : managementBorder,
                 ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppPalette.primary.withValues(alpha: 0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
               ),
               child: Text(
                 unit == 'Semua'
@@ -237,53 +246,118 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
 
     if (displayProducts.isEmpty) return const SizedBox.shrink();
 
-    return ManagementCard(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: AppPalette.ink,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                if (category.processes.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    category.processes.join('  •  '),
-                    style: const TextStyle(
-                      color: AppPalette.muted,
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ],
+    final prices = displayProducts.map((p) => p.price).toList()..sort();
+    final priceText = prices.first == prices.last
+        ? CurrencyFormatter.formatToRupiah(prices.first)
+        : '${CurrencyFormatter.formatToRupiah(prices.first)} – ${CurrencyFormatter.formatToRupiah(prices.last)}';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1B2A41).withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: PageStorageKey('svc-${category.id}'),
+          initiallyExpanded: true,
+          tilePadding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+          shape: const RoundedRectangleBorder(side: BorderSide.none),
+          collapsedShape: const RoundedRectangleBorder(side: BorderSide.none),
+          iconColor: AppPalette.ink,
+          collapsedIconColor: AppPalette.muted,
+          leading: Container(
+            width: 48,
+            height: 48,
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: AppPalette.primarySoft,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Image.asset(
+              displayProducts.first.iconPath,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.local_laundry_service_outlined,
+                color: AppPalette.primary,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
-          const Divider(height: 1, color: managementBorder),
-          for (final product in displayProducts)
-            _buildProductItem(
-              product,
-              category,
-              serviceProvider,
-              canDelete: canDelete,
+          title: Text(
+            category.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 16,
+              color: AppPalette.ink,
+              fontWeight: AppFont.w800,
             ),
-          if (canUpdate)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${displayProducts.length} produk  •  $priceText',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: AppFont.w600,
+                color: AppPalette.muted,
+              ),
+            ),
+          ),
+          children: [
+            if (category.processes.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final process in category.processes)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppPalette.primarySoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            process,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: AppFont.w700,
+                              color: AppPalette.primary,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            for (var i = 0; i < displayProducts.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: managementBorder),
+              _buildProductItem(
+                displayProducts[i],
+                category,
+                serviceProvider,
+                canDelete: canDelete,
+              ),
+            ],
+            if (canUpdate) ...[
+              const SizedBox(height: 12),
+              Row(
                 children: [
                   Expanded(
                     child: _buildCardButton(
@@ -305,18 +379,20 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    flex: 2,
                     child: _buildCardButton(
                       label: 'Tambah Produk',
                       icon: Icons.add_rounded,
-                      foreground: AppPalette.primary,
-                      background: AppPalette.primarySoft,
+                      foreground: Colors.white,
+                      background: AppPalette.primary,
                       onTap: () => _quickAddProduct(category),
                     ),
                   ),
                 ],
               ),
-            ),
-        ],
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -327,17 +403,22 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     ServiceProvider provider, {
     required bool canDelete,
   }) {
+    final minText = product.minimalOrder != null
+        ? 'Min. ${product.minimalOrder! % 1 == 0 ? product.minimalOrder!.toStringAsFixed(0) : product.minimalOrder!.toStringAsFixed(1)} ${TransactionProvider.displayUnit(product.unit)}'
+        : null;
+    final unit = TransactionProvider.displayUnit(product.unit);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 6, 4),
+      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 44,
+            height: 44,
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: AppPalette.primarySoft,
-              borderRadius: BorderRadius.circular(14),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Image.asset(
               product.iconPath,
@@ -347,7 +428,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,20 +441,33 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                     color: AppPalette.ink,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  '${CurrencyFormatter.formatToRupiah(product.price)} / ${TransactionProvider.displayUnit(product.unit)}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.primary,
+                const SizedBox(height: 2),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: CurrencyFormatter.formatToRupiah(product.price),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' / $unit',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: AppFont.w600,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${product.duration} ${product.durationUnit}'
-                  '${product.minimalOrder != null ? '  •  Min. order ${product.minimalOrder! % 1 == 0 ? product.minimalOrder!.toStringAsFixed(0) : product.minimalOrder!.toStringAsFixed(1)} ${TransactionProvider.displayUnit(product.unit)}' : ''}',
-                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                  '${product.duration} ${product.durationUnit}${minText != null ? '  •  $minText' : ''}',
+                  style: const TextStyle(fontSize: 11, color: AppPalette.muted),
                 ),
               ],
             ),
@@ -381,6 +475,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
           if (canDelete)
             IconButton(
               tooltip: 'Hapus produk',
+              visualDensity: VisualDensity.compact,
               onPressed: () =>
                   _confirmDeleteProduct(product, category, provider),
               icon: const Icon(
@@ -402,7 +497,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     required VoidCallback onTap,
   }) {
     return SizedBox(
-      height: 42,
+      height: 46,
       child: TextButton.icon(
         onPressed: onTap,
         icon: Icon(icon, size: 18),
@@ -415,8 +510,11 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
         style: TextButton.styleFrom(
           foregroundColor: foreground,
           backgroundColor: background,
+          side: background == Colors.white
+              ? const BorderSide(color: managementBorder)
+              : null,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),

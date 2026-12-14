@@ -1,11 +1,9 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/services.dart';
 import 'package:piposmart_pro/data/models/report_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_donut_chart.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_legend_item.dart';
 
 class BusinessTrendCard extends StatefulWidget {
   final List<ChartDataFinance> data;
@@ -143,11 +141,42 @@ class _BusinessTrendCardState extends State<BusinessTrendCard> {
                     child: widget.isLoading
                         ? const Center(child: CircularProgressIndicator())
                         : widget.data.isEmpty
-                        ? const EmptyStateWidget.laporan(
-                            icon: Icons.show_chart_rounded,
-                            title: 'Belum ada data',
-                            message: 'Belum ada aktivitas pada periode ini',
-                            imageWidth: 120,
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/no-data/empty_tren.webp',
+                                    width: 200,
+                                    fit: BoxFit.contain,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const Text(
+                                    'Belum ada data',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: AppFont.w700,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Belum ada aktivitas pada periode ini',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           )
                         : FinanceDonutChart(data: widget.data),
                   ),

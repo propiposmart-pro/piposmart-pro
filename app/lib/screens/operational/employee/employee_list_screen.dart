@@ -116,8 +116,8 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         child: Center(
                           child: EmptyStateWidget(
                             imagePath:
-                                'assets/asset_piposmartPro/illustrations/illustration_employee.webp',
-                            imageWidth: 170,
+                                'assets/no-data/empty_pegawai.webp',
+                            imageWidth: 200,
                             title: "Belum ada pegawai",
                             message: "Silahkan tambahkan pegawai baru.",
                           ),

@@ -757,25 +757,23 @@ class _Legend extends StatelessWidget {
   const _Legend({required this.series});
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 14,
-    runSpacing: 4,
-    alignment: WrapAlignment.center,
-    children: _activeSeries(series)
-        .map(
-          (e) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(width: 10, height: 10, color: e.$2),
-              const SizedBox(width: 5),
-              Text(
-                e.$1,
-                style: const TextStyle(fontSize: 12, color: AppPalette.ink),
-              ),
-            ],
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final e in _activeSeries(series)) ...[
+          if (e != _activeSeries(series).first) const SizedBox(width: 14),
+          Container(width: 10, height: 10, color: e.$2),
+          const SizedBox(width: 5),
+          Text(
+            e.$1,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 12, color: AppPalette.ink),
           ),
-        )
-        .toList(),
+        ],
+      ],
+    ),
   );
 }
 
