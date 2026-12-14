@@ -25,6 +25,7 @@ class LayananPeriodFilterSheetState extends State<LayananPeriodFilterSheet> {
   DateTime? _endDate;
 
   final List<String> _filterOptions = const [
+    'Hari Ini',
     'Minggu Ini',
     'Bulanan',
     'Tahunan',
@@ -77,7 +78,7 @@ class LayananPeriodFilterSheetState extends State<LayananPeriodFilterSheet> {
 
   void _reset() {
     setState(() {
-      _filterBerdasarkan = 'Bulanan';
+      _filterBerdasarkan = 'Hari Ini';
       _bulan = DateTime.now().month;
       _tahun = _safeYear(null);
       _startDate = null;

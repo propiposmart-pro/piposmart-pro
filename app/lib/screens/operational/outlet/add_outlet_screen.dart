@@ -9,6 +9,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/ceremonial_success_screen.dart';
+import 'outlet_success_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 class AddOutletScreen extends StatefulWidget {
@@ -335,7 +336,10 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => CeremonialSuccessScreen(
+            builder: (_) => OutletSuccessScreen(
+              mascotAsset: isAdditionalOutlet
+                  ? 'assets/asset_piposmartPro/mascots/outlet_success_mascot.webp'
+                  : 'assets/asset_piposmartPro/mascots/outlet_new_success_mascot.webp',
               badge: isAdditionalOutlet
                   ? 'Outlet Tambahan Dibuat'
                   : 'Outlet Baru Dibuat',
@@ -369,9 +373,13 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
                         icon: Icons.location_on_rounded,
                         text: outletAddress.isNotEmpty
                             ? outletAddress
-                            : (outletLocation.isNotEmpty
-                                  ? outletLocation
-                                  : 'Lokasi belum lengkap'),
+                            : 'Alamat belum diisi',
+                      ),
+                      CelebrationChipData(
+                        icon: Icons.map_rounded,
+                        text: outletLocation.isNotEmpty
+                            ? outletLocation
+                            : 'Daerah belum lengkap',
                       ),
                       CelebrationChipData(
                         icon: Icons.call_rounded,
@@ -389,9 +397,13 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
                         icon: Icons.location_on_rounded,
                         text: outletAddress.isNotEmpty
                             ? outletAddress
-                            : (outletLocation.isNotEmpty
-                                  ? outletLocation
-                                  : 'Lokasi belum lengkap'),
+                            : 'Alamat belum diisi',
+                      ),
+                      CelebrationChipData(
+                        icon: Icons.map_rounded,
+                        text: outletLocation.isNotEmpty
+                            ? outletLocation
+                            : 'Daerah belum lengkap',
                       ),
                       CelebrationChipData(
                         icon: Icons.call_rounded,
@@ -401,8 +413,8 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
                       ),
                     ],
               soundAsset: isAdditionalOutlet
-                  ? 'assets/sounds/success_bright_1.wav'
-                  : 'assets/sounds/success_warm.wav',
+                  ? 'assets/sounds/success_soft_02.m4a'
+                  : 'assets/sounds/success_soft_03.m4a',
             ),
           ),
         );
@@ -421,7 +433,7 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black),
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

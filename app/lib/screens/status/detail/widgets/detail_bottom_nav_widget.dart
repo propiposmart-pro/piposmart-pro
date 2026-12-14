@@ -17,7 +17,12 @@ class DetailBottomNavWidget extends StatelessWidget {
   final String? orderStatus;
   final VoidCallback? onExternalNavigation;
 
-  const DetailBottomNavWidget({super.key, this.onEdit, this.orderStatus, this.onExternalNavigation});
+  const DetailBottomNavWidget({
+    super.key,
+    this.onEdit,
+    this.orderStatus,
+    this.onExternalNavigation,
+  });
 
   bool get _canEdit {
     final status = orderStatus?.toLowerCase() ?? '';
@@ -27,11 +32,18 @@ class DetailBottomNavWidget extends StatelessWidget {
   Future<void> _sendWhatsApp(BuildContext context) async {
     final trx = context.read<TransactionProvider>().currentDetail;
     if (trx == null) {
-      CustomToast.show(context, message: 'Data transaksi tidak tersedia', isError: true);
+      CustomToast.show(
+        context,
+        message: 'Data transaksi tidak tersedia',
+        isError: true,
+      );
       return;
     }
 
-    final isBusiness = await showDialog<bool>(context: context, builder: (ctx) => const _WhatsAppChooserDialog());
+    final isBusiness = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => const _WhatsAppChooserDialog(),
+    );
 
     if (isBusiness == null || !context.mounted) return;
 
@@ -41,7 +53,9 @@ class DetailBottomNavWidget extends StatelessWidget {
 
     await showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       builder: (_) => SendNotaBottomSheet(
         hostContext: context,
         snapshot: trx.toJson(),
@@ -64,7 +78,10 @@ class DetailBottomNavWidget extends StatelessWidget {
     final isConnected = await permProvider.refreshConnectionStatus();
     if (!context.mounted) return;
     if (!isConnected) {
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => const PermissionPage()));
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PermissionPage()),
+      );
     }
     final isConnectedAfterPage = await permProvider.refreshConnectionStatus();
     if (context.mounted && isConnectedAfterPage) {
@@ -89,7 +106,11 @@ class DetailBottomNavWidget extends StatelessWidget {
         child: Row(
           children: [
             _NavButton(
-              iconWidget: Icon(Icons.edit_outlined, size: 20, color: _canEdit ? AppColors.green : Colors.grey.shade400),
+              iconWidget: Icon(
+                Icons.edit_outlined,
+                size: 20,
+                color: _canEdit ? AppColors.green : Colors.grey.shade400,
+              ),
               label: 'Edit Pesanan',
               bgColor: _canEdit ? AppColors.greenLight : Colors.grey.shade100,
               iconColor: _canEdit ? AppColors.green : Colors.grey.shade400,
@@ -97,7 +118,11 @@ class DetailBottomNavWidget extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             _NavButton(
-              iconWidget: const FaIcon(FontAwesomeIcons.whatsapp, size: 20, color: AppColors.green),
+              iconWidget: const FaIcon(
+                FontAwesomeIcons.whatsapp,
+                size: 20,
+                color: AppColors.green,
+              ),
               label: 'Kirim Struk',
               bgColor: AppColors.greenLight,
               iconColor: AppColors.green,
@@ -105,7 +130,11 @@ class DetailBottomNavWidget extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             _NavButton(
-              iconWidget: const Icon(Icons.print_outlined, size: 20, color: AppColors.primary),
+              iconWidget: const Icon(
+                Icons.print_outlined,
+                size: 20,
+                color: AppColors.primary,
+              ),
               label: 'Print Nota',
               bgColor: AppColors.primaryLight,
               iconColor: AppColors.primary,
@@ -141,7 +170,10 @@ class _NavButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(10),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -151,7 +183,11 @@ class _NavButton extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  style: TextStyle(fontSize: 10, fontWeight: AppFont.w600, color: iconColor),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: AppFont.w600,
+                    color: iconColor,
+                  ),
                 ),
               ),
             ],
@@ -182,7 +218,9 @@ class _WhatsAppChooserDialogState extends State<_WhatsAppChooserDialog> {
     });
 
     final provider = context.read<NotaPrintProvider>();
-    final isInstalled = await provider.isWhatsAppInstalled(isBusiness: isBusiness);
+    final isInstalled = await provider.isWhatsAppInstalled(
+      isBusiness: isBusiness,
+    );
 
     if (!mounted) return;
 
@@ -193,7 +231,9 @@ class _WhatsAppChooserDialogState extends State<_WhatsAppChooserDialog> {
 
     setState(() {
       _isChecking = false;
-      _warningMessage = provider.getWhatsAppUnavailableMessage(isBusiness: isBusiness);
+      _warningMessage = provider.getWhatsAppUnavailableMessage(
+        isBusiness: isBusiness,
+      );
     });
   }
 
@@ -212,9 +252,16 @@ class _WhatsAppChooserDialogState extends State<_WhatsAppChooserDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const FaIcon(FontAwesomeIcons.whatsapp, size: 32, color: AppColors.green),
+              const FaIcon(
+                FontAwesomeIcons.whatsapp,
+                size: 32,
+                color: AppColors.green,
+              ),
               const SizedBox(height: 12),
-              const Text('Kirim via WhatsApp', style: TextStyle(fontSize: 16, fontWeight: AppFont.w700)),
+              const Text(
+                'Kirim via WhatsApp',
+                style: TextStyle(fontSize: 16, fontWeight: AppFont.w700),
+              ),
               const SizedBox(height: 6),
               const Text(
                 'Pilih aplikasi WhatsApp yang ingin digunakan',
@@ -225,7 +272,10 @@ class _WhatsAppChooserDialogState extends State<_WhatsAppChooserDialog> {
                 const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFF4E5),
                     borderRadius: BorderRadius.circular(10),
@@ -233,7 +283,11 @@ class _WhatsAppChooserDialogState extends State<_WhatsAppChooserDialog> {
                   ),
                   child: Text(
                     _warningMessage!,
-                    style: const TextStyle(fontSize: 12, fontWeight: AppFont.w500, color: Color(0xFF8A5A00)),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w500,
+                      color: Color(0xFF8A5A00),
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -296,7 +350,10 @@ class _WhatsAppOption extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -304,7 +361,10 @@ class _WhatsAppOption extends StatelessWidget {
               SizedBox(
                 width: 28,
                 height: 28,
-                child: AppCircularLoader(strokeWidth: 2.2, valueColor: AlwaysStoppedAnimation<Color>(color)),
+                child: AppCircularLoader(
+                  strokeWidth: 2.2,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
               )
             else
               FaIcon(FontAwesomeIcons.whatsapp, size: 28, color: color),
@@ -313,12 +373,22 @@ class _WhatsAppOption extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
-                style: TextStyle(fontSize: 12, fontWeight: AppFont.w700, color: color),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w700,
+                  color: color,
+                ),
               ),
             ),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(sublabel, style: TextStyle(fontSize: 10, color: color.withValues(alpha: 0.7))),
+              child: Text(
+                sublabel,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: color.withValues(alpha: 0.7),
+                ),
+              ),
             ),
           ],
         ),
@@ -334,7 +404,11 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
     final trx = context.read<TransactionProvider>().currentDetail;
 
     if (trx == null) {
-      CustomToast.show(context, message: 'Data transaksi tidak tersedia', isError: true);
+      CustomToast.show(
+        context,
+        message: 'Data transaksi tidak tersedia',
+        isError: true,
+      );
       return;
     }
 
@@ -383,11 +457,17 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Print Nota', style: TextStyle(fontSize: 16, fontWeight: AppFont.w700)),
+              const Text(
+                'Print Nota',
+                style: TextStyle(fontSize: 16, fontWeight: AppFont.w700),
+              ),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.greenLight, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(
+                  color: AppColors.greenLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
                   children: [
                     const Icon(Icons.print, color: AppColors.green, size: 24),
@@ -395,7 +475,10 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
                     Expanded(
                       child: Text(
                         device?.name ?? 'Printer Terhubung',
-                        style: const TextStyle(fontWeight: AppFont.w600, color: AppColors.green),
+                        style: const TextStyle(
+                          fontWeight: AppFont.w600,
+                          color: AppColors.green,
+                        ),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
                       ),
@@ -412,7 +495,10 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: AppCircularLoader(strokeWidth: 2, color: Colors.white),
+                          child: AppCircularLoader(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(Icons.print_outlined, size: 18),
                   label: const Text('Cetak Nota'),
@@ -420,7 +506,9 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(0, 44),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),

@@ -42,14 +42,6 @@ class RingkasanMetricGridWidget extends StatelessWidget {
                         ),
                       ),
                     ),
-                    InkWell(
-                      onTap: () => onInfo(context, label, info),
-                      child: const Icon(
-                        Icons.info_outline_rounded,
-                        size: 15,
-                        color: AppPalette.muted,
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -59,7 +51,7 @@ class RingkasanMetricGridWidget extends StatelessWidget {
                   Text(
                     CurrencyFormatter.formatToRupiah(value),
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 15,
                       fontWeight: AppFont.w800,
                       color: color,
                     ),

@@ -21,7 +21,7 @@ class InventorySettingsSectionHeader extends StatelessWidget {
         title,
         style: const TextStyle(
           fontSize: 16,
-          fontWeight: AppFont.w800,
+          fontWeight: AppFont.w700,
           color: AppPalette.ink,
         ),
       ),

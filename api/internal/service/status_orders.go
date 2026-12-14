@@ -8,7 +8,7 @@ import (
 )
 
 // Urutan status pesanan. Batal bisa dari status mana pun selama belum Selesai.
-var orderFlow = []string{"Antrian", "Proses", "Siap Ambil", "Selesai"}
+var orderFlow = []string{"Diterima", "Diproses", "Siap Diambil", "Selesai"}
 
 // StatusSemua: tab "Semua" = semua status kecuali Batal.
 const StatusSemua = "Semua"
@@ -21,7 +21,7 @@ func AllowedNextStatuses(current string, skipProses bool) []string {
 		return nil
 	}
 	if skipProses {
-		if current == "Antrian" {
+		if current == "Diterima" {
 			return []string{"Selesai", "Batal"}
 		}
 		// Pesanan lama yang terlanjur di Proses / Siap Ambil tetap bisa diselesaikan.
@@ -200,7 +200,7 @@ func (s *StatusService) CountOrders(outletID string, f OrderListFilter) (map[str
 	if err != nil {
 		return nil, err
 	}
-	counts := map[string]int64{StatusSemua: 0, "Antrian": 0, "Proses": 0, "Siap Ambil": 0, "Selesai": 0, "Batal": 0}
+	counts := map[string]int64{StatusSemua: 0, "Diterima": 0, "Diproses": 0, "Siap Diambil": 0, "Selesai": 0, "Batal": 0}
 	for _, r := range rows {
 		counts[r.Status] = r.Total
 		if r.Status != "Batal" {

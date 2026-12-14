@@ -107,7 +107,7 @@ class PendapatanDayTile extends StatelessWidget {
                   pendapatanDayLabel(report.tanggal),
                   style: const TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: AppPalette.ink,
                   ),
                 ),
@@ -134,7 +134,11 @@ class PendapatanDayTile extends StatelessWidget {
                   const Divider(height: 1, color: Color(0xFFF1F1F1)),
                   ...report.breakdown.map((item) {
                     final isLast = item == report.breakdown.last;
-                    return PendapatanBreakdownItem(report.tanggal, item, isLast);
+                    return PendapatanBreakdownItem(
+                      report.tanggal,
+                      item,
+                      isLast,
+                    );
                   }),
                 ],
               ),

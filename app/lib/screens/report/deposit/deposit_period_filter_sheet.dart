@@ -59,6 +59,9 @@ class _DepositPeriodFilterSheetState extends State<DepositPeriodFilterSheet> {
   String _inferMode(DateTimeRange range) {
     final start = _dateOnly(range.start);
     final end = _dateOnly(range.end);
+    if (start == _today && end == _today) {
+      return 'Hari Ini';
+    }
     if (start == _today.subtract(const Duration(days: 6)) && end == _today) {
       return 'Minggu Ini';
     }
@@ -94,6 +97,8 @@ class _DepositPeriodFilterSheetState extends State<DepositPeriodFilterSheet> {
         );
       case 'Custom':
         return DateTimeRange(start: _start, end: _end);
+      case 'Hari Ini':
+        return DateTimeRange(start: _today, end: _today);
       default:
         return DateTimeRange(
           start: _today.subtract(const Duration(days: 6)),
@@ -103,17 +108,21 @@ class _DepositPeriodFilterSheetState extends State<DepositPeriodFilterSheet> {
   }
 
   void _reset() => setState(() {
-    _periodMode = 'Minggu Ini';
+    _periodMode = 'Hari Ini';
     _month = _today.month;
     _year = _today.year;
-    _start = _today.subtract(const Duration(days: 6));
+    _start = _today;
     _end = _today;
   });
 
   Future<void> _pickCustomRange() async {
     final range = await showDateRangePicker(
       context: context,
-      firstDate: DateTime(2020),
+      firstDate: DateTime(
+        DateTime.now().year - 2,
+        DateTime.now().month,
+        DateTime.now().day,
+      ),
       lastDate: _today,
       initialDateRange: DateTimeRange(start: _start, end: _end),
       builder: (context, child) => Theme(
@@ -266,8 +275,14 @@ class _DepositPeriodFilterSheetState extends State<DepositPeriodFilterSheet> {
     ),
     child: LayoutBuilder(
       builder: (context, constraints) {
-        const modes = ['Minggu Ini', 'Bulanan', 'Tahunan', 'Custom'];
-        final selected = modes.indexOf(_periodMode).clamp(0, 3);
+        const modes = [
+          'Hari Ini',
+          'Minggu Ini',
+          'Bulanan',
+          'Tahunan',
+          'Custom',
+        ];
+        final selected = modes.indexOf(_periodMode).clamp(0, 4);
         final width = constraints.maxWidth / modes.length;
         return Stack(
           children: [

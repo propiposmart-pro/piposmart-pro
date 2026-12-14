@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 // lib/screens/operational/customer/manage_customer_screen.dart
 // ignore_for_file: use_build_context_synchronously
 
@@ -279,7 +280,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
           elevation: 0,
           leading: IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            icon: const Icon(Icons.arrow_back),
           ),
           title: Text(_isEditMode ? 'Edit Pelanggan' : 'Pelanggan Baru'),
           centerTitle: true,
@@ -302,7 +303,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                   style: TextStyle(
                     color: AppPalette.ink,
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                   ),
                 ),
               ],
@@ -318,11 +319,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(

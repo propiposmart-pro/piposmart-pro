@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -31,7 +32,7 @@ class LayananHeroCard extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
             ),
           ),
         ],
@@ -49,69 +50,87 @@ class LayananHeroCard extends StatelessWidget {
         colors: [AppPalette.primaryDeep, AppPalette.primary],
       ),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    child: Stack(
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
+        const Positioned(
+          right: -18,
+          top: -22,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0.16,
+              child: Icon(
                 Icons.category_rounded,
-                size: 18,
+                size: 150,
                 color: Colors.white,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Total Penjualan Layanan',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        const Text(
-          'Total nilai transaksi',
-          style: TextStyle(color: Colors.white70, fontSize: 12),
-        ),
-        const SizedBox(height: 4),
-        if (loading)
-          Container(width: 170, height: 32, color: Colors.white24)
-        else
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              ReportExportBuilder.formatRupiah(header.totalHarga),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                height: 1.1,
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _chip(Icons.calendar_month_rounded, dateLabel),
-            _chip(
-              Icons.shopping_bag_outlined,
-              '${header.totalPesanan} pesanan',
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.category_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Total Penjualan Layanan',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.5,
+                      fontWeight: AppFont.w700,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            _chip(Icons.layers_rounded, '${header.totalLayanan} layanan'),
+            const SizedBox(height: 18),
+            const Text(
+              'Total nilai transaksi',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            if (loading)
+              Container(width: 170, height: 32, color: Colors.white24)
+            else
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  ReportExportBuilder.formatRupiah(header.totalHarga),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: AppFont.w800,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _chip(Icons.calendar_month_rounded, dateLabel),
+                _chip(
+                  Icons.shopping_bag_outlined,
+                  '${header.totalPesanan} pesanan',
+                ),
+                _chip(Icons.layers_rounded, '${header.totalLayanan} layanan'),
+              ],
+            ),
           ],
         ),
       ],
@@ -167,72 +186,76 @@ class LayananSummaryCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: AppPalette.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.summarize_rounded,
-                  size: 18,
-                  color: AppPalette.primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Text(
-                'Ringkasan Layanan',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  color: AppPalette.ink,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: Color(0xFFE6E8EF)),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
+              Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(7),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: rows[i].$4.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppPalette.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(rows[i].$3, size: 16, color: rows[i].$4),
+                    child: const Icon(
+                      Icons.summarize_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      rows[i].$1,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppPalette.muted,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    rows[i].$2,
+                  const Text(
+                    'Ringkasan Layanan',
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: rows[i].$4,
+                      fontWeight: AppFont.w800,
+                      fontSize: 15,
+                      color: AppPalette.ink,
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) const Divider(height: 1, color: Color(0xFFE6E8EF)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: rows[i].$4.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(rows[i].$3, size: 16, color: rows[i].$4),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          rows[i].$1,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppPalette.muted,
+                            fontWeight: AppFont.w500,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        rows[i].$2,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: AppFont.w800,
+                          color: rows[i].$4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

@@ -1,10 +1,10 @@
 package service
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"errors"
 	"fmt"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strconv"
 	"strings"
 	"time"
@@ -13,14 +13,14 @@ import (
 )
 
 type RegisterService struct {
-	db          *gorm.DB
-	roleSvc     *RoleService
-	parfumSvc   *ParfumService
-	layananSvc  *LayananService
-	katExpSvc   *KategoriPengeluaranService
-	paySvc      *MetodePembayaranService
-	itemSvc     *ItemService
-	emailSvc    *EmailService
+	db         *gorm.DB
+	roleSvc    *RoleService
+	parfumSvc  *ParfumService
+	layananSvc *LayananService
+	katExpSvc  *KategoriPengeluaranService
+	paySvc     *MetodePembayaranService
+	itemSvc    *ItemService
+	emailSvc   *EmailService
 }
 
 func NewRegisterService(
@@ -33,20 +33,20 @@ func NewRegisterService(
 	i *ItemService,
 ) *RegisterService {
 	return &RegisterService{
-		db:          db,
-		roleSvc:     r,
-		parfumSvc:   p,
-		layananSvc:  l,
-		katExpSvc:   k,
-		paySvc:      pay,
-		itemSvc:     i,
-		emailSvc:    NewEmailService(),
+		db:         db,
+		roleSvc:    r,
+		parfumSvc:  p,
+		layananSvc: l,
+		katExpSvc:  k,
+		paySvc:     pay,
+		itemSvc:    i,
+		emailSvc:   NewEmailService(),
 	}
 }
 
 type RegisterResult struct {
-	User      model.User
-	Outlet    model.Outlet
+	User   model.User
+	Outlet model.Outlet
 }
 
 func (s *RegisterService) FinalRegister(userData model.User, outletData model.Outlet) (*RegisterResult, error) {
@@ -104,6 +104,9 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 		}
 		if err := s.paySvc.CreateDefaultMethods(tx, outletData.ID, ownerIDStr); err != nil {
 			return fmt.Errorf("gagal membuat metode pembayaran default: %v", err)
+		}
+		if err := CreateDefaultRaks(tx, outletData.ID, ownerIDStr); err != nil {
+			return fmt.Errorf("gagal membuat rak default: %v", err)
 		}
 		if err := s.itemSvc.CreateDefaultItems(tx, outletData.ID, ownerIDStr); err != nil {
 			return fmt.Errorf("gagal membuat item default: %v", err)

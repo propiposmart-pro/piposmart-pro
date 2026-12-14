@@ -38,7 +38,8 @@ const _resetOptions = [
   _ResetOption(
     value: 'transactions_only',
     label: 'Hanya Transaksi',
-    description: 'Hapus transaksi, tetapi profil pelanggan tetap disimpan',
+    description:
+        'Hapus transaksi dan pengeluaran, profil pelanggan tetap disimpan',
     warning:
         'Semua transaksi outlet akan dihapus. Data pelanggan tetap disimpan.',
   ),
@@ -234,10 +235,12 @@ class _ResetDataOutletScreenState extends State<ResetDataOutletScreen> {
         // supaya tidak menampilkan data lama tanpa perlu restart aplikasi.
         final customers = context.read<CustomerProvider>();
         final transactions = context.read<TransactionProvider>();
-        unawaited(Future.wait([
-          customers.fetchCustomers(),
-          transactions.fetchAllTransactions(),
-        ]).catchError((_) => <void>[]));
+        unawaited(
+          Future.wait([
+            customers.fetchCustomers(),
+            transactions.fetchAllTransactions(),
+          ]).catchError((_) => <void>[]),
+        );
         Navigator.pop(context, true);
       } else {
         CustomToast.show(
@@ -275,11 +278,7 @@ class _ResetDataOutletScreenState extends State<ResetDataOutletScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

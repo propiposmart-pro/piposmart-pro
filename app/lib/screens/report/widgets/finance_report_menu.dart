@@ -147,7 +147,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_profit_loss'),
+          isLocked: !auth.canReadReportAction('read_keuntungan'),
           onTap: () =>
               _navigateTo((token) => LaporanKeuntunganScreen(token: token)),
         ),

@@ -1,4 +1,6 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -81,7 +83,7 @@ class _InventoryArchivedItemsScreenState
         children: [
           _header(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
             child: TextField(
               controller: _searchController,
               onChanged: _onSearch,
@@ -124,41 +126,9 @@ class _InventoryArchivedItemsScreenState
     ),
   );
 
-  Widget _header() => Padding(
-    padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-    child: Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.white,
-            side: AppBorderSides.card,
-          ),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-        ),
-        const SizedBox(width: 10),
-        const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Barang Diarsipkan',
-                style: TextStyle(
-                  color: AppPalette.ink,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 2),
-              Text(
-                'Barang arsip tidak dihitung dalam stok aktif',
-                style: TextStyle(color: AppPalette.muted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
+  Widget _header() => const InventoryPageHeader(
+    title: 'Barang Diarsipkan',
+    subtitle: 'Barang arsip tidak dihitung dalam stok aktif',
   );
 
   Widget _content() {
@@ -196,7 +166,7 @@ class _InventoryArchivedItemsScreenState
                 'Daftar Barang Arsip',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w700,
                   color: AppPalette.ink,
                 ),
               ),
@@ -205,7 +175,7 @@ class _InventoryArchivedItemsScreenState
                 '${_items.length} barang',
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppFont.w600,
                   color: AppPalette.muted,
                 ),
               ),
@@ -270,7 +240,7 @@ class _InventoryArchivedItemsScreenState
                           style: const TextStyle(
                             color: AppPalette.ink,
                             fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -299,7 +269,7 @@ class _InventoryArchivedItemsScreenState
                       'ARSIP',
                       style: TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w700,
                         color: AppPalette.muted,
                       ),
                     ),
@@ -327,7 +297,7 @@ class _InventoryArchivedItemsScreenState
                     '${_number(stock)} $unit',
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w700,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -351,7 +321,7 @@ class _InventoryArchivedItemsScreenState
                         : const Icon(Icons.restore_rounded, size: 19),
                     label: const Text(
                       'Pulihkan',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: AppFont.w700),
                     ),
                   ),
                 ],
@@ -459,7 +429,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.inventory_2_outlined),
           const SizedBox(height: 16),
           Text(
             title,
@@ -467,7 +437,7 @@ class _EmptyState extends StatelessWidget {
             style: const TextStyle(
               color: AppPalette.ink,
               fontSize: 17,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w700,
             ),
           ),
           const SizedBox(height: 6),

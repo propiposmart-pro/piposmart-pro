@@ -52,11 +52,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
           style: TextStyle(color: Colors.black, fontSize: 18),
         ),
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         backgroundColor: Colors.white,
@@ -124,6 +120,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                   ? const ManagementListSkeleton(grouped: true)
                   : serviceProvider.categories.isEmpty
                   ? const EmptyStateWidget(
+                      icon: Icons.design_services_outlined,
                       message: "Belum ada layanan yang tersedia",
                     )
                   : _buildServiceList(serviceProvider),
@@ -207,7 +204,10 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
     }).toList();
 
     if (filteredCategories.isEmpty && _searchQuery.isNotEmpty) {
-      return EmptyStateWidget(message: "Tidak ada layanan yang sesuai");
+      return EmptyStateWidget(
+        icon: Icons.design_services_outlined,
+        message: "Tidak ada layanan yang sesuai",
+      );
     }
 
     return ListView.builder(
@@ -260,7 +260,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                     fontSize: 16.5,
                     height: 1.2,
                     color: AppPalette.ink,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: AppFont.w700,
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -387,7 +387,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
               color: AppPalette.primary,
               fontSize: 11.5,
               height: 1.45,
-              fontWeight: FontWeight.w500,
+              fontWeight: AppFont.w500,
             ),
           ),
         ),

@@ -57,7 +57,9 @@ extension _CustomerListContent on _CustomerListScreenState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            customer.name,
+                            customer.kode.isEmpty
+                                ? customer.name
+                                : '#${customer.kode} | ${customer.name}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -88,7 +90,7 @@ extension _CustomerListContent on _CustomerListScreenState {
                                   style: TextStyle(fontSize: 11),
                                 ),
                                 const SizedBox(width: 4),
-                                Flexible(
+                                Expanded(
                                   child: Text(
                                     birthdayDays == 0
                                         ? 'Ulang tahun hari ini'
@@ -112,23 +114,32 @@ extension _CustomerListContent on _CustomerListScreenState {
                                     ),
                                   ),
                                 ),
-                                if (canSendGreeting) ...[
-                                  const SizedBox(width: 8),
-                                  GestureDetector(
-                                    onTap: () =>
-                                        _sendBirthdayGreeting(customer),
-                                    child: const Text(
-                                      'Kirim ucapan',
-                                      style: TextStyle(
-                                        color: Color(0xFF159447),
-                                        fontSize: 11,
-                                        fontWeight: AppFont.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
+                            if (canSendGreeting) ...[
+                              const SizedBox(height: 6),
+                              GestureDetector(
+                                onTap: () => _sendBirthdayGreeting(customer),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE8F7EF),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Text(
+                                    'Kirim ucapan',
+                                    style: TextStyle(
+                                      color: Color(0xFF159447),
+                                      fontSize: 11,
+                                      fontWeight: AppFont.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ],
                       ),
@@ -171,7 +182,7 @@ extension _CustomerListContent on _CustomerListScreenState {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) =>
-                                      CustomerDepositScreen(customer: customer),
+                                      CustomerDetailScreen(customer: customer),
                                 ),
                               );
                               if (context.mounted) {
@@ -186,7 +197,7 @@ extension _CustomerListContent on _CustomerListScreenState {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: AppPalette.primary,
+                                gradient: _redGradient,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Text(
@@ -211,3 +222,9 @@ extension _CustomerListContent on _CustomerListScreenState {
     );
   }
 }
+
+const LinearGradient _redGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: AppPalette.heroGradient,
+);

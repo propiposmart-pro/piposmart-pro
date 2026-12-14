@@ -33,11 +33,7 @@ class _RincianOrderWidgetState extends State<RincianOrderWidget> {
         AppImages.icParfume,
       ]) {
         precacheImage(
-          ResizeImage.resizeIfNeeded(
-            cacheSize,
-            cacheSize,
-            AssetImage(path),
-          ),
+          ResizeImage.resizeIfNeeded(cacheSize, cacheSize, AssetImage(path)),
           context,
         );
       }
@@ -180,11 +176,11 @@ class _RincianOrderWidgetState extends State<RincianOrderWidget> {
         return const Color(0xFF53B336);
       case 'Batal':
         return Colors.red;
-      case 'Siap Ambil':
+      case 'Siap Diambil':
         return Colors.blue;
-      case 'Proses':
+      case 'Diproses':
         return Colors.orange;
-      case 'Antrian':
+      case 'Diterima':
         return Colors.amber.shade700;
       default:
         return Colors.black87;

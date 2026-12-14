@@ -1,11 +1,11 @@
 package service
 
 import (
+	"errors"
+	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
-	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -195,11 +195,15 @@ func (s *PengeluaranService) Update(id string, p model.Pengeluaran) (model.Penge
 	}
 
 	updateData := map[string]interface{}{
-		"pg_kategori":   p.KategoriID,
-		"pg_total":      p.Total,
-		"pg_keterangan": p.Keterangan,
-		"pg_tanggal":    p.Tanggal,
-		"pg_bukti":      p.Bukti,
+		"pg_kategori":     p.KategoriID,
+		"pg_total":        p.Total,
+		"pg_keterangan":   p.Keterangan,
+		"pg_judul":        p.Judul,
+		"pg_metode_bayar": p.MetodeBayar,
+		"pg_kuantitas":    p.Kuantitas,
+		"pg_satuan":       p.Satuan,
+		"pg_tanggal":      p.Tanggal,
+		"pg_bukti":        p.Bukti,
 	}
 
 	if err := s.db.Model(&existing).Updates(updateData).Error; err != nil {

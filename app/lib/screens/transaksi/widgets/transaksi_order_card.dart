@@ -117,10 +117,10 @@ class _OrderCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: AppFont.w600,
-                                    letterSpacing: 0.2,
-                                    color: AppPalette.muted,
+                                    fontSize: 13,
+                                    fontWeight: AppFont.w800,
+                                    letterSpacing: 0.3,
+                                    color: AppPalette.ink,
                                   ),
                                 ),
                               ),
@@ -259,23 +259,41 @@ class _OrderCard extends StatelessWidget {
                               if (canChange && !selecting)
                                 const SizedBox(width: 10),
                               Expanded(
-                                child: FilledButton(
-                                  onPressed: onDetail,
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppPalette.primary,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    textStyle: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: AppFont.w700,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(12),
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                      colors: [
+                                        Color(0xFFE0455F),
+                                        AppPalette.primary,
+                                        AppPalette.primary,
+                                        Color(0xFFE0455F),
+                                      ],
+                                      stops: [0.0, 0.18, 0.82, 1.0],
                                     ),
                                   ),
-                                  child: const Text('Lihat detail'),
+                                  child: FilledButton(
+                                    onPressed: onDetail,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      foregroundColor: Colors.white,
+                                      shadowColor: Colors.transparent,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      textStyle: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: AppFont.w700,
+                                      ),
+                                    ),
+                                    child: const Text('Lihat detail'),
+                                  ),
                                 ),
                               ),
                             ],

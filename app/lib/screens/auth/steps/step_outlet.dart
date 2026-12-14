@@ -730,7 +730,9 @@ class _StepOutletState extends State<StepOutlet> {
                       ? AppPalette.primary.withValues(alpha: 0.1)
                       : const Color(0xFFF9F9F9),
                   border: Border.all(
-                    color: isSelected ? AppPalette.primary : Colors.grey.shade300,
+                    color: isSelected
+                        ? AppPalette.primary
+                        : Colors.grey.shade300,
                   ),
                   borderRadius: BorderRadius.circular(18),
                 ),

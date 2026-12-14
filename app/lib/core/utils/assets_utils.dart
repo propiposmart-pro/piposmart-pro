@@ -11,6 +11,8 @@ class AppImages {
       'assets/asset_piposmartPro/status/status_siap_ambil.webp';
   static const String icSelesai =
       'assets/asset_piposmartPro/status/status_selesai.webp';
+  static const String icPelunasan =
+      'assets/asset_piposmartPro/status/status_pelunasan.webp';
   static const String icBatal = 'assets/icons/detail_orderan/Batal.webp';
 
   // ========== DATE & TIME ICONS ==========

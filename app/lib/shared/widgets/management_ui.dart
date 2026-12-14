@@ -26,7 +26,7 @@ class ManagementScaffold extends StatelessWidget {
   const ManagementScaffold({
     super.key,
     required this.title,
-    required this.subtitle,
+    this.subtitle = '',
     required this.body,
     this.stats = const [],
     this.actionLabel,
@@ -75,7 +75,7 @@ class ManagementScaffold extends StatelessWidget {
                 children: [
                   Material(
                     color: light
-                        ? AppPalette.primarySoft
+                        ? Colors.transparent
                         : Colors.white.withValues(alpha: 0.16),
                     shape: const CircleBorder(),
                     child: InkWell(
@@ -85,9 +85,9 @@ class ManagementScaffold extends StatelessWidget {
                         width: 44,
                         height: 44,
                         child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: light ? AppPalette.primary : Colors.white,
-                          size: 18,
+                          Icons.chevron_left_rounded,
+                          color: light ? Colors.black : Colors.white,
+                          size: 30,
                         ),
                       ),
                     ),
@@ -100,25 +100,27 @@ class ManagementScaffold extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: light ? AppPalette.ink : Colors.white,
-                        fontSize: 22,
+                        fontSize: light ? 18 : 22,
                         fontWeight: AppFont.w900,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(left: 58),
-                child: Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: light ? AppPalette.muted : Colors.white70,
-                    fontSize: 13,
-                    height: 1.4,
+              if (subtitle.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.only(left: 58),
+                  child: Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: light ? AppPalette.muted : Colors.white70,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
                   ),
                 ),
-              ),
+              ],
               if (stats.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Row(
@@ -349,7 +351,7 @@ class ManagementEmpty extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            EmptyArt(),
+            EmptyArt(icon: icon),
             const SizedBox(height: 14),
             Text(
               message,
@@ -381,9 +383,9 @@ class ManagementButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Container(
       width: double.infinity,
-      height: 54,
+      constraints: const BoxConstraints(minHeight: 54),
       child: ElevatedButton(
         onPressed: loading
             ? null
@@ -535,7 +537,7 @@ class ManagementSelector extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        height: 52,
+        constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: managementField,

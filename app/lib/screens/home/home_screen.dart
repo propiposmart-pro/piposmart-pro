@@ -111,6 +111,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
       ]);
       await _maybeStartFirstTutorial();
+      if (!mounted || _showFirstTutorial) return;
+      await MembershipExpiryDialog.showIfNeeded(context);
     });
   }
 
@@ -138,23 +140,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     TutorialStepData(
       targetKey: _headerKey,
       icon: Icons.storefront_rounded,
-      title: 'Profil outlet kamu',
+      title: 'Profil akun kamu',
       description:
-          'Di sini kamu bisa melihat outlet aktif, akun yang sedang login, dan membuka notifikasi penting dari Piposmart Pro.',
+          'Di sini kamu bisa melihat nama owner dan outlet yang sedang aktif, serta membuka notifikasi penting dari Piposmart Pro.',
     ),
     TutorialStepData(
       targetKey: _incomeKey,
       icon: Icons.insights_rounded,
       title: 'Ringkasan hari ini',
       description:
-          'Pantau pendapatan, penjualan, pengeluaran, dan transaksi hari ini dalam satu ringkasan yang diperbarui otomatis.',
+          'Pantau penjualan, pendapatan bersih, dan pendapatan kotor hari ini dalam satu ringkasan yang diperbarui otomatis.',
     ),
     TutorialStepData(
       targetKey: _operationalKey,
       icon: Icons.grid_view_rounded,
       title: 'Menu operasional',
       description:
-          'Buat pesanan baru, atur layanan, pelanggan, karyawan, outlet, pengeluaran dan laporan dari sini. Menu lain ada di Lainnya.',
+          'Akses menu utama dari sini: pesanan, layanan, pelanggan, karyawan, outlet, pengeluaran, dan laporan. Menu lainnya ada di menu Lainnya.',
     ),
     TutorialStepData(
       targetKey: _fabKey,
@@ -320,7 +322,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     children: [
                       // Latar marun di belakang header & awal kartu putih.
                       Container(
-                        height: 260 + MediaQuery.of(context).padding.top,
+                        constraints: BoxConstraints(
+                          minHeight: 260 + MediaQuery.of(context).padding.top,
+                        ),
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
@@ -351,41 +355,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 const SizedBox(height: 14),
                                 const HomeGreetingCard(),
                                 const SizedBox(height: 16),
-                                const MembershipExpiryBanner(),
+                                _HomeSection(
+                                  child: KeyedSubtree(
+                                    key: _incomeKey,
+                                    child: SummaryCard(
+                                      onOpenSummary: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const RingkasanScreen(),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                                 const SizedBox(height: 12),
                                 _HomeSection(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      KeyedSubtree(
-                                        key: _incomeKey,
-                                        child: SummaryCard(
-                                          onOpenSummary: () => Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  const RingkasanScreen(),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          vertical: 18,
-                                        ),
-                                        child: Divider(
-                                          height: 1,
-                                          color: Color(0xFFEDEFF3),
-                                        ),
-                                      ),
-                                      KeyedSubtree(
-                                        key: _operationalKey,
-                                        child: OperationalGrid(
-                                          onNewOrder: _startNewOrder,
-                                        ),
-                                      ),
-                                    ],
+                                  child: KeyedSubtree(
+                                    key: _operationalKey,
+                                    child: OperationalGrid(
+                                      onNewOrder: _startNewOrder,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),

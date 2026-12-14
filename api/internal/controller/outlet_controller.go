@@ -1,14 +1,14 @@
 package controller
 
 import (
+	"fmt"
+	"github.com/gin-gonic/gin"
+	"net/http"
 	"piposmart/internal/database"
 	"piposmart/internal/middleware"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"fmt"
-	"github.com/gin-gonic/gin"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -305,6 +305,14 @@ func (ctrl *OutletController) Switch(c *gin.Context) {
 	roleID := c.MustGet("role_id").(string)
 	permissions := c.MustGet("role_permissions").(string)
 
+	// Owner (ac_user) memakai versi sesi dari token yang sedang aktif. Versi
+	// ini sudah tervalidasi di middleware; memakai nilai kosong dari employee
+	// akan membuat token baru ditolak sebagai "sesi digantikan" di perangkat ini.
+	tokenVersion := employee.TokenVersion
+	if actorType == "user" {
+		tokenVersion = c.MustGet("token_version").(int)
+	}
+
 	newClaims := middleware.Claims{
 		ActorID:      actorID,
 		ActorType:    actorType,
@@ -312,7 +320,7 @@ func (ctrl *OutletController) Switch(c *gin.Context) {
 		RoleID:       roleID,
 		Permissions:  permissions,
 		PackageID:    packageID,
-		TokenVersion: employee.TokenVersion,
+		TokenVersion: tokenVersion,
 	}
 	support := middleware.MasterKeySession(c)
 	newClaims.MasterKeyVersion = support.MasterKeyVersion

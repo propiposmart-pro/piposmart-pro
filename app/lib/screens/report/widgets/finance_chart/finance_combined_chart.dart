@@ -172,8 +172,8 @@ class _CombinedChartState extends State<CombinedChart> {
                   FinanceChartSeries.expense: d.expense,
                 };
                 final labels = <FinanceChartSeries, String>{
-                  FinanceChartSeries.profit: 'Laba/Rugi Kas',
-                  FinanceChartSeries.income: 'Pendapatan',
+                  FinanceChartSeries.profit: 'Pendapatan Bersih',
+                  FinanceChartSeries.income: 'Pendapatan Kotor',
                   FinanceChartSeries.sales: 'Penjualan',
                   FinanceChartSeries.expense: 'Pengeluaran',
                 };

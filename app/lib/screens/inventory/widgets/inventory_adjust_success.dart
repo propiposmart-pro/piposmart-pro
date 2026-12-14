@@ -114,7 +114,7 @@ class _InventoryAdjustmentSuccessScreen extends StatelessWidget {
                   const Text(
                     'Penyesuaian Stok Berhasil',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 22, fontWeight: AppFont.w800),
+                    style: TextStyle(fontSize: 22, fontWeight: AppFont.w700),
                   ),
                   const SizedBox(height: 6),
                   const Text(
@@ -175,7 +175,7 @@ class _InventoryAdjustmentSuccessScreen extends StatelessWidget {
                 const Expanded(
                   child: Text(
                     'Barang yang Disesuaikan',
-                    style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+                    style: TextStyle(fontSize: 16, fontWeight: AppFont.w700),
                   ),
                 ),
                 Text(
@@ -227,7 +227,7 @@ class _InventoryAdjustmentSuccessScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFEEF0F3)),
+                  boxShadow: kPipoCardShadow,
                 ),
                 child: Row(
                   children: [
@@ -300,7 +300,7 @@ class _InventoryAdjustmentSuccessScreen extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight: AppFont.w800,
+                            fontWeight: AppFont.w700,
                             color: difference > 0
                                 ? const Color(0xFF20A66A)
                                 : AppPalette.danger,
@@ -328,7 +328,7 @@ class _InventoryAdjustmentSuccessScreen extends StatelessWidget {
           style: const TextStyle(
             fontSize: 21,
             color: Colors.white,
-            fontWeight: AppFont.w800,
+            fontWeight: AppFont.w700,
           ),
         ),
         const SizedBox(height: 2),

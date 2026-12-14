@@ -60,8 +60,12 @@ class CustomerProvider extends ChangeNotifier {
         } else {
           _customers = items;
         }
-        _page = payload is Map ? (payload['page'] as num?)?.toInt() ?? nextPage : nextPage;
-        final totalPages = payload is Map ? (payload['total_pages'] as num?)?.toInt() : null;
+        _page = payload is Map
+            ? (payload['page'] as num?)?.toInt() ?? nextPage
+            : nextPage;
+        final totalPages = payload is Map
+            ? (payload['total_pages'] as num?)?.toInt()
+            : null;
         _hasMore = totalPages != null ? _page < totalPages : items.length >= 50;
 
         // DEFAULT SORT: Urutkan Alfabet A-Z

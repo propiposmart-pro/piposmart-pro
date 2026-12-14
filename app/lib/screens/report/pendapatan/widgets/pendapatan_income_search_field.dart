@@ -23,7 +23,10 @@ class PendapatanIncomeSearchField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
-  const PendapatanIncomeSearchField({required this.controller, required this.onChanged});
+  const PendapatanIncomeSearchField({
+    required this.controller,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) => AppSearchField(

@@ -98,6 +98,13 @@ export const adminMenus: MenuGroup[] = [
         masterOnly: true,
       },
       {
+        label: "Pengaturan Sistem",
+        href: "/system-settings",
+        icon: ShieldCheck,
+        module: "admin-management",
+        masterOnly: true,
+      },
+      {
         label: "Histori Hapus Akun",
         href: "/account-deletions",
         icon: Trash2,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
@@ -43,9 +44,14 @@ class TotalPengeluaranCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
                 ),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -55,7 +61,7 @@ class TotalPengeluaranCard extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                     ),
                   ),
                 ),
@@ -84,94 +90,124 @@ class TotalPengeluaranCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
+          Positioned(
+            right: -15,
+            bottom: -15,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.12,
+                child: Image.asset(
+                  'assets/laporan/ic_pengeluaran.webp',
+                  width: 140,
+                  height: 140,
+                  fit: BoxFit.contain,
                 ),
-                child: const Icon(
-                  Icons.shopping_bag_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Total Pengeluaran',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '$totalTransaksi Transaksi',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _currency.format(totalPengeluaran),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 36,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.event_rounded, size: 13, color: Colors.white70),
-              const SizedBox(width: 5),
-              Expanded(
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.shopping_bag_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Total Pengeluaran',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$totalTransaksi Transaksi',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: AppFont.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
                 child: Text(
-                  periodLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  _currency.format(totalPengeluaran),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 36,
+                    fontWeight: AppFont.w800,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              cell('Transaksi', '$totalTransaksi nota', Icons.receipt_rounded),
-              const SizedBox(width: 12),
-              cell(
-                'Rata-rata / transaksi',
-                _currency.format(average),
-                Icons.show_chart_rounded,
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.event_rounded,
+                    size: 13,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      periodLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  cell(
+                    'Transaksi',
+                    '$totalTransaksi nota',
+                    Icons.receipt_rounded,
+                  ),
+                  const SizedBox(width: 12),
+                  cell(
+                    'Rata-rata / transaksi',
+                    _currency.format(average),
+                    Icons.show_chart_rounded,
+                  ),
+                ],
               ),
             ],
           ),

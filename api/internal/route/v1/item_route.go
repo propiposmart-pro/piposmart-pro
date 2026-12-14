@@ -16,7 +16,6 @@ func RegisterItemRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	{
 		itm.GET("", ctrl.List)
 
-
 		itm.POST("", middleware.AuthPermission("item", "create"), ctrl.Create)
 		itm.PUT("/:id", middleware.AuthPermission("item", "update"), ctrl.Update)
 		itm.DELETE("/:id", middleware.AuthPermission("item", "delete"), ctrl.Delete)

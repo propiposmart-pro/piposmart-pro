@@ -190,11 +190,10 @@ class _InfoContentSlider extends StatelessWidget {
                                   item.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  textHeightBehavior:
-                                      const TextHeightBehavior(
-                                        applyHeightToFirstAscent: false,
-                                        applyHeightToLastDescent: false,
-                                      ),
+                                  textHeightBehavior: const TextHeightBehavior(
+                                    applyHeightToFirstAscent: false,
+                                    applyHeightToLastDescent: false,
+                                  ),
                                   style: const TextStyle(
                                     color: Color(0xFF1F2A37),
                                     fontSize: 14,

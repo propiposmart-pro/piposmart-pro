@@ -30,7 +30,9 @@ class QueueItem {
       tglMasuk: DateTime.parse(json['tr_created']).toLocal(),
       tglEstimasi: json['tr_estimate'] != null
           ? DateTime.parse(json['tr_estimate']).toLocal()
-          : DateTime.parse(json['tr_created']).toLocal().add(const Duration(days: 1)),
+          : DateTime.parse(
+              json['tr_created'],
+            ).toLocal().add(const Duration(days: 1)),
     );
   }
 }

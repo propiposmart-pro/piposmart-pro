@@ -154,11 +154,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
         backgroundColor: _card,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black87,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black87, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -350,12 +346,12 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? _primary.withValues(alpha: 0.1)
-                        : const Color(0xFFF4F6F8),
+                        : AppPalette.primarySoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     Icons.checkroom_rounded,
-                    color: isSelected ? _primary : const Color(0xFF7BC7BE),
+                    color: isSelected ? _primary : AppPalette.primary,
                     size: 24,
                   ),
                 ),
@@ -417,7 +413,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            EmptyArt(asset: EmptyArt.laundry),
+            EmptyArt(icon: Icons.checkroom_outlined, asset: EmptyArt.laundry),
             const SizedBox(height: 18),
             const Text(
               "Item tidak ditemukan",

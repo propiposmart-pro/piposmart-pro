@@ -100,6 +100,8 @@ func (ctrl *FinanceController) GetOmsetReport(c *gin.Context) {
 func (ctrl *FinanceController) GetOmsetDaySummary(c *gin.Context) {
 	outletID := c.MustGet("outlet_id").(string)
 	date := c.Query("date")
+	// end_date opsional: tanpa itu ringkasan hanya untuk satu hari (date).
+	endDate := c.DefaultQuery("end_date", date)
 	// Filter sama dengan Riwayat Transaksi agar ringkasan cocok dengan daftarnya.
 	filter := service.OmsetNotaFilter{
 		StatusBayar:   c.Query("status_pembayaran"),
@@ -107,7 +109,7 @@ func (ctrl *FinanceController) GetOmsetDaySummary(c *gin.Context) {
 		Metode:        c.Query("metode"),
 		PelangganID:   c.Query("pelanggan_id"),
 	}
-	report, err := ctrl.svc.GetOmsetRangeSummaryFiltered(outletID, date, date, filter)
+	report, err := ctrl.svc.GetOmsetRangeSummaryFiltered(outletID, date, endDate, filter)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return

@@ -22,6 +22,7 @@ func RegisterPelangganRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	{
 		pelanggan.GET("", middleware.AuthPermission("pelanggan", "read"), ctrl.List)
 		pelanggan.GET("/:id", middleware.AuthPermission("pelanggan", "read"), ctrl.GetByID)
+		pelanggan.GET("/:id/ringkasan", middleware.AuthPermission("pelanggan", "read"), ctrl.GetRingkasan)
 		pelanggan.GET("/:id/deposit", middleware.AuthPermission("pelanggan", "read"), depositCtrl.GetBalance)
 		pelanggan.GET("/:id/deposit/ledger", middleware.AuthPermission("pelanggan", "read"), depositCtrl.GetLedger)
 		pelanggan.GET("/:id/deposit/ledger/:entryId", middleware.AuthPermission("pelanggan", "read"), depositCtrl.GetLedgerEntry)

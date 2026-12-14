@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -66,8 +67,8 @@ class LabaRugiDayCard extends StatelessWidget {
             child: Text(
               v,
               style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                fontWeight: AppFont.w800,
                 color: c,
               ),
             ),
@@ -106,7 +107,7 @@ class LabaRugiDayCard extends StatelessWidget {
                     label,
                     style: const TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -117,16 +118,15 @@ class LabaRugiDayCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: (untung ? labaRugiGreen : AppPalette.danger).withValues(
-                      alpha: 0.12,
-                    ),
+                    color: (untung ? labaRugiGreen : AppPalette.danger)
+                        .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     untung ? 'Laba' : 'Rugi',
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       color: untung ? labaRugiGreen : AppPalette.danger,
                     ),
                   ),

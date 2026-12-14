@@ -323,57 +323,55 @@ class _SourceDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget option(String value, IconData icon, String label, String hint) =>
-        Expanded(
-          child: Material(
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: Color(0xFFE5E9EF)),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.pop(context, value),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 18,
-                  horizontal: 8,
+    Widget option(
+      String value,
+      IconData icon,
+      String label,
+      String hint,
+    ) => Expanded(
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFE5E9EF)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.pop(context, value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+            child: Column(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppPalette.primaryPale,
+                  ),
+                  child: Icon(icon, size: 22, color: AppPalette.primary),
                 ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppPalette.primaryPale,
-                      ),
-                      child: Icon(icon, size: 22, color: AppPalette.primary),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w700,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 10),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.ink,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  hint,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11, color: AppPalette.muted),
+                ),
+              ],
             ),
           ),
-        );
+        ),
+      ),
+    );
 
     return Dialog(
       backgroundColor: Colors.white,

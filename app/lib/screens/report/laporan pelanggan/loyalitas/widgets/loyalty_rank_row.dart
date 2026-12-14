@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -70,7 +71,7 @@ class LoyaltyRankRow extends StatelessWidget {
                           '$rank',
                           style: const TextStyle(
                             fontSize: 9,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: AppFont.w800,
                             color: Colors.white,
                           ),
                         ),
@@ -89,7 +90,7 @@ class LoyaltyRankRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppFont.w700,
                           color: AppPalette.ink,
                         ),
                       ),
@@ -114,7 +115,7 @@ class LoyaltyRankRow extends StatelessWidget {
                       loyaltyRupiah.format(item.totalNominal),
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.primary,
                       ),
                     ),

@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -23,7 +24,7 @@ class TransaksiFilter {
     this.statusPesanan = const [],
     this.statusPembayaran = const [],
     this.metodePembayaran = const [],
-    this.filterBerdasarkan = 'Bulanan',
+    this.filterBerdasarkan = 'Hari Ini',
     this.bulan,
     this.tahun,
     this.startDate,
@@ -70,7 +71,7 @@ class TransaksiFilter {
       statusPesanan.isNotEmpty ||
       statusPembayaran.isNotEmpty ||
       metodePembayaran.isNotEmpty ||
-      filterBerdasarkan != 'Bulanan' ||
+      filterBerdasarkan != 'Hari Ini' ||
       startDate != null ||
       endDate != null ||
       customerId != null;
@@ -96,9 +97,9 @@ class _FilterTransaksiPageState extends State<FilterTransaksiPage> {
   static const Color kPrimary = AppPalette.primary;
 
   static const _orderOptions = [
-    'Antrian',
-    'Proses',
-    'Siap Ambil',
+    'Diterima',
+    'Diproses',
+    'Siap Diambil',
     'Selesai',
     'Batal',
   ];
@@ -115,13 +116,14 @@ class _FilterTransaksiPageState extends State<FilterTransaksiPage> {
   int _methodSelectionTransition = 0;
   String? _customerId;
   String? _customerName;
-  String _filterBerdasarkan = 'Bulanan';
+  String _filterBerdasarkan = 'Hari Ini';
   int? _bulan;
   int? _tahun;
   DateTime? _startDate;
   DateTime? _endDate;
 
   final List<String> _filterOptions = [
+    'Hari Ini',
     'Minggu Ini',
     'Bulanan',
     'Tahunan',
@@ -163,6 +165,8 @@ class _FilterTransaksiPageState extends State<FilterTransaksiPage> {
     final today = DateTime(now.year, now.month, now.day);
 
     switch (_filterBerdasarkan) {
+      case 'Hari Ini':
+        return DateTimeRange(start: today, end: today);
       case 'Bulanan':
         final month = _bulan ?? today.month;
         final year = _tahun ?? today.year;
@@ -323,7 +327,7 @@ class _FilterTransaksiPageState extends State<FilterTransaksiPage> {
       _orderSelectionTransition++;
       _paymentSelectionTransition++;
       _methodSelectionTransition++;
-      _filterBerdasarkan = 'Bulanan';
+      _filterBerdasarkan = 'Hari Ini';
       _bulan = DateTime.now().month;
       _tahun = _safeYear(null);
       _startDate = null;
@@ -351,10 +355,16 @@ class _FilterTransaksiPageState extends State<FilterTransaksiPage> {
         filterBerdasarkan: _filterBerdasarkan,
         bulan: _bulan,
         tahun: _tahun,
-        startDate: _filterBerdasarkan == 'Custom'
+        startDate: _filterBerdasarkan == 'Hari Ini'
+            ? DateTime(now.year, now.month, now.day)
+            : _filterBerdasarkan == 'Custom'
             ? (_startDate ?? defaultStart)
             : _startDate,
-        endDate: _filterBerdasarkan == 'Custom' ? (_endDate ?? now) : _endDate,
+        endDate: _filterBerdasarkan == 'Hari Ini'
+            ? DateTime(now.year, now.month, now.day)
+            : _filterBerdasarkan == 'Custom'
+            ? (_endDate ?? now)
+            : _endDate,
         customerId: _customerId,
         customerName: _customerName,
       ),
@@ -1012,7 +1022,7 @@ class _PelangganPickerSheetState extends State<_PelangganPickerSheet> {
                         'Pilih Pelanggan',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: AppFont.w800,
                           color: AppPalette.ink,
                         ),
                       ),
@@ -1106,7 +1116,7 @@ class _PelangganPickerSheetState extends State<_PelangganPickerSheet> {
                                       initial,
                                       style: TextStyle(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: AppFont.w800,
                                         color: isSelected
                                             ? Colors.white
                                             : kPrimary,
@@ -1121,7 +1131,7 @@ class _PelangganPickerSheetState extends State<_PelangganPickerSheet> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: AppFont.w700,
                                   color: isSelected ? kPrimary : AppPalette.ink,
                                 ),
                               ),

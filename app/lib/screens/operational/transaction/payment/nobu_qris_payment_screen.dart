@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -171,7 +172,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
             'Scan QRIS untuk membayar',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: AppPalette.ink,
             ),
           ),
@@ -187,7 +188,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
             _rupiah(payment.amount),
             style: const TextStyle(
               fontSize: 26,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.ink,
             ),
           ),
@@ -273,7 +274,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
           'Berlaku $mm:$ss',
           style: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: AppFont.w600,
             color: AppPalette.muted,
           ),
         ),
@@ -324,7 +325,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: AppPalette.ink,
                 letterSpacing: 0.2,
               ),
@@ -367,7 +368,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.black54,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppFont.w600,
                 ),
               ),
               Image.asset(
@@ -379,7 +380,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     color: _nobuRed,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: AppFont.w900,
                   ),
                 ),
               ),
@@ -423,7 +424,7 @@ class _ErrorState extends StatelessWidget {
               'QRIS belum bisa dibuat',
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFont.w700,
                 color: AppPalette.ink,
               ),
             ),
@@ -569,7 +570,7 @@ class _ResultState extends StatelessWidget {
               title,
               style: const TextStyle(
                 fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: AppPalette.ink,
               ),
             ),
@@ -602,7 +603,7 @@ class _ResultState extends StatelessWidget {
                       amount!,
                       style: const TextStyle(
                         fontSize: 24,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -633,7 +634,7 @@ class _ResultState extends StatelessWidget {
                                   textAlign: TextAlign.right,
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: AppFont.w600,
                                     color: AppPalette.ink,
                                   ),
                                 ),
@@ -680,7 +681,7 @@ class _PrimaryButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 15, fontWeight: AppFont.w700),
         ),
       ),
     );
@@ -699,7 +700,7 @@ class _TextButton extends StatelessWidget {
       child: TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(foregroundColor: AppPalette.muted),
-        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+        child: Text(label, style: const TextStyle(fontWeight: AppFont.w600)),
       ),
     );
   }

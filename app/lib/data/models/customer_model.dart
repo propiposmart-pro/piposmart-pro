@@ -9,6 +9,11 @@ String sanitizeCustomerName(String raw, {String fallback = ''}) {
   return cleaned.isEmpty ? fallback : cleaned;
 }
 
+/// Kode dari server kadang berisi tanda hubung (mis. "-1344" dari nomor
+/// yang tersimpan dengan strip). Hanya huruf dan angka yang ditampilkan.
+String _cleanKode(dynamic raw) =>
+    (raw ?? '').toString().replaceAll(RegExp(r'[^0-9A-Za-z]'), '');
+
 class Customer {
   final String id;
   final String outletId;
@@ -47,7 +52,7 @@ class Customer {
     return Customer(
       id: json['id'] ?? '',
       outletId: json['outlet_id'] ?? '',
-      kode: json['kode'] ?? '',
+      kode: _cleanKode(json['kode']),
       name: sanitizeCustomerName(
         json['nama']?.toString() ?? '',
       ), // Mapping dari "nama"

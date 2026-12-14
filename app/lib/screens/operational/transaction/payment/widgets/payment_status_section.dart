@@ -95,111 +95,99 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
     final provider = context.watch<TransactionProvider>();
     final isFromDetail = provider.isLunasMode;
     final isDpInvalid = _isDpAboveGrandTotal(provider);
+    final bool isBelum = selectedStatus == 'Belum Lunas';
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Status Pembayaran',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w500,
-              color: Colors.black87,
+    void pickLunas() {
+      setState(() {
+        selectedStatus = 'Lunas';
+        payWithDP = false;
+        dpController.clear();
+      });
+      provider.setPayWithDP(false);
+      provider.setPendingOrder(dpAmount: 0.0, isPaid: true);
+      provider.clearPaymentMethod();
+    }
+
+    void pickBelum() {
+      setState(() {
+        selectedStatus = 'Belum Lunas';
+        payWithDP = false;
+        dpController.clear();
+      });
+      provider.setPayWithDP(false);
+      provider.setPendingOrder(dpAmount: 0.0, isPaid: false);
+      provider.clearPaymentMethod();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFEDEEF2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Segmented control
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F4F7),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Segment(
+                      label: 'Lunas',
+                      selected: selectedStatus == 'Lunas',
+                      enabled: !(isFromDetail || payWithDP) || isFromDetail,
+                      onTap: isFromDetail || payWithDP ? null : pickLunas,
+                    ),
+                  ),
+                  Expanded(
+                    child: _Segment(
+                      label: 'Belum Lunas',
+                      selected: isBelum,
+                      enabled: !isFromDetail,
+                      onTap: isFromDetail ? null : pickBelum,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _PaymentStatusButton(
-                  text: 'Lunas',
-                  isSelected: selectedStatus == 'Lunas',
-                  isDisabled: !isFromDetail && payWithDP,
-                  isLocked: isFromDetail,
-                  onTap: isFromDetail || payWithDP
-                      ? () {}
-                      : () {
-                          setState(() {
-                            selectedStatus = 'Lunas';
-                            payWithDP = false;
-                            dpController.clear();
-                          });
-                          provider.setPayWithDP(false);
-                          provider.setPendingOrder(dpAmount: 0.0, isPaid: true);
-                        },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _PaymentStatusButton(
-                  text: 'Belum Lunas',
-                  isSelected: selectedStatus == 'Belum Lunas',
-                  isDisabled: isFromDetail,
-                  isLocked: isFromDetail,
-                  onTap: isFromDetail
-                      ? () {}
-                      : () {
-                          setState(() {
-                            selectedStatus = 'Belum Lunas';
-                            payWithDP = false;
-                            dpController.clear();
-                          });
-                          provider.setPayWithDP(false);
-                          provider.setPendingOrder(
-                            dpAmount: 0.0,
-                            isPaid: false,
-                          );
-                          provider.clearPaymentMethod();
-                        },
-                ),
-              ),
-            ],
-          ),
-          if (!isFromDetail) ...[
-            const SizedBox(height: 14),
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: selectedStatus == 'Belum Lunas'
+            if (!isFromDetail) ...[
+              const SizedBox(height: 14),
+              // DP toggle row
+              InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: isBelum
                     ? () => _setPayWithDp(!payWithDP, provider)
                     : null,
-                child: Padding(
+                child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 10,
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: payWithDP && isBelum
+                        ? AppPalette.primarySoft
+                        : const Color(0xFFF8F9FB),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
                     children: [
-                      IgnorePointer(
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: payWithDP,
-                            onChanged: (_) {},
-                            activeColor: AppPalette.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                          ),
-                        ),
+                      Icon(
+                        payWithDP && isBelum
+                            ? Icons.check_circle_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                        size: 22,
+                        color: isBelum && payWithDP
+                            ? AppPalette.primary
+                            : Colors.grey.shade400,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -207,9 +195,9 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
                           'Bayar DP (Down Payment)',
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: AppFont.w500,
-                            color: selectedStatus == 'Belum Lunas'
-                                ? Colors.black87
+                            fontWeight: AppFont.w600,
+                            color: isBelum
+                                ? AppPalette.ink
                                 : Colors.grey.shade400,
                           ),
                         ),
@@ -218,101 +206,98 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
                   ),
                 ),
               ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-              child: payWithDP && selectedStatus == 'Belum Lunas'
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 14),
-                        const Text(
-                          'Nominal',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: AppFont.w500,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: dpController,
-                          focusNode: _dpFocusNode,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            CurrencyInputFormatter(),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                child: payWithDP && isBelum
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'Nominal DP',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: AppFont.w700,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                                Text(
+                                  'Maks ${CurrencyFormatter.formatToRupiah(provider.grandTotal)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: dpController,
+                              focusNode: _dpFocusNode,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                CurrencyInputFormatter(),
+                              ],
+                              onChanged: _updateDPAmount,
+                              onTapOutside: (_) => _dpFocusNode.unfocus(),
+                              textInputAction: TextInputAction.done,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: AppFont.w800,
+                                color: AppPalette.ink,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: '0',
+                                prefixText: 'Rp ',
+                                prefixStyle: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: AppFont.w800,
+                                  color: AppPalette.ink,
+                                ),
+                                filled: true,
+                                fillColor: const Color(0xFFF8F9FB),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide.none,
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: isDpInvalid
+                                        ? const Color(0xFFE57373)
+                                        : const Color(0xFFEDEEF2),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: const BorderSide(
+                                    color: AppPalette.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                errorText: isDpInvalid
+                                    ? 'Nominal DP tidak boleh melebihi total transaksi'
+                                    : null,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                              ),
+                            ),
                           ],
-                          onChanged: _updateDPAmount,
-                          onTapOutside: (_) => _dpFocusNode.unfocus(),
-                          autofocus: false,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            hintText: 'Masukkan nominal DP',
-                            hintStyle: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey.shade400,
-                            ),
-                            prefixText: 'Rp ',
-                            prefixStyle: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.black87,
-                              fontWeight: AppFont.w500,
-                            ),
-                            suffixText:
-                                'Max: ${CurrencyFormatter.formatToRupiah(provider.grandTotal)}',
-                            suffixStyle: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade500,
-                            ),
-                            filled: true,
-                            fillColor: Colors.grey.shade50,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: Colors.grey.shade300,
-                                width: 1.5,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: isDpInvalid
-                                    ? const Color(0xFFF3C7C7)
-                                    : Colors.grey.shade300,
-                                width: 1.5,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(
-                                color: isDpInvalid
-                                    ? const Color(0xFFE57373)
-                                    : AppPalette.primary,
-                                width: 1.5,
-                              ),
-                            ),
-                            errorText: isDpInvalid
-                                ? 'Nominal DP tidak boleh melebihi total transaksi'
-                                : null,
-                            errorStyle: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFFE57373),
-                              fontWeight: AppFont.w500,
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                          ),
                         ),
-                      ],
-                    )
-                  : const SizedBox.shrink(),
-            ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -329,51 +314,39 @@ class _PaymentStatusSectionState extends State<PaymentStatusSection> {
   }
 }
 
-class _PaymentStatusButton extends StatelessWidget {
-  final String text;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final bool isDisabled;
-  final bool isLocked;
+class _Segment extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback? onTap;
 
-  const _PaymentStatusButton({
-    required this.text,
-    required this.isSelected,
+  const _Segment({
+    required this.label,
+    required this.selected,
+    required this.enabled,
     required this.onTap,
-    this.isDisabled = false,
-    this.isLocked = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool showDisabledStyle = isLocked ? !isSelected : isDisabled;
-
     return GestureDetector(
-      onTap: (isDisabled || isLocked) ? null : onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        height: 44,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: showDisabledStyle
-              ? Colors.grey.shade200
-              : (isSelected ? AppPalette.primary : Colors.white),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: showDisabledStyle
-                ? Colors.grey.shade300
-                : (isSelected ? AppPalette.primary : Colors.grey.shade300),
-            width: 1.5,
-          ),
+          color: selected ? AppPalette.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Center(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w600,
-              color: showDisabledStyle
-                  ? Colors.grey.shade400
-                  : (isSelected ? Colors.white : Colors.black87),
-            ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: AppFont.w700,
+            color: selected
+                ? Colors.white
+                : (enabled ? AppPalette.ink : Colors.grey.shade400),
           ),
         ),
       ),

@@ -633,7 +633,7 @@ CREATE TABLE `ac_transaksi` (
   `tr_total_kotor` double DEFAULT NULL,
   `tr_potongan_diskon` double DEFAULT NULL,
   `tr_total` double DEFAULT NULL,
-  `tr_status_order` varchar(191) DEFAULT 'Antrian',
+  `tr_status_order` varchar(191) DEFAULT 'Diterima',
   `tr_status_pembayaran` varchar(191) DEFAULT 'Belum Lunas',
   `tr_catatan` longtext DEFAULT NULL,
   `tr_created` datetime(3) DEFAULT NULL,

@@ -81,6 +81,21 @@ class NotaTextBuilder {
     return '';
   }
 
+  /// Tanggal pembayaran terakhir (format dd/MM/yyyy HH:mm) untuk keterangan LUNAS.
+  static String? _lunasDateText(Map snapshot) {
+    final history =
+        snapshot['payment_history_full'] as List? ??
+        snapshot['payment_history'] as List?;
+    if (history == null || history.isEmpty) return null;
+    final last = history.last;
+    if (last is! Map) return null;
+    final raw = (last['tanggal_dp'] ?? last['created_at'] ?? last['paid_at'])
+        ?.toString();
+    final dt = raw == null ? null : DateTime.tryParse(raw)?.toLocal();
+    if (dt == null) return null;
+    return DateFormat('dd/MM/yyyy HH:mm').format(dt);
+  }
+
   static ({String id, double usage}) _depositPayment(Map snapshot) {
     String id = _paymentMethodId(snapshot['payment_method']);
     double usage = 0;
@@ -687,8 +702,12 @@ class NotaTextBuilder {
       );
     }
 
+    // Tanggal pelunasan (pembayaran terakhir) ditampilkan di samping LUNAS.
+    final lunasDate = isLunas ? _lunasDateText(snapshot) : null;
     final statusBayarLabel = isLunas ? 'LUNAS' : 'BELUM LUNAS';
-    final statusBanner = statusBayarLabel;
+    final statusBanner = lunasDate == null
+        ? statusBayarLabel
+        : '$statusBayarLabel $lunasDate';
     final statusNote = isSelesai ? 'CUCIAN SUDAH SELESAI\nSIAP DIAMBIL' : '';
 
     // ── Header: outlet info + trxCode (tanpa Pelanggan di sini) ──
@@ -934,7 +953,21 @@ $wrappedFooter''';
             width: wrapWidth,
           );
           final safeNameBlock = nameLines.isEmpty ? '-' : nameLines.join('\n');
-          return '$safeNameBlock\n${_justifyBetween(left, right, width: wrapWidth, minGap: 2, padChar: padChar)}';
+          // Estimasi selesai per layanan (cuci 1 hari vs 2 hari beda tanggal).
+          final readyRaw = d['ready_at'] ?? d['dtr_ready_at'];
+          String est = '';
+          if (readyRaw != null) {
+            try {
+              final dt = readyRaw is DateTime
+                  ? readyRaw
+                  : DateTime.parse(readyRaw.toString());
+              est = DateFormat('dd/MM/yyyy HH:mm', 'id').format(dt);
+            } catch (_) {
+              est = '';
+            }
+          }
+          final estLine = est.isEmpty ? '' : '\nEst. Selesai: $est';
+          return '$safeNameBlock\n${_justifyBetween(left, right, width: wrapWidth, minGap: 2, padChar: padChar)}$estLine';
         })
         // Baris kosong antar layanan supaya tiap item (nama + qty/harga)
         // terbaca sebagai satu grup, tidak menempel ke layanan berikutnya.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 /// Pilihan periode (Minggu Ini / Bulan Ini / Tahun Ini) dalam bentuk chip.
@@ -50,7 +51,7 @@ class LoyaltyRangeChips extends StatelessWidget {
                   ranges[i],
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: selectedIndex == i ? Colors.white : AppPalette.muted,
                   ),
                 ),

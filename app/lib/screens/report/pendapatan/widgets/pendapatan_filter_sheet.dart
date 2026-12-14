@@ -56,7 +56,7 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
   void _reset() {
     setState(() {
       _metodePembayaran = null;
-      _periodMode = 'Minggu Ini';
+      _periodMode = 'Hari Ini';
       _bulan = DateTime.now().month;
       _tahun = DateTime.now().year;
       _tanggalMulai = null;
@@ -69,6 +69,8 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
     final today = DateTime(now.year, now.month, now.day);
 
     switch (_periodMode) {
+      case 'Hari Ini':
+        return DateTimeRange(start: today, end: today);
       case 'Bulanan':
         final monthStart = DateTime(_tahun, _bulan, 1);
         final monthEnd = DateTime(_tahun, _bulan + 1, 0);
@@ -100,7 +102,10 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
     DateTime? start;
     DateTime? end;
 
-    if (_periodMode == 'Bulanan') {
+    if (_periodMode == 'Hari Ini') {
+      start = DateTime.now();
+      end = DateTime.now();
+    } else if (_periodMode == 'Bulanan') {
       start = DateTime(_tahun, _bulan, 1);
       end = DateTime(_tahun, _bulan + 1, 0);
     } else if (_periodMode == 'Tahunan') {
@@ -418,11 +423,12 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final double segmentWidth = constraints.maxWidth / 4;
+          final double segmentWidth = constraints.maxWidth / 5;
           int activeIndex = 0;
-          if (_periodMode == 'Bulanan') activeIndex = 1;
-          if (_periodMode == 'Tahunan') activeIndex = 2;
-          if (_periodMode == 'Custom') activeIndex = 3;
+          if (_periodMode == 'Minggu Ini') activeIndex = 1;
+          if (_periodMode == 'Bulanan') activeIndex = 2;
+          if (_periodMode == 'Tahunan') activeIndex = 3;
+          if (_periodMode == 'Custom') activeIndex = 4;
 
           return Stack(
             children: [
@@ -449,10 +455,11 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
               ),
               Row(
                 children: [
-                  _toggleLabel('Minggu Ini', activeIndex == 0),
-                  _toggleLabel('Bulanan', activeIndex == 1),
-                  _toggleLabel('Tahunan', activeIndex == 2),
-                  _toggleLabel('Custom', activeIndex == 3),
+                  _toggleLabel('Hari Ini', activeIndex == 0),
+                  _toggleLabel('Minggu Ini', activeIndex == 1),
+                  _toggleLabel('Bulanan', activeIndex == 2),
+                  _toggleLabel('Tahunan', activeIndex == 3),
+                  _toggleLabel('Custom', activeIndex == 4),
                 ],
               ),
             ],
@@ -590,7 +597,7 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
       children: [
         Expanded(
           child: pendapatanDateField(
-            label: 'Tanggal Mulai',
+            label: 'Tgl Mulai',
             value: range.start,
             dateFormat: _dateFormat,
             onTap: () async {
@@ -610,7 +617,7 @@ class _PendapatanFilterSheetState extends State<PendapatanFilterSheet> {
         const SizedBox(width: 12),
         Expanded(
           child: pendapatanDateField(
-            label: 'Tanggal Selesai',
+            label: 'Tgl Selesai',
             value: range.end,
             dateFormat: _dateFormat,
             onTap: () async {

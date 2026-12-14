@@ -1,7 +1,9 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/metode_pembayaran_model.dart';
 import 'package:piposmart_pro/providers/metode_pembayaran_provider.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -113,18 +115,13 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
             : 'Pilih cara pembayaran Anda';
 
         return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFEDEEF2)),
+            boxShadow: const [],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,6 +173,62 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
                   ],
                 ),
               ),
+
+              // Pratinjau QR outlet statis (gambar yang diunggah di pengaturan)
+              if (selectedPaymentMethod != null &&
+                  selectedPaymentMethod.category.toLowerCase() == 'qris' &&
+                  !selectedPaymentMethod.isNobu &&
+                  (selectedPaymentMethod.qrisImage?.isNotEmpty ?? false)) ...[
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  child: Column(
+                    children: [
+                      Center(
+                        child: SizedBox(
+                          width: 220,
+                          height: 220,
+                          child: Container(
+                            child: Image.network(
+                              ApiClient.resolveImageVariantUrl(
+                                selectedPaymentMethod.qrisImage!,
+                                width: 600,
+                              ),
+                              fit: BoxFit.contain,
+                              loadingBuilder: (context, child, progress) =>
+                                  progress == null
+                                  ? child
+                                  : const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                              errorBuilder: (context, error, stack) => Center(
+                                child: Text(
+                                  'QR gagal dimuat',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Minta pelanggan scan QR di atas',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: AppFont.w600,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               // Daftar metode dalam kategori (Transfer / E-Wallet)
               if (showCategoryList) ...[
@@ -263,11 +316,11 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.orange.shade50 : Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: isSelected ? AppPalette.primarySoft : Colors.white,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSelected ? Colors.orange.shade400 : Colors.grey.shade300,
-              width: isSelected ? 2 : 1,
+              color: isSelected ? AppPalette.primary : AppPalette.primaryBorder,
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Row(
@@ -333,7 +386,7 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected ? Colors.orange.shade600 : Colors.grey.shade400,
+          color: isSelected ? AppPalette.primary : Colors.grey.shade400,
           width: 2,
         ),
       ),
@@ -343,7 +396,7 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: Colors.orange.shade600,
+                  color: AppPalette.primary,
                   shape: BoxShape.circle,
                 ),
               ),

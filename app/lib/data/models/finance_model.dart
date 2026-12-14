@@ -826,11 +826,16 @@ class PiutangReport {
         json['created_at'] ??
         json['tr_created_at'] ??
         '';
+    // Estimasi selesai harus sama dengan yang tampil di detail pesanan
+    // (ready_at). created_at adalah tanggal masuk, jadi tidak dipakai sebagai
+    // estimasi agar status jatuh tempo tidak keliru.
     final tanggalEst =
         json['tr_estimate'] ??
         json['estimate_date'] ??
+        json['estimated_date'] ??
+        json['ready_at'] ??
+        json['dtr_ready_at'] ??
         json['tanggal_selesai'] ??
-        json['created_at'] ??
         '';
 
     return PiutangReport(

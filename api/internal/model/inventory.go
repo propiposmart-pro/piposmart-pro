@@ -28,6 +28,9 @@ type InventoryItem struct {
 	AverageUnitCost      float64    `gorm:"column:ii_average_unit_cost" json:"average_unit_cost"`
 	LastUnitCost         float64    `gorm:"column:ii_last_unit_cost" json:"last_unit_cost"`
 	LastPurchaseTotal    float64    `gorm:"column:ii_last_purchase_total" json:"last_purchase_total"`
+	Supplier             string     `gorm:"column:ii_supplier;size:120" json:"supplier"`
+	Note                 string     `gorm:"column:ii_note;size:255" json:"note"`
+	Photo                string     `gorm:"column:ii_photo;size:255" json:"photo"`
 	InitialPurchaseTotal *float64   `gorm:"-" json:"purchase_total,omitempty"`
 	Status               int        `gorm:"column:ii_status;default:1" json:"status"`
 	CreatedAt            time.Time  `gorm:"column:ii_created;autoCreateTime" json:"created_at"`
@@ -112,3 +115,14 @@ type InventorySetting struct {
 }
 
 func (InventorySetting) TableName() string { return "ac_inventory_setting" }
+
+// InventoryUnit: daftar satuan inventory per outlet (Kelola Satuan).
+type InventoryUnit struct {
+	ID        string    `gorm:"column:iu_id;primaryKey;size:50" json:"id"`
+	OutletID  string    `gorm:"column:iu_outlet;size:20;index" json:"outlet_id"`
+	Name      string    `gorm:"column:iu_name;size:20" json:"name"`
+	Status    int       `gorm:"column:iu_status;default:1" json:"status"`
+	CreatedAt time.Time `gorm:"column:iu_created;autoCreateTime" json:"created_at"`
+}
+
+func (InventoryUnit) TableName() string { return "ac_inventory_unit" }

@@ -1,9 +1,9 @@
 package admin
 
 import (
+	"github.com/gin-gonic/gin"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"github.com/gin-gonic/gin"
 )
 
 type MasterLoginKeyController struct {

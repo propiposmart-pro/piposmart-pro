@@ -13,7 +13,7 @@ import (
 )
 
 type AIAnalystController struct {
-	svc    *service.AIAnalystService
+	svc     *service.AIAnalystService
 	initErr error
 }
 

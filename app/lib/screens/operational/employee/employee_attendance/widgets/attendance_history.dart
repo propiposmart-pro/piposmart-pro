@@ -124,7 +124,7 @@ Widget _emptyHistory() => Container(
   decoration: _historyCardDecoration(),
   child: const Column(
     children: [
-      EmptyArt(size: 120),
+      EmptyArt(icon: Icons.history_rounded, size: 120),
       SizedBox(height: 14),
       Text(
         'Belum ada riwayat',

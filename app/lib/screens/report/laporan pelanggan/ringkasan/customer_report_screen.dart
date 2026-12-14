@@ -377,11 +377,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         centerTitle: true,
@@ -399,18 +395,10 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
               onPressed: _isExporting ? null : () => _showExportSheet(provider),
               icon: _isExporting
                   ? const ReportExportIconSkeleton()
-                  : Image.asset(
-                      'assets/icons/ic_download.webp',
-                      width: 22,
-                      height: 22,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.download_rounded,
-                          size: 22,
-                          color: Colors.black87,
-                        );
-                      },
+                  : const Icon(
+                      Icons.file_download_outlined,
+                      size: 22,
+                      color: AppPalette.ink,
                     ),
             ),
           ),
@@ -674,6 +662,7 @@ class _TopCustomerTabContent extends StatelessWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: EmptyStateWidget.pelanggan(
+          icon: Icons.people_alt_outlined,
           title: 'Belum ada data pelanggan',
           message:
               'Data pelanggan akan muncul setelah ada transaksi pada periode laporan ini.',

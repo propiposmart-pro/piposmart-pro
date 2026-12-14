@@ -1,11 +1,11 @@
 package service
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"encoding/json" // Digunakan untuk konversi tipe
 	"errors"
 	"fmt"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 
 	"gorm.io/gorm"
 )

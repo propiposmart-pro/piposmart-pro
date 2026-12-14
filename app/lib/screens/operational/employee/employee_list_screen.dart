@@ -54,11 +54,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: darkColor,
-            size: 18,
-          ),
+          icon: const Icon(Icons.arrow_back, color: darkColor, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -113,14 +109,19 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         itemCount: 4,
                       )
                     else if (provider.employees.isEmpty)
-                      Column(
-                        children: [
-                          const SizedBox(height: 60),
-                          EmptyStateWidget(
+                      SizedBox(
+                        // Tinggi mengikuti layar agar area kosong tetap
+                        // bisa di-scroll dan tidak terkunci.
+                        height: MediaQuery.sizeOf(context).height * 0.55,
+                        child: Center(
+                          child: EmptyStateWidget(
+                            imagePath:
+                                'assets/no-data/empty_pegawai.webp',
+                            imageWidth: 200,
                             title: "Belum ada pegawai",
                             message: "Silahkan tambahkan pegawai baru.",
                           ),
-                        ],
+                        ),
                       )
                     else
                       ...provider.employees.map(
@@ -219,8 +220,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                           const SizedBox(height: 2),
                           Text(
                             outlet?.nama ?? 'Memuat outlet...',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 17,
@@ -230,8 +229,6 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                           if (outlet?.alamat?.trim().isNotEmpty == true)
                             Text(
                               outlet!.alamat!.trim(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.72),
                                 fontSize: 12,

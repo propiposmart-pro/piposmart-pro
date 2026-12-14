@@ -1,9 +1,9 @@
 package admin
 
 import (
+	"net/http"
 	"piposmart/internal/service/admin"
 	"piposmart/internal/utils"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -62,23 +62,23 @@ func (ctrl *ResetDataController) ResetOutletData(c *gin.Context) {
 		"reset_type": backup.ResetType,
 		"reason":     backup.Reason,
 		"deleted_records": gin.H{
-			"orders":                 backup.DeletedStats.Orders,
-			"customers":              backup.DeletedStats.Customers,
-			"expenses":               backup.DeletedStats.Expenses,
-			"detail_transaksi":       backup.DeletedStats.DetailTransaksi,
-			"dp_transaksi":           backup.DeletedStats.DPTransaksi,
-			"item_transaksi":         backup.DeletedStats.ItemTransaksi,
-			"log_transaksi":          backup.DeletedStats.LogTransaksi,
-			"diskon":                 backup.DeletedStats.Diskon,
-			"pegawai":                backup.DeletedStats.Pegawai,
-			"roles":                  backup.DeletedStats.Roles,
-			"layanan":                backup.DeletedStats.Layanan,
-			"jenis_produk":           backup.DeletedStats.JenisProduk,
-			"parfums":                backup.DeletedStats.Parfums,
-			"items":                  backup.DeletedStats.Items,
-			"metode_pembayaran":      backup.DeletedStats.MetodePembayaran,
-			"kategori_pengeluaran":   backup.DeletedStats.KategoriPengeluaran,
-			"notifications":          backup.DeletedStats.Notifications,
+			"orders":               backup.DeletedStats.Orders,
+			"customers":            backup.DeletedStats.Customers,
+			"expenses":             backup.DeletedStats.Expenses,
+			"detail_transaksi":     backup.DeletedStats.DetailTransaksi,
+			"dp_transaksi":         backup.DeletedStats.DPTransaksi,
+			"item_transaksi":       backup.DeletedStats.ItemTransaksi,
+			"log_transaksi":        backup.DeletedStats.LogTransaksi,
+			"diskon":               backup.DeletedStats.Diskon,
+			"pegawai":              backup.DeletedStats.Pegawai,
+			"roles":                backup.DeletedStats.Roles,
+			"layanan":              backup.DeletedStats.Layanan,
+			"jenis_produk":         backup.DeletedStats.JenisProduk,
+			"parfums":              backup.DeletedStats.Parfums,
+			"items":                backup.DeletedStats.Items,
+			"metode_pembayaran":    backup.DeletedStats.MetodePembayaran,
+			"kategori_pengeluaran": backup.DeletedStats.KategoriPengeluaran,
+			"notifications":        backup.DeletedStats.Notifications,
 		},
 		"reset_at": backup.ResetAt,
 	})

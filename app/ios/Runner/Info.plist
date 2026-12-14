@@ -58,7 +58,9 @@
     </array>
     <key>NSContactsUsageDescription</key>
     <string>Piposmart Pro mengakses kontak agar Anda bisa memilih kontak untuk didaftarkan sebagai pelanggan. Hanya kontak yang Anda pilih (nama dan nomor telepon) yang akan diunggah ke server Piposmart Pro dan disimpan sebagai data pelanggan laundry Anda.</string>
-    <key>NSCameraUsageDescription</key>
+    <key>NSMicrophoneUsageDescription</key>
+	<string>Piposmart Pro memakai mikrofon untuk mengirim pesan suara ke Customer Support.</string>
+	<key>NSCameraUsageDescription</key>
     <string>Piposmart Pro memerlukan akses kamera untuk scan QR struk dan mengambil foto saat upload gambar.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Piposmart Pro menggunakan lokasi untuk menentukan titik outlet dan memvalidasi absensi karyawan.</string>

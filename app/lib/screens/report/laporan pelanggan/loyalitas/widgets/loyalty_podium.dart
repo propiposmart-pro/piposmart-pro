@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -81,7 +82,7 @@ class _PodiumSlot extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: AppFont.w700,
             color: AppPalette.ink,
           ),
         ),
@@ -92,7 +93,7 @@ class _PodiumSlot extends StatelessWidget {
             loyaltyRupiah.format(item.totalNominal),
             style: const TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: AppPalette.primary,
             ),
           ),
@@ -104,7 +105,7 @@ class _PodiumSlot extends StatelessWidget {
             '${item.totalOrder} transaksi',
             style: const TextStyle(
               fontSize: 9,
-              fontWeight: FontWeight.w600,
+              fontWeight: AppFont.w600,
               color: AppPalette.muted,
             ),
           ),
@@ -129,7 +130,7 @@ class _PodiumSlot extends StatelessWidget {
             '$rank',
             style: TextStyle(
               fontSize: isFirst ? 32 : 24,
-              fontWeight: FontWeight.w900,
+              fontWeight: AppFont.w900,
               color: color,
             ),
           ),
@@ -171,7 +172,7 @@ class _CustomerAvatar extends StatelessWidget {
             loyaltyInitials(item.nama),
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: AppFont.w800,
               color: color,
             ),
           ),

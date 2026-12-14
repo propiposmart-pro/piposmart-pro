@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/data/models/customer_model.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
@@ -274,7 +275,7 @@ class NotaPreviewWidget extends StatelessWidget {
                   outletName,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: _kNotaText,
                   ),
                 ),
@@ -285,7 +286,7 @@ class NotaPreviewWidget extends StatelessWidget {
                     outletAddress,
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFont.w600,
                       color: _kNotaText,
                     ),
                     textAlign: TextAlign.center,
@@ -297,7 +298,7 @@ class NotaPreviewWidget extends StatelessWidget {
                     kontak,
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFont.w600,
                       color: _kNotaText,
                     ),
                   ),
@@ -308,7 +309,7 @@ class NotaPreviewWidget extends StatelessWidget {
                   trxCode,
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: AppFont.w600,
                     color: _kNotaMuted,
                   ),
                 ),
@@ -423,7 +424,7 @@ class NotaPreviewWidget extends StatelessWidget {
                     Text(
                       statusLabel,
                       style: TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: AppFont.w700,
                         color: statusColor,
                         fontSize: 14,
                       ),
@@ -433,7 +434,7 @@ class NotaPreviewWidget extends StatelessWidget {
                       Text(
                         'SIAP DIAMBIL',
                         style: TextStyle(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: AppFont.w600,
                           color: statusColor,
                           fontSize: 12,
                         ),
@@ -463,7 +464,7 @@ class NotaPreviewWidget extends StatelessWidget {
                       const Text(
                         'Sisa Bayar',
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppFont.w700,
                           fontSize: 13,
                           color: Colors.red,
                         ),
@@ -473,7 +474,7 @@ class NotaPreviewWidget extends StatelessWidget {
                           isDPBelumLunas ? sisaBayar : grandTotal,
                         ),
                         style: const TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppFont.w700,
                           fontSize: 13,
                           color: Colors.red,
                         ),
@@ -492,7 +493,7 @@ class NotaPreviewWidget extends StatelessWidget {
                     waFooter,
                     style: const TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: AppFont.w600,
                       color: _kNotaText,
                     ),
                     textAlign: TextAlign.center,
@@ -513,7 +514,7 @@ class NotaPreviewWidget extends StatelessWidget {
                         text: 'Piposmart Pro POS',
                         style: TextStyle(
                           color: AppPalette.primary,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                     ],
@@ -521,7 +522,9 @@ class NotaPreviewWidget extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 4),
+              // Ruang aman agar footer tidak menempel/terpotong di batas bawah
+              // preview maupun hasil gambar nota.
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -546,7 +549,7 @@ class NotaPreviewWidget extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+              fontWeight: bold ? AppFont.w800 : AppFont.w700,
               color: _kNotaText,
             ),
           ),
@@ -557,7 +560,7 @@ class NotaPreviewWidget extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: bold ? FontWeight.w800 : FontWeight.w700,
+                fontWeight: bold ? AppFont.w800 : AppFont.w700,
                 color: value.contains('Rp') ? AppPalette.primary : _kNotaText,
               ),
             ),
@@ -578,7 +581,7 @@ class NotaPreviewWidget extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: _kNotaText,
             ),
           ),
@@ -587,7 +590,7 @@ class NotaPreviewWidget extends StatelessWidget {
             ':',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: _kNotaText,
             ),
           ),
@@ -597,7 +600,7 @@ class NotaPreviewWidget extends StatelessWidget {
               value,
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFont.w700,
                 color: _kNotaText,
               ),
             ),
@@ -618,7 +621,7 @@ class _SectionLabel extends StatelessWidget {
     return Text(
       text,
       style: const TextStyle(
-        fontWeight: FontWeight.w800,
+        fontWeight: AppFont.w800,
         fontSize: 12,
         color: _kNotaText,
       ),
@@ -709,7 +712,7 @@ class _DetailItem extends StatelessWidget {
             '$mainName$durasiStr',
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: _kNotaText,
             ),
           ),
@@ -718,7 +721,7 @@ class _DetailItem extends StatelessWidget {
               parenNote,
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppFont.w600,
                 color: _kNotaMuted,
               ),
             ),
@@ -729,7 +732,7 @@ class _DetailItem extends StatelessWidget {
                 '$qtyStr $satuan x ${CurrencyFormatter.formatToRupiah(unitPrice)}',
                 style: const TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppFont.w600,
                   color: _kNotaMuted,
                 ),
               ),
@@ -737,7 +740,7 @@ class _DetailItem extends StatelessWidget {
                 CurrencyFormatter.formatToRupiah(subtotal),
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: AppFont.w700,
                   color: _kNotaText,
                 ),
               ),
@@ -778,7 +781,7 @@ class _OptionalItemsWidget extends StatelessWidget {
               '- $serviceName',
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: AppFont.w700,
                 color: _kNotaText,
               ),
             ),
@@ -805,7 +808,7 @@ class _OptionalItemsWidget extends StatelessWidget {
               '$prefix$itemName x $qty pcs$note',
               style: const TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontWeight: AppFont.w600,
                 color: _kNotaMuted,
               ),
             ),

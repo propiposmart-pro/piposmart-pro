@@ -50,7 +50,7 @@ class _PengeluaranFilterSheetState extends State<PengeluaranFilterSheet> {
 
   void _reset() {
     setState(() {
-      _periodMode = 'Minggu Ini';
+      _periodMode = 'Hari Ini';
       _bulan = DateTime.now().month;
       _tahun = DateTime.now().year;
       _tanggalMulai = null;
@@ -63,6 +63,8 @@ class _PengeluaranFilterSheetState extends State<PengeluaranFilterSheet> {
     final today = DateTime(now.year, now.month, now.day);
 
     switch (_periodMode) {
+      case 'Hari Ini':
+        return DateTimeRange(start: today, end: today);
       case 'Bulanan':
         final monthStart = DateTime(_tahun, _bulan, 1);
         final monthEnd = DateTime(_tahun, _bulan + 1, 0);
@@ -94,7 +96,11 @@ class _PengeluaranFilterSheetState extends State<PengeluaranFilterSheet> {
     DateTime? start;
     DateTime? end;
 
-    if (_periodMode == 'Custom') {
+    if (_periodMode == 'Hari Ini') {
+      final now = DateTime.now();
+      start = DateTime(now.year, now.month, now.day);
+      end = start;
+    } else if (_periodMode == 'Custom') {
       start = _tanggalMulai;
       end = _tanggalSelesai;
     }
@@ -255,11 +261,12 @@ class _PengeluaranFilterSheetState extends State<PengeluaranFilterSheet> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final double segmentWidth = constraints.maxWidth / 4;
+          final double segmentWidth = constraints.maxWidth / 5;
           int activeIndex = 0;
-          if (_periodMode == 'Bulanan') activeIndex = 1;
-          if (_periodMode == 'Tahunan') activeIndex = 2;
-          if (_periodMode == 'Custom') activeIndex = 3;
+          if (_periodMode == 'Minggu Ini') activeIndex = 1;
+          if (_periodMode == 'Bulanan') activeIndex = 2;
+          if (_periodMode == 'Tahunan') activeIndex = 3;
+          if (_periodMode == 'Custom') activeIndex = 4;
 
           return Stack(
             children: [
@@ -286,10 +293,11 @@ class _PengeluaranFilterSheetState extends State<PengeluaranFilterSheet> {
               ),
               Row(
                 children: [
-                  _toggleLabel('Minggu Ini', activeIndex == 0),
-                  _toggleLabel('Bulanan', activeIndex == 1),
-                  _toggleLabel('Tahunan', activeIndex == 2),
-                  _toggleLabel('Custom', activeIndex == 3),
+                  _toggleLabel('Hari Ini', activeIndex == 0),
+                  _toggleLabel('Minggu Ini', activeIndex == 1),
+                  _toggleLabel('Bulanan', activeIndex == 2),
+                  _toggleLabel('Tahunan', activeIndex == 3),
+                  _toggleLabel('Custom', activeIndex == 4),
                 ],
               ),
             ],

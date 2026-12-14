@@ -14,6 +14,7 @@ import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/currency_formatter.dart';
 import './diskon_form_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/diskon_ticket.dart';
 
 class DiskonListScreen extends StatefulWidget {
   const DiskonListScreen({super.key});
@@ -71,6 +72,7 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
 
     return ManagementScaffold(
       title: 'Diskon',
+      light: true,
       subtitle: '${items.length} promo  •  $activeCount aktif',
       actionLabel: canCreate ? 'Tambah Diskon' : null,
       onAction: canCreate ? () => _showModalForm() : null,
@@ -93,10 +95,13 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
               )
             else
               for (final item in items)
-                _buildDiskonCard(
-                  item,
-                  canUpdate: canUpdate,
-                  canDelete: canDelete,
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _buildDiskonCard(
+                    item,
+                    canUpdate: canUpdate,
+                    canDelete: canDelete,
+                  ),
                 ),
           ],
         ),
@@ -156,103 +161,34 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
     required bool canDelete,
   }) {
     final DateFormat formatter = DateFormat('dd MMM yyyy');
-    final String jadwalUtama = item.isRecurring
+    final String jadwal = item.isRecurring
         ? 'Setiap: ${item.hariText}'
-        : formatter.format(item.tanggalMulai);
-    final String? jadwalLanjutan = item.isRecurring
-        ? 'Sampai: ${formatter.format(item.tanggalAkhir)}'
         : item.tanggalMulai == item.tanggalAkhir
-        ? null
-        : 'Sampai: ${formatter.format(item.tanggalAkhir)}';
+        ? formatter.format(item.tanggalMulai)
+        : '${formatter.format(item.tanggalMulai)} - '
+              '${formatter.format(item.tanggalAkhir)}';
 
-    String displayNilai = item.nilai.toString().replaceAll(RegExp(r'\.0$'), '');
-    String potongan = item.tipe == "persen"
+    final String displayNilai = item.nilai.toString().replaceAll(
+      RegExp(r'\.0$'),
+      '',
+    );
+    final bool isPersen = item.tipe == "persen";
+    final String nilai = isPersen
         ? "$displayNilai%"
         : CurrencyFormatter.formatToRupiah(item.nilai);
+    final String keterangan = isPersen
+        ? 'Potongan $displayNilai% untuk setiap transaksi'
+        : 'Potongan ${CurrencyFormatter.formatToRupiah(item.nilai)} untuk setiap transaksi';
 
-    return ManagementCard(
-      padding: EdgeInsets.zero,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                width: 104,
-                padding: const EdgeInsets.all(10),
-                color: item.isActive ? AppPalette.primary : AppPalette.muted,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FittedBox(
-                      child: Text(
-                        potongan,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: AppFont.w900,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const Text(
-                      'POTONGAN',
-                      style: TextStyle(
-                        fontSize: 10,
-                        letterSpacing: 1,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 0, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.nama,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: AppFont.w800,
-                          color: AppPalette.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        [jadwalUtama, ?jadwalLanjutan].join('\n'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ManagementStatusPill(
-                        label: item.isActive ? 'Aktif' : 'Nonaktif',
-                        active: item.isActive,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.topCenter,
-                child: ManagementActionMenu(
-                  onEdit: canUpdate
-                      ? () => _showModalForm(existing: item)
-                      : null,
-                  onDelete: canDelete ? () => _confirmDelete(item.id) : null,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return DiskonTicket(
+      nilai: nilai,
+      nama: item.nama,
+      keterangan: keterangan,
+      jadwal: jadwal,
+      active: item.isActive,
+      expired: item.isExpired,
+      onUbah: canUpdate ? () => _showModalForm(existing: item) : null,
+      onHapus: canDelete ? () => _confirmDelete(item.id) : null,
     );
   }
 

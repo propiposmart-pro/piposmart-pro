@@ -5,7 +5,7 @@ import "time"
 type Transaksi struct {
 	ID               string     `gorm:"column:tr_id;primaryKey;size:60" json:"id"`
 	OutletID         string     `gorm:"column:tr_outlet;size:20;index:idx_trx_perf,priority:1;index:idx_trx_outlet_created,priority:1;index:idx_trx_outlet_customer_created,priority:1" json:"outlet_id"`
-	StatusOrder      string     `gorm:"column:tr_status_order;default:'Antrian';index:idx_trx_perf,priority:2" json:"status_order"`
+	StatusOrder      string     `gorm:"column:tr_status_order;default:'Diterima';index:idx_trx_perf,priority:2" json:"status_order"`
 	CreatedAt        time.Time  `gorm:"column:tr_created;autoCreateTime;index:idx_trx_perf,priority:3;index:idx_trx_outlet_created,priority:2;index:idx_trx_outlet_customer_created,priority:3" json:"created_at"`
 	PelangganID      string     `gorm:"column:tr_pelanggan;size:60;index:idx_trx_pelanggan;index:idx_trx_outlet_customer_created,priority:2" json:"pelanggan_id"`
 	ParfumID         *string    `gorm:"column:tr_parfum;size:40" json:"parfum_id,omitempty"`

@@ -67,11 +67,7 @@ class _UpcomingPayrollDetailScreenState
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: AppPalette.ink,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         actions: const [],

@@ -112,12 +112,17 @@ Widget pendapatanDateField({
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: AppFont.w700,
-                    color: Color(0xFF9B8E88),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: AppFont.w700,
+                      color: Color(0xFF9B8E88),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 3),

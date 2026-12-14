@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/ringkasan_model.dart';
 
@@ -14,13 +15,13 @@ class RingkasanTransaksiDetailWidget extends StatelessWidget {
     return Column(
       children: [
         _section('Info Transaksi', [
-          _row('Transaksi Reguler', _count(transaksi.reguler)),
-          _row('Transaksi Lunas Dibatalkan', _count(transaksi.lunasDibatalkan)),
-          _row('Transaksi Tidak Lunas', _count(transaksi.tidakLunas)),
-          _row('Transaksi DP (Down Payment)', _count(transaksi.dp)),
-          _row('Transaksi Deposit Satuan', _count(transaksi.depositSatuan)),
-          _row('Transaksi Deposit Nominal', _count(transaksi.depositNominal)),
-          _row('Total Transaksi', _count(transaksi.total), bold: true),
+          _row('TR Reguler', _count(transaksi.reguler)),
+          _row('TR Lunas Dibatalkan', _count(transaksi.lunasDibatalkan)),
+          _row('TR Tidak Lunas', _count(transaksi.tidakLunas)),
+          _row('TR DP (Down Payment)', _count(transaksi.dp)),
+          _row('TR Deposit Satuan', _count(transaksi.depositSatuan)),
+          _row('TR Deposit Nominal', _count(transaksi.depositNominal)),
+          _row('Total TR', _count(transaksi.total), bold: true),
         ]),
         _section('Deposit', [
           _row(
@@ -51,7 +52,7 @@ class RingkasanTransaksiDetailWidget extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontWeight: FontWeight.w800,
+            fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),
         ),
@@ -79,7 +80,7 @@ class RingkasanTransaksiDetailWidget extends StatelessWidget {
           style: TextStyle(
             color: AppPalette.ink,
             fontSize: 13,
-            fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            fontWeight: bold ? AppFont.w800 : AppFont.w600,
           ),
         ),
       ],

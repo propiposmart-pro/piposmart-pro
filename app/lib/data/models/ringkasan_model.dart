@@ -15,15 +15,14 @@ class RingkasanChartPoint {
     required this.pengeluaran,
   });
 
-  factory RingkasanChartPoint.fromJson(Map<String, dynamic> j) =>
-      RingkasanChartPoint(
-        date:
-            DateTime.tryParse('${j['date']}'.split('T').first) ??
-            DateTime.now(),
-        penjualan: _d(j['omset']),
-        pendapatan: _d(j['income']),
-        pengeluaran: _d(j['expense']),
-      );
+  factory RingkasanChartPoint.fromJson(
+    Map<String, dynamic> j,
+  ) => RingkasanChartPoint(
+    date: DateTime.tryParse('${j['date']}'.split('T').first) ?? DateTime.now(),
+    penjualan: _d(j['omset']),
+    pendapatan: _d(j['income']),
+    pengeluaran: _d(j['expense']),
+  );
 }
 
 class RingkasanKeuangan {

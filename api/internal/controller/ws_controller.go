@@ -1,9 +1,9 @@
 package controller
 
 import (
-	"piposmart/internal/utils"
 	"fmt"
 	"net/http"
+	"piposmart/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -48,7 +48,7 @@ func HandleWS(c *gin.Context) {
 		defer utils.AppHub.Unregister(outletID, conn)
 		defer utils.Recover("ws_reader")
 		for {
-			// Kita tidak mengharapkan data dari mobile, 
+			// Kita tidak mengharapkan data dari mobile,
 			// tapi kita butuh ReadMessage untuk mendeteksi jika koneksi putus
 			_, _, err := conn.ReadMessage()
 			if err != nil {

@@ -493,36 +493,34 @@ class _MonthYearPicker extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 340;
         final month = _SelectTile(
-            label: 'Bulan',
-            value: monthName(selectedMonth),
-            child: DropdownButton<int>(
-              value: selectedMonth,
-              isExpanded: true,
-              isDense: true,
-              itemHeight: 52,
-              menuMaxHeight: 320,
-              dropdownColor: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              underline: const SizedBox.shrink(),
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
-              items: [
-                for (var month = 1; month <= 12; month++)
-                  DropdownMenuItem(value: month, child: Text(monthName(month))),
-              ],
-              onChanged: (value) {
-                if (value != null) onMonthChanged(value);
-              },
-            ),
-          );
+          label: 'Bulan',
+          value: monthName(selectedMonth),
+          child: DropdownButton<int>(
+            value: selectedMonth,
+            isExpanded: true,
+            isDense: true,
+            itemHeight: 52,
+            menuMaxHeight: 320,
+            dropdownColor: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            underline: const SizedBox.shrink(),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded),
+            items: [
+              for (var month = 1; month <= 12; month++)
+                DropdownMenuItem(value: month, child: Text(monthName(month))),
+            ],
+            onChanged: (value) {
+              if (value != null) onMonthChanged(value);
+            },
+          ),
+        );
         final year = _YearDropdownTile(
-            selectedYear: selectedYear,
-            availableYears: availableYears,
-            onChanged: onYearChanged,
-          );
+          selectedYear: selectedYear,
+          availableYears: availableYears,
+          onChanged: onYearChanged,
+        );
         return compact
-            ? Column(
-                children: [month, const SizedBox(height: 10), year],
-              )
+            ? Column(children: [month, const SizedBox(height: 10), year])
             : Row(
                 children: [
                   Expanded(flex: 3, child: month),
@@ -662,19 +660,17 @@ class _DateRangePickerRow extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 340;
         final start = _DatePickerTile(
-            title: 'Tanggal Mulai',
-            label: startLabel,
-            onTap: onStartTap,
-          );
+          title: 'Tanggal Mulai',
+          label: startLabel,
+          onTap: onStartTap,
+        );
         final end = _DatePickerTile(
-            title: 'Tanggal Selesai',
-            label: endLabel,
-            onTap: onEndTap,
-          );
+          title: 'Tanggal Selesai',
+          label: endLabel,
+          onTap: onEndTap,
+        );
         return compact
-            ? Column(
-                children: [start, const SizedBox(height: 10), end],
-              )
+            ? Column(children: [start, const SizedBox(height: 10), end])
             : Row(
                 children: [
                   Expanded(child: start),

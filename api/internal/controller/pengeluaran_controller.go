@@ -1,11 +1,11 @@
 package controller
 
 import (
+	"encoding/json"
+	"net/http"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
-	"encoding/json"
-	"net/http"
 	"strings"
 	"time"
 
@@ -37,16 +37,18 @@ func (ctrl *PengeluaranController) Create(c *gin.Context) {
 	keterangan := c.PostForm("keterangan")
 	tanggalStr := c.PostForm("tanggal")
 
-	if kategoriID == "" || totalStr == "" || keterangan == "" {
-		utils.ErrorResponse(c, 400, "Kategori, Total, dan Keterangan wajib diisi")
+	judul := strings.TrimSpace(c.PostForm("judul"))
+	if keterangan == "" {
+		keterangan = judul
+	}
+	if kategoriID == "" || totalStr == "" || (keterangan == "" && judul == "") {
+		utils.ErrorResponse(c, 400, "Kategori, nama pengeluaran, dan biaya wajib diisi")
 		return
 	}
 
 	total := utils.ToFloat64(totalStr)
-	var tgl time.Time
-	if tanggalStr != "" {
-		tgl, _ = time.Parse("2006-01-02", tanggalStr)
-	} else {
+	tgl, ok := parseExpenseDate(tanggalStr)
+	if !ok {
 		tgl = time.Now()
 	}
 
@@ -70,6 +72,10 @@ func (ctrl *PengeluaranController) Create(c *gin.Context) {
 		KategoriID:     kategoriID,
 		Total:          total,
 		Keterangan:     keterangan,
+		Judul:          judul,
+		MetodeBayar:    strings.TrimSpace(c.PostForm("metode_bayar")),
+		Kuantitas:      utils.ToFloat64(c.PostForm("kuantitas")),
+		Satuan:         strings.TrimSpace(c.PostForm("satuan")),
 		Tanggal:        tgl,
 		Bukti:          datatypes.JSON(buktiJSON),
 		UserUpdate:     actorID,
@@ -124,13 +130,20 @@ func (ctrl *PengeluaranController) Update(c *gin.Context) {
 	}
 
 	total := utils.ToFloat64(c.PostForm("total"))
-	tgl, _ := time.Parse("2006-01-02", c.PostForm("tanggal"))
+	tgl, ok := parseExpenseDate(c.PostForm("tanggal"))
+	if !ok {
+		tgl = existing.Tanggal
+	}
 
 	p, err := ctrl.svc.Update(id, model.Pengeluaran{
 		OutletID:       outletID.(string),
 		KategoriID:     c.PostForm("kategori_id"),
 		Total:          total,
 		Keterangan:     c.PostForm("keterangan"),
+		Judul:          strings.TrimSpace(c.PostForm("judul")),
+		MetodeBayar:    strings.TrimSpace(c.PostForm("metode_bayar")),
+		Kuantitas:      utils.ToFloat64(c.PostForm("kuantitas")),
+		Satuan:         strings.TrimSpace(c.PostForm("satuan")),
 		Tanggal:        tgl,
 		Bukti:          bJSON,
 		UserUpdate:     actorID,
@@ -193,4 +206,19 @@ func (ctrl *PengeluaranController) Delete(c *gin.Context) {
 	}
 
 	utils.JSONResponse(c, 200, "Pengeluaran berhasil dihapus", nil)
+}
+
+// parseExpenseDate menerima "yyyy-MM-dd" atau "yyyy-MM-dd HH:mm" (WIB).
+func parseExpenseDate(raw string) (time.Time, bool) {
+	raw = strings.TrimSpace(raw)
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		loc = time.FixedZone("WIB", 7*3600)
+	}
+	for _, layout := range []string{"2006-01-02 15:04", "2006-01-02T15:04", "2006-01-02"} {
+		if t, err := time.ParseInLocation(layout, raw, loc); err == nil {
+			return t, true
+		}
+	}
+	return time.Time{}, false
 }

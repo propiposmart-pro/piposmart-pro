@@ -1,10 +1,10 @@
 package service
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"errors"
 	"fmt"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strings"
 	"time"
 
@@ -54,7 +54,15 @@ func normalizeServiceUnit(unit string) (string, error) {
 	case "m", "meter", "mtr", "m2", "m²":
 		return "m", nil
 	default:
-		return "", fmt.Errorf("satuan %q tidak valid", unit)
+		// Satuan buatan sendiri (mis. Helai, Set): dipakai apa adanya.
+		custom := strings.TrimSpace(unit)
+		if custom == "" {
+			return "", fmt.Errorf("satuan tidak boleh kosong")
+		}
+		if len([]rune(custom)) > 30 {
+			return "", fmt.Errorf("nama satuan maksimal 30 karakter")
+		}
+		return custom, nil
 	}
 }
 

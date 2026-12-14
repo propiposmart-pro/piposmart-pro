@@ -28,11 +28,7 @@ class LayananMenuScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppPalette.ink,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -127,7 +123,7 @@ class LayananMenuScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Kelola seluruh layanan laundry Anda di sini.',
+                  'Kelola seluruh layanan Anda di sini.',
                   style: TextStyle(
                     color: AppPalette.muted,
                     fontSize: 12,

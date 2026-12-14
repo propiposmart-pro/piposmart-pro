@@ -85,90 +85,212 @@ class PengeluaranItemDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final allExpenses = context.watch<PengeluaranProvider>().expenses;
-
-    final currentItem = allExpenses.firstWhere(
-      (e) => e.id == item.id,
-      orElse: () => item,
-    );
-
+    final currentItem = context
+        .watch<PengeluaranProvider>()
+        .expenses
+        .firstWhere((e) => e.id == item.id, orElse: () => item);
+    final date = DateFormat(
+      'dd MMM yyyy, HH:mm',
+      'id',
+    ).format(currentItem.tanggal.toLocal());
+    final qty = currentItem.kuantitas > 0
+        ? '${currentItem.kuantitas == currentItem.kuantitas.roundToDouble() ? currentItem.kuantitas.toInt() : currentItem.kuantitas} ${currentItem.satuan}'
+              .trim()
+        : '-';
+    final note = currentItem.judul.trim().isNotEmpty
+        ? currentItem.keterangan
+        : '';
     return AppScaffold(
-      backgroundColor: _surface,
+      backgroundColor: const Color(0xFFF1F2F4),
       appBar: AppBar(
-        backgroundColor: _surface,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
         elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          "Detail Pengeluaran",
-          style: TextStyle(color: _ink, fontWeight: AppFont.w800, fontSize: 16),
-        ),
+        centerTitle: false,
+        titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: _ink, size: 20),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back, size: 20),
+          color: _ink,
         ),
-        actions: currentItem.isPayrollSource
-            ? [
-                Container(
-                  margin: const EdgeInsets.only(right: 16),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppPalette.primarySoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text(
-                    'Payroll',
-                    style: TextStyle(
-                      color: AppPalette.primary,
-                      fontSize: 11,
-                      fontWeight: AppFont.w800,
-                    ),
-                  ),
-                ),
-              ]
-            : [
-                IconButton(
-                  onPressed: () {
-                    if (auth.hasAccess('pengeluaran', 'delete')) {
-                      _showDeleteConfirm(context, currentItem);
-                    } else {
-                      CustomToast.show(
-                        context,
-                        message: "Akses ditolak. Hanya Admin/Owner.",
-                        isError: true,
-                      );
-                    }
-                  },
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppPalette.danger,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
+        title: const Text(
+          'Detail Pengeluaran',
+          style: TextStyle(fontSize: 17, fontWeight: AppFont.w700, color: _ink),
+        ),
       ),
-      body: Stack(
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          color: Colors.white,
+          child: currentItem.isPayrollSource
+              ? SizedBox(
+                  height: 46,
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        Navigator.pushNamed(context, '/pegawai-gaji'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.payments_rounded, size: 20),
+                    label: const Text('Buka Penggajian'),
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: FilledButton(
+                          onPressed: () {
+                            if (!auth.hasAccess('pengeluaran', 'delete')) {
+                              CustomToast.show(
+                                context,
+                                message: 'Akses ditolak. Hanya Admin/Owner.',
+                                isError: true,
+                              );
+                              return;
+                            }
+                            _confirmDelete(context, currentItem);
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            'Hapus',
+                            style: TextStyle(fontWeight: AppFont.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 46,
+                        child: OutlinedButton(
+                          onPressed: () {
+                            if (!auth.hasAccess('pengeluaran', 'update')) {
+                              CustomToast.show(
+                                context,
+                                message: 'Akses ditolak. Hubungi Admin.',
+                                isError: true,
+                              );
+                              return;
+                            }
+                            HapticFeedback.lightImpact();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    PengeluaranFormScreen(item: currentItem),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _ink,
+                            side: const BorderSide(color: Color(0xFFD5DAE0)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            'Edit',
+                            style: TextStyle(fontWeight: AppFont.w700),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 132),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0F000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeroCard(currentItem),
-                const SizedBox(height: 22),
-                _buildSectionLabel("Keterangan"),
-                const SizedBox(height: 10),
-                _buildNoteCard(
-                  currentItem.keterangan,
-                  currentItem.userUpdateNama,
+                const Center(
+                  child: Text(
+                    'Jumlah Pengeluaran',
+                    style: TextStyle(fontSize: 12.5, color: _muted),
+                  ),
                 ),
-                const SizedBox(height: 22),
-                _buildSectionLabel("Lampiran Bukti"),
+                const SizedBox(height: 4),
+                Center(
+                  child: Text(
+                    '-${CurrencyFormatter.formatToRupiah(currentItem.total)}',
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: AppFont.w800,
+                      color: _ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: Color(0xFFEDEFF2)),
+                const SizedBox(height: 6),
+                _row('No Ref', currentItem.id),
+                _row('Nama Pengeluaran', currentItem.nama),
+                _row('Tanggal dan Waktu', date),
+                _row(
+                  'Kategori',
+                  '',
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primarySoft,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      currentItem.isPayrollSource
+                          ? 'Payroll'
+                          : currentItem.kategoriNama,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: AppFont.w700,
+                        color: _primary,
+                      ),
+                    ),
+                  ),
+                ),
+                _row('Jumlah Pengeluaran', qty),
+                _row(
+                  'Metode Pembayaran',
+                  currentItem.metodeBayar.isEmpty
+                      ? '-'
+                      : currentItem.metodeBayar,
+                ),
+                _row('Keterangan', note.trim().isEmpty ? '-' : note),
+                _row('Dicatat oleh', currentItem.userUpdateNama),
                 const SizedBox(height: 10),
+                const Text(
+                  'Foto Pengeluaran',
+                  style: TextStyle(fontSize: 12.5, color: _muted),
+                ),
+                const SizedBox(height: 8),
                 if (currentItem.bukti.isEmpty && currentItem.isPayrollSource)
                   _buildPayrollSlipAttachment(context, currentItem)
                 else if (currentItem.bukti.isEmpty)
@@ -178,188 +300,121 @@ class PengeluaranItemDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: _buildBottomAction(context, auth, currentItem),
-          ),
         ],
       ),
     );
   }
 
-  Widget _buildHeroCard(Pengeluaran currentItem) {
-    final dateText = DateFormat(
-      'EEEE, dd MMM yyyy, HH:mm',
-      'id',
-    ).format(currentItem.createdAt.toLocal());
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppPalette.brandGradient,
-        ),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: _primary.withValues(alpha: 0.22),
-            blurRadius: 22,
-            offset: const Offset(0, 12),
+  Widget _row(String label, String value, {Widget? trailing}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 5,
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 12.5, color: _muted),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.receipt_long_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  currentItem.kategoriNama,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+        ),
+        Expanded(
+          flex: 6,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child:
+                trailing ??
+                Text(
+                  value,
+                  textAlign: TextAlign.right,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: AppFont.w900,
-                    height: 1.15,
+                    fontSize: 12.5,
+                    fontWeight: AppFont.w600,
+                    color: _ink,
                   ),
                 ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    Pengeluaran currentItem,
+  ) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 36),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 40,
+                color: AppPalette.danger,
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            CurrencyFormatter.formatToRupiah(currentItem.total),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: AppFont.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.calendar_today_rounded,
-                  color: Colors.white,
-                  size: 14,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    dateText,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: AppFont.w800,
+              const SizedBox(height: 10),
+              const Text(
+                'Apakah Anda yakin untuk menghapus pengeluaran ini?',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, fontWeight: AppFont.w600),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _ink,
+                        side: const BorderSide(color: Color(0xFFD5DAE0)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Batalkan'),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionLabel(String label) {
-    return Text(
-      label,
-      style: const TextStyle(
-        fontWeight: AppFont.w900,
-        fontSize: 13,
-        color: _ink,
-      ),
-    );
-  }
-
-  Widget _buildNoteCard(String note, String userUpdateNama) {
-    final rawText = note.trim();
-    final text = rawText.isEmpty
-        ? "Tidak ada catatan tambahan"
-        : rawText.startsWith('Pembayaran gaji ')
-        ? rawText.replaceFirst(' - ', '\n')
-        : rawText;
-    final inputBy =
-        userUpdateNama.trim().isEmpty ||
-            userUpdateNama.trim().toLowerCase() == 'system'
-        ? 'Sistem'
-        : userUpdateNama.trim();
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF304050).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 14,
-              color: note.trim().isEmpty ? _muted : _ink,
-              height: 1.55,
-              fontWeight: AppFont.w600,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              const Icon(Icons.person_outline_rounded, size: 15, color: _muted),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'Diinput oleh $inputBy',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: _muted,
-                    fontWeight: AppFont.w600,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Iya'),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
+    if (yes != true || !context.mounted) return;
+    final res = await context.read<PengeluaranProvider>().deleteExpense(
+      currentItem.id,
+    );
+    if (!context.mounted) return;
+    if (res['success'] == true) {
+      CustomToast.show(context, message: 'Pengeluaran dihapus');
+      Navigator.pop(context, true);
+    } else {
+      CustomToast.show(
+        context,
+        message: res['message']?.toString() ?? 'Gagal menghapus',
+        isError: true,
+      );
+    }
   }
 
   Widget _buildCompactThumbnail(BuildContext context, String path) {
@@ -619,155 +674,4 @@ class PengeluaranItemDetailScreen extends StatelessWidget {
       ],
     ),
   );
-
-  Widget _buildBottomAction(
-    BuildContext context,
-    AuthProvider auth,
-    Pengeluaran currentItem,
-  ) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            _surface.withValues(alpha: 0),
-            _surface.withValues(alpha: 0.96),
-            _surface,
-          ],
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 10),
-        child: SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: ElevatedButton(
-            onPressed: () {
-              HapticFeedback.mediumImpact();
-              if (currentItem.isPayrollSource) {
-                Navigator.pushNamed(context, '/pegawai-gaji');
-                return;
-              }
-              if (auth.hasAccess('pengeluaran', 'update')) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        PengeluaranFormScreen(item: currentItem),
-                  ),
-                ).then((shouldToast) {
-                  if (shouldToast == true && context.mounted) {
-                    CustomToast.show(
-                      context,
-                      message: "Data berhasil diperbarui",
-                    );
-                  }
-                });
-              } else {
-                CustomToast.show(
-                  context,
-                  message: "Akses ditolak. Hubungi Admin.",
-                  isError: true,
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _primary,
-              foregroundColor: Colors.white,
-              elevation: 8,
-              shadowColor: _primary.withValues(alpha: 0.32),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  currentItem.isPayrollSource
-                      ? Icons.payments_rounded
-                      : Icons.edit_note_rounded,
-                  size: 22,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  currentItem.isPayrollSource
-                      ? "Buka Penggajian"
-                      : "Perbarui Data",
-                  style: const TextStyle(
-                    fontWeight: AppFont.w900,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showDeleteConfirm(BuildContext context, Pengeluaran currentItem) {
-    if (currentItem.isPayrollSource) {
-      CustomToast.show(
-        context,
-        message:
-            'Pengeluaran dari Penggajian tidak bisa dihapus dari menu Pengeluaran.',
-        isError: true,
-      );
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text(
-          "Hapus Pengeluaran?",
-          style: TextStyle(fontWeight: AppFont.w900),
-        ),
-        content: const Text("Data ini akan dihapus permanen dari sistem."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              "Batal",
-              style: TextStyle(color: Colors.grey, fontWeight: AppFont.w700),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              final res = await context
-                  .read<PengeluaranProvider>()
-                  .deleteExpense(currentItem.id);
-              if (res['success']) {
-                if (context.mounted) {
-                  CustomToast.show(context, message: "Berhasil dihapus");
-                  Navigator.pop(context, true);
-                }
-              } else {
-                if (context.mounted) {
-                  CustomToast.show(
-                    context,
-                    message: res['message'] ?? "Gagal hapus",
-                    isError: true,
-                  );
-                }
-              }
-            },
-            child: const Text(
-              "Hapus",
-              style: TextStyle(
-                color: AppPalette.danger,
-                fontWeight: AppFont.w900,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

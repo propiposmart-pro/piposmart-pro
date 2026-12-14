@@ -295,6 +295,7 @@ func (s *InventoryService) CreateItem(item model.InventoryItem, actorID, actorTy
 	item.Name = strings.TrimSpace(item.Name)
 	item.Unit = strings.TrimSpace(item.Unit)
 	item.UsageUnit = strings.TrimSpace(item.UsageUnit)
+	item.Supplier, item.Note, item.Photo = strings.TrimSpace(item.Supplier), strings.TrimSpace(item.Note), ""
 	if item.Name == "" || item.CategoryID == "" || item.Unit == "" {
 		return item, fmt.Errorf("nama, kategori, dan satuan wajib diisi")
 	}
@@ -362,10 +363,11 @@ func (s *InventoryService) UpdateItem(outletID, itemID string, input model.Inven
 		if err := inventoryItemNameConflict(tx, outletID, input.Name, itemID); err != nil {
 			return err
 		}
-		if err := tx.Model(&item).Updates(map[string]any{"ii_name": input.Name, "ii_category_id": input.CategoryID, "ii_unit": input.Unit, "ii_usage_unit": input.UsageUnit, "ii_usage_conversion": input.UsageConversion, "ii_minimum_stock": input.MinimumStock}).Error; err != nil {
+		if err := tx.Model(&item).Updates(map[string]any{"ii_name": input.Name, "ii_category_id": input.CategoryID, "ii_unit": input.Unit, "ii_usage_unit": input.UsageUnit, "ii_usage_conversion": input.UsageConversion, "ii_minimum_stock": input.MinimumStock, "ii_supplier": strings.TrimSpace(input.Supplier), "ii_note": strings.TrimSpace(input.Note)}).Error; err != nil {
 			return friendlyInventoryItemWriteError(err)
 		}
 		item.Name, item.CategoryID, item.Unit, item.UsageUnit, item.UsageConversion, item.MinimumStock = input.Name, input.CategoryID, input.Unit, input.UsageUnit, input.UsageConversion, input.MinimumStock
+		item.Supplier, item.Note = strings.TrimSpace(input.Supplier), strings.TrimSpace(input.Note)
 		return nil
 	})
 	return item, err
@@ -826,4 +828,16 @@ func (s *InventoryService) SaveSetting(setting model.InventorySetting) error {
 		}
 		return tx.Model(&model.InventorySetting{}).Where("is_outlet = ?", setting.OutletID).Updates(updates).Error
 	})
+}
+
+// SetItemPhoto menyimpan path foto barang.
+func (s *InventoryService) SetItemPhoto(outletID, itemID, photo string) error {
+	result := s.db.Model(&model.InventoryItem{}).Where("ii_id = ? AND ii_outlet = ?", itemID, outletID).Update("ii_photo", photo)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return fmt.Errorf("barang tidak ditemukan")
+	}
+	return nil
 }

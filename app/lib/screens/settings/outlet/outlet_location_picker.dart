@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:geolocator/geolocator.dart';
@@ -200,7 +201,7 @@ class _OutletLocationPickerState extends State<OutletLocationPicker> {
                               'Gunakan lokasi saya',
                               style: TextStyle(
                                 color: Color(0xFF34495E),
-                                fontWeight: FontWeight.w700,
+                                fontWeight: AppFont.w700,
                                 fontSize: 13,
                               ),
                             ),
@@ -258,7 +259,7 @@ class _OutletLocationPickerState extends State<OutletLocationPicker> {
                         'Lokasi outlet terpilih',
                         style: TextStyle(
                           color: Color(0xFF34495E),
-                          fontWeight: FontWeight.w700,
+                          fontWeight: AppFont.w700,
                           fontSize: 15,
                         ),
                       ),

@@ -6,7 +6,7 @@ import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
-import 'package:piposmart_pro/shared/widgets/app_page_bar.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -108,83 +108,84 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       backgroundColor: AppPalette.surface,
-      appBar: AppPageBar(
-        title: 'Analitik Inventory',
-        actions: [
-          IconButton(
-            tooltip: 'Export analitik',
-            onPressed: _loading || _data.isEmpty || _isExporting
-                ? null
-                : _showExportSheet,
-            icon: _isExporting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Image.asset(
-                    'assets/icons/ic_download.webp',
-                    width: 22,
-                    height: 22,
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.download_rounded,
-                      color: AppPalette.primary,
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
       body: SafeArea(
-        top: false,
-        child: _loading && _data.isEmpty
-            ? const InventoryAnalyticsSkeleton()
-            : _error != null && _data.isEmpty
-            ? _errorState()
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    18,
-                    12,
-                    18,
-                    MediaQuery.viewPaddingOf(context).bottom + 32,
-                  ),
-                  children: [
-                    if (_loading) ...[
-                      const LinearProgressIndicator(
-                        minHeight: 2,
-                        color: AppPalette.primary,
-                        backgroundColor: AppPalette.primaryPale,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    _summaryCards(),
-                    const SizedBox(height: 12),
-                    InventoryAnalyticsPeriodCard(
-                      label: _periodLabel,
-                      onChange: _showPeriodPicker,
-                    ),
-                    const SizedBox(height: 18),
-                    _ownerInsights(),
-                    const SizedBox(height: 26),
-                    _sectionTitle(
-                      'Kategori Paling Aktif',
-                      'Setiap stok masuk, dipakai, atau disesuaikan dihitung satu kali, termasuk riwayat barang yang sudah diarsipkan.',
-                    ),
-                    const SizedBox(height: 10),
-                    ..._categoryCards(),
-                    const SizedBox(height: 24),
-                    _sectionTitle(
-                      'Barang Paling Sering Dipakai',
-                      'Peringkat periode ini. Barang arsip tetap ditampilkan untuk menjaga histori.',
-                    ),
-                    const SizedBox(height: 10),
-                    _topItems(),
-                  ],
+        child: Column(
+          children: [
+            InventoryPageHeader(
+              title: 'Analitik Inventory',
+              actions: [
+                IconButton(
+                  tooltip: 'Export analitik',
+                  onPressed: _loading || _data.isEmpty || _isExporting
+                      ? null
+                      : _showExportSheet,
+                  icon: _isExporting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.file_download_outlined,
+                          size: 22,
+                          color: AppPalette.ink,
+                        ),
                 ),
-              ),
+                const SizedBox(width: 4),
+              ],
+            ),
+            Expanded(
+              child: _loading && _data.isEmpty
+                  ? const InventoryAnalyticsSkeleton()
+                  : _error != null && _data.isEmpty
+                  ? _errorState()
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          18,
+                          12,
+                          18,
+                          MediaQuery.viewPaddingOf(context).bottom + 32,
+                        ),
+                        children: [
+                          if (_loading) ...[
+                            const LinearProgressIndicator(
+                              minHeight: 2,
+                              color: AppPalette.primary,
+                              backgroundColor: AppPalette.primaryPale,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          _summaryCards(),
+                          const SizedBox(height: 12),
+                          InventoryAnalyticsPeriodCard(
+                            label: _periodLabel,
+                            onChange: _showPeriodPicker,
+                          ),
+                          const SizedBox(height: 18),
+                          _ownerInsights(),
+                          const SizedBox(height: 26),
+                          _sectionTitle(
+                            'Kategori Paling Aktif',
+                            'Setiap stok masuk, dipakai, atau disesuaikan dihitung satu kali, termasuk riwayat barang yang sudah diarsipkan.',
+                          ),
+                          const SizedBox(height: 10),
+                          ..._categoryCards(),
+                          const SizedBox(height: 24),
+                          _sectionTitle(
+                            'Barang Paling Sering Dipakai',
+                            'Peringkat periode ini. Barang arsip tetap ditampilkan untuk menjaga histori.',
+                          ),
+                          const SizedBox(height: 10),
+                          _topItems(),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -230,16 +231,16 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                       'Aktivitas stok',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFFFFD9CD),
+                        color: Color(0xCCFFFFFF),
                         fontWeight: AppFont.w600,
                       ),
                     ),
                     Text(
                       '$total aktivitas',
                       style: const TextStyle(
-                        fontSize: 25,
+                        fontSize: 22,
                         color: Colors.white,
-                        fontWeight: AppFont.w800,
+                        fontWeight: AppFont.w700,
                       ),
                     ),
                   ],
@@ -330,7 +331,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
               style: const TextStyle(
                 fontSize: 18,
                 color: Colors.white,
-                fontWeight: AppFont.w800,
+                fontWeight: AppFont.w700,
               ),
             ),
           ],
@@ -361,7 +362,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
           style: const TextStyle(
             fontSize: 15,
             color: Colors.white,
-            fontWeight: AppFont.w800,
+            fontWeight: AppFont.w700,
           ),
         ),
       ],
@@ -400,14 +401,14 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
+        boxShadow: kPipoCardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Sorotan untuk Owner',
-            style: TextStyle(fontSize: 15, fontWeight: AppFont.w800),
+            style: TextStyle(fontSize: 15, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -471,7 +472,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
     children: [
       Text(
         title,
-        style: const TextStyle(fontSize: 18, fontWeight: AppFont.w800),
+        style: const TextStyle(fontSize: 18, fontWeight: AppFont.w700),
       ),
       const SizedBox(height: 3),
       Text(
@@ -508,7 +509,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: const Color(0xFFECEEF1)),
+          boxShadow: kPipoCardShadow,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +529,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                 style: TextStyle(
                   fontSize: 15,
                   color: entry.key == 0 ? Colors.white : AppPalette.primary,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                 ),
               ),
             ),
@@ -610,7 +611,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
           style: TextStyle(
             fontSize: 14,
             color: color,
-            fontWeight: AppFont.w800,
+            fontWeight: AppFont.w700,
           ),
         ),
         const SizedBox(height: 2),
@@ -633,7 +634,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFECEEF1)),
+        boxShadow: kPipoCardShadow,
       ),
       child: Column(
         children: rows.asMap().entries.map((entry) {
@@ -665,7 +666,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                           color: entry.key == 0
                               ? Colors.white
                               : AppPalette.primary,
-                          fontWeight: AppFont.w800,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                     ),
@@ -741,7 +742,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppPalette.danger,
-                          fontWeight: AppFont.w800,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                     ),
@@ -763,7 +764,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: const Color(0xFFECEEF1)),
+      boxShadow: kPipoCardShadow,
     ),
     child: Text(
       text,
@@ -1000,7 +1001,7 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Pilih Periode Analitik',
-                  style: TextStyle(fontSize: 18, fontWeight: AppFont.w800),
+                  style: TextStyle(fontSize: 18, fontWeight: AppFont.w700),
                 ),
                 const SizedBox(height: 3),
                 const Text(

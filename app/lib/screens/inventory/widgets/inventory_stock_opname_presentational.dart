@@ -23,7 +23,7 @@ extension _InventoryStockOpnamePresentational
         children: [
           const Text(
             'Ringkasan Pemeriksaan',
-            style: TextStyle(fontSize: 13, fontWeight: AppFont.w800),
+            style: TextStyle(fontSize: 13, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 12),
           Row(
@@ -66,7 +66,7 @@ extension _InventoryStockOpnamePresentational
           style: const TextStyle(
             color: AppPalette.ink,
             fontSize: 17,
-            fontWeight: AppFont.w800,
+            fontWeight: AppFont.w700,
           ),
         ),
         const SizedBox(height: 2),
@@ -123,7 +123,7 @@ extension _InventoryStockOpnamePresentational
                         ).format(session.createdAt),
                         style: const TextStyle(
                           fontSize: 13,
-                          fontWeight: AppFont.w800,
+                          fontWeight: AppFont.w700,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -227,7 +227,7 @@ extension _InventoryStockOpnamePresentational
                 style: TextStyle(
                   fontSize: 9,
                   color: AppPalette.primary,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                 ),
               ),
               const SizedBox(height: 2),
@@ -262,7 +262,7 @@ extension _InventoryStockOpnamePresentational
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
+        boxShadow: kPipoCardShadow,
       ),
       child: Row(
         children: [

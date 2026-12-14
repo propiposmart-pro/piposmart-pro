@@ -73,7 +73,7 @@ class _MenuReportTileState extends State<MenuReportTile> {
                                   widget.title,
                                   style: const TextStyle(
                                     fontSize: 14,
-                                    fontWeight: AppFont.w700,
+                                    fontWeight: AppFont.w500,
                                     color: Color(0xFF1F1F1F),
                                     letterSpacing: -0.2,
                                   ),

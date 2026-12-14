@@ -1,12 +1,12 @@
 package admin
 
 import (
+	"encoding/json"
+	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
 	baseService "piposmart/internal/service"
 	"piposmart/internal/utils"
-	"encoding/json"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -247,7 +247,10 @@ func (s *resetDataService) createBackupSnapshot(tx *gorm.DB, outlet *model.Outle
 func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, resetType, actorID string) error {
 	switch resetType {
 	case "transactions_only":
-		return s.deleteTransactionTrees(tx, outlet.ID)
+		if err := s.deleteTransactionTrees(tx, outlet.ID); err != nil {
+			return err
+		}
+		return tx.Where("pg_outlet = ?", outlet.ID).Delete(&model.Pengeluaran{}).Error
 	case "customers_only":
 		if err := deleteCustomerDeposits(tx, outlet.ID); err != nil {
 			return err
@@ -304,10 +307,8 @@ func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, reset
 }
 
 func (s *resetDataService) deleteTransactionTrees(tx *gorm.DB, outletID string) error {
-	// Saldo deposit yang dipakai transaksi harus dikembalikan dulu, sebelum transaksinya dihapus.
-	if err := refundDepositUsages(tx, outletID); err != nil {
-		return fmt.Errorf("failed to refund deposit usage: %w", err)
-	}
+	// Saldo deposit TIDAK dikembalikan: pemakaian deposit tetap dihitung
+	// sebagai pengurangan saldo meskipun transaksinya direset.
 
 	// Child records first, then transaction headers.
 	if err := tx.Exec(`

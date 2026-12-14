@@ -942,7 +942,7 @@ class _TutorialScreenState extends State<TutorialScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            EmptyArt(),
+            EmptyArt(icon: Icons.menu_book_outlined),
             const SizedBox(height: 16),
             Text(
               title,

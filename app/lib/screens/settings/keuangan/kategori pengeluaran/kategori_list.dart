@@ -42,15 +42,11 @@ class _KategoriPengeluaranListScreenState
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          "Kembali",
+          "Kategori Pengeluaran",
           style: TextStyle(
             color: Colors.black,
             fontSize: 16,
@@ -71,24 +67,7 @@ class _KategoriPengeluaranListScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    "Kategori Pengeluaran",
-                    style: TextStyle(
-                      fontWeight: AppFont.w900,
-                      fontSize: 22,
-                      color: Color(0xFF2C3E50),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    "Kelola kategori pengeluaran untuk mempermudah pemantauan arus kas outlet Anda.",
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 4),
 
                   if (provider.isLoading && provider.kategoriList.isEmpty)
                     const ManagementListSkeleton(
@@ -97,6 +76,7 @@ class _KategoriPengeluaranListScreenState
                     )
                   else if (provider.kategoriList.isEmpty)
                     const EmptyStateWidget(
+                      icon: Icons.category_outlined,
                       title: "Belum ada kategori",
                       message:
                           "Silahkan tambahkan kategori pengeluaran baru untuk memulai pencatatan",
@@ -295,7 +275,7 @@ class _KategoriPengeluaranListScreenState
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppPalette.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

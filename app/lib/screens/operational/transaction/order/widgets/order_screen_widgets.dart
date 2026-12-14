@@ -2,18 +2,19 @@ part of '../order_screen.dart';
 
 extension _OrderScreenWidgets on _OrderScreenState {
   Widget _buildCustomerSection(Customer? customer) {
+    final bool hasCustomer = customer != null;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppPalette.primaryBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -30,9 +31,9 @@ extension _OrderScreenWidgets on _OrderScreenState {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: AppFont.w600,
-                    fontSize: 14,
-                    color: customer == null ? Colors.grey : Colors.black,
+                    fontWeight: AppFont.w800,
+                    fontSize: 15,
+                    color: AppPalette.ink,
                   ),
                 ),
                 if (customer?.hasDeposit == true) ...[
@@ -53,7 +54,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
                           style: const TextStyle(
                             fontSize: 11.5,
                             fontWeight: AppFont.w700,
-                            color: AppPalette.primary,
+                            color: AppPalette.muted,
                           ),
                         ),
                       ),
@@ -93,20 +94,21 @@ extension _OrderScreenWidgets on _OrderScreenState {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppPalette.primary,
+                backgroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppPalette.primaryBorder),
                 ),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
+                  horizontal: 18,
                   vertical: 12,
                 ),
                 elevation: 0,
               ),
               child: Text(
                 customer == null ? 'CARI' : 'GANTI',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppPalette.primary,
                   fontSize: 11,
                   fontWeight: AppFont.w700,
                   letterSpacing: 0.5,
@@ -389,22 +391,23 @@ extension _OrderScreenWidgets on _OrderScreenState {
               ),
             ),
       child: trxProvider.cartItems.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 30),
-                child: Text(
-                  'Silahkan Tambah Layanan Terlebih Dahulu',
-                  style: TextStyle(color: Colors.grey, fontSize: 13),
-                ),
-              ),
-            )
+          ? _buildEmptyOrderTicket()
           : Column(
               children: trxProvider.cartItems
                   .asMap()
                   .entries
                   .map(
-                    (entry) =>
-                        _buildCartItem(entry.value, entry.key, trxProvider),
+                    (entry) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TicketShell(
+                        shadowColor: AppPalette.primary.withValues(alpha: 0.12),
+                        child: _buildCartItem(
+                          entry.value,
+                          entry.key,
+                          trxProvider,
+                        ),
+                      ),
+                    ),
                   )
                   .toList(),
             ),
@@ -451,7 +454,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFAFAFA),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade100),
       ),
@@ -895,8 +898,8 @@ extension _OrderScreenWidgets on _OrderScreenState {
                     text: 'Pilih Parfum ',
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: AppFont.w600,
-                      color: Colors.black87,
+                      fontWeight: AppFont.w800,
+                      color: AppPalette.ink,
                     ),
                   ),
                   TextSpan(
@@ -933,11 +936,17 @@ extension _OrderScreenWidgets on _OrderScreenState {
         GestureDetector(
           onTap: () => _showParfumBottomSheet(parfumProvider, trxProvider),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF9B1229).withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -947,7 +956,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
                     style: TextStyle(
                       color: selectedParfum == null
                           ? Colors.grey
-                          : Colors.black87,
+                          : AppPalette.ink,
                       fontSize: 14,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -995,14 +1004,15 @@ extension _OrderScreenWidgets on _OrderScreenState {
     final totalLabel = hasItems ? 'Estimasi Total' : 'Total Pesanan';
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
       decoration: BoxDecoration(
         color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, -8),
           ),
         ],
       ),
@@ -1010,37 +1020,71 @@ extension _OrderScreenWidgets on _OrderScreenState {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  totalLabel,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: AppFont.w500,
-                    color: Colors.black87,
-                  ),
+            if (hasItems) ...[
+              _buildSummaryRow(
+                'Subtotal',
+                _currencyFormatter.format(provider.subtotalRaw),
+              ),
+              if (provider.discountAmount > 0)
+                _buildSummaryRow(
+                  'Diskon',
+                  '- ${_currencyFormatter.format(provider.discountAmount)}',
                 ),
-                Text(
-                  _currencyFormatter.format(estimasiTotal),
-                  style: const TextStyle(
-                    fontWeight: AppFont.w700,
-                    fontSize: 18,
-                    color: AppPalette.primary,
+              const SizedBox(height: 8),
+            ],
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppPalette.primarySoft,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          totalLabel,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: AppFont.w600,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Total',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  Text(
+                    _currencyFormatter.format(estimasiTotal),
+                    style: const TextStyle(
+                      fontWeight: AppFont.w900,
+                      fontSize: 24,
+                      color: AppPalette.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => _handleBottomAction(provider),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppPalette.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 18),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   elevation: 0,
                 ),
@@ -1057,6 +1101,29 @@ extension _OrderScreenWidgets on _OrderScreenState {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w600,
+              color: AppPalette.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1096,17 +1163,66 @@ extension _OrderScreenWidgets on _OrderScreenState {
     _onLanjutkanPembayaran(provider);
   }
 
+  Widget _buildEmptyOrderTicket() {
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: const BoxDecoration(
+                color: AppPalette.primarySoft,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.local_offer_rounded,
+                color: AppPalette.primary,
+                size: 26,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Belum ada layanan',
+              style: TextStyle(
+                color: AppPalette.ink,
+                fontSize: 15,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Pilih paket cuci untuk mulai.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey, fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionCard({
     required String title,
     required Widget child,
     Widget? action,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF9B1229).withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,12 +1232,16 @@ extension _OrderScreenWidgets on _OrderScreenState {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontWeight: AppFont.w700, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: AppFont.w800,
+                  fontSize: 15,
+                  color: AppPalette.ink,
+                ),
               ),
               ?action,
             ],
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 14),
           child,
         ],
       ),

@@ -80,7 +80,7 @@ class _DayOfMonthPickerDialogState extends State<_DayOfMonthPickerDialog> {
                       '$day',
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: isSelected ? AppFont.w800 : FontWeight.w500,
+                        fontWeight: isSelected ? AppFont.w800 : AppFont.w500,
                         color: isSelected ? Colors.white : AppPalette.ink,
                       ),
                     ),

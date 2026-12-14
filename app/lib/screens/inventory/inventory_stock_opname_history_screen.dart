@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'dart:typed_data';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -77,74 +78,56 @@ class _InventoryStockOpnameHistoryScreenState
     body: SafeArea(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
-            child: Row(
-              children: [
-                _back(context),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Riwayat Penyesuaian',
-                      maxLines: 1,
-                      style: TextStyle(fontSize: 18, fontWeight: AppFont.w800),
-                    ),
+          InventoryPageHeader(
+            title: 'Riwayat Penyesuaian',
+            actions: [
+              IconButton(
+                tooltip: 'Export riwayat',
+                onPressed: _loading || _isExporting || _filteredSessions.isEmpty
+                    ? null
+                    : _showExportSheet,
+                icon: _isExporting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.file_download_outlined,
+                        size: 22,
+                        color: AppPalette.ink,
+                      ),
+              ),
+              IconButton(
+                tooltip: 'Filter tanggal',
+                onPressed: _showDateFilter,
+                style: IconButton.styleFrom(
+                  minimumSize: const Size(42, 42),
+                  backgroundColor: _startDate == null
+                      ? Colors.white
+                      : AppPalette.primarySoft,
+                  side: BorderSide(
+                    color: _startDate == null
+                        ? const Color(0xFFE9EAEC)
+                        : AppPalette.primaryBorder,
+                  ),
+                  shape: const CircleBorder(),
+                ),
+                icon: Badge(
+                  isLabelVisible: _startDate != null,
+                  smallSize: 7,
+                  backgroundColor: AppPalette.primary,
+                  child: Icon(
+                    Icons.filter_list_rounded,
+                    size: 21,
+                    color: _startDate == null
+                        ? AppPalette.ink
+                        : AppPalette.primary,
                   ),
                 ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: 'Export riwayat',
-                  onPressed:
-                      _loading || _isExporting || _filteredSessions.isEmpty
-                      ? null
-                      : _showExportSheet,
-                  icon: _isExporting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Image.asset(
-                          'assets/icons/ic_download.webp',
-                          width: 22,
-                          height: 22,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.download_rounded, size: 22),
-                        ),
-                ),
-                IconButton(
-                  tooltip: 'Filter tanggal',
-                  onPressed: _showDateFilter,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(42, 42),
-                    backgroundColor: _startDate == null
-                        ? Colors.white
-                        : AppPalette.primarySoft,
-                    side: BorderSide(
-                      color: _startDate == null
-                          ? const Color(0xFFE9EAEC)
-                          : AppPalette.primaryBorder,
-                    ),
-                    shape: const CircleBorder(),
-                  ),
-                  icon: Badge(
-                    isLabelVisible: _startDate != null,
-                    smallSize: 7,
-                    backgroundColor: AppPalette.primary,
-                    child: Icon(
-                      Icons.filter_list_rounded,
-                      size: 21,
-                      color: _startDate == null
-                          ? AppPalette.ink
-                          : AppPalette.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+            ],
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(70, 0, 18, 14),
@@ -213,7 +196,7 @@ class _InventoryStockOpnameHistoryScreenState
               const Expanded(
                 child: Text(
                   'Riwayat Pemeriksaan',
-                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w800),
+                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w700),
                 ),
               ),
               Text(
@@ -460,7 +443,7 @@ class _InventoryStockOpnameHistoryScreenState
                               'Detail Penyesuaian',
                               style: TextStyle(
                                 fontSize: 17,
-                                fontWeight: AppFont.w800,
+                                fontWeight: AppFont.w700,
                               ),
                             ),
                             SizedBox(height: 2),
@@ -491,7 +474,7 @@ class _InventoryStockOpnameHistoryScreenState
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFEDEFF3)),
+                          boxShadow: kPipoCardShadow,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,7 +486,7 @@ class _InventoryStockOpnameHistoryScreenState
                                     'Ringkasan Pemeriksaan',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: AppFont.w800,
+                                      fontWeight: AppFont.w700,
                                     ),
                                   ),
                                 ),
@@ -602,7 +585,7 @@ class _InventoryStockOpnameHistoryScreenState
                               'Barang Diperiksa',
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: AppFont.w800,
+                                fontWeight: AppFont.w700,
                               ),
                             ),
                           ),
@@ -642,7 +625,7 @@ class _InventoryStockOpnameHistoryScreenState
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+            style: const TextStyle(fontSize: 16, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 5),
           Text(
@@ -699,19 +682,3 @@ class _OpnameSession {
   final String defaultReason;
   int get matchedCount => inspectedCount - adjustedCount;
 }
-
-Widget _back(BuildContext context) => InkWell(
-  onTap: () => Navigator.pop(context),
-  borderRadius: BorderRadius.circular(22),
-  child: Container(
-    width: 42,
-    height: 42,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFE9EAEC)),
-      shape: BoxShape.circle,
-    ),
-    child: const Icon(Icons.chevron_left_rounded, size: 26),
-  ),
-);

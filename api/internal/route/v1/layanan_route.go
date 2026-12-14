@@ -11,7 +11,7 @@ import (
 
 func RegisterLayananRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewLayananController(service.NewLayananService(db))
-	
+
 	// 1. JWTAuth: Memvalidasi token dan mengambil outlet_id.
 	// CheckSubscription dihapus agar akses tidak terikat status langganan.
 	layanan := rg.Group("/layanan", middleware.JWTAuth())

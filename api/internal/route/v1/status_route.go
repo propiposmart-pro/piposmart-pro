@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func 	RegisterStatusRoutes(rg *gin.RouterGroup, db *gorm.DB) {
+func RegisterStatusRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// Inisialisasi Service & Controller khusus Monitoring/Status
 	statusSvc := service.NewStatusService(db)
 	ctrl := controller.NewStatusController(statusSvc)
@@ -17,7 +17,6 @@ func 	RegisterStatusRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	// Grouping dengan Middleware Stack (Sama dengan transaksi demi keamanan)
 	status := rg.Group("/status",
 		middleware.JWTAuth(),
-	
 	)
 	{
 		// Monitoring Antrian & Filter Tanggal

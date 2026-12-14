@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
@@ -63,7 +64,10 @@ class NotaMonospacePreview extends StatelessWidget {
     final children = <Widget>[];
     if (logo != null) {
       children.add(
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: logo)),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Center(child: logo),
+        ),
       );
     }
 
@@ -86,7 +90,7 @@ class NotaMonospacePreview extends StatelessWidget {
             child: Text(
               t,
               textAlign: TextAlign.center,
-              style: base.copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+              style: base.copyWith(fontSize: 17, fontWeight: AppFont.w800),
             ),
           ),
         );
@@ -95,8 +99,9 @@ class NotaMonospacePreview extends StatelessWidget {
 
       final isHeader = i < headerCount;
       final isSeparator = raw.startsWith('---') || raw.startsWith('===');
-      final isCenterKeyword =
-          _centerKeywords.any((k) => raw.trim().startsWith(k));
+      final isCenterKeyword = _centerKeywords.any(
+        (k) => raw.trim().startsWith(k),
+      );
       // Header (nama outlet/alamat/kontak), separator, dan keyword status →
       // rata TENGAH. Baris item/info/harga → rata KIRI agar kolom lurus persis
       // seperti hasil cetak (bukan mengambang di tengah).
@@ -107,7 +112,7 @@ class NotaMonospacePreview extends StatelessWidget {
           raw.isEmpty ? ' ' : raw,
           textAlign: centered ? TextAlign.center : TextAlign.left,
           style: (i == 0 || isCenterKeyword)
-              ? base.copyWith(fontWeight: FontWeight.w700)
+              ? base.copyWith(fontWeight: AppFont.w700)
               : base,
         ),
       );

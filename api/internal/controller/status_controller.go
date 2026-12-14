@@ -23,7 +23,7 @@ func NewStatusController(s *service.StatusService) *StatusController {
 
 func (ctrl *StatusController) GetQueue(c *gin.Context) {
 	outletID, _ := c.Get("outlet_id")
-	status := c.DefaultQuery("status", "Antrian")
+	status := c.DefaultQuery("status", "Diterima")
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 	startDate := c.Query("start")

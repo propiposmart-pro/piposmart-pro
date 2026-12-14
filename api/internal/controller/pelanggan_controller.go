@@ -284,3 +284,15 @@ func (ctrl *PelangganController) GetByID(c *gin.Context) {
 
 	utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil data", data)
 }
+
+// GetRingkasan: angka keuangan dan transaksi satu pelanggan (Data Keuangan & Data Transaksi).
+func (ctrl *PelangganController) GetRingkasan(c *gin.Context) {
+	id := c.Param("id")
+	outletID, _ := c.Get("outlet_id")
+	data, err := ctrl.svc.GetRingkasan(id, outletID.(string))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil ringkasan", data)
+}

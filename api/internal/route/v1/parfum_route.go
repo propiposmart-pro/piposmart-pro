@@ -11,7 +11,7 @@ import (
 
 func RegisterParfumRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewParfumController(service.NewParfumService(db))
-	
+
 	// 1. JWTAuth: Memvalidasi token dan mengambil outlet_id.
 	// 2. CheckSubscription: Memastikan masa aktif langganan dan mengambil package_id terbaru.
 	parfum := rg.Group("/parfums", middleware.JWTAuth())

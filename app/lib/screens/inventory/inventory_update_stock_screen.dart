@@ -610,7 +610,7 @@ class _InventoryUpdateStockScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.inventory_2_outlined),
           const SizedBox(height: 14),
           Text(
             searching ? 'Barang tidak ditemukan' : 'Belum ada barang',
@@ -657,6 +657,8 @@ class _InventoryUpdateStockScreenState
             required initialStock,
             required minimumStock,
             required purchaseTotal,
+            required supplier,
+            required note,
           }) async {
             final saved = await provider.saveItem(
               name: name,
@@ -666,6 +668,8 @@ class _InventoryUpdateStockScreenState
               usageConversion: usageConversion,
               initialStock: initialStock,
               minimumStock: minimumStock,
+              supplier: supplier,
+              note: note,
               purchaseTotal: purchaseTotal,
             );
             if (!saved && mounted) {
@@ -686,7 +690,7 @@ class _InventoryUpdateStockScreenState
     final statusLabel = stock <= 0
         ? 'HABIS'
         : stock <= minimum
-        ? 'MENIPIS'
+        ? 'HAMPIR HABIS'
         : 'AMAN';
     final statusColor = stock <= 0
         ? AppPalette.danger

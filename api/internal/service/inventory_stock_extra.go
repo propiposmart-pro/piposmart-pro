@@ -19,12 +19,16 @@ func inventoryMovementTime(date string) (time.Time, error) {
 	if date == "" {
 		return now, nil
 	}
-	d, err := time.ParseInLocation("2006-01-02", date, now.Location())
-	if err != nil {
+	var t time.Time
+	if d, err := time.ParseInLocation("2006-01-02 15:04", date, now.Location()); err == nil {
+		// Tanggal + jam dari aplikasi.
+		t = d
+	} else if d, err := time.ParseInLocation("2006-01-02", date, now.Location()); err == nil {
+		t = time.Date(d.Year(), d.Month(), d.Day(), now.Hour(), now.Minute(), now.Second(), 0, now.Location())
+	} else {
 		return now, fmt.Errorf("format tanggal stok tidak valid")
 	}
-	t := time.Date(d.Year(), d.Month(), d.Day(), now.Hour(), now.Minute(), now.Second(), 0, now.Location())
-	if t.After(now) {
+	if t.After(now.Add(time.Minute)) {
 		return now, fmt.Errorf("tanggal stok tidak boleh di masa depan")
 	}
 	return t, nil

@@ -33,33 +33,29 @@ class _SummaryScreenState extends State<SummaryScreen> {
         key: 'Pesanan Terlambat',
         title: 'Terlambat',
         subtitle: 'Pesanan yang telat diselesaikan',
-        colors: [Color(0xFFFF4B55), Color(0xFFE0202D)],
-        icon: Icons.warning_rounded,
-        bigIcon: Icons.error_outline_rounded,
+        colors: [Color(0xFFE0455F), Color(0xFFC8193A)],
+        icon: Icons.assignment_late_outlined,
       ),
       _SummaryCardData(
         key: 'Harus Selesai',
         title: 'Harus Selesai',
         subtitle: 'Pesanan yang harus selesai hari ini',
-        colors: [Color(0xFFFFA43A), Color(0xFFF57C12)],
-        icon: Icons.hourglass_bottom_rounded,
-        bigIcon: Icons.timer_outlined,
+        colors: [Color(0xFFF7A34B), Color(0xFFE8803A)],
+        icon: Icons.event_available_outlined,
       ),
       _SummaryCardData(
         key: 'Selesai',
         title: 'Selesai',
         subtitle: 'Pesanan yang telah diselesaikan hari ini',
-        colors: [Color(0xFF3DD35B), Color(0xFF1FAF3E)],
-        icon: Icons.check_circle_rounded,
-        bigIcon: Icons.check_circle_outline_rounded,
+        colors: [Color(0xFF4CBF7A), Color(0xFF2E9E61)],
+        icon: Icons.check_circle_outline_rounded,
       ),
       _SummaryCardData(
         key: 'Baru Masuk',
         title: 'Baru Masuk',
         subtitle: 'Pesanan aktif yang masuk hari ini',
-        colors: [Color(0xFF45C3F5), Color(0xFF1E9FDB)],
-        icon: Icons.local_laundry_service_rounded,
-        bigIcon: Icons.local_laundry_service_outlined,
+        colors: [Color(0xFF5B8DEF), Color(0xFF3A6BD6)],
+        icon: Icons.inventory_2_outlined,
       ),
     ];
 
@@ -69,15 +65,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         automaticallyImplyLeading: false,
-        title: const Text(
-          'Status Orderan',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: AppFont.w700,
-            color: AppPalette.ink,
-          ),
+        title: Image.asset(
+          'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
+          height: 44,
+          fit: BoxFit.contain,
+          alignment: Alignment.centerLeft,
         ),
       ),
       body: Consumer<SummaryProvider>(
@@ -210,9 +204,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 right: -14,
                 bottom: -22,
                 child: Icon(
-                  data.bigIcon,
-                  size: 118,
-                  color: Colors.white.withValues(alpha: 0.18),
+                  data.icon,
+                  size: 104,
+                  color: Colors.white.withValues(alpha: 0.12),
                 ),
               ),
               Positioned(
@@ -239,8 +233,6 @@ class _SummaryScreenState extends State<SummaryScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(data.icon, color: Colors.white, size: 18),
-                        const SizedBox(width: 8),
                         Text(
                           data.title,
                           style: const TextStyle(
@@ -329,7 +321,6 @@ class _SummaryCardData {
   final String subtitle;
   final List<Color> colors;
   final IconData icon;
-  final IconData bigIcon;
 
   const _SummaryCardData({
     required this.key,
@@ -337,6 +328,5 @@ class _SummaryCardData {
     required this.subtitle,
     required this.colors,
     required this.icon,
-    required this.bigIcon,
   });
 }

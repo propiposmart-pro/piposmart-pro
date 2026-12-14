@@ -11,7 +11,13 @@ class PiutangRincianCard extends StatelessWidget {
   final double belum;
   final int tempoCount;
   final int belumCount;
-  const PiutangRincianCard(this.tempo, this.belum, this.tempoCount, this.belumCount, {super.key});
+  const PiutangRincianCard(
+    this.tempo,
+    this.belum,
+    this.tempoCount,
+    this.belumCount, {
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +50,7 @@ class PiutangRincianCard extends StatelessWidget {
                       '${(v * 100).round()}%',
                       style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -53,12 +59,16 @@ class PiutangRincianCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: AppPalette.ink,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontWeight: AppFont.w700,
+                  fontSize: 13,
+                  color: AppPalette.ink,
+                ),
               ),
             ),
             Text(
@@ -113,7 +123,7 @@ class PiutangRincianCard extends StatelessWidget {
                       value,
                       style: const TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
@@ -148,7 +158,7 @@ class PiutangRincianCard extends StatelessWidget {
               'Rincian',
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: AppPalette.ink,
               ),
             ),

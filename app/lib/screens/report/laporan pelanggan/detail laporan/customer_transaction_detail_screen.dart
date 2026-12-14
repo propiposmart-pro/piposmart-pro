@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -302,7 +303,7 @@ class _CustomerTransactionDetailScreenState
         centerTitle: true,
         title: const Text(
           'Transaksi Pelanggan',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+          style: TextStyle(fontWeight: AppFont.w800, fontSize: 17),
         ),
         actions: [
           if (!_isLoading && _errorMessage == null && _transactions.isNotEmpty)
@@ -359,7 +360,7 @@ class _CustomerTransactionDetailScreenState
               child: Text(
                 'Riwayat Transaksi',
                 style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: AppFont.w800,
                   fontSize: 14.5,
                   color: AppPalette.ink,
                 ),
@@ -417,7 +418,7 @@ class _CustomerTransactionDetailScreenState
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     fontSize: 15.5,
                     color: AppPalette.ink,
                   ),
@@ -445,7 +446,7 @@ class _CustomerTransactionDetailScreenState
                   keuntunganRp.format(displayTotalNominal),
                   maxLines: 1,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     fontSize: 16,
                     color: AppPalette.primary,
                   ),

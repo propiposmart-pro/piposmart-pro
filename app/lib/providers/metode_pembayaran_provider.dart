@@ -72,7 +72,9 @@ class PaymentMethodProvider extends ChangeNotifier {
       }
       return {
         'success': false,
-        'message': body is Map ? (body['message'] ?? 'Gagal mengunggah QRIS') : 'Gagal mengunggah QRIS',
+        'message': body is Map
+            ? (body['message'] ?? 'Gagal mengunggah QRIS')
+            : 'Gagal mengunggah QRIS',
       };
     } catch (e) {
       return {'success': false, 'message': 'Gagal mengunggah QRIS: $e'};

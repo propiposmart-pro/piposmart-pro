@@ -20,8 +20,7 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: () => _showItemDetail(item),
-        onLongPress: () => _showItemMenu(item),
+        onTap: () => _showItemMenu(item),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -34,11 +33,26 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
                     child: Container(
                       width: 56,
                       height: 56,
-                      color: iconAsset == icon.$1 ? icon.$2 : null,
-                      padding: iconAsset == icon.$1
+                      color:
+                          iconAsset == icon.$1 &&
+                              (item['photo']?.toString() ?? '').isEmpty
+                          ? icon.$2
+                          : null,
+                      padding:
+                          iconAsset == icon.$1 &&
+                              (item['photo']?.toString() ?? '').isEmpty
                           ? const EdgeInsets.all(10)
                           : EdgeInsets.zero,
-                      child: Image.asset(iconAsset, fit: BoxFit.cover),
+                      child: (item['photo']?.toString() ?? '').isEmpty
+                          ? Image.asset(iconAsset, fit: BoxFit.cover)
+                          : Image.network(
+                              ApiClient.resolveUploadUrl(
+                                item['photo'].toString(),
+                              ),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  Image.asset(iconAsset, fit: BoxFit.cover),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -124,43 +138,16 @@ extension _InventoryItemsPresentational on _InventoryItemsScreenState {
   }
 
   Future<void> _showItemMenu(Map<String, dynamic> item) async {
-    final value = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.visibility_outlined),
-              title: const Text('Lihat Detail'),
-              onTap: () => Navigator.pop(ctx, 'detail'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Edit Barang'),
-              onTap: () => Navigator.pop(ctx, 'edit'),
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppPalette.danger,
-              ),
-              title: const Text(
-                'Hapus',
-                style: TextStyle(color: AppPalette.danger),
-              ),
-              onTap: () => Navigator.pop(ctx, 'delete'),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
+    final value = await showKelolaItemSheet(context);
+    if (!mounted) return;
+    if (value == 'adjust') {
+      await InventoryStockFormSheet.show(
+        context,
+        type: 'in',
+        initialItemID: item['id']?.toString(),
+        adjust: true,
+      );
+    }
     if (value == 'detail') await _showItemDetail(item);
     if (value == 'edit') await _showEditItem(item);
     if (value == 'delete') await _deleteItem(item);

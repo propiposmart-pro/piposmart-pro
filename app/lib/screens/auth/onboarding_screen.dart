@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_brand_logo.dart';
 import 'widgets/auth_theme.dart';
 import 'package:flutter/material.dart';
@@ -123,7 +124,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   'Lewati',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: AppFont.w700,
                                   ),
                                 ),
                               ),
@@ -223,7 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 : Text(
                                     slide.cta,
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: AppFont.w800,
                                     ),
                                   ),
                           ),
@@ -243,7 +244,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 text: 'Masuk',
                                 style: TextStyle(
                                   color: Color(0xFFEF4444),
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: AppFont.w800,
                                 ),
                               ),
                             ],
@@ -309,7 +310,7 @@ class _SlideView extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 19,
                     height: 1.1,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: AppFont.w800,
                     color: Color(0xFF10192D),
                   ),
                 ),
@@ -391,7 +392,7 @@ class _PreviewCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Ringkasan Pesanan',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  style: TextStyle(fontWeight: AppFont.w800, fontSize: 13),
                 ),
               ),
               SizedBox(width: 8),
@@ -411,10 +412,7 @@ class _PreviewCard extends StatelessWidget {
                   children: [
                     Text(
                       'Budi Santoso',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: TextStyle(fontSize: 12, fontWeight: AppFont.w700),
                     ),
                     SizedBox(height: 4),
                     Text(
@@ -431,7 +429,7 @@ class _PreviewCard extends StatelessWidget {
                     'Rp 60.000',
                     style: TextStyle(
                       color: Color(0xFFEF4444),
-                      fontWeight: FontWeight.w800,
+                      fontWeight: AppFont.w800,
                       fontSize: 14,
                     ),
                   ),
@@ -444,7 +442,7 @@ class _PreviewCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 4,
             children: [
-              _StatusPill('Proses', pending: true),
+              _StatusPill('Diproses', pending: true),
               _StatusPill('Lunas'),
             ],
           ),
@@ -477,7 +475,7 @@ class _SalesPreviewState extends State<_SalesPreview> {
           Expanded(
             child: Text(
               'Ringkasan Penjualan',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 13, fontWeight: AppFont.w800),
             ),
           ),
           SizedBox(width: 8),
@@ -496,7 +494,7 @@ class _SalesPreviewState extends State<_SalesPreview> {
         'Rp 8.450.000',
         style: TextStyle(
           fontSize: 24,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
           color: Color(0xFF10192D),
         ),
       ),
@@ -617,7 +615,7 @@ class _ReceiptPreview extends StatelessWidget {
               'Format Nota',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: Color(0xFF263044),
               ),
             ),
@@ -668,10 +666,7 @@ class _ReceiptFormat extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: const TextStyle(fontSize: 12, fontWeight: AppFont.w700),
               ),
               const SizedBox(height: 2),
               Text(
@@ -704,7 +699,7 @@ class _PreviewStats extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontWeight: AppFont.w800,
                 color: highlightMiddle && index == 1
                     ? const Color(0xFF15805C)
                     : const Color(0xFF263044),
@@ -740,7 +735,7 @@ class _StatusPill extends StatelessWidget {
       style: TextStyle(
         color: pending ? const Color(0xFFB42323) : const Color(0xFF147353),
         fontSize: 9,
-        fontWeight: FontWeight.w700,
+        fontWeight: AppFont.w700,
       ),
     ),
   );
@@ -822,7 +817,7 @@ class _FloatingFeatures extends StatelessWidget {
             style: const TextStyle(
               fontSize: 11,
               height: 1.2,
-              fontWeight: FontWeight.w700,
+              fontWeight: AppFont.w700,
               color: Color(0xFF263044),
             ),
           ),

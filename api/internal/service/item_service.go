@@ -1,10 +1,10 @@
 package service
 
 import (
-	"piposmart/internal/model"
-	"piposmart/internal/utils"
 	"errors"
 	"fmt"
+	"piposmart/internal/model"
+	"piposmart/internal/utils"
 
 	"gorm.io/gorm"
 )
@@ -53,7 +53,7 @@ func (s *ItemService) CreateDefaultItems(tx *gorm.DB, outletID string, ownerID s
 			return fmt.Errorf("gagal insert item default %s: %v", nama, err)
 		}
 	}
-	
+
 	return nil
 }
 

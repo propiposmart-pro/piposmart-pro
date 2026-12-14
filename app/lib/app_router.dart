@@ -15,7 +15,7 @@ import 'package:piposmart_pro/screens/operational/employee/salary_settings_scree
 import 'package:piposmart_pro/screens/operational/employee/attendance/owner/attendance_dashboard_screen.dart';
 import 'package:piposmart_pro/screens/operational/employee/employee_attendance_screen.dart';
 import 'package:piposmart_pro/screens/operational/outlet/outlet_list_screen.dart';
-import 'package:piposmart_pro/screens/operational/services/kelola_layanan_screen.dart';
+import 'package:piposmart_pro/screens/settings/layanan_menu_screen.dart';
 import 'package:piposmart_pro/screens/operational/services/add_service_screen.dart';
 import 'package:piposmart_pro/screens/operational/services/service_list_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/payment_page.dart';
@@ -47,7 +47,7 @@ class AppRouter {
     '/home': (context) => const HomeScreen(),
     '/setup-outlet': (context) =>
         Platform.isIOS ? const HomeScreen() : const LoginScreen(),
-    '/kelola-layanan': (context) => const KelolaLayananScreen(),
+    '/kelola-layanan': (context) => const LayananMenuScreen(),
     '/service-list': (context) => const ServiceListScreen(),
     '/add-service': (context) => const AddServiceScreen(),
     '/customer-list': (context) => const CustomerListScreen(),

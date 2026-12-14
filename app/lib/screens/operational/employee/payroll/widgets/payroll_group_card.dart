@@ -591,6 +591,7 @@ class _EmptyState extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: EmptyStateWidget(
+        icon: Icons.payments_outlined,
         title: title,
         message: subtitle,
         imagePath: EmptyArt.wallet,

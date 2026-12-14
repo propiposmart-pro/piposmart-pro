@@ -108,10 +108,12 @@ class NotificationNavigationService {
       final id = int.tryParse(payload['conversation_id']?.toString() ?? '');
       _pendingPayload = null;
       if (id == null) return false;
-      navigator.push(MaterialPageRoute<void>(
-        builder: (_) => SupportChatScreen(conversationId: id),
-        settings: RouteSettings(name: '/support-chat/$id'),
-      ));
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => SupportChatScreen(conversationId: id),
+          settings: RouteSettings(name: '/support-chat/$id'),
+        ),
+      );
       return true;
     }
 

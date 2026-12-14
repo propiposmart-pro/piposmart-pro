@@ -472,7 +472,11 @@ class _HistoryFilterSheetState extends State<DepositHistoryFilterSheet> {
                           onTap: () async {
                             final selected = await showDateRangePicker(
                               context: context,
-                              firstDate: DateTime(2020),
+                              firstDate: DateTime(
+                                DateTime.now().year - 2,
+                                DateTime.now().month,
+                                DateTime.now().day,
+                              ),
                               lastDate: today,
                               initialDateRange: activePeriod(),
                             );
@@ -493,7 +497,11 @@ class _HistoryFilterSheetState extends State<DepositHistoryFilterSheet> {
                           onTap: () async {
                             final selected = await showDateRangePicker(
                               context: context,
-                              firstDate: DateTime(2020),
+                              firstDate: DateTime(
+                                DateTime.now().year - 2,
+                                DateTime.now().month,
+                                DateTime.now().day,
+                              ),
                               lastDate: today,
                               initialDateRange: activePeriod(),
                             );
@@ -782,7 +790,8 @@ class _CustomerPickerState extends State<DepositHistoryCustomerPicker> {
                       ? 'No. WA belum diisi'
                       : item.phone,
                   selected: item.id == widget.selectedCustomer?.id,
-                  onTap: () => Navigator.pop(context, DepositCustomerPick(item)),
+                  onTap: () =>
+                      Navigator.pop(context, DepositCustomerPick(item)),
                 );
               },
             ),

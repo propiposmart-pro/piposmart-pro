@@ -42,6 +42,7 @@ class RoleProvider extends ChangeNotifier {
     'read_pengeluaran': 'Lihat Pengeluaran',
     'read_pendapatan': 'Lihat Pendapatan',
     'read_profit_loss': 'Lihat Laba Rugi',
+    'read_keuntungan': 'Lihat Keuntungan',
     'read_transaction': 'Lihat Transaksi',
     'read_service_summary': 'Lihat Ringkasan Layanan',
     'read_customer': 'Lihat Pelanggan',

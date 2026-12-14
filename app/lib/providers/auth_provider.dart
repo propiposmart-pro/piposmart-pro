@@ -92,6 +92,7 @@ class AuthProvider extends ChangeNotifier {
       'read_pengeluaran',
       'read_pendapatan',
       'read_profit_loss',
+      'read_keuntungan',
       'read_transaction',
       'read_service_summary',
       'read_customer',
@@ -570,7 +571,8 @@ class AuthProvider extends ChangeNotifier {
       if (e.code == AuthorizationErrorCode.unknown) {
         return {
           'success': false,
-          'message': 'Apple login gagal. Biasanya karena capability Sign in with Apple belum aktif, build lama belum terpasang ulang, atau sedang dites di environment yang tidak didukung.',
+          'message':
+              'Apple login gagal. Biasanya karena capability Sign in with Apple belum aktif, build lama belum terpasang ulang, atau sedang dites di environment yang tidak didukung.',
         };
       }
       return {'success': false, 'message': 'Apple login gagal: ${e.code.name}'};

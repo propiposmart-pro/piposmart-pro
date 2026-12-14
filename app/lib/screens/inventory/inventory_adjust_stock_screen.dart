@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_page_header.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -117,50 +118,27 @@ class _InventoryAdjustStockScreenState
       body: SafeArea(
         child: Column(
           children: [
+            InventoryPageHeader(
+              title: 'Penyesuaian Stok',
+              subtitle: 'Cocokkan stok fisik dengan data sistem',
+              actions: [
+                IconButton(
+                  tooltip: 'Cara sesuaikan stok',
+                  onPressed: _showAdjustmentInfo,
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppPalette.primarySoft,
+                    foregroundColor: AppPalette.primary,
+                    side: const BorderSide(color: AppPalette.primaryBorder),
+                  ),
+                  icon: const Icon(Icons.info_outline_rounded, size: 20),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      _back(context),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Sesuaikan Stok',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: AppFont.w800,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Cocokkan stok fisik dengan data sistem',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppPalette.muted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Cara sesuaikan stok',
-                        onPressed: _showAdjustmentInfo,
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppPalette.primarySoft,
-                          foregroundColor: AppPalette.primary,
-                          side: const BorderSide(
-                            color: AppPalette.primaryBorder,
-                          ),
-                        ),
-                        icon: const Icon(Icons.info_outline_rounded, size: 20),
-                      ),
-                    ],
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _search,
@@ -224,7 +202,7 @@ class _InventoryAdjustStockScreenState
                           'Jumlah Stok Saat Ini',
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: AppFont.w800,
+                            fontWeight: AppFont.w700,
                           ),
                         ),
                         SizedBox(height: 2),
@@ -273,7 +251,7 @@ class _InventoryAdjustStockScreenState
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: const Color(0xFFE9EDF2)),
+      boxShadow: kPipoCardShadow,
     ),
     child: Row(
       children: [
@@ -346,7 +324,7 @@ class _InventoryAdjustStockScreenState
               const SizedBox(height: 18),
               const Text(
                 'Cara Sesuaikan Stok',
-                style: TextStyle(fontSize: 18, fontWeight: AppFont.w800),
+                style: TextStyle(fontSize: 18, fontWeight: AppFont.w700),
               ),
               const SizedBox(height: 16),
               const _AdjustmentStep(
@@ -402,7 +380,7 @@ class _InventoryAdjustStockScreenState
                 '$count',
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                   color: active ? Colors.white : AppPalette.primary,
                 ),
               ),
@@ -425,12 +403,12 @@ class _InventoryAdjustStockScreenState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EmptyArt(),
+          EmptyArt(icon: Icons.inventory_2_outlined),
           const SizedBox(height: 14),
           Text(
             searching ? 'Barang tidak ditemukan' : 'Belum ada barang',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+            style: const TextStyle(fontSize: 16, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 5),
           Text(
@@ -530,7 +508,7 @@ class _InventoryAdjustStockScreenState
                     '${_qty(stock)} $unit',
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: AppFont.w800,
+                      fontWeight: AppFont.w700,
                     ),
                   ),
                 ],
@@ -645,7 +623,7 @@ class _InventoryAdjustStockScreenState
                             : '${_qty(difference.abs())} $unit',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: AppFont.w800,
+                          fontWeight: AppFont.w700,
                           color: difference == null
                               ? AppPalette.muted
                               : difference == 0
@@ -767,7 +745,7 @@ class _AdjustmentStep extends StatelessWidget {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11,
-                  fontWeight: AppFont.w800,
+                  fontWeight: AppFont.w700,
                 ),
               ),
             ),
@@ -858,7 +836,7 @@ class _CustomReasonSheetState extends State<_CustomReasonSheet> {
           const SizedBox(height: 18),
           Text(
             widget.applyToAll ? 'Alasan Umum Lainnya' : 'Alasan Khusus Lainnya',
-            style: const TextStyle(fontSize: 18, fontWeight: AppFont.w800),
+            style: const TextStyle(fontSize: 18, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 4),
           Text(
@@ -953,7 +931,7 @@ class _AllStockMatchedState extends StatelessWidget {
           const SizedBox(height: 14),
           const Text(
             'Semua stok sudah sesuai',
-            style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+            style: TextStyle(fontSize: 16, fontWeight: AppFont.w700),
           ),
           const SizedBox(height: 5),
           const Text(
@@ -985,7 +963,7 @@ Widget _back(BuildContext context) => InkWell(
     height: 42,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      border: Border.all(color: const Color(0xFFE9EAEC)),
+      boxShadow: kPipoCardShadow,
       shape: BoxShape.circle,
     ),
     child: const Icon(Icons.chevron_left_rounded, size: 26),

@@ -5,17 +5,18 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
 
 const _reminderWindowDays = 7;
+const _expiryMascot = 'assets/asset_piposmartPro/mascots/mascot_robot.webp';
 
-class MembershipExpiryBanner extends StatelessWidget {
-  const MembershipExpiryBanner({super.key});
+/// Popup tengah bergaya kartu hitung mundur.
+/// Maskot menyembul di tepi atas, angka sisa hari besar di tengah, lalu tombol OK.
+class MembershipExpiryDialog {
+  const MembershipExpiryDialog._();
 
-  @override
-  Widget build(BuildContext context) {
-    final access = context.watch<SubscriptionProvider>().access;
-    if (access == null || access.isExpired) return const SizedBox.shrink();
-    if (access.daysLeft < 0 || access.daysLeft > _reminderWindowDays) {
-      return const SizedBox.shrink();
-    }
+  static Future<void> showIfNeeded(BuildContext context) async {
+    final access = context.read<SubscriptionProvider>().access;
+    if (access == null || access.isExpired) return;
+    if (access.daysLeft < 0 || access.daysLeft > _reminderWindowDays) return;
+    if (!context.mounted) return;
 
     final days = access.daysLeft;
     final title = access.isTrial
@@ -25,70 +26,153 @@ class MembershipExpiryBanner extends StatelessWidget {
         ? '${access.isTrial ? 'Trial' : access.planNama} berakhir hari ini'
         : '${access.isTrial ? 'Trial' : access.planNama} berakhir $days hari lagi';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppPalette.warning.withValues(alpha: 0.5)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x12000000),
-              blurRadius: 14,
-              offset: Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: AppPalette.warning.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.hourglass_bottom_rounded,
-                size: 18,
-                color: AppPalette.warning,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    await showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Tutup',
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (dialogContext, _, _) => Center(
+        child: Material(
+          color: Colors.transparent,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 36),
+            child: SizedBox(
+              width: 300,
+              child: Stack(
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: AppFont.w800,
-                      color: AppPalette.ink,
+                  Container(
+                    margin: const EdgeInsets.only(top: 52),
+                    padding: const EdgeInsets.fromLTRB(22, 64, 22, 22),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 24,
+                          offset: Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _CountdownBadge(days: days),
+                        const SizedBox(height: 16),
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: AppFont.w800,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          detail,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppPalette.ink,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () => Navigator.of(dialogContext).pop(),
+                            child: const Text(
+                              'OK',
+                              style: TextStyle(fontWeight: AppFont.w800),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    detail,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppPalette.muted,
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Image.asset(
+                      _expiryMascot,
+                      height: 104,
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ],
               ),
             ),
-            TextButton(
-              onPressed: () => Navigator.pushNamed(context, '/membership'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppPalette.primary,
-                textStyle: const TextStyle(fontWeight: AppFont.w800),
-              ),
-              child: const Text('Perpanjang'),
-            ),
-          ],
+          ),
         ),
+      ),
+      transitionBuilder: (context, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.92, end: 1).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CountdownBadge extends StatelessWidget {
+  const _CountdownBadge({required this.days});
+
+  final int days;
+
+  @override
+  Widget build(BuildContext context) {
+    final isToday = days == 0;
+    return Container(
+      width: 84,
+      height: 84,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: AppPalette.primary, width: 4),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            '$days',
+            style: const TextStyle(
+              fontSize: 30,
+              height: 1,
+              fontWeight: AppFont.w800,
+              color: AppPalette.primary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            isToday ? 'hari ini' : 'hari',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: AppFont.w800,
+              color: AppPalette.muted,
+            ),
+          ),
+        ],
       ),
     );
   }

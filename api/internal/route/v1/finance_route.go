@@ -85,7 +85,7 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		)
 		finance.GET(
 			"/report-omset/period-summary",
-			middleware.AuthPermission("laporan", "read_omset"),
+			middleware.AuthAnyPermission("laporan", "read_omset", "read_keuntungan"),
 			ctrl.GetOmsetPeriodSummary,
 		)
 
@@ -145,7 +145,7 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		// 6. LAPORAN LABA / RUGI (P&L Statement)
 		finance.GET(
 			"/report-profit-loss",
-			middleware.AuthPermission("laporan", "read_profit_loss"),
+			middleware.AuthAnyPermission("laporan", "read_profit_loss", "read_keuntungan"),
 			ctrl.GetProfitLossReport,
 		)
 

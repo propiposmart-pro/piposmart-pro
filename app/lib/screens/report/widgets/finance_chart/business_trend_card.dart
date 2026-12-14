@@ -1,20 +1,9 @@
-import 'dart:math' as math;
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
-import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/data/models/report_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/trend_label.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_summary_chart_card.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_chart_series.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_metric_card.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_profit_highlight.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_combined_chart.dart';
-import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_legend_item.dart';
+import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_donut_chart.dart';
 
 class BusinessTrendCard extends StatefulWidget {
   final List<ChartDataFinance> data;
@@ -39,34 +28,19 @@ class BusinessTrendCard extends StatefulWidget {
 }
 
 class _BusinessTrendCardState extends State<BusinessTrendCard> {
-  final Set<FinanceChartSeries> _selectedSeries = {
-    FinanceChartSeries.profit,
-    FinanceChartSeries.income,
-    FinanceChartSeries.sales,
-    FinanceChartSeries.expense,
-  };
-
-  void _toggleSeries(FinanceChartSeries series) {
-    setState(() {
-      if (_selectedSeries.contains(series)) {
-        if (_selectedSeries.length > 1) {
-          _selectedSeries.remove(series);
-        }
-      } else {
-        _selectedSeries.add(series);
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: AppDecorations.card(radius: 16, shadow: AppShadows.cardSoft),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.grey[200]!, width: 1.2),
+      ),
       child: Column(
         children: [
           InkWell(
             onTap: widget.onToggle,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -76,7 +50,7 @@ class _BusinessTrendCardState extends State<BusinessTrendCard> {
                     height: 34,
                     decoration: BoxDecoration(
                       color: AppPalette.primarySoft,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.show_chart_rounded,
@@ -163,71 +137,48 @@ class _BusinessTrendCardState extends State<BusinessTrendCard> {
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
-                    height: 44,
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          FinanceLegendItem(
-                            label: 'Laba/Rugi Kas',
-                            color: FinanceChartCard.colorProfit,
-                            isBold: true,
-                            isSelected: _selectedSeries.contains(
-                              FinanceChartSeries.profit,
-                            ),
-                            onTap: () =>
-                                _toggleSeries(FinanceChartSeries.profit),
-                          ),
-                          const SizedBox(width: 6),
-                          FinanceLegendItem(
-                            label: 'Pendapatan',
-                            color: FinanceChartCard.colorIncome,
-                            isSelected: _selectedSeries.contains(
-                              FinanceChartSeries.income,
-                            ),
-                            onTap: () =>
-                                _toggleSeries(FinanceChartSeries.income),
-                          ),
-                          const SizedBox(width: 6),
-                          FinanceLegendItem(
-                            label: 'Penjualan',
-                            color: FinanceChartCard.colorOmset,
-                            isSelected: _selectedSeries.contains(
-                              FinanceChartSeries.sales,
-                            ),
-                            onTap: () =>
-                                _toggleSeries(FinanceChartSeries.sales),
-                          ),
-                          const SizedBox(width: 6),
-                          FinanceLegendItem(
-                            label: 'Pengeluaran',
-                            color: FinanceChartCard.colorExpense,
-                            isDashed: true,
-                            isSelected: _selectedSeries.contains(
-                              FinanceChartSeries.expense,
-                            ),
-                            onTap: () =>
-                                _toggleSeries(FinanceChartSeries.expense),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 245,
+                    height: 460,
                     child: widget.isLoading
                         ? const Center(child: CircularProgressIndicator())
                         : widget.data.isEmpty
-                        ? const EmptyStateWidget.laporan(
-                            title: 'Belum ada data',
-                            message: 'Belum ada aktivitas pada periode ini',
-                            imageWidth: 120,
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/no-data/empty_tren.webp',
+                                    width: 200,
+                                    fit: BoxFit.contain,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const Text(
+                                    'Belum ada data',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: AppFont.w700,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Belum ada aktivitas pada periode ini',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.grey,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           )
-                        : CombinedChart(
-                            data: widget.data,
-                            selectedSeries: _selectedSeries,
-                          ),
+                        : FinanceDonutChart(data: widget.data),
                   ),
                 ],
               ),

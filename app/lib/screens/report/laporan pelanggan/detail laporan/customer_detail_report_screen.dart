@@ -38,7 +38,7 @@ class _CustomerDetailReportScreenState
     extends State<CustomerDetailReportScreen> {
   late DateTime _startDate;
   late DateTime _endDate;
-  CustomerQuickRange _quick = CustomerQuickRange.month;
+  CustomerQuickRange _quick = CustomerQuickRange.today;
   String? _payStatus;
   TopCustomerItem? _customer;
 
@@ -61,7 +61,7 @@ class _CustomerDetailReportScreenState
   @override
   void initState() {
     super.initState();
-    _applyQuick(CustomerQuickRange.month);
+    _applyQuick(CustomerQuickRange.today);
     _scroll.addListener(() {
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 160) {
         context.read<LaporanProvider>().loadMoreAllTransactions();
@@ -381,11 +381,7 @@ class _CustomerDetailReportScreenState
       scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: AppPalette.ink,
-          size: 20,
-        ),
+        icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(
@@ -393,7 +389,7 @@ class _CustomerDetailReportScreenState
         style: TextStyle(
           color: AppPalette.ink,
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: AppFont.w800,
         ),
       ),
       actions: canRead
@@ -454,15 +450,7 @@ class _CustomerDetailReportScreenState
                 onChanged: _onSearchChanged,
               ),
               const SizedBox(height: 16),
-              CustomerQuickRangeBar(
-                selected: _quick,
-                onSelected: (range) {
-                  setState(() => _applyQuick(range));
-                  _fetchData();
-                },
-                onCustom: _openFilter,
-              ),
-              const SizedBox(height: 14),
+
               CustomerGenderCard(
                 male: summary?.totalPria ?? 0,
                 female: summary?.totalWanita ?? 0,
@@ -490,7 +478,7 @@ class _CustomerDetailReportScreenState
                       style: TextStyle(
                         color: AppPalette.ink,
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: AppFont.w800,
                       ),
                     ),
                   ),

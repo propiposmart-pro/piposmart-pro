@@ -54,8 +54,10 @@ class DefaultFirebaseOptions {
     messagingSenderId: '240320715651',
     projectId: 'piposmart-pro-ea032',
     storageBucket: 'piposmart-pro-ea032.firebasestorage.app',
-    androidClientId: '240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com',
-    iosClientId: '240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com',
+    androidClientId:
+        '240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com',
+    iosClientId:
+        '240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com',
     iosBundleId: 'id.piposmart.pro.app',
   );
 
@@ -65,9 +67,10 @@ class DefaultFirebaseOptions {
     messagingSenderId: '240320715651',
     projectId: 'piposmart-pro-ea032',
     storageBucket: 'piposmart-pro-ea032.firebasestorage.app',
-    androidClientId: '240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com',
-    iosClientId: '240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com',
+    androidClientId:
+        '240320715651-k57c7ghlkc57o9icc8codhrcn9kd1ep5.apps.googleusercontent.com',
+    iosClientId:
+        '240320715651-2eau3vomkr3eurr4alsdbpj8srs91h4t.apps.googleusercontent.com',
     iosBundleId: 'id.piposmart.pro.app',
   );
-
 }

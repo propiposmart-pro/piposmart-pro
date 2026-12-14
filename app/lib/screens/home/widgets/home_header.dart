@@ -207,7 +207,7 @@ class HomeGreetingCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Saatnya raih penjualan terbaik hari ini',
+                  'Raih penjualan terbaik hari ini',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.85),
                     fontSize: 12,

@@ -1,10 +1,10 @@
 package controller
 
 import (
-	"piposmart/internal/service"
-	"piposmart/internal/utils"
 	"io"
 	"net/http"
+	"piposmart/internal/service"
+	"piposmart/internal/utils"
 	"strings"
 
 	"github.com/gin-gonic/gin"

@@ -14,6 +14,13 @@ class Pengeluaran {
   final String kategoriNama; // Diambil langsung dari root
   final String sourceType;
   final String sourceId;
+  final String judul;
+  final String metodeBayar;
+  final double kuantitas;
+  final String satuan;
+
+  /// Nama pengeluaran; data lama belum punya judul, pakai keterangan.
+  String get nama => judul.trim().isNotEmpty ? judul : keterangan;
 
   Pengeluaran({
     required this.id,
@@ -31,6 +38,10 @@ class Pengeluaran {
     required this.kategoriNama,
     required this.sourceType,
     required this.sourceId,
+    this.judul = '',
+    this.metodeBayar = '',
+    this.kuantitas = 0,
+    this.satuan = '',
   });
 
   factory Pengeluaran.fromJson(Map<String, dynamic> json) {
@@ -53,6 +64,10 @@ class Pengeluaran {
       kategoriNama: json['kategori_nama'] ?? 'Umum',
       sourceType: json['source_type'] ?? '',
       sourceId: json['source_id'] ?? '',
+      judul: json['judul']?.toString() ?? '',
+      metodeBayar: json['metode_bayar']?.toString() ?? '',
+      kuantitas: (json['kuantitas'] as num?)?.toDouble() ?? 0,
+      satuan: json['satuan']?.toString() ?? '',
     );
   }
 

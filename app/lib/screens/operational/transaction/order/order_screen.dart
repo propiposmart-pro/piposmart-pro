@@ -24,6 +24,7 @@ import 'service_selection_screen.dart';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/responsive_center.dart';
+import 'package:piposmart_pro/shared/widgets/ticket_shell.dart';
 
 part 'widgets/order_screen_widgets.dart';
 
@@ -131,8 +132,6 @@ class _OrderScreenState extends State<OrderScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (!_isEditMode && customer != null) ...[
-                            if ((customer.lastTransactionId ?? '').isNotEmpty)
-                              _buildRepeatOrderButton(customer, trxProvider),
                             _buildQuickAddSection(trxProvider),
                           ],
                           _buildDetailOrderCard(trxProvider, customer),
@@ -182,7 +181,7 @@ class _OrderScreenState extends State<OrderScreen> {
   AppBar _buildAppBar(TransactionProvider provider) {
     return AppBar(
       title: Text(
-        _isEditMode ? 'Edit Pesanan' : 'Kembali',
+        _isEditMode ? 'Edit Pesanan' : 'Buat Pesanan',
         style: const TextStyle(
           color: Colors.black,
           fontSize: 16,
@@ -190,11 +189,7 @@ class _OrderScreenState extends State<OrderScreen> {
         ),
       ),
       leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new,
-          color: Colors.black,
-          size: 20,
-        ),
+        icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
         onPressed: () {
           provider.endOrder();
           Navigator.pop(context);

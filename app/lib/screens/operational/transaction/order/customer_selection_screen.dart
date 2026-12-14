@@ -50,11 +50,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
           style: TextStyle(color: Colors.black, fontSize: 16),
         ),
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: Colors.black,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         backgroundColor: Colors.white,
@@ -86,7 +82,10 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                     color: AppPalette.primary,
                   )
                 : filteredCustomers.isEmpty
-                ? const EmptyStateWidget(message: "Customer tidak ditemukan")
+                ? const EmptyStateWidget(
+                    icon: Icons.person_search_outlined,
+                    message: "Customer tidak ditemukan",
+                  )
                 : Column(
                     children: [
                       if (customerProvider.isLoading)
@@ -229,7 +228,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            c.name,
+                            c.kode.isEmpty ? c.name : '#${c.kode} | ${c.name}',
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: AppFont.w600,
@@ -304,7 +303,9 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            customer.name,
+                            customer.kode.isEmpty
+                                ? customer.name
+                                : '#${customer.kode} | ${customer.name}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

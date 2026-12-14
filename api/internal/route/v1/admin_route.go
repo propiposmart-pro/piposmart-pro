@@ -1,12 +1,12 @@
 package v1
 
 import (
+	"net/http"
 	"piposmart/internal/controller"
 	adminCtrl "piposmart/internal/controller/admin"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
 	adminSvc "piposmart/internal/service/admin"
-	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -174,6 +174,7 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		SetupAdminTutorialRoutes(adminGroup, db)
 		SetupAdminLegalDocumentRoutes(adminGroup, db)
 		SetupAdminAppSettingRoutes(adminGroup, db)
+		SetupAdminSystemConfigRoutes(adminGroup, db)
 		SetupLeadOpsRoutes(adminGroup, db)
 
 		// 11. Admin Account & Role Management (Master Admin Only)

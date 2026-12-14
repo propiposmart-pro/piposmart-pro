@@ -102,7 +102,7 @@ class CustomerTransactionCard extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             method.isEmpty ? payLabel : '$payLabel • $method',
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11.5,

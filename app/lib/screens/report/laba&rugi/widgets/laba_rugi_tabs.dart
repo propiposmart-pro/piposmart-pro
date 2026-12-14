@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -30,7 +31,11 @@ import 'laba_rugi_common.dart';
 class LabaRugiTabs extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onChanged;
-  const LabaRugiTabs({super.key, required this.selected, required this.onChanged});
+  const LabaRugiTabs({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -62,10 +67,8 @@ class LabaRugiTabs extends StatelessWidget {
                     labels[i],
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: selected == i
-                          ? Colors.white
-                          : AppPalette.muted,
+                      fontWeight: AppFont.w800,
+                      color: selected == i ? Colors.white : AppPalette.muted,
                     ),
                   ),
                 ),

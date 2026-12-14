@@ -62,9 +62,7 @@ class _ModalAddParfumState extends State<ModalAddParfum> {
           child: ManagementTextField(
             controller: _namaController,
             label: 'Nama parfum',
-            hint: 'Contoh: SAKURA / OCEAN FRESH',
-            textCapitalization: TextCapitalization.characters,
-            inputFormatters: [UpperCaseTextFormatter()],
+            hint: 'Contoh: Sakura / Ocean Fresh',
           ),
         ),
         if (isEdit) ...[

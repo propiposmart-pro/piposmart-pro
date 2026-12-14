@@ -183,9 +183,9 @@ class PaymentMethodModal extends StatelessWidget {
                   children: [
                     ListView.separated(
                       shrinkWrap: true,
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
                       itemCount: categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final category = categories[index];
                         final methods = groupedMethods[category]!;
@@ -264,15 +264,15 @@ class PaymentMethodModal extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            color: isSelected ? AppPalette.primarySoft : Colors.white,
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? Colors.orange.shade400 : Colors.grey.shade300,
-              width: isSelected ? 2 : 1,
+              color: isSelected ? AppPalette.primary : const Color(0xFFEDEEF2),
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Row(
               children: [
                 _buildLeadingIcon(category, isSelected, selected),
@@ -318,17 +318,14 @@ class PaymentMethodModal extends StatelessWidget {
                     height: 22,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.orange.shade600,
-                        width: 2,
-                      ),
+                      border: Border.all(color: AppPalette.primary, width: 2),
                     ),
                     child: Center(
                       child: Container(
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: Colors.orange.shade600,
+                          color: AppPalette.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -373,11 +370,11 @@ class PaymentMethodModal extends StatelessWidget {
         : 'Saldo tidak cukup';
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEDEEF2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,11 +479,11 @@ class PaymentMethodModal extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
           color: enabled
-              ? (selected ? Colors.orange.shade50 : Colors.white)
+              ? (selected ? AppPalette.primarySoft : Colors.white)
               : Colors.grey.shade100,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: selected ? Colors.orange.shade400 : Colors.grey.shade300,
+            color: selected ? AppPalette.primary : Colors.grey.shade300,
             width: selected ? 2 : 1,
           ),
         ),
@@ -538,11 +535,11 @@ class PaymentMethodModal extends StatelessWidget {
     TransactionProvider transactionProvider,
   ) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEDEEF2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -575,11 +572,11 @@ class PaymentMethodModal extends StatelessWidget {
                     vertical: 11,
                   ),
                   decoration: BoxDecoration(
-                    color: isSelected ? Colors.orange.shade50 : Colors.white,
+                    color: isSelected ? AppPalette.primarySoft : Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isSelected
-                          ? Colors.orange.shade400
+                          ? AppPalette.primary
                           : Colors.grey.shade300,
                       width: isSelected ? 2 : 1,
                     ),

@@ -131,11 +131,7 @@ class _PayrollSuccessScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: AppPalette.ink,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
           onPressed: () => _backToPayrollList(context),
         ),
         title: const Text(

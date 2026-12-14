@@ -29,6 +29,7 @@
 
     <!-- CAMERA -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- HARDWARE -->
     <uses-feature
@@ -124,6 +125,10 @@
 
     <!-- Intent visibility -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
