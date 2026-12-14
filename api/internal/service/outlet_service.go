@@ -95,6 +95,9 @@ func (s *OutletService) Create(p model.Outlet) (model.Outlet, error) {
 		if err := s.paySvc.CreateDefaultMethods(tx, p.ID, ownerIDStr); err != nil {
 			return fmt.Errorf("gagal membuat metode pembayaran default: %v", err)
 		}
+		if err := CreateDefaultRaks(tx, p.ID, ownerIDStr); err != nil {
+			return fmt.Errorf("gagal membuat rak default: %v", err)
+		}
 		if err := s.itemSvc.CreateDefaultItems(tx, p.ID, ownerIDStr); err != nil {
 			return fmt.Errorf("gagal membuat item default: %v", err)
 		}

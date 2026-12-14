@@ -10,7 +10,6 @@ import 'package:intl/intl.dart';
 import '../../providers/notification_provider.dart';
 import '../../data/models/notif_model.dart';
 import '../../core/utils/api_client.dart';
-import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/app_cached_network_image.dart';
 import 'notification_detail_screen.dart'; // Import screen detail baru
 import '../../core/service/notification_navigation_service.dart';
@@ -123,12 +122,43 @@ class _NotificationScreenState extends State<NotificationScreen>
                     .toList();
 
                 if (filteredList.isEmpty) {
-                  return PolishedEmptyState(
-                    icon: Icons.notifications_none_rounded,
-                    title: _activeTab == 0
-                        ? "Belum ada promo"
-                        : "Belum ada info langganan",
-                    message: "Pesan anda akan muncul di sini.",
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/no-data/empty_notifikasi.webp',
+                            width: 200,
+                            height: 200,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            _activeTab == 0
+                                ? "Belum ada promo"
+                                : "Belum ada info langganan",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: AppFont.w700,
+                              color: Colors.black,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            "Pesan anda akan muncul di sini.",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 }
 

@@ -140,23 +140,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     TutorialStepData(
       targetKey: _headerKey,
       icon: Icons.storefront_rounded,
-      title: 'Profil outlet kamu',
+      title: 'Profil akun kamu',
       description:
-          'Di sini kamu bisa melihat outlet aktif, akun yang sedang login, dan membuka notifikasi penting dari Piposmart Pro.',
+          'Di sini kamu bisa melihat nama owner dan outlet yang sedang aktif, serta membuka notifikasi penting dari Piposmart Pro.',
     ),
     TutorialStepData(
       targetKey: _incomeKey,
       icon: Icons.insights_rounded,
       title: 'Ringkasan hari ini',
       description:
-          'Pantau pendapatan, penjualan, pengeluaran, dan transaksi hari ini dalam satu ringkasan yang diperbarui otomatis.',
+          'Pantau penjualan, pendapatan bersih, dan pendapatan kotor hari ini dalam satu ringkasan yang diperbarui otomatis.',
     ),
     TutorialStepData(
       targetKey: _operationalKey,
       icon: Icons.grid_view_rounded,
       title: 'Menu operasional',
       description:
-          'Buat pesanan baru, atur layanan, pelanggan, karyawan, outlet, pengeluaran dan laporan dari sini. Menu lain ada di Lainnya.',
+          'Akses menu utama dari sini: pesanan, layanan, pelanggan, karyawan, outlet, pengeluaran, dan laporan. Menu lainnya ada di menu Lainnya.',
     ),
     TutorialStepData(
       targetKey: _fabKey,

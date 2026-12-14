@@ -569,6 +569,16 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                SizedBox(
+                  width: 200,
+                  height: 54,
+                  child: Image.asset(
+                    'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerLeft,
+                  ),
+                ),
+                const SizedBox(height: 22),
                 Padding(
                   padding: EdgeInsets.zero,
                   child: Row(
@@ -710,14 +720,22 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                const SizedBox(height: 80),
-                Icon(
-                  _error != null
-                      ? Icons.cloud_off_rounded
-                      : Icons.access_time_rounded,
-                  size: 48,
-                  color: AppPalette.muted,
-                ),
+                const SizedBox(height: 60),
+                if (_error == null && _search.text.isEmpty && !_filter.active)
+                  Image.asset(
+                    'assets/no-data/empty_transaksi.webp',
+                    width: 200,
+                    height: 200,
+                    fit: BoxFit.contain,
+                  )
+                else
+                  Icon(
+                    _error != null
+                        ? Icons.cloud_off_rounded
+                        : Icons.search_off_rounded,
+                    size: 48,
+                    color: AppPalette.muted,
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   _error ??
