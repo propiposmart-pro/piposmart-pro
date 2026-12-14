@@ -92,6 +92,7 @@ class AuthProvider extends ChangeNotifier {
       'read_pengeluaran',
       'read_pendapatan',
       'read_profit_loss',
+      'read_keuntungan',
       'read_transaction',
       'read_service_summary',
       'read_customer',
