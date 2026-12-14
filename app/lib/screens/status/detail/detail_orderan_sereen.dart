@@ -27,6 +27,7 @@ import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:flutter/services.dart';
+import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/screens/operational/transaction/widgets/modal_succes_order.dart';
@@ -289,7 +290,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const SizedBox(height: 12),
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
-        if (canCancel && !widget.readOnly)
+        if (canCancel &&
+            !widget.readOnly &&
+            context.read<AuthProvider>().canAccess('transaksi', 'delete'))
           _BatalButton(onBatal: () => _showBatalDialog(provider, trx)),
         const SizedBox(height: 12),
       ],

@@ -224,7 +224,8 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     return _moduleLabels[moduleName] ?? moduleName.replaceAll('_', ' ').trim();
   }
 
-  String _actionLabel(String action) {
+  String _actionLabel(String action, String moduleName) {
+    if (moduleName == 'transaksi' && action == 'delete') return 'Batal';
     return _actionLabels[action] ?? action.replaceAll('_', ' ').trim();
   }
 
@@ -640,7 +641,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     title: Text(
-                      _actionLabel(action),
+                      _actionLabel(action, moduleName),
                       style: TextStyle(
                         color: action == 'all' ? AppPalette.primary : _ink,
                         fontSize: 13,
