@@ -38,7 +38,8 @@ const _resetOptions = [
   _ResetOption(
     value: 'transactions_only',
     label: 'Hanya Transaksi',
-    description: 'Hapus transaksi, tetapi profil pelanggan tetap disimpan',
+    description:
+        'Hapus transaksi dan pengeluaran, profil pelanggan tetap disimpan',
     warning:
         'Semua transaksi outlet akan dihapus. Data pelanggan tetap disimpan.',
   ),

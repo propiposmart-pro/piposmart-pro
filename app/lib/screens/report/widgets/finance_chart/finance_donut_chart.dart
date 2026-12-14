@@ -23,8 +23,8 @@ class FinanceDonutChart extends StatelessWidget {
     final sales = data.fold<double>(0, (sum, d) => sum + d.omset);
     final net = income - expense;
     final entries = <_Entry>[
-      _Entry('Bersih', net.abs(), _profitColor),
-      _Entry('Kotor', income, _incomeColor),
+      _Entry('Pendapatan Bersih', net.abs(), _profitColor),
+      _Entry('Pendapatan Kotor', income, _incomeColor),
       _Entry('Penjualan', sales, _salesColor),
       _Entry('Pengeluaran', expense, _expenseColor),
     ];
@@ -95,14 +95,14 @@ class FinanceDonutChart extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 2.9,
+          crossAxisCount: 1,
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 0,
+          childAspectRatio: 6.2,
           children: [
             for (final e in entries)
               _DonutLegend(
@@ -149,53 +149,66 @@ class _DonutLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
         color: const Color(0xFFF8F9FB),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
                   style: const TextStyle(
                     color: AppPalette.ink,
-                    fontSize: 11,
+                    fontSize: 12,
+                    height: 1.2,
                     fontWeight: AppFont.w700,
                   ),
                 ),
-                Text(
-                  amount,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppPalette.muted,
-                    fontSize: 10,
-                    fontWeight: AppFont.w600,
-                  ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                percent,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: AppFont.w800,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Text(
-            percent,
-            style: const TextStyle(
-              color: AppPalette.ink,
-              fontSize: 11,
-              fontWeight: AppFont.w800,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 14),
+            child: Text(
+              amount,
+              maxLines: 1,
+              style: const TextStyle(
+                color: AppPalette.muted,
+                fontSize: 11,
+                height: 1.2,
+                fontWeight: AppFont.w600,
+              ),
             ),
           ),
         ],

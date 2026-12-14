@@ -139,7 +139,7 @@ class _BusinessTrendCardState extends State<BusinessTrendCard> {
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
-                    height: 340,
+                    height: 460,
                     child: widget.isLoading
                         ? const Center(child: CircularProgressIndicator())
                         : widget.data.isEmpty

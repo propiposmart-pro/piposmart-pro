@@ -69,7 +69,7 @@ class CustomBottomNav extends StatelessWidget {
           children: [
             Container(
               width: 42,
-              height: label == 'Beranda' ? 40 : 34,
+              height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: label == 'Beranda'
@@ -78,15 +78,11 @@ class CustomBottomNav extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: label == 'Status'
-                  ? Icon(Icons.access_time_rounded, size: 26, color: color)
+                  ? Icon(Icons.access_time_rounded, size: 24, color: color)
                   : AppAssetImage(
                       iconPath,
-                      width: label == 'Beranda'
-                          ? 40
-                          : (label == 'Akun' ? 22 : 26),
-                      height: label == 'Beranda'
-                          ? 40
-                          : (label == 'Akun' ? 22 : 26),
+                      width: _navIconSize(label),
+                      height: _navIconSize(label),
                       color: label == 'Beranda' ? null : color,
                       colorBlendMode: label == 'Beranda'
                           ? null
@@ -113,6 +109,15 @@ class CustomBottomNav extends StatelessWidget {
     );
   }
 }
+
+/// Ukuran visual tiap ikon navbar. Aset punya ruang kosong berbeda,
+/// jadi ukurannya disesuaikan agar terlihat sama besar.
+double _navIconSize(String label) => switch (label) {
+  'Beranda' => 44,
+  'Transaksi' => 24,
+  'Akun' => 22,
+  _ => 24,
+};
 
 /// Tinggi bar bawah yang ikut membesar saat font user diperbesar,
 /// supaya label menu tidak terpotong.
