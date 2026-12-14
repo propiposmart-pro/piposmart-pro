@@ -83,7 +83,8 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                   )
                 : filteredCustomers.isEmpty
                 ? const EmptyStateWidget(
-                    icon: Icons.person_search_outlined,
+                    imagePath: 'assets/no-data/empty_pelanggan_mascot.webp',
+                    imageWidth: 200,
                     message: "Customer tidak ditemukan",
                   )
                 : Column(
@@ -303,9 +304,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            customer.kode.isEmpty
-                                ? customer.name
-                                : '#${customer.kode} | ${customer.name}',
+                            customer.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -314,13 +313,17 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                               color: AppPalette.ink,
                             ),
                           ),
-                          Text(
-                            'ID #${customer.kode}',
-                            style: const TextStyle(
-                              color: AppPalette.muted,
-                              fontSize: 12,
+                          if (customer.kode.isNotEmpty)
+                            Text(
+                              '#${customer.kode}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w400,
+                                color: AppPalette.muted,
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 2),
                           Row(
                             children: [
@@ -351,16 +354,18 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                     const SizedBox(width: 8),
                     SizedBox(
                       height: 32,
-                      child: ElevatedButton(
+                      child: OutlinedButton(
                         onPressed: () {
                           trxProvider.setCustomer(customer);
                           Navigator.pop(context);
                         },
-                        style: ElevatedButton.styleFrom(
-                          elevation: 0,
-                          backgroundColor: AppPalette.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 13),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppPalette.primary,
+                          side: const BorderSide(
+                            color: AppPalette.primary,
+                            width: 1.5,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           minimumSize: const Size(0, 32),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(

@@ -352,7 +352,7 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 			totalQtyKg += item.Qty
 		case "pcs", "biji", "buah":
 			totalQtyPcs += item.Qty
-		case "mtr", "m", "meter":
+		case "mtr", "m", "meter", "m2", "m²":
 			totalQtyM += item.Qty
 		}
 

@@ -621,11 +621,18 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 children: _availableActions(moduleName).map((action) {
-                  final bool isSelected = selected?.contains(action) ?? false;
+                  // Saat "Semua akses" aktif, semua aksi ikut tercentang.
+                  // Aksi satuan dikunci; untuk mengubahnya, matikan dulu
+                  // "Semua akses".
+                  final bool isSelected =
+                      hasAll || (selected?.contains(action) ?? false);
+                  final bool locked = hasAll && action != 'all';
                   return CheckboxListTile(
                     dense: true,
                     value: isSelected,
-                    onChanged: (_) => _togglePermission(moduleName, action),
+                    onChanged: locked
+                        ? null
+                        : (_) => _togglePermission(moduleName, action),
                     controlAffinity: ListTileControlAffinity.trailing,
                     activeColor: AppPalette.primary,
                     checkboxShape: RoundedRectangleBorder(

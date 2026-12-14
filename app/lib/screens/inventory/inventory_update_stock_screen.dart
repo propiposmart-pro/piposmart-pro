@@ -1453,7 +1453,7 @@ class _InventoryUpdateStockScreenState
       );
       await player.setReleaseMode(ReleaseMode.stop);
       await player.setVolume(1);
-      await player.play(AssetSource('sounds/success_warm.wav'));
+      await player.play(AssetSource('sounds/success_soft_01.m4a'));
       await player.onPlayerComplete.first.timeout(
         const Duration(seconds: 3),
         onTimeout: () {},

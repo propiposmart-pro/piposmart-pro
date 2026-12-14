@@ -42,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _operationalKey = GlobalKey();
   final _fabKey = GlobalKey();
   final _navKey = GlobalKey();
+  static const _homeTabIndex = 0;
   static const _accountTabIndex = 3;
   int _currentIndex = 0;
   bool _showFirstTutorial = false;
@@ -261,7 +262,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: CustomBottomNav(
               currentIndex: _currentIndex,
               onTap: (index) {
-                if (index != _accountTabIndex &&
+                // Beranda dan Akun tetap bisa dibuka saat langganan habis;
+                // tab layanan lain diblokir.
+                if (index != _homeTabIndex &&
+                    index != _accountTabIndex &&
                     blockIfSubscriptionExpired(context)) {
                   return;
                 }

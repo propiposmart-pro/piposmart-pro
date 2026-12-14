@@ -6,6 +6,7 @@ import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/analisa_laporan_skeleton.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/pengeluaran_detail_page.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/widgets/distribusi_pengeluaran_card.dart';
 import 'package:piposmart_pro/screens/report/pengeluaran/widgets/pengeluaran_terbaru_tile.dart';
@@ -405,7 +406,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 22),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -418,6 +419,11 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
         ),
         centerTitle: true,
         actions: [
+          if (canRead)
+            ReportFilterAction(
+              onPressed: _showCalendarPopup,
+              active: _hasActiveFilter,
+            ),
           IconButton(
             onPressed: _isExporting ? null : _showExportSheet,
             icon: _isExporting
@@ -430,20 +436,6 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: canRead
-          ? FloatingActionButton(
-              heroTag: 'pengeluaran_filter_fab',
-              onPressed: _showCalendarPopup,
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              child: Badge(
-                isLabelVisible: _hasActiveFilter,
-                backgroundColor: Colors.white,
-                smallSize: 9,
-                child: const Icon(Icons.tune_rounded),
-              ),
-            )
-          : null,
       body: !canRead
           ? const SafeArea(
               child: SingleChildScrollView(
@@ -508,15 +500,19 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                       ),
                     ),
                     if (isEmpty)
-                      const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Padding(
-                          padding: EdgeInsets.only(top: 40),
-                          child: EmptyStateWidget.laporan(
-                            imagePath: 'assets/laporan/ic_pengeluaran.webp',
-                            title: 'Belum ada data pengeluaran',
-                            message: 'Belum ada data yang dapat ditampilkan',
-                            imageWidth: 170,
+                      // Tinggi tetap (bukan sisa layar) supaya halaman tetap
+                      // bisa di-scroll naik-turun saat data kosong.
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: MediaQuery.sizeOf(context).height * 0.6,
+                          child: const Padding(
+                            padding: EdgeInsets.only(top: 40),
+                            child: EmptyStateWidget.laporan(
+                              imagePath: 'assets/laporan/ic_pengeluaran.webp',
+                              title: 'Belum ada data pengeluaran',
+                              message: 'Belum ada data yang dapat ditampilkan',
+                              imageWidth: 170,
+                            ),
                           ),
                         ),
                       )

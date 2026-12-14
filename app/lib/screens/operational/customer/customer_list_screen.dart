@@ -680,7 +680,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       child: Row(
         children: [
           roundButton(
-            icon: _selectionMode ? Icons.close_rounded : Icons.arrow_back,
+            icon: _selectionMode
+                ? Icons.close_rounded
+                : Icons.chevron_left_rounded,
             tooltip: _selectionMode ? 'Batal' : 'Kembali',
             onTap: () => _selectionMode
                 ? _toggleSelectionMode(false)
@@ -810,9 +812,8 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             height: MediaQuery.sizeOf(context).height * 0.5,
             child: Center(
               child: EmptyStateWidget.pelanggan(
-                icon: Icons.people_outline_rounded,
-                imageWidth: 140,
-                layered: true,
+                imagePath: 'assets/no-data/empty_pelanggan_mascot.webp',
+                imageWidth: 200,
                 message: _hasBirthdayFilter
                     ? 'Tidak ada pelanggan pada periode ulang tahun ini'
                     : 'Tidak ada data pelanggan',

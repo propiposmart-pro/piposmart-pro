@@ -115,7 +115,8 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                 ? const ManagementListSkeleton(grouped: true)
                 : categories.isEmpty
                 ? const EmptyStateWidget(
-                    icon: Icons.local_laundry_service_outlined,
+                    imagePath: 'assets/no-data/empty_kategori_mascot.webp',
+                    imageWidth: 200,
                     message: "Belum ada layanan terdaftar.",
                   )
                 : _buildServiceList(

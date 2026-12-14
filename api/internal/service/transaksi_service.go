@@ -106,12 +106,14 @@ func (s *TransaksiService) getByIDs(ids []string, outletID string) ([]model.Tran
                p.pl_alamat as p_alamat, p.pl_kode as p_kode, p.pl_outlet as p_outlet,
                pf.pf_id as pf_id, pf.pf_outlet as pf_outlet,
                pf.pf_nama as pf_nama, pf.pf_status as pf_status,
+               rk.rk_id as rk_id, rk.rk_nama as rk_nama,
                d.dis_id as d_id, d.dis_nama as d_nama, d.dis_nilai_diskon as d_nilai, 
                d.dis_jenis as d_tipe, d.dis_tanggal_mulai as d_start, d.dis_tanggal_akhir as d_end,
                d.dis_status as d_status
         FROM ac_transaksi t
         LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
         LEFT JOIN ac_parfum pf ON t.tr_parfum = pf.pf_id
+        LEFT JOIN ac_rak rk ON t.tr_rak = rk.rk_id
         LEFT JOIN ac_diskon d ON t.tr_diskon = d.dis_id
         WHERE t.tr_id IN ? AND t.tr_outlet = ?`
 
@@ -127,6 +129,8 @@ func (s *TransaksiService) getByIDs(ids []string, outletID string) ([]model.Tran
 		PfOutlet string    `gorm:"column:pf_outlet"`
 		PfNama   string    `gorm:"column:pf_nama"`
 		PfStatus int       `gorm:"column:pf_status"`
+		RkID     string    `gorm:"column:rk_id"`
+		RkNama   string    `gorm:"column:rk_nama"`
 		DId      string    `gorm:"column:d_id"`
 		DNama    string    `gorm:"column:d_nama"`
 		DNilai   float64   `gorm:"column:d_nilai"`
@@ -148,6 +152,9 @@ func (s *TransaksiService) getByIDs(ids []string, outletID string) ([]model.Tran
 		t := row.Transaksi
 		t.Pelanggan = model.Pelanggan{
 			ID: row.PId, Nama: row.PNama, NoHP: row.PNohp, Alamat: row.PAlamat, Kode: row.PKode, OutletID: row.POutlet,
+		}
+		if row.RkID != "" {
+			t.Rak = &model.Rak{ID: row.RkID, OutletID: t.OutletID, Nama: row.RkNama}
 		}
 		if row.PfNama != "" {
 			t.Parfum = &model.Parfum{
@@ -557,6 +564,12 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 			}
 		}
 
+		if input.RakID != nil {
+			if err := validateRakOutlet(tx, *input.RakID, input.OutletID); err != nil {
+				return err
+			}
+		}
+
 		// 8. SIMPAN DATA
 		if err := tx.Create(&input).Error; err != nil {
 			return err
@@ -926,6 +939,10 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 			if TerminalStatus[trx.StatusOrder] {
 				continue
 			}
+			// Pesanan hanya boleh Selesai setelah lunas.
+			if status == "Selesai" && trx.StatusPembayaran != "Lunas" {
+				return fmt.Errorf("Pesanan %s belum lunas. Lunasi pembayaran dulu sebelum mengubah status ke Selesai", id)
+			}
 
 			oldStatus := trx.StatusOrder
 			updates := map[string]interface{}{
@@ -1113,6 +1130,15 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 		if input.ParfumID != nil && (oldTrx.ParfumID == nil || *input.ParfumID != *oldTrx.ParfumID) {
 			updates["tr_parfum"] = input.ParfumID
 		}
+		if input.RakID != nil && (oldTrx.RakID == nil || *input.RakID != *oldTrx.RakID) {
+			rakID := normalizeOptionalID(input.RakID)
+			if rakID != nil {
+				if err := validateRakOutlet(tx, *rakID, input.OutletID); err != nil {
+					return err
+				}
+			}
+			updates["tr_rak"] = rakID
+		}
 		if input.Catatan != nil && (oldTrx.Catatan == nil || *input.Catatan != *oldTrx.Catatan) {
 			updates["tr_catatan"] = input.Catatan
 		}
@@ -1120,11 +1146,20 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 		diskonChanged := input.DiskonID != nil && (oldTrx.DiskonID == nil || *input.DiskonID != *oldTrx.DiskonID)
 		shouldRecalculateTotal := len(newDetails) > 0 || diskonChanged || math.Abs(deliveryDelta) > 0.01
 
-		if shouldRecalculateTotal {
-			if oldTrx.StatusPembayaran == "Lunas" {
-				return errors.New("sudah lunas, tidak boleh edit nilai tagihan")
+		isLunas := oldTrx.StatusPembayaran == "Lunas"
+		if isLunas && (diskonChanged || deliveryFeeChanged) {
+			return errors.New("pesanan lunas hanya bisa mengubah parfum, jumlah item, dan catatan")
+		}
+		if isLunas && len(newDetails) > 0 {
+			// Pesanan lunas: layanan tidak boleh ditambah/dihapus, hanya qty.
+			var oldDetails []model.DetailTransaksi
+			tx.Where("dtr_transaksi = ?", trxID).Find(&oldDetails)
+			if !sameServiceSet(oldDetails, newDetails) {
+				return errors.New("pesanan lunas hanya bisa mengubah jumlah item, tidak bisa menambah atau menghapus layanan")
 			}
+		}
 
+		if shouldRecalculateTotal {
 			subtotal := oldTrx.TotalKotor - oldJemputBiaya - oldAntarBiaya
 			if subtotal < 0 {
 				subtotal = 0
@@ -1208,6 +1243,19 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 			updates["tr_total_kotor"] = totalKotor
 			updates["tr_potongan_diskon"] = pot
 			updates["tr_total"] = transactionMoney(totalKotor - pot)
+
+			if isLunas {
+				// Selisih harus dicatat: jika total baru melebihi yang sudah
+				// dibayar, pesanan kembali Belum Lunas dengan sisa bayar.
+				var totalPaid float64
+				tx.Table("ac_dp_transaksi").
+					Where("dptr_transaksi = ?", trxID).
+					Select("COALESCE(SUM(dptr_jumlah_dp), 0)").
+					Scan(&totalPaid)
+				if transactionMoney(totalKotor-pot)-transactionMoney(totalPaid) > 0.01 {
+					updates["tr_status_pembayaran"] = "Belum Lunas"
+				}
+			}
 		}
 
 		if len(newItems) > 0 {
@@ -1252,4 +1300,45 @@ func (s *TransaksiService) invalidateCache(outletID string) {
 	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s", outletID))
 	// 2. Hapus semua laporan finance terkait outlet ini (pattern matching)
 	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID))
+}
+
+// sameServiceSet membandingkan daftar layanan lama dan baru (per product id,
+// dengan jumlah baris yang sama). Qty boleh berubah, layanan tidak.
+func sameServiceSet(oldDetails []model.DetailTransaksi, newDetails []model.DetailTransaksi) bool {
+	if len(oldDetails) != len(newDetails) {
+		return false
+	}
+	count := map[string]int{}
+	for _, d := range oldDetails {
+		count[d.ProductID]++
+	}
+	for _, d := range newDetails {
+		count[d.ProductID]--
+		if count[d.ProductID] < 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// normalizeOptionalID mengubah ID kosong menjadi nil (artinya: tidak ada rak).
+func normalizeOptionalID(id *string) *string {
+	if id == nil || *id == "" {
+		return nil
+	}
+	return id
+}
+
+// validateRakOutlet memastikan rak ada dan milik outlet yang sama.
+func validateRakOutlet(tx *gorm.DB, rakID string, outletID string) error {
+	var count int64
+	if err := tx.Model(&model.Rak{}).
+		Where("rk_id = ? AND rk_outlet = ? AND rk_status = 1", rakID, outletID).
+		Count(&count).Error; err != nil {
+		return err
+	}
+	if count == 0 {
+		return errors.New("rak tidak ditemukan di outlet ini")
+	}
+	return nil
 }

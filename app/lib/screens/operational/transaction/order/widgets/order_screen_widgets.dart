@@ -24,13 +24,24 @@ extension _OrderScreenWidgets on _OrderScreenState {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (customer != null && customer.kode.isNotEmpty) ...[
+                  Text(
+                    '#${customer.kode}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: AppFont.w400,
+                      fontSize: 11.5,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                ],
                 Text(
-                  customer == null
-                      ? 'Pilih Customer'
-                      : '#${customer.kode} | ${customer.name}',
+                  customer == null ? 'Pilih Customer' : customer.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontWeight: AppFont.w800,
                     fontSize: 15,
                     color: AppPalette.ink,
@@ -509,7 +520,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
               ],
             ),
           ),
-          if (!_isPaidEditMode) ...[
+          ...[
             const SizedBox(width: 12),
             InkWell(
               onTap: () => _showEditQtyBottomSheet(item, index, provider),
@@ -710,10 +721,16 @@ extension _OrderScreenWidgets on _OrderScreenState {
                           children: [
                             Expanded(
                               child: OutlinedButton(
-                                onPressed: () {
-                                  Navigator.pop(dialogContext);
-                                  _showDeleteDialog(item, index, provider);
-                                },
+                                onPressed: _isPaidEditMode
+                                    ? null
+                                    : () {
+                                        Navigator.pop(dialogContext);
+                                        _showDeleteDialog(
+                                          item,
+                                          index,
+                                          provider,
+                                        );
+                                      },
                                 style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(56),
                                   padding: const EdgeInsets.symmetric(
@@ -863,6 +880,14 @@ extension _OrderScreenWidgets on _OrderScreenState {
     bool fromInput = false,
   }) {
     if (nextQty <= 0) {
+      if (_isPaidEditMode) {
+        CustomToast.show(
+          context,
+          message: 'Pesanan lunas tidak bisa menghapus layanan',
+          isError: true,
+        );
+        return;
+      }
       _showDeleteDialog(item, index, provider);
       return;
     }
@@ -940,6 +965,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppPalette.primaryBorder, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF9B1229).withValues(alpha: 0.06),
@@ -1021,10 +1047,6 @@ extension _OrderScreenWidgets on _OrderScreenState {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (hasItems) ...[
-              _buildSummaryRow(
-                'Subtotal',
-                _currencyFormatter.format(provider.subtotalRaw),
-              ),
               if (provider.discountAmount > 0)
                 _buildSummaryRow(
                   'Diskon',
@@ -1216,6 +1238,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: AppPalette.primaryBorder),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF9B1229).withValues(alpha: 0.06),

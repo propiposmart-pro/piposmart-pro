@@ -118,7 +118,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 22),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
           onPressed: () => Navigator.maybePop(context),
         ),
         title: const Text(
@@ -258,7 +258,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
         children: [
           const Positioned(
             right: -15,
-            bottom: -15,
+            bottom: 60,
             child: IgnorePointer(
               child: Opacity(
                 opacity: 0.1,

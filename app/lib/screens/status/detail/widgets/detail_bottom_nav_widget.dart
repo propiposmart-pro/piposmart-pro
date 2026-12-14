@@ -15,18 +15,22 @@ import '../constants/app_colors.dart';
 class DetailBottomNavWidget extends StatelessWidget {
   final VoidCallback? onEdit;
   final String? orderStatus;
+  final bool isLunas;
   final VoidCallback? onExternalNavigation;
 
   const DetailBottomNavWidget({
     super.key,
     this.onEdit,
     this.orderStatus,
+    this.isLunas = false,
     this.onExternalNavigation,
   });
 
   bool get _canEdit {
     final status = orderStatus?.toLowerCase() ?? '';
-    return status == 'antrian' || status == 'proses';
+    if (status == 'selesai' || status == 'batal') return false;
+    // Pesanan lunas tetap bisa diedit (parfum, jumlah item, catatan).
+    return status == 'antrian' || status == 'proses' || isLunas;
   }
 
   Future<void> _sendWhatsApp(BuildContext context) async {

@@ -57,8 +57,7 @@ class DiscountSection extends StatelessWidget {
                 listen: false,
               );
 
-              diskonProvider.fetchDiscounts();
-
+              final sheetController = DraggableScrollableController();
               showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
@@ -69,12 +68,15 @@ class DiscountSection extends StatelessWidget {
                     ChangeNotifierProvider.value(value: diskonProvider),
                   ],
                   child: DraggableScrollableSheet(
-                    initialChildSize: 0.52,
-                    minChildSize: 0.4,
+                    controller: sheetController,
+                    initialChildSize: 0.74,
+                    minChildSize: 0.35,
                     maxChildSize: 0.9,
                     expand: false,
-                    builder: (_, scrollController) =>
-                        DiscountModal(scrollController: scrollController),
+                    builder: (_, scrollController) => DiscountModal(
+                      scrollController: scrollController,
+                      sheetController: sheetController,
+                    ),
                   ),
                 ),
               );

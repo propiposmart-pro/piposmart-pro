@@ -13,7 +13,7 @@ import '../../data/models/ringkasan_model.dart';
 import '../../shared/widgets/currency_formatter.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/info_dialog.dart';
-import '../report/widgets/report_filter_fab.dart';
+import '../report/widgets/report_filter_action.dart';
 import 'ringkasan_transaksi_detail_widget.dart';
 import 'ringkasan_keuangan_detail_widget.dart';
 import 'ringkasan_metric_grid_widget.dart';
@@ -200,17 +200,12 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
     final filtered = _preset != _Preset.today;
     return Scaffold(
       backgroundColor: AppPalette.surface,
-      floatingActionButton: ReportFilterFab(
-        heroTag: 'ringkasan_filter_fab',
-        active: filtered,
-        onPressed: _openFilter,
-      ),
       appBar: AppBar(
         backgroundColor: AppPalette.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
           color: AppPalette.ink,
           onPressed: () => Navigator.maybePop(context),
         ),
@@ -223,7 +218,10 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
           ),
         ),
         titleSpacing: 0,
-        actions: [const SizedBox(width: 4)],
+        actions: [
+          ReportFilterAction(onPressed: _openFilter, active: filtered),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         color: AppPalette.primary,

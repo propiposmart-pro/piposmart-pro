@@ -77,6 +77,7 @@ class TransactionProvider extends ChangeNotifier {
   List<CartItem> _cartItems = [];
   Parfum? _selectedParfum;
   String? _selectedParfumId;
+  String? _selectedRakId;
   Diskon? _selectedDiskon;
   PaymentMethod? _selectedPaymentMethod;
   String _notes = '';
@@ -134,19 +135,39 @@ class TransactionProvider extends ChangeNotifier {
 
   bool get isOrderActive => _isOrderActive;
 
+  bool _isEditLunas = false;
+
+  /// True saat mengedit pesanan yang sudah lunas: hanya parfum, jumlah item,
+  /// dan catatan yang boleh diubah.
+  bool get isEditLunas => _isEditLunas;
+
+  void setEditLunas(bool value) {
+    _isEditLunas = value;
+    notifyListeners();
+  }
+
   void startNewOrder() {
     _isOrderActive = true;
+    _isEditLunas = false;
     clearCart();
   }
 
   void endOrder() {
     _isOrderActive = false;
+    _isEditLunas = false;
   }
 
   Customer? get selectedCustomer => _selectedCustomer;
   List<CartItem> get cartItems => _cartItems;
   Parfum? get selectedParfum => _selectedParfum;
   String? get selectedParfumId => _selectedParfumId;
+  String? get selectedRakId => _selectedRakId;
+
+  void setRakId(String? id) {
+    _selectedRakId = id;
+    notifyListeners();
+  }
+
   Diskon? get selectedDiskon => _selectedDiskon;
   PaymentMethod? get selectedPaymentMethod => _selectedPaymentMethod;
   String get notes => _notes;
@@ -670,6 +691,7 @@ class TransactionProvider extends ChangeNotifier {
     _cartItems = [];
     _selectedParfum = null;
     _selectedParfumId = null;
+    _selectedRakId = null;
     _roundingMode = RoundingMode.none;
     _selectedDiskon = null;
     _selectedPaymentMethod = null;
@@ -728,6 +750,7 @@ class TransactionProvider extends ChangeNotifier {
     }
 
     _selectedParfumId = trx.parfum?.id;
+    _selectedRakId = trx.rakId;
 
     _jemputAntar = JemputAntarData(
       jemputEnabled: trx.jemputAlamat?.isNotEmpty ?? false,
@@ -1059,7 +1082,9 @@ class TransactionProvider extends ChangeNotifier {
       final data = jsonDecode(response.body);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        final createdTotal = grandTotal;
         _handleCreateSuccess(data, snapshot);
+        appEventBus.add(SalesOptimistic(createdTotal));
         notifyOrderStatusChanged();
         return {
           'success': true,
@@ -1087,15 +1112,15 @@ class TransactionProvider extends ChangeNotifier {
       final token = AuthStorage.token;
       final payload = {
         'parfum_id': _selectedParfumId,
+        'rak_id': _selectedRakId ?? '',
         'diskon_id': _selectedDiskon?.id,
         'catatan': _notes,
         'rounding_mode': _roundingMode.name,
-        if (!isLunas)
-          'details': _cartItems
-              .map(
-                (item) => {'product_id': item.productId ?? '', 'qty': item.qty},
-              )
-              .toList(),
+        'details': _cartItems
+            .map(
+              (item) => {'product_id': item.productId ?? '', 'qty': item.qty},
+            )
+            .toList(),
         'items': optionalItemsPayload,
         ..._jemputAntarPayload,
       };
@@ -1553,6 +1578,7 @@ class TransactionProvider extends ChangeNotifier {
     final payload = <String, dynamic>{
       'pelanggan_id': _selectedCustomer!.id,
       'parfum_id': _selectedParfumId,
+      'rak_id': _selectedRakId,
       'diskon_id': _selectedDiskon?.id,
       // Dynamic QR payments are finalized by Nobu callback, not at order creation.
       'status_pembayaran': forcePending || !_isPaid ? 'Belum Lunas' : 'Lunas',

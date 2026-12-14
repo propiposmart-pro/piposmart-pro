@@ -123,7 +123,7 @@ class LayananMenuScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Kelola seluruh layanan laundry Anda di sini.',
+                  'Kelola seluruh layanan Anda di sini.',
                   style: TextStyle(
                     color: AppPalette.muted,
                     fontSize: 12,

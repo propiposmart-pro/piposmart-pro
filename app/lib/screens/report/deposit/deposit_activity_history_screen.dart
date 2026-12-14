@@ -1,4 +1,4 @@
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -92,10 +92,17 @@ class _DepositActivityHistoryScreenState
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7F9),
       appBar: AppPageBar(
+        backIcon: Icons.chevron_left,
         title: 'Riwayat Deposit',
         onBack: () => Navigator.of(context).maybePop(),
         onExport: _showExportSheet,
         isExporting: _isExporting,
+        actions: [
+          ReportFilterAction(
+            onPressed: _showFilters,
+            active: _depositType.isNotEmpty || _selectedCustomer != null,
+          ),
+        ],
       ),
       body: Consumer<DepositReportProvider>(
         builder: (context, provider, _) {
@@ -168,7 +175,7 @@ class _DepositActivityHistoryScreenState
                   )
                 else if (entries.isEmpty)
                   const EmptyStateWidget.laporan(
-                    icon: Icons.account_balance_wallet_outlined,
+                    imagePath: 'assets/no-data/empty_deposit_mascot.webp',
                     title: 'Belum ada aktivitas deposit',
                     message:
                         'Coba ubah periode, pencarian, atau filter aktivitas.',
@@ -186,12 +193,6 @@ class _DepositActivityHistoryScreenState
             ),
           );
         },
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: ReportFilterFab(
-        heroTag: 'deposit_filter_fab',
-        onPressed: _showFilters,
-        active: _depositType.isNotEmpty || _selectedCustomer != null,
       ),
     );
   }

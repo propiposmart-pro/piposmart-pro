@@ -63,8 +63,8 @@ class KeuntunganHero extends StatelessWidget {
         child: Stack(
           children: [
             const Positioned(
-              right: -15,
-              bottom: -15,
+              right: 10,
+              bottom: 80,
               child: IgnorePointer(
                 child: Opacity(
                   opacity: 0.1,

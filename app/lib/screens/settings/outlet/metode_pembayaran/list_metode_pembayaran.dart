@@ -12,6 +12,8 @@ import '../../../../shared/widgets/custom_toast.dart';
 import './widgets/modal_add_metode_pembayaran.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/image_picker_helper.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 
 class PaymentMethodPage extends StatefulWidget {
   final String outletId;
@@ -436,8 +438,56 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                 style: const TextStyle(color: _muted, fontSize: 11),
               ),
             ),
+            if (item.category.toLowerCase() == 'qris' &&
+                item.qrisImage != null) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => _previewQris(item),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 84,
+                      height: 84,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFE6EAF0)),
+                      ),
+                      child: AppCachedNetworkImage(
+                        imageUrl: ApiClient.resolveUploadUrl(item.qrisImage),
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'QRIS terpasang',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: AppFont.w700,
+                              color: _ink,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Ketuk untuk memperbesar dan memastikan QRIS sudah benar.',
+                            style: TextStyle(fontSize: 11, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              runSpacing: 8,
               children: [
                 if (item.category.toLowerCase() == 'qris') ...[
                   _pillButton(
@@ -469,6 +519,63 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
     );
   }
 
+  void _previewQris(PaymentMethod item) {
+    final url = ApiClient.resolveUploadUrl(item.qrisImage);
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                "Pastikan ini QRIS yang benar sebelum kasir menggunakannya.",
+                style: TextStyle(fontSize: 12, color: _muted),
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 460),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: AppCachedNetworkImage(
+                      imageUrl: url,
+                      fit: BoxFit.fitWidth,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickQris(PaymentMethod item) async {
     final file = await ImagePickerHelper.pickImageFromGallery(context);
     if (file == null || !mounted) return;
@@ -477,8 +584,10 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       file,
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(result['message']?.toString() ?? '')),
+    CustomToast.show(
+      context,
+      message: result['message']?.toString() ?? '',
+      isError: result['success'] != true,
     );
   }
 

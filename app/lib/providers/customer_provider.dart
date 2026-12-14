@@ -105,6 +105,9 @@ class CustomerProvider extends ChangeNotifier {
       final body = jsonDecode(response.body);
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        // fetchCustomers menolak jalan saat _isLoading masih true, jadi
+        // matikan dulu loading milik simpan agar daftar benar-benar dimuat.
+        _setLoading(false);
         await fetchCustomers(); // Refresh & Sort otomatis
         return {
           'success': true,
@@ -142,6 +145,9 @@ class CustomerProvider extends ChangeNotifier {
       final body = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
+        // fetchCustomers menolak jalan saat _isLoading masih true, jadi
+        // matikan dulu loading milik simpan agar daftar benar-benar dimuat.
+        _setLoading(false);
         await fetchCustomers(); // Refresh & Sort otomatis
         Customer? updated;
         for (final customer in _customers) {
@@ -174,6 +180,9 @@ class CustomerProvider extends ChangeNotifier {
       final body = jsonDecode(response.body);
 
       if (response.statusCode == 200) {
+        // fetchCustomers menolak jalan saat _isLoading masih true, jadi
+        // matikan dulu loading milik simpan agar daftar benar-benar dimuat.
+        _setLoading(false);
         await fetchCustomers(); // Refresh & Sort otomatis
         return {'success': true, 'message': body['message']};
       } else {

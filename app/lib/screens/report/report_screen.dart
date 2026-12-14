@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/report_provider.dart';
-import 'widgets/report_header_card.dart';
 import 'widgets/summary_grid_section.dart';
 import 'widgets/finance_chart_card.dart';
 import 'widgets/finance_report_menu.dart';
@@ -294,8 +293,6 @@ class _ReportScreenState extends State<ReportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ReportHeaderCard(),
-                  const SizedBox(height: 16),
                   SummaryGridSection(
                     summary: provider.dashboardSummary,
                     dateLabel: todayLabel,

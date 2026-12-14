@@ -14,7 +14,7 @@ import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/customer_transaction_detail_screen.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
@@ -275,9 +275,9 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
             centerTitle: true,
             leading: IconButton(
               icon: const Icon(
-                Icons.arrow_back,
-                size: 20,
-                color: AppPalette.ink,
+                Icons.chevron_left,
+                color: Colors.black87,
+                size: 28,
               ),
               onPressed: () => Navigator.pop(context),
             ),
@@ -290,6 +290,8 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
               ),
             ),
             actions: [
+              if (canRead)
+                ReportFilterAction(onPressed: _openFilter, active: hasFilter),
               IconButton(
                 onPressed: !canRead || _isExporting
                     ? null
@@ -318,14 +320,6 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
                     ),
                   ),
                 ),
-          floatingActionButton: canRead
-              ? ReportFilterFab(
-                  heroTag: 'loyalty_filter_fab',
-                  onPressed: _openFilter,
-                  active: hasFilter,
-                )
-              : null,
-          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         );
       },
     );

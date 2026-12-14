@@ -1,7 +1,12 @@
+import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +16,7 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_kategori_detail_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_common.dart';
@@ -206,36 +212,30 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
       ],
       tables: [
         ReportPdfTable(
-          title: '',
-          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          title: 'Transaksi',
+          headers: const ['Keterangan', 'Nilai'],
           rows: [
-            [
-              'Total Transaksi',
-              '${d.totalTransaksi}',
-              'Transaksi Lunas',
-              '${d.transaksiSelesai}',
-            ],
-            ['Transaksi Belum Lunas', '${d.transaksiBelumLunas}', '', ''],
+            ['Total Transaksi', '${d.totalTransaksi}'],
+            ['Transaksi Lunas', '${d.transaksiSelesai}'],
+            ['Transaksi Belum Lunas', '${d.transaksiBelumLunas}'],
           ],
         ),
         ReportPdfTable(
-          title: '',
-          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          title: 'Piutang Penjualan',
+          subtitle: 'Tidak mengurangi pendapatan bersih',
+          headers: const ['Keterangan', 'Nilai'],
           rows: [
-            [
-              'Piutang (Sisa DP)',
-              rp(d.piutangDp),
-              'Piutang (Belum Lunas)',
-              rp(d.piutangBelumLunas),
-            ],
-            ['Total Piutang Penjualan', rp(d.piutangTotal), '', ''],
+            ['Piutang (Sisa DP)', rp(d.piutangDp)],
+            ['Piutang (Belum Lunas)', rp(d.piutangBelumLunas)],
+            ['Total Piutang Penjualan', rp(d.piutangTotal)],
           ],
         ),
         ReportPdfTable(
-          title: '',
-          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          title: 'Top Up Deposit',
+          subtitle: 'Tidak termasuk pendapatan',
+          headers: const ['Keterangan', 'Nilai'],
           rows: [
-            ['Total Top Up Deposit', rp(d.topUpDeposit), '', ''],
+            ['Total Top Up Deposit', rp(d.topUpDeposit)],
           ],
         ),
         ReportPdfTable(
@@ -251,18 +251,13 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 ],
         ),
         ReportPdfTable(
-          title: '',
-          headers: const ['Daftar', 'Total', 'Daftar', 'Total'],
+          title: 'Laba Rugi',
+          headers: const ['Keterangan', 'Nilai'],
           rows: [
+            ['Total Pendapatan Kotor', rp(d.pendapatanKotor)],
+            ['Total Beban Operasional', rp(d.bebanOperasional)],
+            ['Total Pembatalan Transaksi', rp(d.pembatalan)],
             [
-              'Total Pendapatan Kotor',
-              rp(d.pendapatanKotor),
-              'Total Beban Operasional',
-              rp(d.bebanOperasional),
-            ],
-            [
-              'Total Pembatalan Transaksi',
-              rp(d.pembatalan),
               bersihNegatif
                   ? 'Kerugian Bersih'
                   : 'Pendapatan Bersih/Net Profit',
@@ -286,13 +281,16 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         subtitle: outletName,
         periodLabel: _periodLabel,
         sections: _receiptSections(),
+        captureKey: _receiptKey,
         onPrint: () {
           Navigator.of(ctx).pop();
           _printReport();
         },
-        onWhatsApp: () {
-          Navigator.of(ctx).pop();
-          _sendWhatsApp(outletName);
+        onWhatsApp: () async {
+          // Ambil gambar dulu selagi sheet masih tampil, baru ditutup.
+          final bytes = await _captureReceiptPng();
+          if (ctx.mounted) Navigator.of(ctx).pop();
+          if (bytes != null) await _shareReceiptImage(bytes, outletName);
         },
       ),
     );
@@ -385,6 +383,32 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     }
   }
 
+  final GlobalKey _receiptKey = GlobalKey();
+
+  Future<Uint8List?> _captureReceiptPng() async {
+    final boundary =
+        _receiptKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+    if (boundary == null) return null;
+    final image = await boundary.toImage(pixelRatio: 3);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    return data?.buffer.asUint8List();
+  }
+
+  Future<void> _shareReceiptImage(Uint8List bytes, String outletName) async {
+    final dir = await getTemporaryDirectory();
+    final file = File(
+      '${dir.path}/laporan_keuntungan_${DateTime.now().millisecondsSinceEpoch}.png',
+    );
+    await file.writeAsBytes(bytes, flush: true);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'image/png')],
+        text: 'Laporan Keuntungan $outletName',
+      ),
+    );
+  }
+
   Future<void> _sendWhatsApp(String outletName) async {
     final text = _whatsAppText(outletName);
     final uri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(text)}');
@@ -449,6 +473,10 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: const Text(
           'Laporan Keuntungan',
           style: TextStyle(fontWeight: AppFont.w800, fontSize: 17),
@@ -566,7 +594,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               child: KeuntunganMiniTile(
                 label: 'Pendapatan Kotor',
                 value: keuntunganRp.format(d.pendapatanKotor),
-                icon: Icons.south_west_rounded,
                 color: AppPalette.success,
               ),
             ),
@@ -575,7 +602,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               child: KeuntunganMiniTile(
                 label: 'Beban Operasional',
                 value: keuntunganRp.format(d.bebanOperasional),
-                icon: Icons.north_east_rounded,
                 color: const Color(0xFFFF8A1F),
               ),
             ),
@@ -585,7 +611,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         KeuntunganMiniTile(
           label: 'Total Pembatalan Transaksi',
           value: keuntunganRp.format(d.pembatalan),
-          icon: Icons.block_rounded,
           color: AppPalette.danger,
           wide: true,
         ),
@@ -636,6 +661,33 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               : [
                   for (final m in d.metode)
                     KeuntunganRow(m.nama, keuntunganRp.format(m.total)),
+                ],
+        ),
+        KeuntunganSection(
+          title: 'Detail Pengeluaran',
+          subtitle: 'Per kategori pengeluaran',
+          icon: Icons.receipt_long_rounded,
+          color: AppPalette.primary,
+          rows: d.kategoriPengeluaran.isEmpty
+              ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
+              : [
+                  for (final k in d.kategoriPengeluaran)
+                    KeuntunganRow(
+                      k.nama,
+                      keuntunganRp.format(k.total),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => KeuntunganKategoriDetailScreen(
+                            token: widget.token,
+                            start: keuntunganYmd.format(_start),
+                            end: keuntunganYmd.format(_end),
+                            kategoriId: k.id,
+                            kategoriNama: k.nama,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
         ),
       ],

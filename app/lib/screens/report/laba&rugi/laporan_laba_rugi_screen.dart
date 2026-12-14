@@ -1,4 +1,4 @@
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
@@ -343,9 +343,9 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
             centerTitle: true,
             leading: IconButton(
               icon: const Icon(
-                Icons.arrow_back,
-                color: AppPalette.ink,
-                size: 20,
+                Icons.chevron_left,
+                color: Colors.black87,
+                size: 28,
               ),
               onPressed: () => Navigator.pop(context),
             ),
@@ -358,6 +358,11 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
               ),
             ),
             actions: [
+              if (canRead)
+                ReportFilterAction(
+                  onPressed: _openFilter,
+                  active: _filter.hasActiveFilter,
+                ),
               IconButton(
                 onPressed: _isExporting
                     ? null
@@ -372,13 +377,6 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
               ),
             ],
           ),
-          floatingActionButton: canRead
-              ? ReportFilterFab(
-                  heroTag: 'laba_rugi_filter_fab',
-                  onPressed: _openFilter,
-                  active: _filter.hasActiveFilter,
-                )
-              : null,
           body: !canRead
               ? const SafeArea(
                   child: SingleChildScrollView(

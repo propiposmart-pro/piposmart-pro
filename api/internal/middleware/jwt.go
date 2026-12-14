@@ -160,7 +160,7 @@ func JWTAuth() gin.HandlerFunc {
 			}
 		}
 
-		if claims.OutletID != "" && OutletAccessChecker != nil && !isSubscriptionExempt(c.Request.URL.Path) {
+		if claims.OutletID != "" && OutletAccessChecker != nil && !isSubscriptionExempt(c.Request.Method, c.Request.URL.Path) {
 			canAccess, err := OutletAccessChecker(claims.OutletID)
 			if err == nil && !canAccess {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
@@ -274,11 +274,31 @@ func describeJWTError(err error, token *jwt.Token) string {
 	}
 }
 
-func isSubscriptionExempt(path string) bool {
+// subscriptionReadOnlyExemptPaths: data Beranda dan daftar outlet yang tetap
+// bisa dibaca saat langganan outlet habis (hanya GET, persis sama path-nya).
+var subscriptionReadOnlyExemptPaths = map[string]bool{
+	"/api/v1/outlet/profile":    true,
+	"/api/v1/outlet/list":       true,
+	"/api/v1/dashboard/summary": true,
+}
+
+// subscriptionExemptPOSTPaths: aksi yang tetap diizinkan saat langganan habis
+// (pindah ke outlet lain yang aktif).
+var subscriptionExemptPOSTPaths = map[string]bool{
+	"/api/v1/outlet/switch": true,
+}
+
+func isSubscriptionExempt(method, path string) bool {
 	for _, prefix := range subscriptionExemptPrefixes {
 		if strings.HasPrefix(path, prefix) {
 			return true
 		}
+	}
+	if method == http.MethodGet && subscriptionReadOnlyExemptPaths[path] {
+		return true
+	}
+	if method == http.MethodPost && subscriptionExemptPOSTPaths[path] {
+		return true
 	}
 	return false
 }

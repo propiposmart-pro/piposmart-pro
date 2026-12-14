@@ -12,8 +12,7 @@ class PiutangEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.only(top: 24, bottom: 96),
     child: EmptyStateWidget.laporan(
-      icon: Icons.request_quote_outlined,
-      imagePath: EmptyArt.wallet,
+      imagePath: 'assets/no-data/empty_piutang_mascot.webp',
       title: 'Tidak ada data piutang',
       message: 'Coba ubah tanggal atau filter',
       imageWidth: 170,

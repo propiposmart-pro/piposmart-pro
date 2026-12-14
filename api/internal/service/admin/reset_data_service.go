@@ -353,13 +353,11 @@ func (s *resetDataService) resetOutletStateAndSeed(tx *gorm.DB, outlet *model.Ou
 		operatorID = ownerID
 	}
 
-	now := time.Now()
+	// Status langganan (trial / aktivasi / tanggal trial) sengaja tidak
+	// diubah: reset data tidak boleh memberi trial baru atau mencabut paket.
 	if err := tx.Model(&model.Outlet{}).
 		Where("ot_id = ?", outlet.ID).
 		Updates(map[string]interface{}{
-			"ot_status":            1,
-			"ot_activated_at":      nil,
-			"ot_trial_at":          now.AddDate(0, 0, model.TrialDays+1),
 			"ot_max_pegawai_base":  2,
 			"ot_skip_proses":       0,
 			"ot_metode_pembayaran": 1,
