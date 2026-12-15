@@ -1,4 +1,4 @@
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -439,7 +439,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -451,6 +451,13 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
           ),
         ),
         actions: [
+          if (canRead)
+            ReportFilterAction(
+              onPressed: () => _openFilterPage(
+                context.read<LaporanProvider>().piutangReport,
+              ),
+              active: _hasActiveFilter,
+            ),
           Consumer<LaporanProvider>(
             builder: (context, provider, _) {
               final items = _filteredForSummary(provider.piutangReport);
@@ -468,15 +475,6 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
           ),
         ],
       ),
-      floatingActionButton: canRead
-          ? ReportFilterFab(
-              heroTag: 'piutang_filter_fab',
-              onPressed: () => _openFilterPage(
-                context.read<LaporanProvider>().piutangReport,
-              ),
-              active: _hasActiveFilter,
-            )
-          : null,
       body: !canRead
           ? const SafeArea(
               child: SingleChildScrollView(

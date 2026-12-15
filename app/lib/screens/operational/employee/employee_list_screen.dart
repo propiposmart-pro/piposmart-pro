@@ -115,8 +115,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         height: MediaQuery.sizeOf(context).height * 0.55,
                         child: Center(
                           child: EmptyStateWidget(
-                            imagePath:
-                                'assets/no-data/empty_pegawai.webp',
+                            imagePath: 'assets/no-data/empty_pegawai.webp',
                             imageWidth: 200,
                             title: "Belum ada pegawai",
                             message: "Silahkan tambahkan pegawai baru.",

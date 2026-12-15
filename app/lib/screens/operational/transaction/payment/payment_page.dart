@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -115,6 +116,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     children: [
                       _SummaryHeader(
                         name: provider.selectedCustomer?.name ?? 'Pelanggan',
+                        gender: provider.selectedCustomer?.gender ?? 'L',
                         itemCount: provider.displayCartItems.length,
                         total: provider.grandTotal,
                       ),
@@ -270,25 +272,19 @@ class _StepHeader extends StatelessWidget {
 
 class _SummaryHeader extends StatelessWidget {
   final String name;
+  final String gender;
   final int itemCount;
   final double total;
 
   const _SummaryHeader({
     required this.name,
+    required this.gender,
     required this.itemCount,
     required this.total,
   });
 
   @override
   Widget build(BuildContext context) {
-    final initials = name.trim().isEmpty
-        ? '?'
-        : name
-              .trim()
-              .split(RegExp(r'\s+'))
-              .take(2)
-              .map((e) => e[0].toUpperCase())
-              .join();
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.all(14),
@@ -301,18 +297,15 @@ class _SummaryHeader extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            alignment: Alignment.center,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Text(
-              initials,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: AppFont.w800,
-                color: AppPalette.ink,
-              ),
+            child: Image.asset(
+              customerAvatarAsset(gender),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
             ),
           ),
           const SizedBox(width: 12),

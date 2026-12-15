@@ -93,9 +93,8 @@ class SendNotaBottomSheet extends StatelessWidget {
                     icon: Icons.image_outlined,
                     iconBg: const Color(0xFFEEF7FF),
                     iconColor: const Color(0xFF2F80ED),
-                    title: 'Kirim sebagai Gambar',
-                    subtitle:
-                        'Kirim nota dalam bentuk gambar agar tampil seperti struk.',
+                    title: 'Kirim Gambar + Pesan',
+                    subtitle: 'Bagikan gambar invoice beserta pesan WhatsApp.',
                     onTap: () {
                       Navigator.pop(context);
                       SendNotaImage.share(

@@ -621,6 +621,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
             children: actions.map<Widget>((action) {
               final text = RoleProvider.actionLabel(
                 action.toString(),
+                module: moduleKey,
               ).toUpperCase();
               return Container(
                 padding: const EdgeInsets.symmetric(

@@ -1,6 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/report/laporan%20transakasi/data_transaksi/widgets/filter_transaksi_page.dart';
 import 'package:piposmart_pro/screens/report/laporan%20transakasi/ringkasan_transaksi/transaksi_per_layanan_skeleton.dart';
@@ -183,6 +183,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     double totalKg = 0;
     double totalPcs = 0;
     double totalM = 0;
+    double totalKoin = 0;
 
     for (final item in items) {
       final rawQty = item.totalQty.trim().toLowerCase();
@@ -197,7 +198,9 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       final unit = (match.group(2) ?? '').trim();
       final value = double.tryParse(valueText) ?? 0.0;
 
-      if (unit.contains('kg')) {
+      if (unit.contains('koin') || unit.contains('coin')) {
+        totalKoin += value;
+      } else if (unit.contains('kg')) {
         totalKg += value;
       } else if (unit.contains('pc')) {
         totalPcs += value;
@@ -210,6 +213,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       'kg': double.parse(totalKg.toStringAsFixed(2)),
       'pcs': double.parse(totalPcs.toStringAsFixed(0)),
       'm': double.parse(totalM.toStringAsFixed(2)),
+      'koin': double.parse(totalKoin.toStringAsFixed(0)),
     };
   }
 
@@ -868,14 +872,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
 
         return AppScaffold(
           backgroundColor: _kBg,
-          appBar: _buildAppBar(),
-          floatingActionButton: canRead
-              ? ReportFilterFab(
-                  heroTag: 'layanan_filter_fab',
-                  onPressed: _openFilter,
-                  active: _filter.filterBerdasarkan != 'Hari Ini',
-                )
-              : null,
+          appBar: _buildAppBar(canRead),
           body: !canRead
               ? const SafeArea(
                   child: SingleChildScrollView(
@@ -896,7 +893,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(bool canRead) {
     return AppBar(
       backgroundColor: _kBg,
       surfaceTintColor: Colors.transparent,
@@ -904,7 +901,7 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
       scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, size: 20, color: AppPalette.ink),
+        icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(
@@ -916,6 +913,11 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         ),
       ),
       actions: [
+        if (canRead)
+          ReportFilterAction(
+            onPressed: _openFilter,
+            active: _filter.filterBerdasarkan != 'Hari Ini',
+          ),
         Consumer<LaporanProvider>(
           builder: (context, provider, _) {
             final items = _buildRankedItems(provider.transaksiPerLayanan);

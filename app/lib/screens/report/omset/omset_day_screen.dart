@@ -17,6 +17,7 @@ import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_skeleton.da
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_sections.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 
@@ -269,6 +270,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: const Text(
           'Laporan Penjualan',
           style: TextStyle(
@@ -278,6 +283,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           ),
         ),
         actions: [
+          ReportFilterAction(onPressed: _openFilter, active: _filter != null),
           IconButton(
             onPressed: _exporting ? null : _showExportSheet,
             icon: const Icon(
@@ -305,15 +311,6 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                 ],
               ),
             ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'omset_filter_fab',
-        onPressed: _openFilter,
-        backgroundColor: AppPalette.primary,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        child: const Icon(Icons.tune_rounded),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -594,6 +591,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           omsetDayRow('Total Deposit', money('total_deposit')),
           omsetDayRow('Total DP', money('total_dp')),
           omsetDayRow('Total Pelunasan', money('total_lunas')),
+          omsetDayRow('Total Pendapatan Kotor', money('pendapatan_kotor')),
         ],
       ),
       omsetDaySection(

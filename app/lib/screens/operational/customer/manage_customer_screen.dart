@@ -242,7 +242,29 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
     bool success = res['success'];
 
     if (success && mounted) {
-      Navigator.pop(context, res['data']);
+      // Saat edit, kembalikan data yang baru disimpan. Daftar pelanggan bisa
+      // belum memuat pelanggan ini, jadi hasil pencarian di daftar tidak bisa
+      // diandalkan untuk memperbarui layar detail.
+      final original = widget.existingCustomer;
+      final Customer? saved = _isEditMode && original != null
+          ? Customer(
+              id: original.id,
+              outletId: original.outletId,
+              kode: original.kode,
+              name: customerName,
+              phone: payload['no_hp'] as String,
+              gender: payload['jenis_kelamin'] as String,
+              birthDate: _selectedBirthDate,
+              address: payload['alamat'] as String,
+              status: original.status,
+              createdAt: original.createdAt,
+              lastTransactionAt: original.lastTransactionAt,
+              lastTransactionId: original.lastTransactionId,
+              depositRupiah: original.depositRupiah,
+              depositKg: original.depositKg,
+            )
+          : res['data'] as Customer?;
+      Navigator.pop(context, saved);
       return;
     }
 

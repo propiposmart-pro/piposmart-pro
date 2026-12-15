@@ -224,7 +224,8 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     return _moduleLabels[moduleName] ?? moduleName.replaceAll('_', ' ').trim();
   }
 
-  String _actionLabel(String action) {
+  String _actionLabel(String action, String moduleName) {
+    if (moduleName == 'transaksi' && action == 'delete') return 'Batal';
     return _actionLabels[action] ?? action.replaceAll('_', ' ').trim();
   }
 
@@ -621,11 +622,18 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 children: _availableActions(moduleName).map((action) {
-                  final bool isSelected = selected?.contains(action) ?? false;
+                  // Saat "Semua akses" aktif, semua aksi ikut tercentang.
+                  // Aksi satuan dikunci; untuk mengubahnya, matikan dulu
+                  // "Semua akses".
+                  final bool isSelected =
+                      hasAll || (selected?.contains(action) ?? false);
+                  final bool locked = hasAll && action != 'all';
                   return CheckboxListTile(
                     dense: true,
                     value: isSelected,
-                    onChanged: (_) => _togglePermission(moduleName, action),
+                    onChanged: locked
+                        ? null
+                        : (_) => _togglePermission(moduleName, action),
                     controlAffinity: ListTileControlAffinity.trailing,
                     activeColor: AppPalette.primary,
                     checkboxShape: RoundedRectangleBorder(
@@ -633,7 +641,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                     title: Text(
-                      _actionLabel(action),
+                      _actionLabel(action, moduleName),
                       style: TextStyle(
                         color: action == 'all' ? AppPalette.primary : _ink,
                         fontSize: 13,

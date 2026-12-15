@@ -42,7 +42,7 @@ List<ReportPdfTable> labaRugiExportTables(
               (row) => [
                 ReportExportBuilder.formatTableDate(row['date']),
                 ReportExportBuilder.formatRupiah((row['income'] ?? 0) as num),
-                ReportExportBuilder.formatRupiah((row['epense'] ?? 0) as num),
+                ReportExportBuilder.formatRupiah((row['expense'] ?? 0) as num),
                 ReportExportBuilder.formatRupiah(
                   (row['laba_rugi'] ?? 0) as num,
                 ),

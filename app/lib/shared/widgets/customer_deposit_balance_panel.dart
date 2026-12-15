@@ -24,10 +24,10 @@ class CustomerDepositBalancePanel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFF4EF), Color(0xFFFFF8F3)],
+          colors: [Color(0xFFFDEEF1), Color(0xFFFFF7F8)],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFE2D7)),
+        border: Border.all(color: const Color(0xFFF7CDD6)),
       ),
       child: Row(
         children: [

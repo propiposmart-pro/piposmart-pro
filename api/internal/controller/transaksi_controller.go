@@ -34,6 +34,7 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	var req struct {
 		PelangganID        string  `json:"pelanggan_id" binding:"required"`
 		ParfumID           *string `json:"parfum_id"`
+		RakID              *string `json:"rak_id"`
 		DiskonID           *string `json:"diskon_id"`
 		MetodePembayaranID string  `json:"metode_pembayaran_id"`
 		StatusPembayaran   string  `json:"status_pembayaran"`
@@ -70,6 +71,7 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 		OutletID:         outletID.(string),
 		PelangganID:      req.PelangganID,
 		ParfumID:         req.ParfumID,
+		RakID:            emptyIDToNil(req.RakID),
 		DiskonID:         req.DiskonID,
 		StatusPembayaran: req.StatusPembayaran,
 		Catatan:          &req.Catatan,
@@ -266,6 +268,7 @@ func (ctrl *TransaksiController) Update(c *gin.Context) {
 
 	var req struct {
 		ParfumID     *string  `json:"parfum_id"`
+		RakID        *string  `json:"rak_id"`
 		DiskonID     *string  `json:"diskon_id"`
 		Catatan      *string  `json:"catatan"`
 		RoundingMode string   `json:"rounding_mode"` // Menambahkan support rounding_mode di update
@@ -330,6 +333,7 @@ func (ctrl *TransaksiController) Update(c *gin.Context) {
 	res, err := ctrl.svc.Update(id, model.Transaksi{
 		OutletID:     outletID.(string),
 		ParfumID:     req.ParfumID,
+		RakID:        req.RakID,
 		DiskonID:     req.DiskonID,
 		Catatan:      req.Catatan,
 		JemputAlamat: req.JemputAlamat,
@@ -415,4 +419,12 @@ func (ctrl *TransaksiController) DeletePhoto(c *gin.Context) {
 		return
 	}
 	utils.JSONResponse(c, http.StatusOK, "Foto berhasil dihapus", nil)
+}
+
+// emptyIDToNil mengubah ID kosong menjadi nil (artinya: tanpa rak).
+func emptyIDToNil(id *string) *string {
+	if id == nil || *id == "" {
+		return nil
+	}
+	return id
 }

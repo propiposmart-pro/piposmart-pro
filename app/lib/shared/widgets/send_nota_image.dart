@@ -20,59 +20,64 @@ class SendNotaImage {
     required Map snapshot,
     required Customer? customer,
     NotaSettings? nota,
-    bool isBusiness = false,
+    bool? isBusiness,
     bool directToWhatsApp = false,
   }) async {
-    // Simpan navigator SEBELUM async gap
     final navigator = Navigator.of(context, rootNavigator: true);
-
-    // Tampilkan loading sebagai route agar dismissnya terkontrol
-    navigator.push(
-      PageRouteBuilder(
-        opaque: false,
-        barrierDismissible: false,
-        barrierColor: Colors.black38,
-        pageBuilder: (_, _, __) => const PopScope(
-          canPop: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
+    final renderBox = context.findRenderObject();
+    final origin = renderBox is RenderBox && renderBox.hasSize
+        ? renderBox.localToGlobal(Offset.zero) & renderBox.size
+        : null;
+    final loading = PageRouteBuilder<void>(
+      opaque: false,
+      barrierDismissible: false,
+      barrierColor: Colors.black38,
+      pageBuilder: (_, _, _) => const PopScope(
+        canPop: false,
+        child: Center(child: CircularProgressIndicator()),
       ),
     );
+    navigator.push(loading);
+
+    void dismissLoading() {
+      if (navigator.mounted && loading.isActive) {
+        navigator.removeRoute(loading);
+      }
+    }
 
     try {
       final controller = ScreenshotController();
 
-      final imageBytes = await controller.captureFromWidget(
-        NotaPreviewWidget(snapshot: snapshot, customer: customer, nota: nota),
+      final imageBytes = await controller.captureFromLongWidget(
+        NotaPreviewWidget(
+          snapshot: snapshot,
+          customer: customer,
+          nota: nota,
+          digital: true,
+        ),
         pixelRatio: 2.0,
         context: context,
       );
 
       final dir = await getTemporaryDirectory();
-      final trxId = (snapshot['tr_id'] ?? snapshot['tr_code'] ?? 'nota')
-          .toString()
-          .replaceAll('/', '_')
-          .replaceAll(' ', '_');
-      final file = File('${dir.path}/nota_$trxId.png');
+      final receiptDir = await dir.createTemp('nota_');
+      final file = File('${receiptDir.path}/nota.png');
       await file.writeAsBytes(imageBytes);
 
-      // Dismiss loading dulu, tunggu animasi selesai
-      navigator.pop();
-      await Future.delayed(const Duration(milliseconds: 300));
+      dismissLoading();
+      if (!context.mounted) return;
 
-      final phone = _cleanPhone(customer?.phone ?? '');
       final caption = _buildCaption(
         snapshot: snapshot,
         customer: customer,
         nota: nota,
       );
 
-      if (directToWhatsApp && Platform.isAndroid && phone.isNotEmpty) {
+      if (directToWhatsApp && Platform.isAndroid) {
         try {
           await _channel.invokeMethod('shareImageToWhatsApp', {
             'path': file.path,
             'isBusiness': isBusiness,
-            'phone': phone,
             'text': caption,
           });
           return;
@@ -86,15 +91,19 @@ class SendNotaImage {
         ShareParams(
           files: [XFile(file.path, mimeType: 'image/png')],
           text: caption,
+          sharePositionOrigin: origin,
         ),
       );
     } catch (e) {
-      navigator.pop();
-      CustomToast.show(
-        navigator.context,
-        message: 'Gagal kirim gambar: $e',
-        isError: true,
-      );
+      dismissLoading();
+      if (context.mounted) {
+        CustomToast.show(
+          context,
+          message: 'Gagal menyiapkan nota untuk dibagikan.',
+          isError: true,
+        );
+      }
+      debugPrint('Receipt share failed: $e');
     }
   }
 
@@ -106,7 +115,11 @@ class SendNotaImage {
     NotaSettings? nota,
   }) {
     final outletName = nota?.cnNamaOutlet ?? 'Piposmart Pro Laundry';
-    final rawName = customer?.name.trim() ?? '';
+    final rawName = customer?.name.trim().isNotEmpty == true
+        ? customer!.name.trim()
+        : (snapshot['customer_name'] ?? snapshot['pelanggan'] ?? '')
+              .toString()
+              .trim();
     final greetName = rawName.isNotEmpty ? ' $rawName' : '';
 
     final lines = <String>[
@@ -122,12 +135,5 @@ class SendNotaImage {
     }
 
     return lines.join('\n\n');
-  }
-
-  static String _cleanPhone(String phone) {
-    String p = phone.replaceAll(RegExp(r'\D'), '');
-    if (p.startsWith('0')) return '62${p.substring(1)}';
-    if (!p.startsWith('62')) return '62$p';
-    return p;
   }
 }

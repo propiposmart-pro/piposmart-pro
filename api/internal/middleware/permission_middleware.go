@@ -129,3 +129,23 @@ func normalizePermissionModule(module string) string {
 		return module
 	}
 }
+
+// ActorCan memeriksa izin aktor di dalam handler (owner selalu boleh).
+// Dipakai saat izin bergantung pada isi request, misalnya status "Batal".
+func ActorCan(c *gin.Context, module, action string) bool {
+	if actorType, _ := c.Get("actor_type"); actorType == "user" {
+		return true
+	}
+	permData, exists := c.Get("role_permissions")
+	if !exists || permData == nil {
+		return false
+	}
+	var permString string
+	switch v := permData.(type) {
+	case string:
+		permString = v
+	case []byte:
+		permString = string(v)
+	}
+	return HasPermission(permString, module, action)
+}

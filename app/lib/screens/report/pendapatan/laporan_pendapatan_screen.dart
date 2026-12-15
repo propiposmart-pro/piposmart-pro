@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:typed_data';
 import 'package:piposmart_pro/providers/auth_provider.dart';
@@ -386,7 +387,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 22),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
         ),
         title: const Text(
           'Laporan Pendapatan',
@@ -397,6 +398,8 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
           ),
         ),
         actions: [
+          if (canRead)
+            ReportFilterAction(onPressed: _showFilter, active: _isFilterActive),
           IconButton(
             onPressed: _isExporting ? null : _showExportSheet,
             icon: _isExporting
@@ -409,20 +412,6 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      floatingActionButton: canRead
-          ? FloatingActionButton(
-              heroTag: 'pendapatan_filter_fab',
-              onPressed: _showFilter,
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              child: Badge(
-                isLabelVisible: _isFilterActive,
-                backgroundColor: Colors.white,
-                smallSize: 9,
-                child: const Icon(Icons.tune_rounded),
-              ),
-            )
-          : null,
       body: !canRead
           ? const SafeArea(
               child: SingleChildScrollView(
@@ -476,14 +465,12 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     )
                   else if (!provider.isLoading && incomeReport.isEmpty)
                     const SliverFillRemaining(
-                      child: Padding(
-                        padding: EdgeInsets.only(top: 40),
-                        child: EmptyStateWidget.laporan(
-                          icon: Icons.trending_up_rounded,
-                          title: 'Belum ada data pendapatan',
-                          message: 'Coba ubah periode atau filter',
-                          imageWidth: 170,
-                        ),
+                      hasScrollBody: false,
+                      child: EmptyStateWidget.laporan(
+                        imagePath: 'assets/no-data/empty_report_mascot.webp',
+                        title: 'Belum ada data pendapatan',
+                        message: 'Coba ubah periode atau filter',
+                        imageWidth: 170,
                       ),
                     )
                   else ...[

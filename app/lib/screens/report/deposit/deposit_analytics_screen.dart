@@ -1,4 +1,4 @@
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:intl/intl.dart';
@@ -54,11 +54,15 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
     final isCustomer = customer != null;
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: const AppPageBar(title: 'Analitik Deposit'),
-      floatingActionButton: ReportFilterFab(
-        heroTag: 'deposit_analytics_filter_fab',
-        onPressed: _showPeriodPicker,
-        active: _period != _AnalyticsPeriod.all,
+      appBar: AppPageBar(
+        backIcon: Icons.chevron_left,
+        title: 'Analitik Deposit',
+        actions: [
+          ReportFilterAction(
+            onPressed: _showPeriodPicker,
+            active: _period != _AnalyticsPeriod.all,
+          ),
+        ],
       ),
       body: Consumer<DepositAnalyticsProvider>(
         builder: (context, provider, _) {
@@ -111,6 +115,8 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.add_circle_outline_rounded,
                       color: const Color(0xFF10B981),
                       label: 'Nilai deposit diberikan',
+                      hint:
+                          'Saldo yang masuk ke akun pelanggan (kas + diskon).',
                       value: _money.format(a.totalTopUpRupiah),
                       valueColor: AppPalette.primary,
                     ),
@@ -118,6 +124,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.account_balance_wallet_outlined,
                       color: AppPalette.primary,
                       label: 'Kas diterima dari top up',
+                      hint: 'Uang yang benar-benar dibayar pelanggan.',
                       value: _money.format(a.totalPaidTopUpRupiah),
                       valueColor: AppPalette.primary,
                     ),
@@ -125,6 +132,8 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.local_offer_outlined,
                       color: const Color(0xFFF59E0B),
                       label: 'Diskon program deposit',
+                      hint:
+                          'Bonus program, tidak dibayar pelanggan dan tidak dihitung sebagai uang masuk.',
                       value: _money.format(a.totalDiscountRupiah),
                       valueColor: const Color(0xFFF59E0B),
                     ),
@@ -132,6 +141,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.shopping_bag_outlined,
                       color: AppPalette.primary,
                       label: 'Deposit sudah digunakan',
+                      hint: 'Saldo yang dipakai untuk membayar pesanan.',
                       value: _money.format(a.totalUsageRupiah),
                       valueColor: AppPalette.primary,
                     ),
@@ -139,6 +149,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.replay_rounded,
                       color: const Color(0xFF6D8CFF),
                       label: 'Pengembalian deposit',
+                      hint: 'Saldo yang dikembalikan ke pelanggan.',
                       value: _money.format(a.totalRefundRupiah),
                       valueColor: AppPalette.primary,
                     ),
@@ -153,6 +164,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.add_circle_outline_rounded,
                       color: const Color(0xFF10B981),
                       label: 'Total top up kiloan',
+                      hint: 'Jumlah kilo yang ditambahkan ke saldo pelanggan.',
                       value: '${formatCompactQuantity(a.totalTopUpKg)} Kg',
                       valueColor: const Color(0xFF0F9D82),
                     ),
@@ -160,6 +172,8 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.account_balance_wallet_outlined,
                       color: AppPalette.primary,
                       label: 'Kas diterima dari top up kiloan',
+                      hint:
+                          'Uang yang benar-benar dibayar pelanggan untuk top up kiloan.',
                       value: _money.format(a.totalPaidTopUpKg),
                       valueColor: const Color(0xFF0F9D82),
                     ),
@@ -167,6 +181,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.local_offer_outlined,
                       color: const Color(0xFFF59E0B),
                       label: 'Diskon program kiloan',
+                      hint: 'Potongan program kiloan, tidak dibayar pelanggan.',
                       value: _money.format(a.totalDiscountKg),
                       valueColor: const Color(0xFFF59E0B),
                     ),
@@ -174,6 +189,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
                       icon: Icons.shopping_bag_outlined,
                       color: AppPalette.primary,
                       label: 'Kiloan sudah digunakan',
+                      hint: 'Kilo yang dipakai untuk pesanan.',
                       value: '${formatCompactQuantity(a.totalUsageKg)} Kg',
                       valueColor: const Color(0xFF0F9D82),
                     ),
@@ -464,7 +480,7 @@ class _DepositAnalyticsViewState extends State<_DepositAnalyticsView> {
               ),
               SizedBox(height: 2),
               Text(
-                'Gabungan pembayaran top up Rupiah dan Kiloan',
+                'Kas yang benar-benar masuk dari top up Rupiah dan Kiloan. Diskon tidak termasuk.',
                 style: TextStyle(color: AppPalette.muted, fontSize: 11),
               ),
             ],
@@ -554,6 +570,7 @@ class _MetricRow extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String label;
+  final String? hint;
   final String value;
   final Color valueColor;
 
@@ -561,31 +578,61 @@ class _MetricRow extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.label,
+    this.hint,
     required this.value,
     required this.valueColor,
   });
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
+    padding: const EdgeInsets.symmetric(vertical: 12),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CircleAvatar(
-          radius: 17,
+          radius: 18,
           backgroundColor: color.withValues(alpha: .1),
-          child: Icon(icon, size: 17, color: color),
+          child: Icon(icon, size: 18, color: color),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(color: AppPalette.muted, fontSize: 13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 14,
+                  fontWeight: AppFont.w600,
+                ),
+              ),
+              if (hint != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  hint!,
+                  style: const TextStyle(
+                    color: AppPalette.muted,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(width: 8),
-        Text(
-          value,
-          style: TextStyle(fontWeight: AppFont.w700, color: valueColor),
+        const SizedBox(width: 12),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontWeight: AppFont.w700,
+              fontSize: 14,
+              color: valueColor,
+            ),
+          ),
         ),
       ],
     ),

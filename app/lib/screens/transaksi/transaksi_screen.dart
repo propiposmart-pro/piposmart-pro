@@ -225,7 +225,19 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       }
     });
     _events = appEventBus.stream.listen((e) {
-      if (e is OrderStatusChanged || e is OutletSwitched) _reload();
+      if (e is OrderStatusChanged) {
+        _reload();
+        // Server kadang baru selesai menghitung total beberapa saat setelah
+        // pesanan diubah; refresh tambahan memastikan nominal ikut terbaru.
+        Future.delayed(const Duration(milliseconds: 1500), () {
+          if (mounted) _reload();
+        });
+        Future.delayed(const Duration(milliseconds: 4000), () {
+          if (mounted) _reload();
+        });
+      } else if (e is OutletSwitched) {
+        _reload();
+      }
     });
     if (!_isCategory) statusScanRequest.addListener(_onScan);
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
@@ -665,10 +677,14 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                     separatorBuilder: (_, _) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
                       final t = _tabs[i];
+                      final st = _styles[t];
                       return _StatusChip(
-                        label: t == _semua ? 'Semua' : _styles[t]!.label,
+                        label: t == _semua ? 'Semua' : st!.label,
                         count: _counts[t] ?? 0,
                         active: t == _tab,
+                        color: st?.color ?? AppPalette.primary,
+                        bg: st?.bg ?? const Color(0xFFFDE8E8),
+                        icon: st?.icon ?? Icons.apps_rounded,
                         onTap: () => _setTab(t),
                       );
                     },
@@ -926,11 +942,17 @@ class _StatusChip extends StatelessWidget {
   final String label;
   final int count;
   final bool active;
+  final Color color;
+  final Color bg;
+  final IconData icon;
   final VoidCallback onTap;
   const _StatusChip({
     required this.label,
     required this.count,
     required this.active,
+    required this.color,
+    required this.bg,
+    required this.icon,
     required this.onTap,
   });
 
@@ -940,20 +962,25 @@ class _StatusChip extends StatelessWidget {
     borderRadius: BorderRadius.circular(20),
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
       decoration: BoxDecoration(
-        color: active ? AppPalette.primary : Colors.transparent,
+        color: active ? color : bg,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: active ? color : color.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Icon(icon, size: 16, color: active ? Colors.white : color),
+          const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
-              fontWeight: active ? AppFont.w700 : AppFont.w500,
-              color: active ? Colors.white : AppPalette.muted,
+              fontSize: 13,
+              fontWeight: AppFont.w700,
+              color: active ? Colors.white : color,
             ),
           ),
           const SizedBox(width: 6),
@@ -961,16 +988,16 @@ class _StatusChip extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 22),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: active ? Colors.white : const Color(0xFFEDEFF3),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               count > 99 ? '99+' : '$count',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: AppFont.w700,
-                color: active ? AppPalette.primary : AppPalette.ink,
+                fontSize: 11,
+                fontWeight: AppFont.w800,
+                color: color,
               ),
             ),
           ),
@@ -980,12 +1007,23 @@ class _StatusChip extends StatelessWidget {
   );
 }
 
+/// Ikon status yang sama dengan stepper status (Diterima, Diproses, dst).
+String? _statusBadgeAsset(String label) => switch (label) {
+  'Diterima' => AppImages.icAntrian,
+  'Diproses' => AppImages.icProses,
+  'Siap Diambil' => AppImages.icSiapAmbil,
+  'Selesai' => AppImages.icSelesai,
+  'Dibatalkan' => AppImages.icBatal,
+  _ => null,
+};
+
 class _Badge extends StatelessWidget {
   final String text;
   final Color color;
   final Color bg;
   final IconData? icon;
-  const _Badge(this.text, this.color, this.bg, {this.icon});
+  final String? iconAsset;
+  const _Badge(this.text, this.color, this.bg, {this.icon, this.iconAsset});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -997,7 +1035,10 @@ class _Badge extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[
+        if (iconAsset != null) ...[
+          Image.asset(iconAsset!, width: 14, height: 14, fit: BoxFit.contain),
+          const SizedBox(width: 4),
+        ] else if (icon != null) ...[
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
         ],

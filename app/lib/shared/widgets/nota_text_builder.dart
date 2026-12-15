@@ -276,10 +276,9 @@ class NotaTextBuilder {
   ///
   /// Susunan: body nota + footer WhatsApp ("Terima Kasih") + baris "Lihat Nota".
   ///
-  /// CATATAN: footer nota FISIK (cnFooterNota, mis. "Harap membawa bon ini
-  /// ketika mengambil pakaian") sengaja TIDAK disertakan di nota digital —
-  /// tidak masuk akal menyuruh bawa bon fisik pada pesan WA/gambar. Footer
-  /// fisik hanya untuk cetak thermal.
+  /// Footer nota (cnFooterNota, mis. syarat & ketentuan laundry) ikut
+  /// disertakan agar pelanggan bisa membacanya; tetap mengikuti pengaturan
+  /// "tampilkan footer nota".
   static String buildWhatsAppMessage({
     required Map snapshot,
     required Customer? customer,
@@ -291,13 +290,13 @@ class NotaTextBuilder {
       nota: nota,
       showKasir: nota?.cnSettKasir ?? true,
       showKeterangan: nota?.cnSettKeterangan ?? true,
-      footer: '',
+      footer: _resolveFooter(nota),
       outletName: nota?.cnNamaOutlet ?? 'Piposmart Pro Laundry',
       outletAddress: nota?.cnAlamat ?? '',
       kontakOutlet: nota?.cnKontak ?? '',
     );
 
-    // Footer fisik dikosongkan di atas → body bisa berakhir dengan newline
+    // Footer nota sudah masuk ke body; footer WA ditambahkan setelahnya. di atas → body bisa berakhir dengan newline
     // menggantung; rapikan agar tak ada baris kosong sebelum footer WA.
     final trimmedBody = body.trimRight();
     final waFooterText = nota?.whatsappFooterText ?? '';

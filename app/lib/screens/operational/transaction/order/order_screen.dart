@@ -2,6 +2,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/antar_jemput.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/modal_parfum_selection.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/optional_item_note_widget.dart';
+import 'package:piposmart_pro/screens/operational/transaction/order/rak_selector.dart';
 import 'package:piposmart_pro/screens/settings/parfum/widgets/modal_add_parfum.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -134,6 +135,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           if (!_isEditMode && customer != null) ...[
                             _buildQuickAddSection(trxProvider),
                           ],
+                          const RakSelector(),
                           _buildDetailOrderCard(trxProvider, customer),
                           const SizedBox(height: 20),
                           const OptionalItemsNotesWidget(showNotes: false),
@@ -146,6 +148,7 @@ class _OrderScreenState extends State<OrderScreen> {
                             JemputAntarWidget(
                               initialData: trxProvider.jemputAntar,
                               lockDeliveryFee:
+                                  _isPaidEditMode ||
                                   !authProvider.canUpdateDeliveryFee,
                               onUnauthorizedFeeEdit: () {
                                 CustomToast.show(

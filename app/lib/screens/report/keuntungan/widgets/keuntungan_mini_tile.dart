@@ -23,27 +23,29 @@ import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filte
 class KeuntunganMiniTile extends StatelessWidget {
   final String label;
   final String value;
-  final IconData icon;
+  final IconData? icon;
   final Color color;
   final bool wide;
   const KeuntunganMiniTile({
     required this.label,
     required this.value,
-    required this.icon,
+    this.icon,
     required this.color,
     this.wide = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final iconBox = Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, size: 18, color: color),
-    );
+    final iconBox = icon == null
+        ? null
+        : Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 18, color: color),
+          );
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -74,8 +76,7 @@ class KeuntunganMiniTile extends StatelessWidget {
       decoration: keuntunganCardDecoration(),
       child: Row(
         children: [
-          iconBox,
-          const SizedBox(width: 10),
+          if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
           Expanded(child: texts),
         ],
       ),

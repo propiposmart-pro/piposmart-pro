@@ -9,6 +9,7 @@ type Transaksi struct {
 	CreatedAt        time.Time  `gorm:"column:tr_created;autoCreateTime;index:idx_trx_perf,priority:3;index:idx_trx_outlet_created,priority:2;index:idx_trx_outlet_customer_created,priority:3" json:"created_at"`
 	PelangganID      string     `gorm:"column:tr_pelanggan;size:60;index:idx_trx_pelanggan;index:idx_trx_outlet_customer_created,priority:2" json:"pelanggan_id"`
 	ParfumID         *string    `gorm:"column:tr_parfum;size:40" json:"parfum_id,omitempty"`
+	RakID            *string    `gorm:"column:tr_rak;size:40;index" json:"rak_id,omitempty"`
 	DiskonID         *string    `gorm:"column:tr_diskon;size:50" json:"diskon_id,omitempty"`
 	TotalKotor       float64    `gorm:"column:tr_total_kotor" json:"total_kotor"`
 	PotonganDiskon   float64    `gorm:"column:tr_potongan_diskon" json:"potongan_diskon"`
@@ -34,6 +35,7 @@ type Transaksi struct {
 	Pelanggan      Pelanggan         `gorm:"foreignKey:PelangganID;references:ID" json:"pelanggan,omitempty"`
 	Outlet         *Outlet           `gorm:"foreignKey:OutletID;references:ID" json:"outlet,omitempty"`
 	Parfum         *Parfum           `gorm:"foreignKey:ParfumID;references:ID" json:"parfum,omitempty"`
+	Rak            *Rak              `gorm:"foreignKey:RakID;references:ID" json:"rak,omitempty"`
 	Diskon         *Diskon           `gorm:"foreignKey:DiskonID;references:ID" json:"diskon,omitempty"`
 	Details        []DetailTransaksi `gorm:"foreignKey:TransaksiID;references:ID" json:"details,omitempty"`
 	PaymentHistory []DPTransaksi     `gorm:"foreignKey:TransaksiID;references:ID" json:"payment_history,omitempty"`

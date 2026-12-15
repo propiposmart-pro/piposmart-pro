@@ -9,6 +9,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
   final bool isExporting;
   final String exportTooltip;
   final List<Widget>? actions;
+  final IconData backIcon;
 
   const AppPageBar({
     super.key,
@@ -18,6 +19,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
     this.isExporting = false,
     this.exportTooltip = 'Export laporan',
     this.actions,
+    this.backIcon = Icons.arrow_back,
   });
 
   @override
@@ -26,7 +28,11 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => AppBar(
     leading: IconButton(
-      icon: const Icon(Icons.arrow_back, color: Colors.black87, size: 20),
+      icon: Icon(
+        backIcon,
+        color: Colors.black87,
+        size: backIcon == Icons.arrow_back ? 20 : 28,
+      ),
       onPressed: onBack ?? () => Navigator.maybePop(context),
     ),
     title: Text(

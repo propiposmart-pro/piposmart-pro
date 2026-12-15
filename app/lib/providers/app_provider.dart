@@ -78,7 +78,9 @@ class AppProvider extends ChangeNotifier {
 
   void _listenToEvents() {
     _eventSubscription = appEventBus.stream.listen((event) {
-      if (event is OrderStatusChanged ||
+      if (event is SalesOptimistic) {
+        _applyOptimisticSales(event.amount);
+      } else if (event is OrderStatusChanged ||
           event is ExpenseChanged ||
           event is DepositChanged) {
         fetchDashboardSummary(forceRefresh: true);
@@ -244,6 +246,14 @@ class AppProvider extends ChangeNotifier {
     } catch (e) {
       debugPrint("Error fetchOutletProfile: $e");
     }
+  }
+
+  void _applyOptimisticSales(double amount) {
+    final current = _summaryData;
+    if (current == null || amount <= 0) return;
+    final sales = (current['penjualan'] as num?)?.toDouble() ?? 0;
+    _summaryData = {...current, 'penjualan': sales + amount};
+    notifyListeners();
   }
 
   Future<void> fetchDashboardSummary({bool forceRefresh = false}) async {

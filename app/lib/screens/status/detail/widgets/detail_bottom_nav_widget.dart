@@ -15,18 +15,61 @@ import '../constants/app_colors.dart';
 class DetailBottomNavWidget extends StatelessWidget {
   final VoidCallback? onEdit;
   final String? orderStatus;
+  final bool isLunas;
   final VoidCallback? onExternalNavigation;
 
   const DetailBottomNavWidget({
     super.key,
     this.onEdit,
     this.orderStatus,
+    this.isLunas = false,
     this.onExternalNavigation,
   });
 
   bool get _canEdit {
     final status = orderStatus?.toLowerCase() ?? '';
-    return status == 'antrian' || status == 'proses';
+    if (status == 'selesai' || status == 'batal') return false;
+    // Pesanan lunas tetap bisa diedit (parfum, jumlah item, catatan).
+    return status == 'diterima' ||
+        status == 'diproses' ||
+        status == 'antrian' ||
+        status == 'proses' ||
+        isLunas;
+  }
+
+  Future<void> _printLabel(BuildContext context) async {
+    final trx = context.read<TransactionProvider>().currentDetail;
+    if (trx == null) {
+      CustomToast.show(
+        context,
+        message: 'Data transaksi tidak tersedia',
+        isError: true,
+      );
+      return;
+    }
+
+    final notaProvider = context.read<NotaPrintProvider>();
+    final permProvider = context.read<PermissionProvider>();
+    final isConnected = await permProvider.refreshConnectionStatus();
+    if (!context.mounted) return;
+    if (!isConnected) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PermissionPage()),
+      );
+      return;
+    }
+
+    await notaProvider.printLabel(context: context, trx: trx);
+    if (!context.mounted) return;
+
+    final error = notaProvider.lastError;
+    if (error != null) {
+      CustomToast.show(context, message: error, isError: true);
+      notaProvider.clearError();
+    } else {
+      CustomToast.show(context, message: 'Label berhasil dicetak');
+    }
   }
 
   Future<void> _sendWhatsApp(BuildContext context) async {
@@ -139,6 +182,18 @@ class DetailBottomNavWidget extends StatelessWidget {
               bgColor: AppColors.primaryLight,
               iconColor: AppColors.primary,
               onTap: () => _navigateToPrintPage(context),
+            ),
+            const SizedBox(width: 8),
+            _NavButton(
+              iconWidget: const Icon(
+                Icons.label_outline,
+                size: 20,
+                color: AppColors.primary,
+              ),
+              label: 'Print Label',
+              bgColor: AppColors.primaryLight,
+              iconColor: AppColors.primary,
+              onTap: () => _printLabel(context),
             ),
           ],
         ),

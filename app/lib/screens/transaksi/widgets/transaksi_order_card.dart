@@ -111,7 +111,7 @@ class _OrderCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                               ],
-                              Expanded(
+                              Flexible(
                                 child: Text(
                                   order.id,
                                   maxLines: 1,
@@ -124,13 +124,18 @@ class _OrderCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (s != null)
+                              const Spacer(),
+                              if (s != null) ...[
                                 _Badge(
                                   s.label.toUpperCase(),
                                   s.color,
                                   s.bg,
                                   icon: s.icon,
+                                  iconAsset: _statusBadgeAsset(s.label),
                                 ),
+                                const SizedBox(width: 6),
+                              ],
+                              _Badge(pay, payColor, payBg),
                             ],
                           ),
                           const SizedBox(height: 14),
@@ -188,8 +193,6 @@ class _OrderCard extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  _Badge(pay, payColor, payBg),
                                 ],
                               ),
                             ],
@@ -223,7 +226,7 @@ class _OrderCard extends StatelessWidget {
                                 ),
                                 _timeCell(
                                   Icons.event_available_rounded,
-                                  'Estimasi',
+                                  'Estimasi Selesai',
                                   order.estimasi,
                                 ),
                               ],
@@ -235,60 +238,47 @@ class _OrderCard extends StatelessWidget {
                             children: [
                               if (canChange && !selecting)
                                 Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: onChange,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppPalette.ink,
-                                      side: const BorderSide(
-                                        color: Color(0xFFE3E6EC),
+                                  child: SizedBox(
+                                    height: 44,
+                                    child: OutlinedButton(
+                                      onPressed: onChange,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppPalette.ink,
+                                        side: const BorderSide(
+                                          color: Color(0xFFD5DAE2),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: AppFont.w700,
+                                        ),
                                       ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      textStyle: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: AppFont.w700,
-                                      ),
+                                      child: const Text('Ganti status'),
                                     ),
-                                    child: const Text('Ganti status'),
                                   ),
                                 ),
                               if (canChange && !selecting)
                                 const SizedBox(width: 10),
                               Expanded(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    gradient: const LinearGradient(
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                      colors: [
-                                        Color(0xFFE0455F),
-                                        AppPalette.primary,
-                                        AppPalette.primary,
-                                        Color(0xFFE0455F),
-                                      ],
-                                      stops: [0.0, 0.18, 0.82, 1.0],
-                                    ),
-                                  ),
-                                  child: FilledButton(
+                                child: SizedBox(
+                                  height: 44,
+                                  child: OutlinedButton(
                                     onPressed: onDetail,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
-                                      foregroundColor: Colors.white,
-                                      shadowColor: Colors.transparent,
-                                      elevation: 0,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppPalette.primary,
+                                      side: const BorderSide(
+                                        color: AppPalette.primary,
+                                        width: 1.2,
                                       ),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       textStyle: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: AppFont.w700,
                                       ),
                                     ),

@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/shared/widgets/management_ui.dart';
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 // ignore_for_file: use_build_context_synchronously
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -89,8 +90,9 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
             if (provider.isLoading && items.isEmpty)
               const ManagementListSkeleton(showSearch: false, itemCount: 4)
             else if (items.isEmpty)
-              const ManagementEmpty(
-                icon: Icons.local_offer_outlined,
+              const EmptyStateWidget(
+                imagePath: 'assets/no-data/empty_diskon_mascot.webp',
+                imageWidth: 200,
                 message: 'Belum ada data diskon',
               )
             else

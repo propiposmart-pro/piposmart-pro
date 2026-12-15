@@ -14,6 +14,7 @@ type OmsetDayKeuangan struct {
 	TotalDP              float64 `json:"total_dp" gorm:"column:total_dp"`
 	TotalBatal           float64 `json:"total_batal"`
 	TotalDiskon          float64 `json:"total_diskon"`
+	TotalPembulatan      float64 `json:"total_pembulatan"`
 	TotalBatalLunas      float64 `json:"total_batal_lunas"`
 	TotalBatalBelumLunas float64 `json:"total_batal_belum_lunas"`
 	TotalLunas           float64 `json:"total_lunas"`
@@ -138,6 +139,7 @@ func (s *FinanceService) GetOmsetRangeSummaryFiltered(outletID, start, end strin
 	notes := `
 		SELECT t.tr_status_order AS status, t.tr_status_pembayaran AS bayar,
 			t.tr_total AS total, COALESCE(t.tr_potongan_diskon, 0) AS diskon,
+			COALESCE(t.tr_rounding, 0) AS pembulatan,
 			COALESCE((SELECT SUM(dp.dptr_jumlah_dp) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id), 0) AS paid,
 			COALESCE((SELECT dp.dptr_jumlah_dp FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id ORDER BY dp.dptr_tanggal_dp LIMIT 1), 0) AS first_paid,
 			(SELECT COUNT(*) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id
@@ -151,6 +153,7 @@ func (s *FinanceService) GetOmsetRangeSummaryFiltered(outletID, start, end strin
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND paid > 0 AND paid < total THEN paid ELSE 0 END), 0) AS total_dp,
 			COALESCE(SUM(CASE WHEN status = 'Batal' THEN total ELSE 0 END), 0) AS total_batal,
 			COALESCE(SUM(CASE WHEN status != 'Batal' THEN diskon ELSE 0 END), 0) AS total_diskon,
+			COALESCE(SUM(CASE WHEN status != 'Batal' THEN pembulatan ELSE 0 END), 0) AS total_pembulatan,
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar = 'Lunas' THEN total ELSE 0 END), 0) AS total_batal_lunas,
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar != 'Lunas' THEN total ELSE 0 END), 0) AS total_batal_belum_lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar = 'Lunas' THEN total ELSE 0 END), 0) AS total_lunas,

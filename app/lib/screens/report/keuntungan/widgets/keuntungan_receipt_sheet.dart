@@ -27,6 +27,9 @@ class KeuntunganReceiptSheet extends StatelessWidget {
   final VoidCallback onPrint;
   final VoidCallback onWhatsApp;
 
+  /// Dipasang ke area struk (tanpa tombol) supaya bisa diambil sebagai gambar.
+  final GlobalKey? captureKey;
+
   const KeuntunganReceiptSheet({
     super.key,
     required this.title,
@@ -35,6 +38,7 @@ class KeuntunganReceiptSheet extends StatelessWidget {
     required this.sections,
     required this.onPrint,
     required this.onWhatsApp,
+    this.captureKey,
   });
 
   @override
@@ -66,108 +70,120 @@ class KeuntunganReceiptSheet extends StatelessWidget {
           const SizedBox(height: 14),
           Flexible(
             child: SingleChildScrollView(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w600,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      periodLabel,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppPalette.muted,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    const SizedBox(height: 14),
-                    for (final section in sections) ...[
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          section.title,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: AppFont.w800,
-                            letterSpacing: 0.6,
-                            color: AppPalette.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      for (final row in section.rows)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  row.label,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: row.bold
-                                        ? AppFont.w800
-                                        : AppFont.w500,
-                                    color: row.bold
-                                        ? AppPalette.ink
-                                        : const Color(0xFF4B5563),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                row.value,
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: row.bold
-                                      ? AppFont.w800
-                                      : AppFont.w600,
-                                  color: AppPalette.ink,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (section.note != null) ...[
-                        const SizedBox(height: 2),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            section.note!,
+              child: RepaintBoundary(
+                key: captureKey,
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
+                    child: Container(
+                      width: double.infinity,
+                      color: Colors.white,
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 16,
+                              fontWeight: AppFont.w800,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: AppFont.w600,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            periodLabel,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
                               color: AppPalette.muted,
                             ),
                           ),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      const Divider(height: 1, color: Color(0xFFEDEFF4)),
-                      const SizedBox(height: 14),
-                    ],
-                  ],
+                          const SizedBox(height: 14),
+                          const SizedBox(height: 14),
+                          for (final section in sections) ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                section.title,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: AppFont.w800,
+                                  letterSpacing: 0.6,
+                                  color: AppPalette.primary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            for (final row in section.rows)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        row.label,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: row.bold
+                                              ? AppFont.w800
+                                              : AppFont.w500,
+                                          color: row.bold
+                                              ? AppPalette.ink
+                                              : const Color(0xFF4B5563),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      row.value,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: row.bold
+                                            ? AppFont.w800
+                                            : AppFont.w600,
+                                        color: AppPalette.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (section.note != null) ...[
+                              const SizedBox(height: 2),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  section.note!,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 14),
+                            const Divider(height: 1, color: Color(0xFFEDEFF4)),
+                            const SizedBox(height: 14),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -27,6 +27,7 @@ import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:flutter/services.dart';
+import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/screens/operational/transaction/widgets/modal_succes_order.dart';
@@ -205,9 +206,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               backgroundColor: Colors.white,
               leading: IconButton(
                 icon: const Icon(
-                  Icons.arrow_back,
+                  Icons.chevron_left,
                   color: Colors.black,
-                  size: 20,
+                  size: 28,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -289,7 +290,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const SizedBox(height: 12),
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
-        if (canCancel && !widget.readOnly)
+        if (canCancel &&
+            !widget.readOnly &&
+            context.read<AuthProvider>().canAccess('transaksi', 'delete'))
           _BatalButton(onBatal: () => _showBatalDialog(provider, trx)),
         const SizedBox(height: 12),
       ],
@@ -299,6 +302,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   Widget _buildBottomNav(TransactionModel trx) {
     return DetailBottomNavWidget(
       orderStatus: trx.orderStatus,
+      isLunas: trx.paymentStatus == 'Lunas',
       onEdit: widget.readOnly ? null : () => _onEdit(trx),
     );
   }
@@ -308,6 +312,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   void _onEdit(TransactionModel trx) {
     final provider = context.read<TransactionProvider>();
     provider.startNewOrder();
+    provider.setEditLunas(trx.paymentStatus == 'Lunas');
     if (trx.customer != null) provider.setCustomer(trx.customer!);
     provider.loadCartFromEdit(trx);
     provider.setNotes(trx.notes);
@@ -649,7 +654,6 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
           parentContext: context,
           snapshot: trx.toJson(),
           customer: trx.customer,
-          notaText: '',
           customerId: trx.customer?.kode ?? '-',
           customerName: trx.customer?.name ?? '-',
           orderDetail: orderDetail,
@@ -776,7 +780,7 @@ class _BackButton extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(Icons.arrow_back, size: 20),
+        child: const Icon(Icons.chevron_left, size: 28),
       ),
     );
   }

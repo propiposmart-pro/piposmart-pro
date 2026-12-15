@@ -14,7 +14,7 @@ import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_filter_fab.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -25,6 +25,7 @@ import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20lapora
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_report_summary.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_transaction_card.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_filter_sheet.dart';
+import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_new_list_card.dart';
 
 class CustomerDetailReportScreen extends StatefulWidget {
   const CustomerDetailReportScreen({super.key});
@@ -344,13 +345,6 @@ class _CustomerDetailReportScreenState
     return AppScaffold(
       backgroundColor: crPageBg,
       appBar: _buildAppBar(canRead),
-      floatingActionButton: canRead
-          ? ReportFilterFab(
-              heroTag: 'customer_report_filter_fab',
-              onPressed: _openFilter,
-              active: _customer != null,
-            )
-          : null,
       body: !canRead
           ? const SingleChildScrollView(
               physics: AlwaysScrollableScrollPhysics(),
@@ -381,7 +375,7 @@ class _CustomerDetailReportScreenState
       scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+        icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(
@@ -394,6 +388,10 @@ class _CustomerDetailReportScreenState
       ),
       actions: canRead
           ? [
+              ReportFilterAction(
+                onPressed: _openFilter,
+                active: _customer != null,
+              ),
               IconButton(
                 tooltip: 'Unduh',
                 onPressed: _isExporting ? null : _showExportSheet,
@@ -430,7 +428,7 @@ class _CustomerDetailReportScreenState
           periodText: '${_periodShort(_startDate)} - ${_periodShort(_endDate)}',
           total: header?.totalPendapatan ?? 0,
           transactions: header?.totalTransaksi ?? items.length,
-          customers: summary?.totalPelanggan,
+          customers: summary?.totalTransactingCustomers,
           newCustomers: summary?.newCustomers.length,
           customerName: _customer?.nama,
           onClearCustomer: () {
@@ -456,6 +454,12 @@ class _CustomerDetailReportScreenState
                 female: summary?.totalWanita ?? 0,
                 loading: loading,
               ),
+              if (!loading && _customer == null) ...[
+                const SizedBox(height: 16),
+                CustomerNewListCard(
+                  customers: summary?.newCustomers ?? const [],
+                ),
+              ],
               const SizedBox(height: 22),
               Row(
                 children: [
