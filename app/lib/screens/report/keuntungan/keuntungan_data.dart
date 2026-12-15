@@ -120,6 +120,6 @@ Future<KeuntunganData> loadKeuntungan({
     kategoriPengeluaran: kategori,
     pendapatanKotor: _n(sum['total_income']).toDouble(),
     bebanOperasional: _n(sum['total_expense']).toDouble(),
-    pembatalan: _n(keu['total_batal_lunas']).toDouble(),
+    pembatalan: _n(sum['total_refund']).toDouble(),
   );
 }

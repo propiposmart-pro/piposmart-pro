@@ -584,15 +584,15 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
               children: [
                 if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
                   SizedBox(
-                    width: 200,
-                    height: 54,
+                    width: 160,
+                    height: 40,
                     child: Image.asset(
                       'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
                       fit: BoxFit.contain,
                       alignment: Alignment.centerLeft,
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
                 ],
                 Padding(
                   padding: EdgeInsets.zero,
@@ -627,18 +627,24 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                                     },
                                   ),
                             filled: true,
-                            fillColor: const Color(0xFFF4F5F7),
+                            fillColor: Colors.white,
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(
                               vertical: 12,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
+                              borderSide: const BorderSide(
+                                color: Color(0xFFD5DBE5),
+                                width: 1.2,
+                              ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide.none,
+                              borderSide: const BorderSide(
+                                color: Color(0xFFD5DBE5),
+                                width: 1.2,
+                              ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -670,7 +676,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 SizedBox(
                   height: 36,
                   child: ListView.separated(
@@ -700,26 +706,6 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Row(
-              children: [
-                const Text(
-                  'Daftar pesanan',
-                  style: TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 15,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${_orders.length} pesanan',
-                  style: const TextStyle(color: AppPalette.muted, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
           Expanded(child: _buildList()),
         ],
       ),
@@ -936,8 +922,12 @@ class _SquareButton extends StatelessWidget {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: active ? AppPalette.primarySoft : const Color(0xFFF4F5F7),
+          color: active ? AppPalette.primarySoft : Colors.white,
           borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: active ? AppPalette.primary : const Color(0xFFD5DBE5),
+            width: 1.2,
+          ),
         ),
         child: Icon(
           icon,

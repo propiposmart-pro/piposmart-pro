@@ -284,12 +284,11 @@ class NotaTextBuilder {
     required Customer? customer,
     NotaSettings? nota,
   }) {
-    final body = buildForWhatsApp(
+    final body = buildCustomerStrukWa(
       snapshot: snapshot,
       customer: customer,
       nota: nota,
       showKasir: nota?.cnSettKasir ?? true,
-      showKeterangan: nota?.cnSettKeterangan ?? true,
       footer: _resolveFooter(nota),
       outletName: nota?.cnNamaOutlet ?? 'Piposmart Pro Laundry',
       outletAddress: nota?.cnAlamat ?? '',
@@ -304,6 +303,151 @@ class NotaTextBuilder {
     final linkNota = '\nLihat Nota : ${getLinkNota(snapshot)}';
 
     return '$trimmedBody$waFooter$linkNota';
+  }
+
+  /// Struk WhatsApp untuk pelanggan: kop outlet, info kode struk, data
+  /// pelanggan, daftar layanan, lalu total dan status bayar.
+  static String buildCustomerStrukWa({
+    required Map snapshot,
+    required Customer? customer,
+    NotaSettings? nota,
+    required bool showKasir,
+    required String footer,
+    required String outletName,
+    required String outletAddress,
+    required String kontakOutlet,
+  }) {
+    const sep = '==============================';
+    final dateFormat = DateFormat('EEEE,dd/MM/yy HH:mm', 'id');
+    String fmtDate(dynamic raw) {
+      if (raw == null) return '-';
+      final dt = raw is DateTime ? raw : DateTime.tryParse(raw.toString());
+      return dt == null ? '-' : dateFormat.format(dt.toLocal());
+    }
+
+    final trxCode =
+        snapshot['tr_id']?.toString() ??
+        snapshot['tr_code']?.toString() ??
+        snapshot['transaction_code']?.toString() ??
+        '-';
+    final kasir =
+        snapshot['tr_userupdate']?.toString() ??
+        snapshot['kasir_name']?.toString() ??
+        '-';
+    final customerName =
+        customer?.name ??
+        snapshot['customer_name']?.toString() ??
+        snapshot['pelanggan']?.toString() ??
+        '-';
+    final details = (snapshot['details'] as List?) ?? const [];
+
+    final grandTotal = _toDouble(
+      snapshot['tr_total'] ??
+          snapshot['grand_total'] ??
+          snapshot['total_akhir'],
+    );
+    final sisa = _toDouble(
+      snapshot['tr_sisa'] ?? snapshot['sisa_bayar'] ?? snapshot['sisa'],
+    );
+    final paymentStatus =
+        (snapshot['tr_status_pembayaran'] ??
+                snapshot['payment_status'] ??
+                snapshot['status_pembayaran'] ??
+                '')
+            .toString()
+            .toLowerCase();
+    final isLunas =
+        paymentStatus.contains('lunas') && !paymentStatus.contains('belum');
+    final orderStatus =
+        (snapshot['tr_status_order'] ??
+                snapshot['tr_status'] ??
+                snapshot['status_order'] ??
+                snapshot['status'] ??
+                '')
+            .toString()
+            .toLowerCase()
+            .trim();
+    final isSelesai = orderStatus == 'selesai';
+
+    final metode =
+        (snapshot['metode_pembayaran_nama'] ??
+                snapshot['payment_method_name'] ??
+                snapshot['metode_nama'] ??
+                '')
+            .toString()
+            .trim();
+    final alamat = (snapshot['jemput_alamat'] ?? snapshot['antar_alamat'] ?? '')
+        .toString()
+        .trim();
+
+    final out = StringBuffer();
+    out.writeln('Aplikasi Piposmart Laundry');
+    if (outletName.trim().isNotEmpty) out.writeln(outletName.trim());
+    if (outletAddress.trim().isNotEmpty) out.writeln(outletAddress.trim());
+    if (kontakOutlet.trim().isNotEmpty) out.writeln(kontakOutlet.trim());
+    out.writeln('Kode struk : $trxCode');
+    if (showKasir) out.writeln('Kasir : $kasir');
+    out.writeln(
+      'Terima : ${fmtDate(snapshot['tr_created'] ?? snapshot['created_at'])}',
+    );
+    final readyRaw = details.isNotEmpty && details.first is Map
+        ? (details.first['ready_at'] ?? details.first['dtr_ready_at'])
+        : null;
+    out.writeln('Est.Ambil : ${fmtDate(readyRaw)}');
+    out.writeln(
+      'Selesai : ${isSelesai ? fmtDate(snapshot['tr_lastupdate'] ?? snapshot['updated_at']) : '-'}',
+    );
+    out.writeln();
+    out.writeln();
+    out.writeln('Untuk Customer');
+    out.writeln(customerName);
+    out.writeln(isLunas ? 'Total Lunas' : 'Total Belum Lunas');
+    out.writeln(_rupiahWithoutPrefix(grandTotal));
+    out.writeln();
+    out.writeln();
+    out.writeln(sep);
+    for (final d in details) {
+      if (d is! Map) continue;
+      final name =
+          (d['nama_layanan'] ??
+                  d['dtr_nama_layanan'] ??
+                  d['nama_kategori'] ??
+                  '-')
+              .toString();
+      final qty = _toDouble(d['dtr_qty'] ?? d['qty']);
+      final satuan = (d['dtr_satuan'] ?? d['satuan'] ?? '').toString();
+      final subtotal = _toDouble(d['dtr_subtotal'] ?? d['subtotal']);
+      final unit = qty == 0 ? 0.0 : subtotal / qty;
+      final qtyStr = qty % 1 == 0 ? qty.toStringAsFixed(1) : qty.toString();
+      out.writeln(name);
+      final durasi = d['duration'] ?? d['durasi'] ?? d['dtr_durasi'];
+      final durasiSatuan =
+          (d['duration_unit'] ??
+                  d['durasi_satuan'] ??
+                  d['dtr_durasi_satuan'] ??
+                  '')
+              .toString();
+      if (durasi != null &&
+          durasi.toString().isNotEmpty &&
+          durasi.toString() != '0') {
+        out.writeln('$durasi $durasiSatuan'.trim());
+      }
+      out.writeln(
+        '$qtyStr $satuan x ${_rupiahWithoutPrefix(unit)} = ${_rupiahWithoutPrefix(subtotal)}',
+      );
+      out.writeln();
+    }
+    out.writeln(sep);
+    out.writeln('Total : ${_rupiahWithoutPrefix(grandTotal)}');
+    if (metode.isNotEmpty) out.writeln('Pembayaran : $metode');
+    out.writeln('Status Bayar : ${isLunas ? 'Lunas' : 'Belum Lunas'}');
+    if (sisa > 0) out.writeln('Sisa : ${_rupiahWithoutPrefix(sisa)}');
+    if (alamat.isNotEmpty) out.writeln('Alamat  : $alamat');
+    if (footer.trim().isNotEmpty) {
+      out.writeln(sep);
+      out.writeln(footer.trim());
+    }
+    return out.toString();
   }
 
   static String buildForWhatsApp({

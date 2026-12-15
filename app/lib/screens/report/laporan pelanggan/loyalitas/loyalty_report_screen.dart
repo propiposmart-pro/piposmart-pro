@@ -21,6 +21,7 @@ import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 
 import 'loyalty_export_data.dart';
 import 'widgets/loyalty_filter_sheet.dart';
+import 'widgets/loyalty_range_chips.dart';
 import 'widgets/loyalty_insight_card.dart';
 import 'widgets/loyalty_podium.dart';
 import 'widgets/loyalty_rank_row.dart';
@@ -358,6 +359,12 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            LoyaltyRangeChips(
+              ranges: _ranges,
+              selectedIndex: _rangeIndex,
+              onChanged: _changeRange,
+            ),
+            const SizedBox(height: 14),
             TweenAnimationBuilder<double>(
               duration: const Duration(milliseconds: 520),
               curve: Curves.easeOutCubic,

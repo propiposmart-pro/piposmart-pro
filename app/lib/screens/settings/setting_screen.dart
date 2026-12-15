@@ -438,7 +438,7 @@ class _SettingScreenState extends State<SettingScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(right: 72),
+                    padding: const EdgeInsets.only(right: 40),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,15 +454,42 @@ class _SettingScreenState extends State<SettingScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          userName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: AppFont.w500,
-                            color: Colors.grey.shade700,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                userName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: AppFont.w500,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.primary.withValues(
+                                  alpha: 0.08,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                role,
+                                style: TextStyle(
+                                  color: AppPalette.primary,
+                                  fontSize: 10.5,
+                                  fontWeight: AppFont.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -486,25 +513,6 @@ class _SettingScreenState extends State<SettingScreen> {
                 Icons.chevron_right_rounded,
                 size: 18,
                 color: Colors.black,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppPalette.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                role,
-                style: TextStyle(
-                  color: AppPalette.primary,
-                  fontSize: 11,
-                  fontWeight: AppFont.w700,
-                ),
               ),
             ),
           ),

@@ -231,6 +231,19 @@ func (s *StatusService) ValidateTransitions(ids []string, outletID, newStatus st
 	if len(rows) != len(ids) {
 		return fmt.Errorf("sebagian pesanan tidak ditemukan")
 	}
+	// Pesan alasan dikirim sebagai 422 agar aplikasi menampilkannya ke kasir,
+	// bukan pesan server umum (500).
+	if newStatus == "Selesai" {
+		var belumLunas int64
+		if err := s.db.Table("ac_transaksi").
+			Where("tr_id IN ? AND tr_outlet = ? AND tr_status_pembayaran <> ?", ids, outletID, "Lunas").
+			Count(&belumLunas).Error; err != nil {
+			return err
+		}
+		if belumLunas > 0 {
+			return fmt.Errorf("Ada pesanan yang belum lunas. Lunasi pembayaran dulu sebelum mengubah status ke Selesai")
+		}
+	}
 	skip := s.outletSkipsProses(outletID)
 	for _, r := range rows {
 		if !IsAllowedTransition(r.Status, newStatus, skip) {

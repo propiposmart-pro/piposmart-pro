@@ -234,44 +234,59 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
             ],
           ),
-          floatingActionButton: Transform.translate(
-            offset: const Offset(0, 10),
-            child: SizedBox(
-              key: _fabKey,
-              width: 62,
-              height: 62,
-              child: FloatingActionButton(
-                onPressed: _scanQr,
-                backgroundColor: AppPalette.primary,
-                elevation: 6,
-                shape: const CircleBorder(
-                  side: BorderSide(color: Colors.white, width: 4),
-                ),
-                child: const Icon(
-                  Icons.qr_code_scanner_rounded,
-                  color: Colors.white,
-                  size: 28,
-                ),
+          floatingActionButton: SizedBox(
+            key: _fabKey,
+            width: 62,
+            height: 62,
+            child: FloatingActionButton(
+              onPressed: _scanQr,
+              backgroundColor: AppPalette.primary,
+              elevation: 0,
+              focusElevation: 0,
+              hoverElevation: 0,
+              highlightElevation: 0,
+              disabledElevation: 0,
+              shape: const CircleBorder(
+                side: BorderSide(color: Colors.white, width: 4),
+              ),
+              child: const Icon(
+                Icons.qr_code_scanner_rounded,
+                color: Colors.white,
+                size: 28,
               ),
             ),
           ),
           floatingActionButtonLocation:
               FloatingActionButtonLocation.centerDocked,
-          bottomNavigationBar: KeyedSubtree(
-            key: _navKey,
-            child: CustomBottomNav(
-              currentIndex: _currentIndex,
-              onTap: (index) {
-                // Beranda dan Akun tetap bisa dibuka saat langganan habis;
-                // tab layanan lain diblokir.
-                if (index != _homeTabIndex &&
-                    index != _accountTabIndex &&
-                    blockIfSubscriptionExpired(context)) {
-                  return;
-                }
-                setState(() => _currentIndex = index);
-              },
-            ),
+          bottomNavigationBar: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CustomBottomNav(
+                currentIndex: _currentIndex,
+                onTap: (index) {
+                  // Beranda dan Akun tetap bisa dibuka saat langganan habis;
+                  // tab layanan lain diblokir.
+                  if (index != _homeTabIndex &&
+                      index != _accountTabIndex &&
+                      blockIfSubscriptionExpired(context)) {
+                    return;
+                  }
+                  setState(() => _currentIndex = index);
+                },
+              ),
+              // Area sorot panduan mencakup tombol Scan QR yang menjorok ke
+              // atas bar, supaya tidak tertutup redup saat panduan tampil.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: -44,
+                bottom: 0,
+                child: IgnorePointer(
+                  key: _navKey,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
           ),
         ),
         if (_showFirstTutorial)

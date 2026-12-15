@@ -760,7 +760,7 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 }
 
 func (s *FinanceService) GetProfitLossReport(outletID string, start, end string) (map[string]interface{}, error) {
-	cacheKey := fmt.Sprintf("finance:profit_loss:v6:%s:%s:%s", outletID, start, end)
+	cacheKey := fmt.Sprintf("finance:profit_loss:v7:%s:%s:%s", outletID, start, end)
 	var cachedRes map[string]interface{}
 	if database.GetCache(cacheKey, &cachedRes) {
 		return cachedRes, nil
@@ -772,6 +772,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		CashIncome     float64 `json:"total_cash_income"`
 		DepositTopup   float64 `json:"total_deposit_topup"`
 		Expense        float64 `json:"total_expense"`
+		Refund         float64 `json:"total_refund"`
 		TotalTransaksi int64   `json:"total_transaksi"`
 		TotalPayments  int64   `json:"total_payments"`
 	}
@@ -801,6 +802,18 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 	s.db.Table("ac_pengeluaran").Select("COALESCE(SUM(pg_total), 0)").
 		Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, start, end).
 		Scan(&summary.Expense)
+
+	// Refund pembatalan: uang yang sudah dibayar pada transaksi yang dibatalkan
+	// dalam periode. Harus sama dengan rumus di ringkasan keuangan agar laba
+	// bersih kedua laporan balance.
+	s.db.Raw(`
+		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
+		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
+		  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods,
+		outletID, start, end).Scan(&summary.Refund)
 
 	// 4. Query harian. Omset tetap ditampilkan sebagai nilai transaksi,
 	// sedangkan income mengikuti pengakuan pendapatan berbasis penerimaan kas.
@@ -900,7 +913,8 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			"total_cash_income":   summary.CashIncome,
 			"total_deposit_topup": summary.DepositTopup,
 			"total_expense":       summary.Expense,
-			"profit_loss":         summary.Income - summary.Expense,
+			"total_refund":        summary.Refund,
+			"profit_loss":         summary.Income - summary.Expense - summary.Refund,
 			"total_transaksi":     summary.TotalTransaksi,
 			"total_payments":      summary.TotalPayments,
 		},

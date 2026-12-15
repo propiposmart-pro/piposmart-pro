@@ -23,36 +23,51 @@ class CustomBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomAppBar(
-      height: _navBarHeight(context),
-      color: Colors.white,
-      elevation: 0,
-      padding: EdgeInsets.zero,
-      clipBehavior: Clip.none,
-      surfaceTintColor: Colors.white,
-      child: Row(
-        children: [
-          _item(0, _piposmartLogo, 'Beranda'),
-          _item(1, '$_navIconRoot/icon_nav_transactions.webp', 'Transaksi'),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: 34),
-              child: Text(
-                'Scan QR',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: AppFont.size(12),
-                  height: 1.1,
-                  letterSpacing: -0.05,
-                  color: AppPalette.muted,
-                  fontWeight: AppFont.w600,
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1A1F2A44),
+            blurRadius: 16,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: BottomAppBar(
+        height: _navBarHeight(context),
+        color: Colors.white,
+        elevation: 0,
+        padding: EdgeInsets.zero,
+        // Lekukan melingkar di sekeliling tombol Scan QR (FAB docked).
+        shape: const CircularNotchedRectangle(),
+        notchMargin: 8,
+        clipBehavior: Clip.none,
+        surfaceTintColor: Colors.white,
+        child: Row(
+          children: [
+            _item(0, _piposmartLogo, 'Beranda'),
+            _item(1, '$_navIconRoot/icon_nav_transactions.webp', 'Transaksi'),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: 34),
+                child: Text(
+                  'Scan QR',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppFont.size(12),
+                    height: 1.1,
+                    letterSpacing: -0.05,
+                    color: AppPalette.muted,
+                    fontWeight: AppFont.w600,
+                  ),
                 ),
               ),
             ),
-          ),
-          _item(2, '$_navIconRoot/icon_nav_status.webp', 'Status'),
-          _item(3, '$_navIconRoot/icon_user_filled.webp', 'Akun'),
-        ],
+            _item(2, '$_navIconRoot/icon_nav_status.webp', 'Status'),
+            _item(3, '$_navIconRoot/icon_user_filled.webp', 'Akun'),
+          ],
+        ),
       ),
     );
   }

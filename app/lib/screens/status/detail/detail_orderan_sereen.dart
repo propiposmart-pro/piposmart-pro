@@ -58,7 +58,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData();
+      // Izin Batal bisa berubah setelah login; ambil ulang agar tombol sesuai.
+      if (mounted) context.read<AuthProvider>().refreshPermissions();
+    });
   }
 
   void _onKirimNotif(TransactionModel trx, {String? statusLabel}) async {
@@ -292,7 +296,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const SizedBox(height: 10),
         if (canCancel &&
             !widget.readOnly &&
-            context.read<AuthProvider>().canAccess('transaksi', 'delete'))
+            context.watch<AuthProvider>().canAccess('transaksi', 'delete'))
           _BatalButton(onBatal: () => _showBatalDialog(provider, trx)),
         const SizedBox(height: 12),
       ],

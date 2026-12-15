@@ -196,7 +196,13 @@ class _FilterSheetState extends State<_FilterSheet> {
                         (t) => DropdownMenuItem(value: t, child: Text(t.label)),
                       )
                       .toList(),
-                  onChanged: (t) => setState(() => _type = t ?? _type),
+                  onChanged: (t) {
+                    if (t == null) return;
+                    // Jenis tanggal hanya berpengaruh jika ada rentang.
+                    // Tanpa rentang (Semua), pilih Bulan Ini agar pilihan terasa.
+                    setState(() => _type = t);
+                    if (_range == null) _quick('Bulan Ini');
+                  },
                 ),
                 const SizedBox(height: 16),
               ],

@@ -1005,6 +1005,33 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Mengambil ulang izin role dari server. Izin disimpan saat login, jadi
+  /// perubahan role oleh owner baru terlihat setelah diperbarui dari sini.
+  Future<void> refreshPermissions() async {
+    if (_token == null || _token!.isEmpty) return;
+    try {
+      final response = await ApiClient.get('/auth/me', token: _token);
+      if (response.statusCode != 200) return;
+      final userData = jsonDecode(response.body)['data'];
+      if (userData is! Map) return;
+      final actorType =
+          _actorType ?? await _storage.read(key: 'actor_type') ?? 'pegawai';
+      if (actorType == 'user') return;
+      final roleData = userData['role'] is Map
+          ? Map<String, dynamic>.from(userData['role'])
+          : <String, dynamic>{};
+      final roleName = userData['role_name'] ?? roleData['nama'] ?? 'Pegawai';
+      await _setSessionData(
+        roleData['permission'],
+        actorType,
+        roleName.toString(),
+      );
+      notifyListeners();
+    } catch (_) {
+      // Gagal memperbarui izin tidak boleh memutus layar; izin lama tetap dipakai.
+    }
+  }
+
   Future<Map<String, dynamic>> getMe() async {
     try {
       final response = await ApiClient.get('/auth/me', token: _token);
