@@ -132,17 +132,6 @@ class PiutangCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 3),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 21),
-                            child: Text(
-                              'Masuk ${_fmtDate(item.tanggalMasuk)}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppPalette.muted,
-                              ),
-                            ),
-                          ),
                           const SizedBox(height: 14),
                           Row(
                             children: [
@@ -241,39 +230,32 @@ class PiutangCard extends StatelessWidget {
                               color: const Color(0xFFF6F7FB),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  tempo
-                                      ? Icons.warning_amber_rounded
-                                      : Icons.schedule_rounded,
-                                  size: 16,
-                                  color: accent,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Est. Selesai',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: AppPalette.muted,
-                                        ),
+                                Row(
+                                  children: [
+                                    _dateCell(
+                                      Icons.inbox_rounded,
+                                      'Diterima',
+                                      _fmtDate(item.tanggalMasuk),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 28,
+                                      color: const Color(0xFFE3E6EC),
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 10,
                                       ),
-                                      Text(
-                                        _fmtDate(item.tanggalEstimasi),
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: AppFont.w700,
-                                          color: AppPalette.ink,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                    _dateCell(
+                                      Icons.event_available_rounded,
+                                      'Estimasi Selesai',
+                                      _fmtDate(item.tanggalEstimasi),
+                                    ),
+                                  ],
                                 ),
+                                const SizedBox(height: 6),
                                 Text(
                                   dueText,
                                   style: TextStyle(
@@ -325,6 +307,36 @@ class PiutangCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _dateCell(IconData icon, String label, String value) => Expanded(
+    child: Row(
+      children: [
+        Icon(icon, size: 16, color: AppPalette.muted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontSize: 10, color: AppPalette.muted),
+              ),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w700,
+                  color: AppPalette.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _avatar() {
     final g = (gender ?? '').toLowerCase();

@@ -17,7 +17,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'edit_profile_owner_screen.dart';
 import 'outlet/list_konfigurasi.dart';
 import 'role/role_list_screen.dart';
-import 'layanan_menu_screen.dart';
 import 'keuangan/kategori%20pengeluaran/kategori_list.dart';
 import 'printer/nota_settings_page.dart';
 import 'printer/kelolah_permission.dart';
@@ -226,37 +225,6 @@ class _SettingScreenState extends State<SettingScreen> {
                         ),
                       ),
                     ],
-
-                    _buildMenuItem(
-                      'assets/asset_piposmartPro/icons/ic3d_service.webp',
-                      "Layanan",
-                      "Konfigurasi Layanan & Produk",
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const LayananMenuScreen(),
-                        ),
-                      ),
-                    ),
-
-                    _buildExpandableMenuItem(
-                      'assets/asset_piposmartPro/icons/ic3d_finance.webp',
-                      "Keuangan",
-                      "Kelola Kategori Keuangan",
-                      children: [
-                        _buildSubMenuTile(
-                          Icons.category_rounded,
-                          "Kategori Pengeluaran",
-                          () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  const KategoriPengeluaranListScreen(),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
 
                     _buildExpandableMenuItem(
                       'assets/asset_piposmartPro/icons/ic3d_printer.webp',

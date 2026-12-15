@@ -172,6 +172,7 @@ class LaporanProvider extends ChangeNotifier {
   String? _lastDetailStartDate;
   String? _lastDetailEndDate;
   String? _lastDetailMetodeNama;
+  String? _lastDetailSumber;
 
   // Last All Transactions query parameters
   String? _lastAllTransactionsStartDate;
@@ -244,6 +245,7 @@ class LaporanProvider extends ChangeNotifier {
         startDate: _lastDetailStartDate!,
         endDate: _lastDetailEndDate!,
         metodeNama: _lastDetailMetodeNama!,
+        sumber: _lastDetailSumber,
         page: 1, // Refresh back to the first page to get freshest data
         forceRefresh: true,
       );
@@ -1731,6 +1733,7 @@ class LaporanProvider extends ChangeNotifier {
     required String startDate,
     required String endDate,
     required String metodeNama,
+    String? sumber,
     int page = 1,
     bool forceRefresh = false,
   }) async {
@@ -1738,6 +1741,7 @@ class LaporanProvider extends ChangeNotifier {
     _lastDetailStartDate = startDate;
     _lastDetailEndDate = endDate;
     _lastDetailMetodeNama = metodeNama;
+    _lastDetailSumber = sumber;
 
     if (page == 1) {
       _setLoading(true);
@@ -1755,6 +1759,7 @@ class LaporanProvider extends ChangeNotifier {
         'start_date': startDate,
         'end_date': endDate,
         'metode_nama': metodeNama,
+        if (sumber != null && sumber.isNotEmpty) 'sumber': sumber,
         'page': page.toString(),
         'limit': '20',
       });

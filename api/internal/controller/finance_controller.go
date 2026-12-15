@@ -293,6 +293,7 @@ func (ctrl *FinanceController) GetIncomeDetail(c *gin.Context) {
 	outletID := c.MustGet("outlet_id").(string)
 	startDate, endDate := c.Query("start_date"), c.Query("end_date")
 	metodeNama := c.Query("metode_nama")
+	sumber := c.Query("sumber")
 
 	if startDate == "" || endDate == "" {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Range tanggal harus diisi")
@@ -310,7 +311,7 @@ func (ctrl *FinanceController) GetIncomeDetail(c *gin.Context) {
 		limit = 20
 	}
 
-	report, err := ctrl.svc.GetIncomeDetail(outletID, startDate+" 00:00:00", endDate+" 23:59:59", metodeNama, page, limit)
+	report, err := ctrl.svc.GetIncomeDetail(outletID, startDate+" 00:00:00", endDate+" 23:59:59", metodeNama, sumber, page, limit)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

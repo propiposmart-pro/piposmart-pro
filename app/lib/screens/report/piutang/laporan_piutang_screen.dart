@@ -2,6 +2,7 @@ import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
+import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
@@ -52,6 +53,9 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   bool _isExporting = false;
   bool _lastCanRead = false;
   bool _isSwitchingTab = false;
+  // Skeleton layar penuh hanya untuk pemuatan pertama. Pencarian dan ganti
+  // tab memakai data yang sudah ada, jadi layar tidak reload tiap ketik.
+  bool _loadedOnce = false;
   Map<String, String> _genderByName = const {};
   final Map<PiutangTab, List<PiutangReport>> _tabCache = {};
 
@@ -118,7 +122,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
 
   void _scheduleSearch() {
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
       if (!mounted) return;
       // Provider menolak request baru selagi sibuk, jadi coba lagi nanti.
       if (context.read<LaporanProvider>().isFetching) {
@@ -151,10 +155,11 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
       status: _activeTab == PiutangTab.jatuhTempo
           ? 'jatuh_tempo'
           : 'belum_jatuh_tempo',
-      showInitialLoading: !switchingTab,
+      showInitialLoading: !switchingTab && !_loadedOnce,
     );
 
     if (!mounted) return;
+    _loadedOnce = true;
     if (provider.errorMessage == null) {
       _tabCache[_activeTab] = List<PiutangReport>.from(provider.piutangReport);
     }
@@ -621,26 +626,21 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
     );
   }
 
-  Widget _searchField() => Container(
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: _shadow,
-    ),
-    child: TextField(
-      controller: _searchController,
-      onChanged: (_) {
-        setState(() => _tabCache.clear());
-        _scheduleSearch();
-      },
-      decoration: InputDecoration(
-        hintText: 'Cari nama pelanggan',
-        hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
-        prefixIcon: const Icon(Icons.search_rounded, color: AppPalette.muted),
-        border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
-      ),
-    ),
+  // Sama dengan kolom cari di Transaksi dan Pelanggan: tombol hapus muncul
+  // saat ada teks, dan daftar lama tetap tampil sampai hasil baru datang.
+  Widget _searchField() => AppSearchField(
+    controller: _searchController,
+    hintText: 'Cari nama pelanggan',
+    showClear: _searchController.text.isNotEmpty,
+    onClear: () {
+      _searchController.clear();
+      setState(() {});
+      _scheduleSearch();
+    },
+    onChanged: (_) {
+      setState(() {});
+      _scheduleSearch();
+    },
   );
 
   Widget _tabs(int tempoCount, int belumCount) {

@@ -16,6 +16,7 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_kategori_detail_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -117,6 +118,8 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
   String get _periodLabel => _start == _end
       ? keuntunganDmy.format(_start)
       : '${keuntunganDmy.format(_start)} - ${keuntunganDmy.format(_end)}';
+
+  bool _bebanOpen = false;
 
   Future<void> _openFilter() async {
     final r =
@@ -497,15 +500,9 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               color: AppPalette.primary,
             ),
           ),
+          ReportFilterAction(onPressed: _openFilter),
           const SizedBox(width: 4),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'keuntungan_filter_fab',
-        backgroundColor: AppPalette.primary,
-        foregroundColor: Colors.white,
-        onPressed: _openFilter,
-        child: const Icon(Icons.tune_rounded),
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
@@ -603,10 +600,44 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 label: 'Beban Operasional',
                 value: keuntunganRp.format(d.bebanOperasional),
                 color: const Color(0xFFFF8A1F),
+                onTap: () => setState(() => _bebanOpen = !_bebanOpen),
+                trailing: const Icon(
+                  Icons.chevron_left_rounded,
+                  size: 20,
+                  color: AppPalette.muted,
+                ),
               ),
             ),
           ],
         ),
+        if (_bebanOpen)
+          KeuntunganSection(
+            title: 'Detail Pengeluaran',
+            subtitle: 'Per kategori pengeluaran',
+            icon: Icons.receipt_long_rounded,
+            color: AppPalette.primary,
+            rows: d.kategoriPengeluaran.isEmpty
+                ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
+                : [
+                    for (final k in d.kategoriPengeluaran)
+                      KeuntunganRow(
+                        k.nama,
+                        keuntunganRp.format(k.total),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => KeuntunganKategoriDetailScreen(
+                              token: widget.token,
+                              start: keuntunganYmd.format(_start),
+                              end: keuntunganYmd.format(_end),
+                              kategoriId: k.id,
+                              kategoriNama: k.nama,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+          ),
         const SizedBox(height: 10),
         KeuntunganMiniTile(
           label: 'Total Pembatalan Transaksi',
@@ -661,33 +692,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               : [
                   for (final m in d.metode)
                     KeuntunganRow(m.nama, keuntunganRp.format(m.total)),
-                ],
-        ),
-        KeuntunganSection(
-          title: 'Detail Pengeluaran',
-          subtitle: 'Per kategori pengeluaran',
-          icon: Icons.receipt_long_rounded,
-          color: AppPalette.primary,
-          rows: d.kategoriPengeluaran.isEmpty
-              ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
-              : [
-                  for (final k in d.kategoriPengeluaran)
-                    KeuntunganRow(
-                      k.nama,
-                      keuntunganRp.format(k.total),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => KeuntunganKategoriDetailScreen(
-                            token: widget.token,
-                            start: keuntunganYmd.format(_start),
-                            end: keuntunganYmd.format(_end),
-                            kategoriId: k.id,
-                            kategoriNama: k.nama,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
         ),
       ],

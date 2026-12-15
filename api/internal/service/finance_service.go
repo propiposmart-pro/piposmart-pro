@@ -734,6 +734,9 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 		if t.SisaBayar < 0 {
 			t.SisaBayar = 0
 		}
+		// Estimasi selesai = max ready_at, sama dengan detail pesanan.
+		readyAt := r.MaxReadyAt
+		t.Estimate = &readyAt
 		if r.MaxReadyAt.Before(now) {
 			jatuhTempoList = append(jatuhTempoList, t)
 		} else {
@@ -972,7 +975,7 @@ func (s *FinanceService) GetProfitLossDetailPengeluaran(outletID string, start, 
 	}, nil
 }
 
-func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, metodeNama string, page, limit int) (map[string]interface{}, error) {
+func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, metodeNama string, sumber string, page, limit int) (map[string]interface{}, error) {
 	query := `SELECT * FROM (
 		SELECT
 			dp.dptr_id as id,
@@ -1037,6 +1040,14 @@ func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, met
 	if metodeNama != "" {
 		query += " AND metode_nama = ?"
 		params = append(params, metodeNama)
+	}
+	// sumber memisahkan pembayaran nota dari top up deposit, karena keduanya
+	// bisa memakai metode yang sama (mis. QRIS).
+	switch sumber {
+	case "transaksi":
+		query += " AND source_type = 'ORDER_PAYMENT'"
+	case "deposit":
+		query += " AND source_type = 'DEPOSIT_TOP_UP'"
 	}
 
 	// Aggregate header (total rows + summed nominal) over the FULL filtered set,
