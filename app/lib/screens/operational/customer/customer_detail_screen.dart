@@ -125,6 +125,80 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     ),
   );
 
+  Widget _statsCard() {
+    final r = _ringkasan ?? const {};
+    int n(String k) => (r[k] is num) ? (r[k] as num).toInt() : 0;
+
+    Widget stat(String value, String label, Color color) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: AppFont.w700,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12,
+              color: Color(0xFF6B7280),
+              fontWeight: AppFont.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    Widget divider() =>
+        Container(width: 1, height: 36, color: const Color(0xFFF1F3F7));
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEDEFF3)),
+      ),
+      child: _ringkasanLoading
+          ? AppShimmer(
+              child: Row(
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    const Expanded(
+                      child: Center(
+                        child: AppSkeletonBox(width: 60, height: 40, radius: 8),
+                      ),
+                    ),
+                ],
+              ),
+            )
+          : _ringkasanError != null
+          ? _ringkasanErrorTile()
+          : Row(
+              children: [
+                stat('${n('jumlah_transaksi')}', 'Transaksi', AppPalette.ink),
+                divider(),
+                stat(
+                  '${n('pesanan_selesai')}',
+                  'Pesanan Selesai',
+                  const Color(0xFF16A34A),
+                ),
+                divider(),
+                stat(
+                  '${n('pesanan_batal')}',
+                  'Pesanan Dibatalkan',
+                  AppPalette.primary,
+                ),
+              ],
+            ),
+    );
+  }
+
   Widget _keuanganCard() {
     final r = _ringkasan ?? const {};
     Widget line(String label, String value, {bool bold = false}) => Padding(
@@ -329,6 +403,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
         children: [
           _profileHeader(),
+          const SizedBox(height: 16),
+          _statsCard(),
           if (customer.isBirthdayToday) ...[
             const SizedBox(height: 16),
             _birthdayCard(),

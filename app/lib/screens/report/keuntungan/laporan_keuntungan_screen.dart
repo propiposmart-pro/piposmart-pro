@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:piposmart_pro/core/events/app_events.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 
 import 'package:flutter/material.dart';
@@ -49,12 +51,34 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
   bool _exporting = false;
   String? _error;
   int _seq = 0;
+  StreamSubscription<AppEvent>? _eventSub;
+  Timer? _refreshDebounce;
 
   @override
   void initState() {
     super.initState();
     _applyPeriode(KeuntunganPeriode.harian);
     _load();
+    // Real-time: perubahan pesanan, pengeluaran, deposit, atau outlet
+    // memuat ulang angka keuntungan tanpa menampilkan loader penuh.
+    _eventSub = appEventBus.stream.listen((event) {
+      if (event is OrderStatusChanged ||
+          event is ExpenseChanged ||
+          event is DepositChanged ||
+          event is OutletSwitched) {
+        _refreshDebounce?.cancel();
+        _refreshDebounce = Timer(const Duration(milliseconds: 500), () {
+          if (mounted) _load(silent: true);
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _eventSub?.cancel();
+    _refreshDebounce?.cancel();
+    super.dispose();
   }
 
   void _applyPeriode(KeuntunganPeriode p) {
@@ -76,12 +100,14 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool silent = false}) async {
     final seq = ++_seq;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final days = _end.difference(_start).inDays + 1;
       final prevEnd = _start.subtract(const Duration(days: 1));

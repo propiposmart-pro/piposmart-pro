@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/core/utils/expense_ref.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -133,29 +134,22 @@ class PengeluaranDetailPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.shopping_bag_rounded,
-                          color: Colors.white,
-                          size: 16,
+                      const Icon(
+                        Icons.shopping_bag_rounded,
+                        color: Colors.white70,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Jumlah Pengeluaran',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5,
+                          fontWeight: AppFont.w600,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Jumlah Pengeluaran',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                            fontWeight: AppFont.w600,
-                          ),
-                        ),
-                      ),
+                      const Spacer(),
                       Flexible(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -199,9 +193,11 @@ class PengeluaranDetailPage extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     item.nama.isEmpty ? '-' : item.nama,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: AppFont.w600,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Container(
@@ -244,7 +240,7 @@ class PengeluaranDetailPage extends StatelessWidget {
                   _DetailRow(
                     icon: Icons.tag_rounded,
                     label: 'No Ref',
-                    value: item.id,
+                    value: shortExpenseRef(item.id),
                   ),
                   _DetailRow(
                     icon: Icons.edit_note_rounded,

@@ -1,14 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
 import 'package:piposmart_pro/core/constants/api_endpoints.dart';
+import 'package:piposmart_pro/core/events/app_events.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/analisa_omset_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
+
+part 'widgets/analisa_omset_hero.dart';
+part 'widgets/analisa_omset_summary.dart';
+part 'widgets/analisa_omset_trend_chart.dart';
+part 'widgets/analisa_omset_history.dart';
+part 'widgets/analisa_omset_skeleton.dart';
+part 'widgets/analisa_omset_format.dart';
 
 const _bulanSingkat = [
   'Jan',
@@ -54,6 +63,8 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
   String? _error;
   int _selected = 0; // indeks di _items (0 = bulan terbaru)
 
+  StreamSubscription<AppEvent>? _eventSub;
+
   String get _url => '${ApiEndpoints.omsetGrowth}?months=${widget.months}';
 
   @override
@@ -69,13 +80,32 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
     } else {
       _fetch();
     }
+    // Real-time: pesanan berubah lewat WebSocket, data omset ikut diperbarui
+    // diam-diam (tanpa skeleton) supaya angka selalu sesuai.
+    _eventSub = appEventBus.stream.listen((event) {
+      if (event is OrderStatusChanged || event is OutletSwitched) {
+        _memCacheAt.remove(_url);
+        _fetch(silent: true);
+      } else if (event is UserLoggedOut) {
+        _memCache.clear();
+        _memCacheAt.clear();
+      }
+    });
   }
 
-  Future<void> _fetch() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _eventSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _fetch({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final response = await ApiClient.getWithCache(_url, token: widget.token);
       final body = jsonDecode(response.body) as Map<String, dynamic>;
@@ -86,6 +116,16 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
       final list = (data['items'] as List? ?? [])
           .map((e) => AnalisaOmsetItem.fromJson(e as Map<String, dynamic>))
           .toList();
+      // Buang bulan kosong sebelum transaksi pertama outlet (list terbaru di atas,
+      // jadi cari indeks terakhir yang punya transaksi).
+      var lastActive = -1;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].totalTransaksi > 0 || list[i].totalOmset > 0)
+          lastActive = i;
+      }
+      if (lastActive >= 0) {
+        list.removeRange(lastActive + 1, list.length);
+      }
       _memCache[_url] = list;
       _memCacheAt[_url] = DateTime.now();
       if (!mounted) return;
@@ -125,7 +165,7 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
           ),
         ),
       ),
-      body: RefreshIndicator(onRefresh: _fetch, child: _buildBody()),
+      body: _buildBody(),
     );
   }
 
@@ -184,33 +224,49 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
           isLatest: _selected == 0,
           showGrowth: _selected != _items.length - 1,
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _StatTile(
-                icon: Icons.account_balance_wallet_rounded,
-                color: AppPalette.primary,
-                label: 'Total ${_items.length} bulan',
-                value: CurrencyFormatter.formatToRupiah(total),
+        const SizedBox(height: 28),
+        _SectionTitle(title: 'Detail ${selected.label}'),
+        const SizedBox(height: 16),
+        _MetricGrid(
+          tiles: [
+            _MetricTile(
+              icon: Icons.receipt_long_rounded,
+              color: AppPalette.primary,
+              label: 'Per transaksi',
+              value: CurrencyFormatter.formatToRupiah(
+                selected.totalTransaksi == 0
+                    ? 0
+                    : selected.totalOmset / selected.totalTransaksi,
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _StatTile(
-                icon: Icons.equalizer_rounded,
-                color: const Color(0xFF7C3AED),
-                label: 'Rata-rata/bulan',
-                value: CurrencyFormatter.formatToRupiah(average),
-              ),
+            _MetricTile(
+              icon: Icons.pie_chart_rounded,
+              color: const Color(0xFF0EA5E9),
+              label: 'Kontribusi',
+              value: total == 0
+                  ? '0%'
+                  : '${(selected.totalOmset / total * 100).round()}%',
+            ),
+            _MetricTile(
+              icon: Icons.bar_chart_rounded,
+              color: const Color(0xFF7C3AED),
+              label: 'Rata-rata omset/bulan',
+              value: CurrencyFormatter.formatToRupiah(average),
+            ),
+            _MetricTile(
+              icon: Icons.swap_vert_rounded,
+              color: const Color(0xFFF59E0B),
+              label: 'Vs bulan lalu',
+              value: _selected == _items.length - 1
+                  ? '–'
+                  : '${selected.growthNominal >= 0 ? '+' : '-'}${CurrencyFormatter.formatToRupiah(selected.growthNominal.abs())}',
             ),
           ],
         ),
-        const SizedBox(height: 10),
         const SizedBox(height: 26),
-        _SectionTitle(title: 'Grafik omset', hint: 'Tertinggi: ${best.label}'),
+        const _SectionTitle(title: 'Grafik omset'),
         const SizedBox(height: 12),
-        _BarChart(
+        _TrendChart(
           items: _items,
           selected: _selected,
           onSelect: (i) => setState(() => _selected = i),
@@ -227,540 +283,6 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
             onTap: () => setState(() => _selected = i),
           ),
       ],
-    );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  final AnalisaOmsetItem item;
-  final bool isLatest;
-  final bool showGrowth;
-
-  const _HeroCard({
-    required this.item,
-    required this.isLatest,
-    this.showGrowth = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final up = item.growthPersen > 0;
-    final down = item.growthPersen < 0;
-    final trendColor = up
-        ? AppPalette.success
-        : down
-        ? AppPalette.danger
-        : AppPalette.muted;
-    final icon = up
-        ? Icons.trending_up_rounded
-        : down
-        ? Icons.trending_down_rounded
-        : Icons.trending_flat_rounded;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: AppPalette.heroGradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: const [
-          BoxShadow(
-            color: AppPalette.heroShadow,
-            blurRadius: 24,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: AppFont.w700,
-                  ),
-                ),
-              ),
-              if (isLatest) const _Pill(text: 'Terbaru'),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            CurrencyFormatter.formatToRupiah(item.totalOmset),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 30,
-              fontWeight: AppFont.w800,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${item.totalTransaksi} transaksi',
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
-          ),
-          if (showGrowth) ...[
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 15, color: trendColor),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${_signed(item.growthPersen)}%',
-                        style: TextStyle(
-                          color: trendColor,
-                          fontSize: 13,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'vs bulan lalu',
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${_signedRupiah(item.growthNominal)} selisih omset',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: AppFont.w600,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final String text;
-  const _Pill({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 11,
-          fontWeight: AppFont.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label;
-  final String value;
-  final bool fullWidth;
-
-  const _StatTile({
-    required this.icon,
-    required this.color,
-    required this.label,
-    required this.value,
-    this.fullWidth = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: fullWidth ? double.infinity : null,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D1B2A4A),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(color: AppPalette.muted, fontSize: 11),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 14,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  final String? hint;
-
-  const _SectionTitle({required this.title, this.hint});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: AppPalette.ink,
-            fontSize: 16,
-            fontWeight: AppFont.w800,
-          ),
-        ),
-        const Spacer(),
-        if (hint != null)
-          Text(
-            hint!,
-            style: const TextStyle(color: AppPalette.muted, fontSize: 11),
-          ),
-      ],
-    );
-  }
-}
-
-class _BarChart extends StatelessWidget {
-  final List<AnalisaOmsetItem> items;
-  final int selected;
-  final ValueChanged<int> onSelect;
-
-  const _BarChart({
-    required this.items,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Dari bulan terlama (kiri) ke terbaru (kanan).
-    final ordered = items.reversed.toList();
-    final maxValue = ordered.fold<double>(
-      0,
-      (m, i) => i.totalOmset > m ? i.totalOmset : m,
-    );
-    const barArea = 130.0;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D1B2A4A),
-            blurRadius: 14,
-            offset: Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var k = 0; k < ordered.length; k++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelect(items.length - 1 - k),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    SizedBox(
-                      height: barArea,
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                          width: 14,
-                          height: maxValue == 0
-                              ? 4
-                              : (ordered[k].totalOmset / maxValue * barArea)
-                                    .clamp(4.0, barArea),
-                          decoration: BoxDecoration(
-                            gradient: (items.length - 1 - k) == selected
-                                ? const LinearGradient(
-                                    colors: AppPalette.brandGradient,
-                                    begin: Alignment.bottomCenter,
-                                    end: Alignment.topCenter,
-                                  )
-                                : null,
-                            color: (items.length - 1 - k) == selected
-                                ? null
-                                : AppPalette.primaryBorder,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _shortMonth(ordered[k].periode),
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: (items.length - 1 - k) == selected
-                            ? AppPalette.primary
-                            : AppPalette.muted,
-                        fontSize: 10,
-                        fontWeight: (items.length - 1 - k) == selected
-                            ? AppFont.w800
-                            : AppFont.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryTile extends StatelessWidget {
-  final AnalisaOmsetItem item;
-  final double maxValue;
-  final bool showGrowth;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _HistoryTile({
-    required this.item,
-    required this.maxValue,
-    this.showGrowth = true,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final up = item.growthPersen > 0;
-    final down = item.growthPersen < 0;
-    final color = up
-        ? AppPalette.success
-        : down
-        ? AppPalette.danger
-        : AppPalette.muted;
-    final ratio = maxValue == 0 ? 0.0 : item.totalOmset / maxValue;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: selected ? AppPalette.primarySoft : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: selected ? AppPalette.primary : Colors.transparent,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.label,
-                        style: const TextStyle(
-                          color: AppPalette.ink,
-                          fontSize: 13,
-                          fontWeight: AppFont.w700,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      CurrencyFormatter.formatToRupiah(item.totalOmset),
-                      style: const TextStyle(
-                        color: AppPalette.ink,
-                        fontSize: 13,
-                        fontWeight: AppFont.w800,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: ratio,
-                    minHeight: 6,
-                    backgroundColor: const Color(0xFFF1F3F7),
-                    valueColor: AlwaysStoppedAnimation(
-                      selected ? AppPalette.primary : AppPalette.primaryAccent,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${item.totalTransaksi} transaksi',
-                        style: const TextStyle(
-                          color: AppPalette.muted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                    if (showGrowth)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (up || down)
-                              Icon(
-                                up
-                                    ? Icons.arrow_upward_rounded
-                                    : Icons.arrow_downward_rounded,
-                                size: 12,
-                                color: color,
-                              ),
-                            Text(
-                              '${_signed(item.growthPersen)}%',
-                              style: TextStyle(
-                                color: color,
-                                fontSize: 11,
-                                fontWeight: AppFont.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String _signed(double v) {
-  final s = v.abs().toStringAsFixed(2).replaceAll(RegExp(r'\.?0+$'), '');
-  if (v > 0) return '+$s';
-  if (v < 0) return '-$s';
-  return '0';
-}
-
-String _signedRupiah(double v) {
-  final formatted = CurrencyFormatter.formatToRupiah(v.abs());
-  if (v > 0) return '+$formatted';
-  if (v < 0) return '-$formatted';
-  return formatted;
-}
-
-/// Skeleton shimmer yang meniru susunan layar Analisa Omset.
-class _AnalisaOmsetSkeleton extends StatelessWidget {
-  const _AnalisaOmsetSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return AppShimmer(
-      child: ListView(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-        children: [
-          const AppSkeletonBox(height: 190, radius: 26),
-          const SizedBox(height: 12),
-          const Row(
-            children: [
-              Expanded(child: AppSkeletonBox(height: 66, radius: 18)),
-              SizedBox(width: 10),
-              Expanded(child: AppSkeletonBox(height: 66, radius: 18)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const AppSkeletonBox(height: 66, radius: 18),
-          const SizedBox(height: 28),
-          const AppSkeletonBox(height: 180, radius: 22),
-          const SizedBox(height: 28),
-          for (var i = 0; i < 4; i++) ...[
-            const AppSkeletonBox(height: 74, radius: 18),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ),
     );
   }
 }

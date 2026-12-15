@@ -18,7 +18,6 @@ class _HomeMenu {
   final String? route;
   final VoidCallback? onTap;
   final bool hasAccess;
-  final double iconScale;
 
   /// Menu yang tetap bisa dibuka saat langganan habis (sheet "Lainnya",
   /// Membership, Tutorial, Pusat Bantuan). Item layanan lain tetap dikunci.
@@ -30,7 +29,6 @@ class _HomeMenu {
     this.route,
     this.onTap,
     this.hasAccess = true,
-    this.iconScale = 1.15,
     this.subscriptionExempt = false,
   });
 }
@@ -72,7 +70,6 @@ class OperationalGrid extends StatelessWidget {
       label: 'Tutorial',
       icon: '$_pp/icons/icon_tutorial.webp',
       route: '/tutorial',
-      iconScale: 1.35,
       subscriptionExempt: true,
     ),
     _HomeMenu(
@@ -225,6 +222,9 @@ class _MenuTile extends StatelessWidget {
 
   const _MenuTile({required this.menu, this.beforeNavigate});
 
+  static const double _iconBox = 56;
+  static const double _labelHeight = 30;
+
   void _handleTap(BuildContext context) {
     if (!menu.hasAccess) {
       CustomToast.show(
@@ -248,34 +248,33 @@ class _MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locked = !menu.hasAccess;
-    return InkWell(
-      onTap: () => _handleTap(context),
-      borderRadius: BorderRadius.circular(14),
-      child: Column(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 55,
-                height: 55,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFFFFF0F1), Color(0xFFFFE3E6)],
+    return LayoutBuilder(
+      builder: (context, constraints) => InkWell(
+        onTap: () => _handleTap(context),
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Kotak ikon seragam: ukuran & latar sama untuk semua menu.
+                Container(
+                  width: _iconBox,
+                  height: _iconBox,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFFFF0F1), Color(0xFFFFE3E6)],
+                    ),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Opacity(
-                  opacity: locked ? 0.5 : 1,
-                  child: Transform.scale(
-                    scale: menu.iconScale,
+                  child: Opacity(
+                    opacity: locked ? 0.5 : 1,
                     child: AppAssetImage(
                       menu.icon,
-                      width: 40,
-                      height: 48,
                       fit: BoxFit.contain,
                       cacheWidth: 160,
                       cacheHeight: 160,
@@ -286,57 +285,71 @@ class _MenuTile extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              if (locked)
-                Positioned(
-                  top: -2,
-                  right: -2,
-                  child: Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppPalette.primaryBorder),
+                if (locked)
+                  Positioned(
+                    top: -2,
+                    right: -2,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppPalette.primaryBorder),
+                      ),
+                      child: const Icon(
+                        Icons.lock_rounded,
+                        size: 11,
+                        color: AppPalette.primary,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.lock_rounded,
-                      size: 11,
-                      color: AppPalette.primary,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            // Label dua baris, ukuran & tinggi seragam di semua menu.
+            SizedBox(
+              width: constraints.maxWidth,
+              height: _labelHeight,
+              child: OverflowBox(
+                // Area label sedikit lebih lebar dari sel (ruang antar-menu),
+                // supaya kata terpanjang seperti "Pengeluaran" tidak patah.
+                minWidth: constraints.maxWidth + 12,
+                maxWidth: constraints.maxWidth + 12,
+                minHeight: _labelHeight,
+                maxHeight: _labelHeight,
+                child: SizedBox(
+                  width: constraints.maxWidth + 12,
+                  height: _labelHeight,
+                  child: Text(
+                    menu.label,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      fontSize: AppFont.size(11),
+                      height: 1.2,
+                      fontWeight: AppFont.w600,
+                      color: AppPalette.ink,
                     ),
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            height: 28,
-            child: Text(
-              menu.label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: AppFont.size(12),
-                height: 1.1,
-                letterSpacing: -0.05,
-                fontWeight: AppFont.w600,
-                color: AppPalette.ink,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Tinggi sel menu yang ikut membesar saat font user diperbesar,
-/// supaya ikon dan label dua baris tidak terpotong.
+/// Tinggi sel menu: ikon + jarak + area label. Ikut membesar bila font
+/// sistem diperbesar supaya label dua baris tidak terpotong.
 double _menuTileExtent(BuildContext context) {
-  final width = MediaQuery.sizeOf(context).width - 40;
-  final cell = (width - 3 * 12) / 4;
   final scale = MediaQuery.textScalerOf(context).scale(1);
-  final textNeed = 55 + 8 + scale * 12 * 1.2 * 2 + 6;
-  return math.max(cell / 0.82, textNeed);
+  final labelHeight = math.max(
+    _MenuTile._labelHeight,
+    scale * 11 * 1.2 * 2 + 4,
+  );
+  return _MenuTile._iconBox + 6 + labelHeight + 4;
 }

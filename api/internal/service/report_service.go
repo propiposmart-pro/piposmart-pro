@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"math"
 	"piposmart/internal/model"
 	"strings"
@@ -214,7 +215,10 @@ func (s *ReportService) GetOperationalSummary(outletID string, start, end string
 	return res, nil
 }
 
-func (s *ReportService) GetServiceReport(outletID string, start, end string, page, limit int) (model.ServiceReportResponse, error) {
+// GetServiceReport menghitung ringkasan per layanan.
+// statusMode: "exclude" (default, tanpa transaksi Batal), "include" (semua
+// termasuk Batal), atau "batal" (hanya yang Batal).
+func (s *ReportService) GetServiceReport(outletID string, start, end string, page, limit int, statusMode string) (model.ServiceReportResponse, error) {
 	res := model.ServiceReportResponse{}
 	res.List = []model.ServiceBreakdown{}
 	res.Header.TotalQuantity = map[string]float64{"kg": 0, "pcs": 0, "m": 0, "koin": 0}
@@ -250,8 +254,19 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 		JOIN ac_transaksi t ON t.tr_id = dt.dtr_transaksi
 		LEFT JOIN ac_jenis_produk jp ON jp.jp_id = dt.dtr_layanan
 		LEFT JOIN ac_layanan ly ON ly.ly_id = jp.jp_layanan
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND t.tr_created BETWEEN ? AND ?
+		WHERE t.tr_outlet = ? AND %s AND t.tr_created BETWEEN ? AND ?
 		ORDER BY dt.dtr_transaksi, dt.dtr_id`
+
+	var statusClause string
+	switch statusMode {
+	case "include":
+		statusClause = "1 = 1"
+	case "batal":
+		statusClause = "t.tr_status_order = 'Batal'"
+	default:
+		statusClause = "t.tr_status_order != 'Batal'"
+	}
+	query = fmt.Sprintf(query, statusClause)
 
 	db := s.db.Session(&gorm.Session{})
 	err := db.Raw(query, outletID, start, end).Scan(&rows).Error

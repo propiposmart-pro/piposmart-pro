@@ -380,9 +380,15 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
         ? 'Pembatalan Pemakaian'
         : 'Pemakaian Deposit';
     String typeLabel(String value) => value == 'KG' ? 'Kiloan' : 'Rupiah';
-    String amount(CustomerDepositLedgerEntry e) => e.depositType == 'KG'
-        ? '${formatCompactQuantity(e.amount)} Kg'
-        : _money.format(e.amount);
+    String amount(CustomerDepositLedgerEntry e) {
+      if (e.depositType != 'KG') return _money.format(e.amount);
+      final kg = '${formatCompactQuantity(e.amount)} Kg';
+      // Top up kiloan: tampilkan juga nilai rupiah yang dibayar pelanggan.
+      return e.paidAmount > 0
+          ? '$kg\n${_money.format(e.paidAmount)} dibayar'
+          : kg;
+    }
+
     String balance(CustomerDepositLedgerEntry e) => e.depositType == 'KG'
         ? '${formatCompactQuantity(e.balanceAfter)} Kg'
         : _money.format(e.balanceAfter);

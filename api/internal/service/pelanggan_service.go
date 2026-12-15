@@ -384,6 +384,8 @@ type PelangganRingkasan struct {
 	TransaksiAwal     *time.Time `json:"transaksi_awal"`
 	TransaksiTerakhir *time.Time `json:"transaksi_terakhir"`
 	JumlahTransaksi   int64      `json:"jumlah_transaksi"`
+	PesananSelesai    int64      `json:"pesanan_selesai"`
+	PesananBatal      int64      `json:"pesanan_batal"`
 	TagihanBelumLunas float64    `json:"tagihan_belum_lunas"`
 	NominalSeluruh    float64    `json:"nominal_seluruh"`
 	NominalSelesai    float64    `json:"nominal_selesai"`
@@ -398,6 +400,8 @@ func (s *PelangganService) GetRingkasan(id string, outletID string) (PelangganRi
 	err := s.db.Raw(`
 		SELECT
 			COUNT(*) AS jumlah_transaksi,
+			COALESCE(SUM(CASE WHEN x.status = 'Selesai' THEN 1 ELSE 0 END), 0) AS pesanan_selesai,
+			COALESCE(SUM(CASE WHEN x.status = 'Batal' THEN 1 ELSE 0 END), 0) AS pesanan_batal,
 			MIN(x.created) AS transaksi_awal,
 			MAX(x.created) AS transaksi_terakhir,
 			COALESCE(SUM(CASE WHEN x.status != 'Batal' AND x.bayar != 'Lunas'

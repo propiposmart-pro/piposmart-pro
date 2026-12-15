@@ -65,6 +65,7 @@ class PengeluaranTerbaruTile extends StatelessWidget {
                     Text(
                       item.nama.isEmpty ? '-' : item.nama,
                       style: const TextStyle(
+                        height: 1.25,
                         fontSize: 14,
                         color: AppPalette.ink,
                         fontWeight: AppFont.w800,
@@ -73,8 +74,6 @@ class PengeluaranTerbaruTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       waktuLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppPalette.muted,
