@@ -731,6 +731,20 @@ class _DetailItem extends StatelessWidget {
     final mainName = parenMatch != null ? parenMatch.group(1)!.trim() : name;
     final parenNote = parenMatch != null ? parenMatch.group(2)!.trim() : '';
 
+    // Estimasi selesai per layanan (sinkron dengan nota_text_builder).
+    String estLine = '';
+    final readyRaw = d['ready_at'] ?? d['dtr_ready_at'];
+    if (readyRaw != null) {
+      try {
+        final dt = readyRaw is DateTime
+            ? readyRaw
+            : DateTime.parse(readyRaw.toString());
+        estLine = DateFormat('dd/MM/yyyy HH:mm', 'id').format(dt);
+      } catch (_) {
+        estLine = '';
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(
@@ -774,6 +788,15 @@ class _DetailItem extends StatelessWidget {
               ),
             ],
           ),
+          if (estLine.isNotEmpty)
+            Text(
+              'Est. Selesai: $estLine',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: AppFont.w600,
+                color: _kNotaMuted,
+              ),
+            ),
         ],
       ),
     );

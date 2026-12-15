@@ -327,6 +327,15 @@ class _SettingScreenState extends State<SettingScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      "Teman Bertumbuh Pengusaha Laundry",
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 13,
+                        fontWeight: AppFont.w500,
+                      ),
+                    ),
                     const SizedBox(height: 20),
                     _buildLogoutButton(context),
                     const SizedBox(height: 20),

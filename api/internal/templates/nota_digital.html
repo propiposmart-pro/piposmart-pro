@@ -821,11 +821,14 @@
                     const durationText = showDuration && duration && Number(duration) !== 0
                         ? ` (${duration} ${durationUnit})`
                         : '';
+                    const readyAt = d.ready_at ?? d.dtr_ready_at;
+                    const estText = readyAt ? `<div class="detail-qty">Est. selesai: ${fmtDate(readyAt)}</div>` : '';
                     return `
                     <div class="detail-row">
                         <div>
                             <div class="detail-name">${d.nama_layanan || '-'}${durationText}</div>
                             <div class="detail-qty">${d.qty || 0} ${d.satuan || ''}</div>
+                            ${estText}
                         </div>
                         <div class="detail-price">${fmt(d.subtotal)}</div>
                     </div>`;

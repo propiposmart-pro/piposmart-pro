@@ -419,3 +419,18 @@ func (ctrl *FinanceController) GetOmsetMetodeUsed(c *gin.Context) {
 	}
 	utils.JSONResponse(c, http.StatusOK, "Success", list)
 }
+
+// GetOmsetGrowth: Analisa Omset, total omset per bulan beserta pertumbuhannya.
+func (ctrl *FinanceController) GetOmsetGrowth(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	months := 12
+	if v, err := strconv.Atoi(c.DefaultQuery("months", "12")); err == nil {
+		months = v
+	}
+	items, err := ctrl.svc.GetOmsetGrowth(outletID, months)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", gin.H{"items": items})
+}

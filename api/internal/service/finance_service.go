@@ -1094,3 +1094,86 @@ func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, met
 		"limit":  limit,
 	}, nil
 }
+
+// OmsetGrowthItem satu bulan pada Analisa Omset: total omset dan pertumbuhan
+// dibanding bulan sebelumnya.
+type OmsetGrowthItem struct {
+	Periode        string  `json:"periode"`
+	Label          string  `json:"label"`
+	TotalOmset     float64 `json:"total_omset"`
+	TotalTransaksi int64   `json:"total_transaksi"`
+	GrowthNominal  float64 `json:"growth_nominal"`
+	GrowthPersen   float64 `json:"growth_persen"`
+}
+
+// GetOmsetGrowth mengembalikan omset per bulan untuk N bulan terakhir
+// (terbaru di atas). Bulan tanpa transaksi tetap dikirim dengan nilai 0.
+func (s *FinanceService) GetOmsetGrowth(outletID string, months int) ([]OmsetGrowthItem, error) {
+	if months < 2 {
+		months = 2
+	}
+	if months > 36 {
+		months = 36
+	}
+	now := time.Now()
+	firstMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).
+		AddDate(0, -(months - 1), 0)
+	start := firstMonth.Format("2006-01-02") + " 00:00:00"
+	end := now.Format("2006-01-02") + " 23:59:59"
+
+	type row struct {
+		Periode        string  `gorm:"column:periode"`
+		TotalOmset     float64 `gorm:"column:total_omset"`
+		TotalTransaksi int64   `gorm:"column:total_transaksi"`
+	}
+	var rows []row
+	s.db.Raw(`SELECT DATE_FORMAT(tr_created, '%Y-%m') AS periode,
+			COALESCE(SUM(tr_total), 0) AS total_omset,
+			COUNT(tr_id) AS total_transaksi
+		FROM ac_transaksi
+		WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?
+		GROUP BY periode`, outletID, start, end).Scan(&rows)
+
+	byPeriode := make(map[string]row, len(rows))
+	for _, r := range rows {
+		byPeriode[r.Periode] = r
+	}
+
+	// Susun dari bulan terlama ke terbaru, lalu hitung pertumbuhan.
+	items := make([]OmsetGrowthItem, 0, months)
+	for i := 0; i < months; i++ {
+		m := firstMonth.AddDate(0, i, 0)
+		key := m.Format("2006-01")
+		r := byPeriode[key]
+		item := OmsetGrowthItem{
+			Periode:        key,
+			Label:          namaBulanID[m.Month()] + " " + m.Format("2006"),
+			TotalOmset:     r.TotalOmset,
+			TotalTransaksi: r.TotalTransaksi,
+		}
+		if i > 0 {
+			prev := items[i-1].TotalOmset
+			item.GrowthNominal = item.TotalOmset - prev
+			switch {
+			case prev > 0:
+				item.GrowthPersen = item.GrowthNominal / prev * 100
+			case item.TotalOmset > 0:
+				item.GrowthPersen = 100
+			}
+		}
+		items = append(items, item)
+	}
+
+	// Tampilkan terbaru di atas.
+	for i, j := 0, len(items)-1; i < j; i, j = i+1, j-1 {
+		items[i], items[j] = items[j], items[i]
+	}
+	return items, nil
+}
+
+var namaBulanID = map[time.Month]string{
+	time.January: "Januari", time.February: "Februari", time.March: "Maret",
+	time.April: "April", time.May: "Mei", time.June: "Juni",
+	time.July: "Juli", time.August: "Agustus", time.September: "September",
+	time.October: "Oktober", time.November: "November", time.December: "Desember",
+}

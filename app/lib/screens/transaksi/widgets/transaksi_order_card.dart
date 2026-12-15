@@ -111,20 +111,23 @@ class _OrderCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                               ],
-                              Flexible(
-                                child: Text(
-                                  order.id,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: AppFont.w800,
-                                    letterSpacing: 0.3,
-                                    color: AppPalette.ink,
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    order.id,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: AppFont.w800,
+                                      letterSpacing: 0.3,
+                                      color: AppPalette.ink,
+                                    ),
                                   ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               if (s != null) ...[
                                 _Badge(
                                   s.label.toUpperCase(),

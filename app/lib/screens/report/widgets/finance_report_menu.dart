@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import 'menu_report_tile.dart';
+import 'package:piposmart_pro/screens/report/analisa_omset/analisa_omset_screen.dart';
 
 /// Daftar menu laporan keuangan di halaman Laporan.
 class FinanceReportMenu extends StatefulWidget {
@@ -73,6 +74,17 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
               token: token,
             );
           }),
+        ),
+        MenuReportTile(
+          title: "Analisa Omset",
+          subtitle: "Pertumbuhan omset per bulan dan grafiknya",
+          image: Image.asset(
+            'assets/laporan/ic_omset.webp',
+            width: 40,
+            height: 40,
+          ),
+          isLocked: !auth.canReadReportAction('read_omset'),
+          onTap: () => _navigateTo((token) => AnalisaOmsetScreen(token: token)),
         ),
         MenuReportTile(
           title: "Laporan Pengeluaran",

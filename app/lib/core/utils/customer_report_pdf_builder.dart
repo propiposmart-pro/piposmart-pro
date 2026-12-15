@@ -289,21 +289,21 @@ class CustomerReportPdfBuilder {
             ],
           ),
           pw.SizedBox(height: 10),
-          pw.Row(
-            children: [
-              pw.Text(
-                'Filter Aktif:  ',
-                style: pw.TextStyle(color: PdfColors.white, fontSize: 8.5),
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: pw.BoxDecoration(
+              color: PdfColor.fromHex('#FFF0F1'),
+              borderRadius: pw.BorderRadius.circular(10),
+            ),
+            child: pw.Text(
+              'Filter Aktif: ${input.filterLabel}',
+              style: pw.TextStyle(
+                color: PdfColor.fromHex(AppPalette.primaryHex),
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
               ),
-              pw.Text(
-                input.filterLabel,
-                style: pw.TextStyle(
-                  color: PdfColors.white,
-                  fontSize: 8.5,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-            ],
+            ),
           ),
           pw.SizedBox(height: 10),
           pw.Row(
@@ -432,12 +432,19 @@ class CustomerReportPdfBuilder {
       ),
       headerAlignment: pw.Alignment.center,
       cellStyle: pw.TextStyle(color: PdfColor.fromHex(_ink), fontSize: 6.5),
-      oddRowDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#FAFAFA')),
+      oddRowDecoration: pw.BoxDecoration(
+        color: PdfColor.fromHex(AppPalette.primaryPaleHex),
+      ),
       cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-      // Garis abu-abu halus, sama dengan PDF laporan lain.
-      border: pw.TableBorder.all(
-        color: PdfColor.fromHex('#E5E7EB'),
-        width: 0.5,
+      // Garis tipis dan lembut, sama dengan PDF laporan lain.
+      border: pw.TableBorder(
+        left: pw.BorderSide(color: PdfColor.fromHex('#F0D9D2'), width: 0.5),
+        right: pw.BorderSide(color: PdfColor.fromHex('#F0D9D2'), width: 0.5),
+        bottom: pw.BorderSide(color: PdfColor.fromHex('#F0D9D2'), width: 0.5),
+        horizontalInside: pw.BorderSide(
+          color: PdfColor.fromHex('#F5E4DE'),
+          width: 0.5,
+        ),
       ),
       columnWidths: {
         0: const pw.FlexColumnWidth(0.8),

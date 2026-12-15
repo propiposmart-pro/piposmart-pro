@@ -27,36 +27,93 @@ class CustomerTransactionCard extends StatelessWidget {
         .replaceFirstMapped(RegExp(r'^\w'), (m) => m[0]!.toUpperCase());
   }
 
+  static String _fmtShort(String raw) {
+    if (raw.isEmpty || raw == '-') return '-';
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
+    return DateFormat('dd MMM, HH:mm', 'id_ID').format(parsed.toLocal());
+  }
+
+  static Widget _chip(String label, Color fg, Color bg) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 10, fontWeight: AppFont.w700, color: fg),
+    ),
+  );
+
+  static Widget _dateCell(IconData icon, String label, String value) =>
+      Expanded(
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: const Color(0xFF9CA3AF)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF9CA3AF),
+                    ),
+                  ),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w700,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+  // Susunan sama dengan kartu di menu Transaksi, tanpa tombol aksi.
   @override
   Widget build(BuildContext context) {
     final pay = item.statusPembayaran.toLowerCase();
     final isLunas = pay.contains('lunas') && !pay.contains('belum');
     final isDp = !isLunas && pay.contains('dp');
     final payLabel = isLunas ? 'Lunas' : (isDp ? 'DP' : 'Belum Lunas');
-    final accent = isLunas ? crGreen : crOrange;
+    final payFg = isLunas ? crGreen : crOrange;
+    final payBg = isLunas ? crGreenBg : crOrangeBg;
     final genderText = crGenderLabel(gender);
     final method = (item.metodePembayaran ?? '').trim();
-    final trxDate = _fmtDateTime(
-      item.tanggalMasuk.isNotEmpty ? item.tanggalMasuk : item.tanggal,
-    );
     final status = item.statusOrder.trim().isEmpty
         ? '-'
         : item.statusOrder.trim();
+    final (_, statusFg, statusBg) = _StatusStyle.of(status);
+    final masuk = _fmtShort(
+      item.tanggalMasuk.isNotEmpty ? item.tanggalMasuk : item.tanggal,
+    );
+    final estimasi = _fmtShort(item.tanggalSelesai);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.black.withValues(alpha: 0.04),
-          width: 1.5,
-        ),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFECEFF3)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Color(0x0F1B2A4A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
           ),
         ],
       ),
@@ -64,92 +121,115 @@ class CustomerTransactionCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onOpen,
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    CrAvatar(name: item.namaPelanggan, gender: genderText),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.namaPelanggan,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: AppFont.w700,
-                              color: Color(0xFF1F2937),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            item.nomorNota,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF9CA3AF),
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            method.isEmpty ? payLabel : '$payLabel • $method',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: AppFont.w700,
-                              color: accent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      crMoney.format(item.totalHarga),
+          borderRadius: BorderRadius.circular(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.nomorNota,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 13,
                         fontWeight: AppFont.w800,
-                        color: Color(0xFF111827),
+                        letterSpacing: 0.3,
+                        color: Color(0xFF1F2937),
                       ),
                     ),
-                  ],
+                  ),
+                  const SizedBox(width: 8),
+                  _chip(status, statusFg, statusBg),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CrAvatar(name: item.namaPelanggan, gender: genderText),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.namaPelanggan,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                            color: Color(0xFF1F2937),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${item.jumlahLayanan} layanan',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        crMoney.format(item.totalHarga),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: AppFont.w800,
+                          color: Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      _chip(payLabel, payFg, payBg),
+                      if (method.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        _chip(
+                          method,
+                          const Color(0xFF4B5563),
+                          const Color(0xFFF3F4F6),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: Color(0xFFF1F3F6)),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF6F7FB),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                child: Row(
                   children: [
-                    _StatusBadge(label: status),
-                    const Spacer(),
-                    Text(
-                      trxDate,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF6B7280),
-                      ),
+                    _dateCell(Icons.inbox_rounded, 'Diterima', masuk),
+                    Container(
+                      width: 1,
+                      height: 28,
+                      color: const Color(0xFFE3E6EC),
+                      margin: const EdgeInsets.symmetric(horizontal: 10),
                     ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: Color(0xFF9CA3AF),
+                    _dateCell(
+                      Icons.event_available_rounded,
+                      'Estimasi',
+                      estimasi,
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -157,11 +237,8 @@ class CustomerTransactionCard extends StatelessWidget {
   }
 }
 
-class _StatusBadge extends StatelessWidget {
-  final String label;
-  const _StatusBadge({required this.label});
-
-  static (String, Color, Color) _style(String status) {
+class _StatusStyle {
+  static (String, Color, Color) of(String status) {
     final v = status.toLowerCase();
     if (v.contains('batal')) {
       return (
@@ -180,29 +257,6 @@ class _StatusBadge extends StatelessWidget {
     }
     if (v.contains('proses')) return (AppImages.icProses, crOrange, crOrangeBg);
     return (AppImages.icAntrian, crBlue, crBlueBg);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final (asset, fg, _) = _style(label);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset(
-          asset,
-          width: 24,
-          height: 24,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) =>
-              Icon(Icons.local_laundry_service_outlined, size: 20, color: fg),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(fontSize: 12.5, fontWeight: AppFont.w700, color: fg),
-        ),
-      ],
-    );
   }
 }
 

@@ -24,6 +24,7 @@ class ApiEndpoints {
   // Omset
   static String get reportOmset => '/finance/report-omset';
   static String get reportOmsetDetail => '/finance/report-omset/detail';
+  static String get omsetGrowth => '/finance/omset-growth';
   static String get reportOmsetSummary => '/finance/report-omset/summary';
   static String get reportOmsetPeriodSummary =>
       '/finance/report-omset/period-summary';
