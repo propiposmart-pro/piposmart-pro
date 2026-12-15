@@ -150,4 +150,5 @@ func ClearCacheByPattern(pattern string) {
 // status, peran, atau token pegawai berubah) agar perubahan langsung berlaku.
 func ClearPegawaiStateCache() {
 	ClearCacheByPattern("pegawai:state:*")
+	ClearCacheByPattern("employees:list:*")
 }

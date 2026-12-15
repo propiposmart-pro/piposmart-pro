@@ -3,6 +3,7 @@ package controller
 import (
 	"fmt"
 	"net/http"
+	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
@@ -70,11 +71,20 @@ func (ctrl *PegawaiController) Create(c *gin.Context) {
 
 func (ctrl *PegawaiController) List(c *gin.Context) {
 	outletID, _ := c.Get("outlet_id")
+	// Daftar karyawan di-cache 60 detik per outlet. Perubahan pegawai dan peran
+	// membersihkan cache ini (lihat database.ClearPegawaiStateCache).
+	cacheKey := "employees:list:" + outletID.(string)
+	var cached []model.Pegawai
+	if database.GetCache(cacheKey, &cached) {
+		utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil daftar pegawai", cached)
+		return
+	}
 	data, err := ctrl.svc.List(outletID.(string))
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil data")
 		return
 	}
+	database.SetCache(cacheKey, data, 60*time.Second)
 	utils.JSONResponse(c, http.StatusOK, "Berhasil mengambil daftar pegawai", data)
 }
 

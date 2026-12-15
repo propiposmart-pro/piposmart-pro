@@ -135,12 +135,12 @@ class _OrderScreenState extends State<OrderScreen> {
                           if (!_isEditMode && customer != null) ...[
                             _buildQuickAddSection(trxProvider),
                           ],
-                          const RakSelector(),
                           _buildDetailOrderCard(trxProvider, customer),
                           const SizedBox(height: 20),
                           const OptionalItemsNotesWidget(showNotes: false),
                           const SizedBox(height: 20),
                           _buildParfumSection(parfumProvider, trxProvider),
+                          const RakSelector(),
                           const SizedBox(height: 20),
                           const OptionalItemsNotesWidget(showItems: false),
                           const SizedBox(height: 20),

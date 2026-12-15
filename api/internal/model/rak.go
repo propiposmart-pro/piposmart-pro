@@ -13,6 +13,8 @@ type Rak struct {
 	UpdatedAt      *time.Time `gorm:"column:rk_lastupdate;autoUpdateTime" json:"updated_at"`
 	UserUpdate     string     `gorm:"column:rk_userupdate;size:50" json:"-"`
 	UserUpdateType string     `gorm:"column:rk_userupdate_type" json:"-"`
+	// Terisi: rak sedang dipakai pesanan yang belum Selesai atau Batal.
+	Terisi bool `gorm:"-" json:"terisi"`
 }
 
 func (Rak) TableName() string {

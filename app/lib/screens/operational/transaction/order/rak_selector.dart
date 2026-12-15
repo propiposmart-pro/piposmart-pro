@@ -19,7 +19,8 @@ class RakSelector extends StatefulWidget {
 class _RakOption {
   final String id;
   final String nama;
-  const _RakOption(this.id, this.nama);
+  final bool terisi;
+  const _RakOption(this.id, this.nama, {this.terisi = false});
 }
 
 class _RakSelectorState extends State<RakSelector> {
@@ -41,7 +42,13 @@ class _RakSelectorState extends State<RakSelector> {
         for (final e in list) {
           final map = e as Map<String, dynamic>;
           if (map['status'] == 1) {
-            raks.add(_RakOption(map['id'].toString(), map['nama'].toString()));
+            raks.add(
+              _RakOption(
+                map['id'].toString(),
+                map['nama'].toString(),
+                terisi: map['terisi'] == true,
+              ),
+            );
           }
         }
         if (mounted) setState(() => _raks = raks);
@@ -93,9 +100,12 @@ class _RakSelectorState extends State<RakSelector> {
               ),
               for (final rak in _raks)
                 ChoiceChip(
-                  label: Text(rak.nama),
+                  label: Text(rak.terisi ? '${rak.nama} (terisi)' : rak.nama),
                   selected: selectedId == rak.id,
-                  onSelected: (_) => provider.setRakId(rak.id),
+                  // Rak yang masih dipakai pesanan aktif tidak bisa dipilih.
+                  onSelected: rak.terisi && selectedId != rak.id
+                      ? null
+                      : (_) => provider.setRakId(rak.id),
                 ),
             ],
           ),

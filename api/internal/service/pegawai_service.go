@@ -24,6 +24,15 @@ func NewPegawaiService(db *gorm.DB) *PegawaiService {
 }
 
 func (s *PegawaiService) Create(p model.Pegawai, actorID string) (model.Pegawai, error) {
+	res, err := s.createRaw(p, actorID)
+	if err != nil {
+		return res, err
+	}
+	database.ClearPegawaiStateCache()
+	return res, nil
+}
+
+func (s *PegawaiService) createRaw(p model.Pegawai, actorID string) (model.Pegawai, error) {
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		// 1. Ambil data Outlet untuk cek kuota base.
 		// Lock baris outlet (FOR UPDATE) supaya create pegawai untuk outlet yang

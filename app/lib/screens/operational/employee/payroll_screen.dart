@@ -89,7 +89,9 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
     _refreshTimer?.cancel();
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && !_showWelcome) {
-        context.read<PayrollProvider>().fetchAll(silent: true);
+        // Polling hanya memuat payroll aktif (satu request). Riwayat, konfigurasi,
+        // dan pegawai menunggu pembukaan ulang atau perubahan dari layar lain.
+        context.read<PayrollProvider>().fetchDashboard(silent: true);
       }
     });
   }
