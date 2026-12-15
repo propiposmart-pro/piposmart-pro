@@ -54,6 +54,12 @@ type OmsetDaySummary struct {
 // DATE(tr_created), sama dengan GetOmsetDetail agar angkanya cocok dengan
 // daftar riwayat.
 func (s *FinanceService) GetOmsetDaySummary(outletID, date string) (OmsetDaySummary, error) {
+	return cachedReport(fmt.Sprintf("finance:summary:omsetday:v1:%s:%s", outletID, date), 2*time.Minute, func() (OmsetDaySummary, error) {
+		return s.getOmsetDaySummaryRaw(outletID, date)
+	})
+}
+
+func (s *FinanceService) getOmsetDaySummaryRaw(outletID, date string) (OmsetDaySummary, error) {
 	return s.GetOmsetRangeSummary(outletID, date, date)
 }
 
@@ -116,6 +122,12 @@ func (s *FinanceService) GetOmsetRangeSummary(outletID, start, end string) (Omse
 // menghitung nota yang lolos filter. Top up deposit tidak terkait nota, jadi
 // ikut dikosongkan saat filter aktif.
 func (s *FinanceService) GetOmsetRangeSummaryFiltered(outletID, start, end string, f OmsetNotaFilter) (OmsetDaySummary, error) {
+	return cachedReport(fmt.Sprintf("finance:summary:omsetrange:v1:%s:%s:%s:%+v", outletID, start, end, f), 2*time.Minute, func() (OmsetDaySummary, error) {
+		return s.getOmsetRangeSummaryFilteredRaw(outletID, start, end, f)
+	})
+}
+
+func (s *FinanceService) getOmsetRangeSummaryFilteredRaw(outletID, start, end string, f OmsetNotaFilter) (OmsetDaySummary, error) {
 	res := OmsetDaySummary{Date: start, Layanan: []OmsetDayLayanan{}}
 	if start != end {
 		res.EndDate = end

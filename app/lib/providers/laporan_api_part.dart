@@ -1343,6 +1343,14 @@ extension LaporanApi on LaporanProvider {
     required String endDate,
     required String activityStatus,
   }) async {
+    // Daftar pelanggan lengkap diunduh halaman demi halaman. Hasilnya dicache
+    // 5 menit per sesi agar layar yang sama tidak mengunduh ulang setiap dibuka.
+    final cacheKey = '${token.hashCode}|$startDate|$endDate|$activityStatus';
+    final hit = _customerDetailCache[cacheKey];
+    if (hit != null &&
+        DateTime.now().difference(hit.$1) < const Duration(minutes: 5)) {
+      return List.of(hit.$2);
+    }
     final customers = <String, TopCustomerItem>{};
     int? expectedCount;
     for (var page = 1; ; page++) {
@@ -1370,7 +1378,9 @@ extension LaporanApi on LaporanProvider {
         if (customers.length != expectedCount) {
           throw Exception('Data pelanggan belum lengkap. Silakan unduh ulang.');
         }
-        return customers.values.toList();
+        final result = customers.values.toList();
+        _customerDetailCache[cacheKey] = (DateTime.now(), result);
+        return List.of(result);
       }
       if (customers.length == previousCount) {
         throw Exception('Halaman pelanggan gagal dimuat. Silakan unduh ulang.');
@@ -1574,3 +1584,6 @@ extension LaporanApi on LaporanProvider {
     notifyListeners();
   }
 }
+
+/// Cache daftar pelanggan lengkap (dipakai fetchAllCustomerDetails).
+final Map<String, (DateTime, List<TopCustomerItem>)> _customerDetailCache = {};

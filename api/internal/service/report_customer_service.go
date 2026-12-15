@@ -1,7 +1,9 @@
 package service
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
 	"piposmart/internal/model"
 
@@ -34,6 +36,12 @@ func NewCustomerReportService(db *gorm.DB) *CustomerReportService {
 
 // GetCustomerSummary: Untuk Screen "Ringkasan Pelanggan" (Directory)
 func (s *CustomerReportService) GetCustomerSummary(outletID string, search string) (model.CustomerSummaryResponse, error) {
+	return cachedReport(fmt.Sprintf("customer:report:v1:summary:%s:%s", outletID, search), 2*time.Minute, func() (model.CustomerSummaryResponse, error) {
+		return s.getCustomerSummaryRaw(outletID, search)
+	})
+}
+
+func (s *CustomerReportService) getCustomerSummaryRaw(outletID string, search string) (model.CustomerSummaryResponse, error) {
 	var res model.CustomerSummaryResponse
 	res.List = []model.CustomerAgregat{}
 
@@ -66,6 +74,12 @@ func (s *CustomerReportService) GetCustomerSummary(outletID string, search strin
 
 // GetCustomerGrowth: Fix Parse Error & Map Chart Data
 func (s *CustomerReportService) GetCustomerGrowth(outletID string, start, end string) (model.CustomerGrowthResponse, error) {
+	return cachedReport(fmt.Sprintf("customer:report:v1:growth:%s:%s:%s", outletID, start, end), 2*time.Minute, func() (model.CustomerGrowthResponse, error) {
+		return s.getCustomerGrowthRaw(outletID, start, end)
+	})
+}
+
+func (s *CustomerReportService) getCustomerGrowthRaw(outletID string, start, end string) (model.CustomerGrowthResponse, error) {
 	var res model.CustomerGrowthResponse
 	res.DetailTable = []model.GrowthDetail{}
 	res.NewCustomers = []model.GrowthCustomerDetail{}
@@ -196,6 +210,12 @@ func (s *CustomerReportService) GetCustomerGrowth(outletID string, start, end st
 
 // GetTopCustomers: Untuk Screen 2 Tab "Top Pelanggan" (Podium Logic)
 func (s *CustomerReportService) GetTopCustomers(outletID string, start, end string, jenisKelamin, activityStatus string, page, limit int) (model.TopCustomerResponse, error) {
+	return cachedReport(fmt.Sprintf("customer:report:v1:top:%s:%s:%s:%s:%s:%d:%d", outletID, start, end, jenisKelamin, activityStatus, page, limit), 2*time.Minute, func() (model.TopCustomerResponse, error) {
+		return s.getTopCustomersRaw(outletID, start, end, jenisKelamin, activityStatus, page, limit)
+	})
+}
+
+func (s *CustomerReportService) getTopCustomersRaw(outletID string, start, end string, jenisKelamin, activityStatus string, page, limit int) (model.TopCustomerResponse, error) {
 	var res model.TopCustomerResponse
 	res.Podium = []model.CustomerAgregat{}
 	res.Others = []model.CustomerAgregat{}

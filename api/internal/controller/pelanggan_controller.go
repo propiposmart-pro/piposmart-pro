@@ -153,6 +153,7 @@ func (ctrl *PelangganController) BulkImport(c *gin.Context) {
 	database.InvalidateCache(fmt.Sprintf("pelanggan:list:v2:%s", outletID.(string)))
 	if data.SuccessCount > 0 || data.SkippedCount > 0 {
 		database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
+		database.ClearCacheByPattern("customer:report:*")
 		database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 	}
 
@@ -180,6 +181,7 @@ func (ctrl *PelangganController) BulkDelete(c *gin.Context) {
 	database.InvalidateCache(fmt.Sprintf("pelanggan:list:v2:%s", outletID.(string)))
 	if data.SuccessCount > 0 {
 		database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
+		database.ClearCacheByPattern("customer:report:*")
 		database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 	}
 
@@ -236,6 +238,7 @@ func (ctrl *PelangganController) Update(c *gin.Context) {
 
 	// Nama pelanggan mungkin berubah, bersihkan cache status yang menampilkan nama
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("customer:report:*")
 	database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 
 	utils.JSONResponse(c, http.StatusOK, "Data pelanggan berhasil diperbarui", nil)
@@ -255,6 +258,7 @@ func (ctrl *PelangganController) Delete(c *gin.Context) {
 
 	// Bersihkan cache status yang mungkin mengandung data pelanggan ini
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("customer:report:*")
 	database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 
 	utils.JSONResponse(c, http.StatusOK, "Pelanggan berhasil dihapus", nil)
