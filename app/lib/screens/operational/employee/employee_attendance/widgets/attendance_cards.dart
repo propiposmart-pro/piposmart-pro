@@ -1,39 +1,9 @@
 part of '../../employee_attendance_screen.dart';
 
-Widget _header(String name) => Padding(
-  padding: EdgeInsets.zero,
-  child: Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(18, 18, 18, 17),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [AppPalette.primary, Color(0xFFFFA646)],
-      ),
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Halo, $name',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: AppFont.w900,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Pantau kehadiran dan lakukan absensi Anda hari ini.',
-          style: TextStyle(
-            color: Colors.white70,
-            fontSize: 12,
-            fontWeight: AppFont.w500,
-          ),
-        ),
-      ],
-    ),
-  ),
+Widget _header(String name) => ManagementGreeting(
+  outletName: name,
+  caption: 'Absen masuk, absen pulang, dan lihat riwayat kehadiran.',
+  fallbackIcon: Icons.fact_check_outlined,
 );
 
 class _LiveClockCard extends StatefulWidget {
@@ -63,19 +33,7 @@ class _LiveClockCardState extends State<_LiveClockCard> {
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
+    child: ManagementCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

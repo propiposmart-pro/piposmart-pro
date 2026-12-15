@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -477,13 +478,7 @@ class _EmployeeHeader extends StatelessWidget {
   const _EmployeeHeader({required this.name, required this.shiftName});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFEDEFF3)),
-    ),
+  Widget build(BuildContext context) => ManagementCard(
     child: Row(
       children: [
         CircleAvatar(

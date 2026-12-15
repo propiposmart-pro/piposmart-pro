@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -717,6 +718,127 @@ class ManagementDialog extends StatelessWidget {
               const SizedBox(height: 14),
               ...children,
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ManagementGreeting extends StatelessWidget {
+  final String outletName;
+  final String caption;
+  final IconData fallbackIcon;
+
+  const ManagementGreeting({
+    super.key,
+    required this.outletName,
+    required this.caption,
+    required this.fallbackIcon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ManagementCard(
+      child: Row(
+        children: [
+          Image.asset(
+            MascotAssets.robot,
+            width: 60,
+            height: 60,
+            errorBuilder: (_, _, _) => ManagementIconTile(icon: fallbackIcon),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hai, $outletName',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 15,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  caption,
+                  style: const TextStyle(
+                    color: AppPalette.muted,
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ManagementMenuTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String caption;
+  final VoidCallback onTap;
+
+  const ManagementMenuTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.caption,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: managementBorder),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                ManagementIconTile(icon: icon),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: AppPalette.ink,
+                          fontSize: 14,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        caption,
+                        style: const TextStyle(
+                          color: AppPalette.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

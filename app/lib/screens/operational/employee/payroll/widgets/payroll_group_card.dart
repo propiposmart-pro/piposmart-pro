@@ -594,7 +594,7 @@ class _EmptyState extends StatelessWidget {
         icon: Icons.payments_outlined,
         title: title,
         message: subtitle,
-        imagePath: EmptyArt.wallet,
+        imagePath: 'assets/no-data/empty_payroll.webp',
         imageWidth: 250,
         actionLabel: actionLabel,
         onAction: onAction,

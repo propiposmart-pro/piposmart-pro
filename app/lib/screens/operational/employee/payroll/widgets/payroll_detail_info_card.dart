@@ -98,14 +98,7 @@ class _PayrollDetailInfoCard extends StatelessWidget {
             .toList() ??
         const <Map<String, dynamic>>[];
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
-        boxShadow: AppShadows.cardSoft,
-      ),
+    return ManagementCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

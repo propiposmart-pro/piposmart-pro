@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
@@ -181,7 +182,7 @@ class _EmployeeAttendanceScreenState extends State<EmployeeAttendanceScreen>
         outletLongitude != null;
 
     return AppScaffold(
-      backgroundColor: const Color(0xFFF7F9FC),
+      backgroundColor: AppPalette.surface,
       appBar: AppBar(
         title: const Text('Kehadiran Saya'),
         centerTitle: true,

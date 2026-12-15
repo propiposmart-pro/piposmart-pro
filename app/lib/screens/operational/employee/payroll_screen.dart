@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import 'dart:async';
 
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
@@ -149,7 +150,7 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
     final employeesNeedSetup = payroll.employeesWithoutSalaryConfig;
 
     return AppScaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: AppPalette.surface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,

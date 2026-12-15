@@ -17,7 +17,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'edit_profile_owner_screen.dart';
 import 'outlet/list_konfigurasi.dart';
 import 'role/role_list_screen.dart';
-import 'keuangan/kategori%20pengeluaran/kategori_list.dart';
 import 'printer/nota_settings_page.dart';
 import 'printer/kelolah_permission.dart';
 import 'tentangKami/tentang_kami.dart';
@@ -413,110 +412,73 @@ class _SettingScreenState extends State<SettingScreen> {
         MaterialPageRoute(builder: (_) => const EditProfileOwnerScreen()),
       ),
       borderRadius: BorderRadius.circular(24),
-      child: Stack(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: AppDecorations.card(
-              radius: 24,
-              shadow: AppShadows.card,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: AppPalette.primary.withValues(alpha: 0.12),
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: AppPalette.primary,
+                  fontSize: 20,
+                  fontWeight: AppFont.w900,
+                ),
+              ),
             ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: AppPalette.primary.withValues(alpha: 0.12),
-                  child: Text(
-                    initial,
-                    style: TextStyle(
-                      color: AppPalette.primary,
-                      fontSize: 20,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    outletName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
                       fontWeight: AppFont.w900,
+                      color: Color(0xFF2C3E50),
                     ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 40),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          outletName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: AppFont.w900,
-                            color: Color(0xFF2C3E50),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                userName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: AppFont.w500,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppPalette.primary.withValues(
-                                  alpha: 0.08,
-                                ),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                role,
-                                style: TextStyle(
-                                  color: AppPalette.primary,
-                                  fontSize: 10.5,
-                                  fontWeight: AppFont.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                  const SizedBox(height: 2),
+                  Text(
+                    userName,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w500,
+                      color: Colors.grey.shade700,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            bottom: 12,
-            right: 12,
-            child: Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade300),
-                shape: BoxShape.circle,
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      role,
+                      style: const TextStyle(
+                        color: AppPalette.primary,
+                        fontSize: 11,
+                        fontWeight: AppFont.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: Colors.black,
-              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, size: 20),
+          ],
+        ),
       ),
     );
   }

@@ -11,7 +11,6 @@ import 'diskon/diskon_list_screen.dart';
 import 'item/item_list_screen.dart';
 import 'parfum/parfum_list_screen.dart';
 import 'rak/rak_list_screen.dart';
-import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class LayananMenuScreen extends StatelessWidget {
   const LayananMenuScreen({super.key});
@@ -44,7 +43,11 @@ class LayananMenuScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          _buildGreeting(outletName),
+          ManagementGreeting(
+            outletName: outletName,
+            caption: 'Kelola seluruh layanan Anda di sini.',
+            fallbackIcon: Icons.local_laundry_service_rounded,
+          ),
           const SizedBox(height: 10),
           const Text(
             'Kategori Pengaturan',
@@ -95,50 +98,6 @@ class LayananMenuScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildGreeting(String outletName) {
-    return ManagementCard(
-      child: Row(
-        children: [
-          Image.asset(
-            MascotAssets.robot,
-            width: 60,
-            height: 60,
-            errorBuilder: (_, _, _) => const ManagementIconTile(
-              icon: Icons.local_laundry_service_rounded,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Hai, $outletName',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 15,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Kelola seluruh layanan Anda di sini.',
-                  style: TextStyle(
-                    color: AppPalette.muted,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMenu(
     BuildContext context, {
     required IconData icon,
@@ -146,52 +105,12 @@ class LayananMenuScreen extends StatelessWidget {
     required String caption,
     required Widget page,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: managementBorder),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () =>
-              Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                ManagementIconTile(icon: icon),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppPalette.ink,
-                          fontSize: 14,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        caption,
-                        style: const TextStyle(
-                          color: AppPalette.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return ManagementMenuTile(
+      icon: icon,
+      title: title,
+      caption: caption,
+      onTap: () =>
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
     );
   }
 }

@@ -61,7 +61,7 @@ class _UpcomingPayrollDetailScreenState
     final bottomPadding = MediaQuery.of(context).padding.bottom + 56;
 
     return AppScaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: AppPalette.surface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,

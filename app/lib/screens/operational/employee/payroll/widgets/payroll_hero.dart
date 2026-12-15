@@ -14,102 +14,56 @@ class _PayrollHero extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final isCompact = MediaQuery.sizeOf(context).width < 360;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: AppShadows.colored(AppPalette.primaryDeep),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: AppPalette.brandGradient,
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(isCompact ? 14 : 18),
-              child: _buildContent(isCompact),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContent(bool isCompact) {
-    return Column(
+  Widget build(BuildContext context) => ManagementCard(
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
+            const ManagementIconTile(icon: Icons.payments_outlined),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      color: Colors.white,
+                    style: const TextStyle(
+                      color: AppPalette.ink,
                       fontWeight: AppFont.w800,
-                      fontSize: isCompact ? 14 : 16,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    periodLabel,
+                    style: const TextStyle(
+                      color: AppPalette.muted,
+                      fontSize: 12,
                     ),
                   ),
                 ],
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                const Text(
-                  'PERIODE',
-                  style: TextStyle(
-                    color: Color(0xFFFFE8DF),
-                    fontSize: 10,
-                    fontWeight: AppFont.w700,
-                  ),
-                ),
-                Text(
-                  periodLabel,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: AppFont.w800,
-                    fontSize: isCompact ? 11 : 13,
-                  ),
-                ),
-              ],
-            ),
           ],
         ),
-        const SizedBox(height: 18),
+        const Divider(height: 24, color: managementBorder),
         Text(
           amountLabel,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.92),
-            fontSize: 12,
-          ),
+          style: const TextStyle(color: AppPalette.muted, fontSize: 12),
         ),
         const SizedBox(height: 4),
         Text(
           PayrollProvider.formatCurrency(totalAmount),
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: isCompact ? 22 : 26,
+          style: const TextStyle(
+            color: AppPalette.primary,
+            fontSize: 24,
             fontWeight: AppFont.w900,
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }
 
 class _SmallStat extends StatelessWidget {
