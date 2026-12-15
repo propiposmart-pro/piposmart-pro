@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
 	"strings"
@@ -153,6 +154,14 @@ func (s *PegawaiService) GetByID(id string) (model.Pegawai, error) {
 }
 
 func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[string]interface{}, rawPassword string, actorID string) error {
+	if err := s.updatePartialRaw(id, outletID, updates, rawPassword, actorID); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *PegawaiService) updatePartialRaw(id string, outletID string, updates map[string]interface{}, rawPassword string, actorID string) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		var existing model.Pegawai
 		if err := tx.Where("pg_id = ? AND pg_outlet = ? AND pg_deleted_at IS NULL", id, outletID).First(&existing).Error; err != nil {
@@ -216,6 +225,14 @@ func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[s
 
 // Check Expired Addons (Bisa dijalankan via Cron Job)
 func (s *PegawaiService) CheckExpiredAddons() error {
+	if err := s.checkExpiredAddonsRaw(); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *PegawaiService) checkExpiredAddonsRaw() error {
 	// Non-aktifkan semua pegawai addon yang masa aktifnya lewat hari ini
 	return s.db.Model(&model.Pegawai{}).
 		Where("pg_type = ? AND pg_status = 1 AND pg_active_until < ? AND pg_deleted_at IS NULL", "addon", time.Now()).
@@ -223,6 +240,14 @@ func (s *PegawaiService) CheckExpiredAddons() error {
 }
 
 func (s *PegawaiService) Delete(id string, outletID string, actorID string) error {
+	if err := s.deleteRaw(id, outletID, actorID); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *PegawaiService) deleteRaw(id string, outletID string, actorID string) error {
 	if id == actorID {
 		return errors.New("tidak dapat menghapus diri sendiri")
 	}
@@ -249,6 +274,14 @@ func (s *PegawaiService) Delete(id string, outletID string, actorID string) erro
 }
 
 func (s *PegawaiService) ForceLogout(id string, outletID string) error {
+	if err := s.forceLogoutRaw(id, outletID); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *PegawaiService) forceLogoutRaw(id string, outletID string) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		var pegawai model.Pegawai
 		if err := tx.Where("pg_id = ? AND pg_outlet = ? AND pg_deleted_at IS NULL", id, outletID).First(&pegawai).Error; err != nil {

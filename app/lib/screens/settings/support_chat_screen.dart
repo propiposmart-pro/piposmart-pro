@@ -99,7 +99,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     _refresh();
     _loadStatus();
     _connect();
-    _poll = Timer.periodic(const Duration(seconds: 12), (_) {
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) {
       _refresh();
       _loadStatus();
       if (_socket == null) _connect();

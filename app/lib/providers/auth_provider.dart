@@ -121,7 +121,18 @@ class AuthProvider extends ChangeNotifier {
   // SESSION MANAGEMENT
   // ==========================================
 
-  Future<bool> silentRefreshToken() async {
+  DateTime? _lastSilentRefreshAt;
+  static const _silentRefreshFreshFor = Duration(minutes: 10);
+
+  /// [onlyIfStale]: lewati refresh bila sudah berhasil dalam 10 menit terakhir.
+  /// Dipakai saat beranda dibuka agar tidak ada dua request tambahan setiap kali.
+  Future<bool> silentRefreshToken({bool onlyIfStale = false}) async {
+    final last = _lastSilentRefreshAt;
+    if (onlyIfStale &&
+        last != null &&
+        DateTime.now().difference(last) < _silentRefreshFreshFor) {
+      return true;
+    }
     debugPrint("📡 Memulai Silent Refresh Token...");
     try {
       final storedToken = await _storage.read(key: 'access_token');
@@ -138,6 +149,7 @@ class AuthProvider extends ChangeNotifier {
         final newToken = data['access_token'];
 
         await syncAccessToken(newToken);
+        _lastSilentRefreshAt = DateTime.now();
 
         final userResponse = await ApiClient.get('/auth/me', token: newToken);
         if (userResponse.statusCode == 200) {

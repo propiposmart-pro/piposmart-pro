@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // lib/screens/home/home_screen.dart
 
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -72,30 +74,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = context.read<AuthProvider>();
       if (auth.actorType == 'pegawai') {
-        await auth.silentRefreshToken();
+        await auth.silentRefreshToken(onlyIfStale: true);
         if (!mounted) return;
       }
       final appProv = context.read<AppProvider>();
       final contentProv = context.read<ContentProvider>();
 
       appProv.setContext(context);
-      if (appProv.outlet == null || appProv.summaryData == null) {
-        await appProv.fetchAppData();
-      }
+      // Data outlet dan konten dimuat bersamaan, tidak berurutan.
+      await Future.wait([
+        if (appProv.outlet == null || appProv.summaryData == null)
+          appProv.fetchAppData(),
+        if (contentProv.items.isEmpty) contentProv.fetchContent(),
+      ]);
       if (!mounted) return;
       LifecycleEventService.track(
         'app_opened',
         metadata: {'source': 'home'},
         localCooldown: const Duration(hours: 6),
       );
-      await FCMService.ensureNotificationReadiness(
-        context: context,
-        promptIfNeeded: true,
-        reason: 'home_entry',
+      // Izin notifikasi tidak menahan tampilan beranda.
+      unawaited(
+        FCMService.ensureNotificationReadiness(
+          context: context,
+          promptIfNeeded: true,
+          reason: 'home_entry',
+        ),
       );
-      if (contentProv.items.isEmpty) {
-        await contentProv.fetchContent();
-      }
       if (!mounted) return;
       AppImageCache.warmNetworkImages(context, [
         ...contentProv.promos
