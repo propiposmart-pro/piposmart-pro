@@ -31,12 +31,16 @@ class LaporanPendapatanDetailScreen extends StatefulWidget {
   final String endDate;
   final String token;
 
+  /// 'transaksi' (pembayaran nota) atau 'deposit' (top up). Null = semua.
+  final String? sumber;
+
   const LaporanPendapatanDetailScreen({
     super.key,
     required this.metodeNama,
     required this.startDate,
     required this.endDate,
     required this.token,
+    this.sumber,
   });
 
   @override
@@ -87,6 +91,7 @@ class _LaporanPendapatanDetailScreenState
       startDate: widget.startDate,
       endDate: widget.endDate,
       metodeNama: widget.metodeNama,
+      sumber: widget.sumber,
       page: _page,
     );
   }
