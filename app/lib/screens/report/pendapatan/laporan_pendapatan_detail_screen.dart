@@ -8,7 +8,6 @@ import 'package:piposmart_pro/screens/operational/customer/customer_deposit_hist
 import 'package:piposmart_pro/data/models/customer_deposit_model.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/providers/customer_deposit_provider.dart';
-import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'widgets/total_pendapatan_card.dart';
 import 'package:piposmart_pro/core/utils/payment_asset_util.dart';

@@ -1,17 +1,7 @@
-import 'dart:convert';
-import 'package:piposmart_pro/core/constants/api_endpoints.dart';
-import 'package:piposmart_pro/core/utils/api_client.dart';
-import 'package:piposmart_pro/core/utils/auth_storage.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
-import 'package:provider/provider.dart';
-import 'package:piposmart_pro/data/models/customer_model.dart';
-import 'package:piposmart_pro/providers/customer_provider.dart';
 
 final _currFmt = NumberFormat.currency(
   locale: 'id_ID',

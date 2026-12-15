@@ -5,8 +5,6 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
-import '../../../core/theme/app_font.dart';
-
 class OutletLocationPicker extends StatefulWidget {
   final LatLng? initialLocation;
 
