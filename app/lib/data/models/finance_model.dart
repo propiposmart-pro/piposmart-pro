@@ -831,6 +831,7 @@ class PiutangReport {
     // estimasi agar status jatuh tempo tidak keliru.
     final tanggalEst =
         json['tr_estimate'] ??
+        json['estimate_at'] ??
         json['estimate_date'] ??
         json['estimated_date'] ??
         json['ready_at'] ??

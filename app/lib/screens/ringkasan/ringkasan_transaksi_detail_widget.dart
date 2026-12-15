@@ -21,7 +21,7 @@ class RingkasanTransaksiDetailWidget extends StatelessWidget {
           _row('TR DP (Down Payment)', _count(transaksi.dp)),
           _row('TR Deposit Satuan', _count(transaksi.depositSatuan)),
           _row('TR Deposit Nominal', _count(transaksi.depositNominal)),
-          _row('Total TR', _count(transaksi.total), bold: true),
+          _row('Total Transaksi', _count(transaksi.total), bold: true),
         ]),
         _section('Deposit', [
           _row(

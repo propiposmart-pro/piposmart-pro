@@ -16,6 +16,7 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_kategori_detail_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -497,15 +498,9 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               color: AppPalette.primary,
             ),
           ),
+          ReportFilterAction(onPressed: _openFilter),
           const SizedBox(width: 4),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'keuntungan_filter_fab',
-        backgroundColor: AppPalette.primary,
-        foregroundColor: Colors.white,
-        onPressed: _openFilter,
-        child: const Icon(Icons.tune_rounded),
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );

@@ -734,6 +734,9 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 		if t.SisaBayar < 0 {
 			t.SisaBayar = 0
 		}
+		// Estimasi selesai = max ready_at, sama dengan detail pesanan.
+		readyAt := r.MaxReadyAt
+		t.Estimate = &readyAt
 		if r.MaxReadyAt.Before(now) {
 			jatuhTempoList = append(jatuhTempoList, t)
 		} else {

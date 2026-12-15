@@ -139,29 +139,31 @@ class DepositActivityCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          saldoText,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            color: AppPalette.ink,
-                            fontSize: 14,
-                            fontWeight: AppFont.w700,
+                    if (entry.balanceAfter != entry.amount) ...[
+                      const SizedBox(width: 8),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            saldoText,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: AppPalette.ink,
+                              fontSize: 14,
+                              fontWeight: AppFont.w700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Saldo Deposit',
-                          style: TextStyle(
-                            color: AppPalette.muted,
-                            fontSize: 10,
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Saldo Deposit',
+                            style: TextStyle(
+                              color: AppPalette.muted,
+                              fontSize: 10,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ],

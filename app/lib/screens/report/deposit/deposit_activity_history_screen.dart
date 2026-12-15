@@ -52,6 +52,15 @@ class _DepositActivityHistoryScreenState
     symbol: 'Rp ',
     decimalDigits: 0,
   );
+  /// Rupiah dan/atau kilogram. Saldo Kg tidak boleh tampil sebagai Rp 0.
+  String _amountLabel(double rupiah, double kg) {
+    final parts = <String>[
+      if (rupiah != 0 || kg == 0) _money.format(rupiah),
+      if (kg != 0) '${formatCompactQuantity(kg)} Kilogram',
+    ];
+    return parts.join(' + ');
+  }
+
   String _activity = '';
   String _depositType = '';
   String _query = '';
@@ -127,9 +136,18 @@ class _DepositActivityHistoryScreenState
               ),
               children: [
                 DepositActivityOverviewCard(
-                  balance: _money.format(provider.header.currentRupiah),
-                  topUp: _money.format(provider.header.totalTopUpRupiah),
-                  usage: _money.format(provider.header.totalUsageRupiah),
+                  balance: _amountLabel(
+                    provider.header.currentRupiah,
+                    provider.header.currentKg,
+                  ),
+                  topUp: _amountLabel(
+                    provider.header.totalTopUpRupiah,
+                    provider.header.totalTopUpKg,
+                  ),
+                  usage: _amountLabel(
+                    provider.header.totalUsageRupiah,
+                    provider.header.totalUsageKg,
+                  ),
                   period:
                       '${_dateFormat.format(_start)} – ${_dateFormat.format(_end)}',
                   onSummary: () => _showActivitySummary(provider.header),
@@ -234,7 +252,7 @@ class _DepositActivityHistoryScreenState
         ),
         const SizedBox(height: 5),
         Text(
-          _money.format(header.currentRupiah),
+          _amountLabel(header.currentRupiah, header.currentKg),
           style: const TextStyle(
             color: Colors.white,
             fontSize: 27,
@@ -247,13 +265,13 @@ class _DepositActivityHistoryScreenState
           children: [
             _overviewMetric(
               'Top up',
-              _money.format(header.totalTopUpRupiah),
+              _amountLabel(header.totalTopUpRupiah, header.totalTopUpKg),
               const Color(0xFF7BE0B2),
             ),
             const SizedBox(width: 24),
             _overviewMetric(
               'Terpakai',
-              _money.format(header.totalUsageRupiah),
+              _amountLabel(header.totalUsageRupiah, header.totalUsageKg),
               const Color(0xFFFFB4A9),
             ),
           ],

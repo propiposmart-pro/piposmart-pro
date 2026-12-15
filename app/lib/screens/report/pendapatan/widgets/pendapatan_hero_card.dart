@@ -85,16 +85,20 @@ class PendapatanHeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          const Positioned(
-            right: 10,
-            bottom: 56,
+          Positioned.fill(
             child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.1,
-                child: Icon(
-                  Icons.wallet_rounded,
-                  size: 120,
-                  color: Colors.white,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Opacity(
+                    opacity: 0.1,
+                    child: Icon(
+                      Icons.wallet_rounded,
+                      size: 120,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -157,7 +157,9 @@ func (s *FinanceService) GetOmsetRangeSummaryFiltered(outletID, start, end strin
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar = 'Lunas' THEN total ELSE 0 END), 0) AS total_batal_lunas,
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar != 'Lunas' THEN total ELSE 0 END), 0) AS total_batal_belum_lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar = 'Lunas' THEN total ELSE 0 END), 0) AS total_lunas,
-			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar != 'Lunas' THEN total ELSE 0 END), 0) AS total_belum_lunas
+			-- Sisa tagihan (total - DP), supaya DP tidak terhitung dua kali
+			-- bersama total_dp.
+			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar != 'Lunas' THEN GREATEST(total - paid, 0) ELSE 0 END), 0) AS total_belum_lunas
 		FROM (`+notes+`) x`, notesArgs...).Scan(&res.Keuangan).Error; err != nil {
 		return res, err
 	}

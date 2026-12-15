@@ -680,7 +680,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           _row('Total Transaksi', count('total')),
           _row('Transaksi Lunas', count('lunas')),
           _row('Transaksi Belum Lunas', count('belum_lunas')),
-          _row('Transaksi DP', count('dp')),
+          _row(
+            'DP (info, bukan transaksi baru)',
+            '${_num('transaksi', 'dp')} nota',
+          ),
           _row('Bayar Langsung', count('bayar_langsung')),
         ],
       ),

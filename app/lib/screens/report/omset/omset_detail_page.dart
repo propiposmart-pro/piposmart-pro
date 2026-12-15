@@ -5,6 +5,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/sales_history_card.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
@@ -296,18 +297,9 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
             fontWeight: AppFont.w800,
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: 'omset_history_filter_fab',
-        onPressed: _openFilter,
-        backgroundColor: AppPalette.primary,
-        foregroundColor: Colors.white,
-        child: Badge(
-          isLabelVisible: _hasActiveFilter,
-          backgroundColor: Colors.white,
-          smallSize: 9,
-          child: const Icon(Icons.tune_rounded),
-        ),
+        actions: [
+          ReportFilterAction(onPressed: _openFilter, active: _hasActiveFilter),
+        ],
       ),
       body: Column(
         children: [
