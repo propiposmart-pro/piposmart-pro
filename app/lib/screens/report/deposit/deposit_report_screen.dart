@@ -3,20 +3,16 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/customer_deposit_model.dart';
 import '../../../data/models/customer_model.dart';
 import '../../../data/models/deposit_report_model.dart';
 import '../../../providers/deposit_report_provider.dart';
-import '../../../shared/widgets/app_shimmer.dart';
 import '../widgets/report_error_view.dart';
 import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_activity_history_screen.dart';
 import 'deposit_analytics_screen.dart';
 import 'widgets/deposit_report_skeleton.dart';
-import 'widgets/deposit_report_filter_sheet.dart';
-import 'widgets/deposit_customer_picker.dart';
 
 class DepositReportScreen extends StatefulWidget {
   const DepositReportScreen({super.key});

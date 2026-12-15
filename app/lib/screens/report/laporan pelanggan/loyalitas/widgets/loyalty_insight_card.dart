@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 
 /// Kartu insight: pelanggan dengan nominal terbesar dan porsinya.

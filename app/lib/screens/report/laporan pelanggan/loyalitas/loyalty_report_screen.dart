@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
@@ -24,7 +23,6 @@ import 'loyalty_export_data.dart';
 import 'widgets/loyalty_filter_sheet.dart';
 import 'widgets/loyalty_insight_card.dart';
 import 'widgets/loyalty_podium.dart';
-import 'widgets/loyalty_range_chips.dart';
 import 'widgets/loyalty_rank_row.dart';
 import 'widgets/loyalty_section_title.dart';
 import 'widgets/loyalty_summary_card.dart';
