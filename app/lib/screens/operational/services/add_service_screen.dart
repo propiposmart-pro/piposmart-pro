@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import '../../../providers/service_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -203,9 +205,27 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
             ),
           ),
           if (products.isEmpty)
-            const ManagementEmpty(
-              icon: Icons.local_laundry_service_outlined,
-              message: 'Belum ada produk',
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  AppAssetImage(
+                    MascotAssets.emptyProduk,
+                    width: 160,
+                    height: 160,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Belum ada produk',
+                    style: TextStyle(
+                      color: AppPalette.muted,
+                      fontSize: 13,
+                      fontWeight: AppFont.w600,
+                    ),
+                  ),
+                ],
+              ),
             )
           else
             for (final item in products)

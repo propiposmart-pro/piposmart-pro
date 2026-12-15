@@ -295,7 +295,13 @@ Widget _outlineAction({
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 15, color: AppPalette.primary),
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: Center(
+              child: Icon(icon, size: 15, color: AppPalette.primary),
+            ),
+          ),
           const SizedBox(width: 6),
           Text(
             label,

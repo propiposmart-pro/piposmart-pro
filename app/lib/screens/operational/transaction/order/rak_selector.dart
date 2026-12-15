@@ -69,12 +69,18 @@ class _RakSelectorState extends State<RakSelector> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEEF0F4)),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1B2A41).withValues(alpha: 0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,6 +161,16 @@ class _RakSelectorState extends State<RakSelector> {
         ],
       ),
       selected: selected,
+      showCheckmark: false,
+      backgroundColor: const Color(0xFFF5F6F9),
+      selectedColor: AppPalette.primary,
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      labelStyle: TextStyle(
+        fontSize: 13,
+        fontWeight: AppFont.w700,
+        color: selected ? Colors.white : AppPalette.ink,
+      ),
       // Rak yang masih dipakai pesanan aktif tidak bisa dipilih.
       onSelected: option.disabled ? null : (_) => provider.setRakId(option.id),
     );

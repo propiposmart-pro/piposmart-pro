@@ -99,7 +99,8 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
       borderRadius: BorderRadius.circular(999),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? AppPalette.primary : Colors.white,
           borderRadius: BorderRadius.circular(999),
@@ -107,12 +108,16 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
             color: selected ? AppPalette.primary : Colors.grey.shade300,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: AppFont.w700,
-            color: selected ? Colors.white : Colors.grey.shade800,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w700,
+              color: selected ? Colors.white : Colors.grey.shade800,
+            ),
           ),
         ),
       ),
@@ -228,30 +233,22 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
           ),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
+        _chipGrid([
+          _chip(keyName: _keyPas, label: 'Uang Pas', amount: widget.grandTotal),
+          for (final value in _suggestions())
             _chip(
-              keyName: _keyPas,
-              label: 'Uang Pas',
-              amount: widget.grandTotal,
+              keyName: 'amt:${value.toInt()}',
+              label: CurrencyFormatter.formatToRupiah(value),
+              amount: value,
             ),
-            for (final value in _suggestions())
-              _chip(
-                keyName: 'amt:${value.toInt()}',
-                label: CurrencyFormatter.formatToRupiah(value),
-                amount: value,
-              ),
-            _chip(
-              keyName: _keyCustom,
-              label: 'Lainnya',
-              amount: 0,
-              custom: true,
-            ),
-          ],
-        ),
+          _chip(keyName: _keyCustom, label: 'Lainnya', amount: 0, custom: true),
+        ]),
       ],
     );
+  }
+
+  /// Pilihan cepat disusun 3 kolom dengan lebar sama, rapi di semua ukuran layar.
+  Widget _chipGrid(List<Widget> chips) {
+    return Wrap(spacing: 8, runSpacing: 8, children: chips);
   }
 }

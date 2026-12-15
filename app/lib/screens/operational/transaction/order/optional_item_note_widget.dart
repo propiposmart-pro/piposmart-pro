@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/ticket_shell.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 
 class OptionalItemsNotesWidget extends StatefulWidget {
   final bool showItems;
@@ -104,58 +105,50 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
     final Widget itemContent = allEmpty
         ? Container(
             width: double.infinity,
-            constraints: const BoxConstraints(minHeight: 132),
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 26),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: AppPalette.primaryBorder, width: 1.2),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFD9DEE7)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  color: const Color(0xFF1B2A41).withValues(alpha: 0.07),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: _primaryLight,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(
-                      Icons.checkroom_rounded,
-                      size: 30,
-                      color: _primary,
-                    ),
+            child: Column(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F6F9),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    "Belum ada item yang ditambahkan",
-                    style: TextStyle(
-                      color: Colors.grey.shade700,
-                      fontSize: 14,
-                      fontWeight: AppFont.w700,
-                    ),
+                  child: const Icon(
+                    Icons.checkroom_rounded,
+                    size: 24,
+                    color: AppPalette.ink,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    "Tambahkan item cucian agar detail pesanan lebih jelas.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.grey.shade500,
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Belum ada item',
+                  style: TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 14,
+                    fontWeight: AppFont.w800,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Tambahkan item cucian dengan tombol + di atas.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                ),
+              ],
             ),
           )
         : Column(
@@ -174,82 +167,113 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (showLabel) ...[
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10, top: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12, top: 4),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: AppPalette.primarySoft,
-                                borderRadius: BorderRadius.circular(999),
+                            Expanded(
+                              child: Text(
+                                '${labelText.toUpperCase()}  ·  ${items.length}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  letterSpacing: 0.8,
+                                  fontWeight: AppFont.w800,
+                                  color: _textMuted,
+                                ),
                               ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 7,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isGlobal
-                                        ? Icons.add_circle_outline_rounded
-                                        : Icons.local_laundry_service_rounded,
-                                    size: 13,
-                                    color: _primary,
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                _disposeScopeControllers(serviceName);
+                                if (isGlobal) {
+                                  provider.clearGlobalOptionalItems();
+                                } else {
+                                  provider.clearOptionalItemsForService(
+                                    serviceName,
+                                  );
+                                }
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  'Hapus semua',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: AppFont.w700,
+                                    color: Colors.redAccent,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    labelText,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: AppFont.w700,
+                                ),
+                              ),
+                            ),
+                            if (!isGlobal) ...[
+                              const SizedBox(width: 12),
+                              GestureDetector(
+                                onTap: () => _showItemSelectionPage(
+                                  context,
+                                  serviceName: serviceName,
+                                ),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    '+ Tambah',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: AppFont.w800,
                                       color: _primary,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _buildScopeActionButton(
-                                  icon: Icons.delete_outline_rounded,
-                                  onTap: () {
-                                    _disposeScopeControllers(serviceName);
-                                    if (isGlobal) {
-                                      provider.clearGlobalOptionalItems();
-                                    } else {
-                                      provider.clearOptionalItemsForService(
-                                        serviceName,
-                                      );
-                                    }
-                                  },
                                 ),
-                                if (!isGlobal) ...[
-                                  const SizedBox(width: 8),
-                                  _buildScopeActionButton(
-                                    icon: Icons.add_rounded,
-                                    onTap: () => _showItemSelectionPage(
-                                      context,
-                                      serviceName: serviceName,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
                     ],
-                    ...items.map(
-                      (item) => _buildItemCard(
-                        provider,
-                        itemProvider,
-                        serviceName,
-                        item.id,
-                        item.name,
-                        item.qty,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFD9DEE7)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF1B2A41,
+                            ).withValues(alpha: 0.06),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < items.length; i++) ...[
+                            if (i > 0)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFEEF0F4),
+                              ),
+                            _buildItemCard(
+                              provider,
+                              itemProvider,
+                              serviceName,
+                              items[i].id,
+                              items[i].name,
+                              items[i].qty,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],
@@ -261,82 +285,93 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: _primaryLight,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.checkroom_rounded,
-                size: 16,
-                color: _primary,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: RichText(
-                text: const TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'Item yang dicuci ',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    TextSpan(
-                      text: '(optional)',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w400,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (!allEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
               Container(
-                margin: const EdgeInsets.only(left: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _primary,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$totalItems',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: AppFont.w700,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () => _showItemSelectionPage(context),
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: _primaryLight,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppPalette.primaryBorder),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.add_rounded, color: _primary, size: 18),
+                child: const Icon(
+                  Icons.checkroom_rounded,
+                  size: 16,
+                  color: _primary,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: RichText(
+                  text: const TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Item yang dicuci ',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                      TextSpan(
+                        text: '(optional)',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: AppFont.w400,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (!allEmpty)
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F2F5),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$totalItems item',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: AppFont.w800,
+                      color: _textDark,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => _showItemSelectionPage(context),
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFFD9DEE7)),
+                  ),
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: _primary,
+                    size: 18,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 24),
         itemContent,
+        const SizedBox(height: 8),
       ],
     );
   }
@@ -352,13 +387,52 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
         width: 26,
         height: 26,
         decoration: BoxDecoration(
-          color: _primaryLight,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppPalette.primaryBorder),
+          border: Border.all(color: const Color(0xFFD9DEE7)),
         ),
         child: Icon(icon, color: _primary, size: 15),
       ),
     );
+  }
+
+  static const _itemImageMap = <String, String>{
+    'baju': 'assets/icons/ic_baju.webp',
+    'celana': 'assets/images/layanan/Celana.webp',
+    'handuk': 'assets/images/layanan/Handuk.webp',
+    'selimut': 'assets/images/layanan/selimut.webp',
+    'jas': 'assets/images/layanan/Jas.webp',
+    'kaos kaki': 'assets/images/layanan/Kaos Kaki.webp',
+    'kaos': 'assets/images/layanan/kaos.webp',
+    'kemeja': 'assets/images/layanan/Kemeja.webp',
+    'jaket': 'assets/images/layanan/jaket.webp',
+    'rok': 'assets/images/layanan/rok.webp',
+    'bantal': 'assets/images/layanan/bantal.webp',
+    'bed cover': 'assets/images/layanan/bed cover.webp',
+    'bedcover': 'assets/images/layanan/bed cover.webp',
+    'sprei': 'assets/images/layanan/bed cover.webp',
+    'karpet': 'assets/images/layanan/Karpet.webp',
+    'tirai': 'assets/images/layanan/tirai.webp',
+    'sajadah': 'assets/images/layanan/sajadah.webp',
+    'sepatu': 'assets/images/layanan/snikers.webp',
+  };
+
+  Widget _itemImageFor(String name) {
+    final key = name.toLowerCase().trim();
+    String? path;
+    for (final entry in _itemImageMap.entries) {
+      if (key.contains(entry.key)) {
+        path = entry.value;
+        break;
+      }
+    }
+    const fallback = Icon(
+      Icons.local_laundry_service_rounded,
+      size: 20,
+      color: _textMuted,
+    );
+    if (path == null) return fallback;
+    return AppAssetImage(path, fit: BoxFit.contain, errorWidget: fallback);
   }
 
   Widget _buildItemCard(
@@ -379,8 +453,7 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
 
     if (!qtyController.value.composing.isValid &&
         qtyController.text != '$qty') {
-      final currentText = qtyController.text;
-      final parsed = int.tryParse(currentText);
+      final parsed = int.tryParse(qtyController.text);
       if (parsed == null || parsed <= 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           qtyController.text = '$qty';
@@ -391,208 +464,118 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TicketShell(
-        shadowColor: AppPalette.primary.withValues(alpha: 0.10),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.checkroom_rounded,
-                  color: AppPalette.primary,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Nama Item",
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: AppFont.w600,
-                        color: _textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _toTitle(resolvedName),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: AppFont.w700,
-                        color: _textDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBFA),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFF0D7D1), width: 1),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: () {
-                        if (qty > 1) {
-                          provider.decrementOptionalItemQuantity(
-                            id,
-                            serviceName: serviceName,
-                          );
-                          qtyController.text = '${qty - 1}';
-                          qtyController.selection = TextSelection.collapsed(
-                            offset: '${qty - 1}'.length,
-                          );
-                        }
-                      },
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(8),
-                        bottomLeft: Radius.circular(8),
-                      ),
-                      child: Container(
-                        width: 32,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: qty > 1
-                              ? AppPalette.primary.withValues(alpha: 0.1)
-                              : Colors.grey.shade100,
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(12),
-                            bottomLeft: Radius.circular(12),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.remove,
-                          size: 18,
-                          color: qty > 1
-                              ? AppPalette.primary
-                              : Colors.grey.shade400,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 46,
-                      height: 36,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        border: Border.symmetric(
-                          vertical: BorderSide(
-                            color: Colors.grey.shade300,
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                      child: TextField(
-                        controller: qtyController,
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: AppFont.w600,
-                          color: Colors.black87,
-                        ),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        onChanged: (value) {
-                          final parsed = int.tryParse(value);
-                          if (parsed != null && parsed > 0) {
-                            provider.updateOptionalItemQuantity(
-                              id,
-                              parsed,
-                              serviceName: serviceName,
-                            );
-                          }
-                        },
-                        onSubmitted: (value) {
-                          final parsed = int.tryParse(value);
-                          if (parsed == null || parsed <= 0) {
-                            qtyController.text = '$qty';
-                            qtyController.selection = TextSelection.collapsed(
-                              offset: '$qty'.length,
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () {
-                        provider.incrementOptionalItemQuantity(
-                          id,
-                          serviceName: serviceName,
-                        );
-                        qtyController.text = '${qty + 1}';
-                        qtyController.selection = TextSelection.collapsed(
-                          offset: '${qty + 1}'.length,
-                        );
-                      },
-                      borderRadius: const BorderRadius.only(
-                        topRight: Radius.circular(8),
-                        bottomRight: Radius.circular(8),
-                      ),
-                      child: Container(
-                        width: 32,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: AppPalette.primary.withValues(alpha: 0.1),
-                          borderRadius: const BorderRadius.only(
-                            topRight: Radius.circular(12),
-                            bottomRight: Radius.circular(12),
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.add,
-                          size: 18,
-                          color: AppPalette.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: () {
-                  _qtyControllers.remove(controllerKey)?.dispose();
-                  provider.removeOptionalItem(id, serviceName: serviceName);
-                },
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.delete_outline,
-                    size: 18,
-                    color: Colors.red.shade400,
-                  ),
-                ),
-              ),
-            ],
+    void setQty(int next) {
+      qtyController.text = '$next';
+      qtyController.selection = TextSelection.collapsed(offset: '$next'.length);
+    }
+
+    Widget stepBtn(IconData icon, bool enabled, VoidCallback onTap) {
+      return GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: enabled ? _primary : const Color(0xFFF0F2F5),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            size: 15,
+            color: enabled ? Colors.white : const Color(0xFFB8BFCC),
           ),
         ),
+      );
+    }
+
+    return SizedBox(
+      height: 68,
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F6F9),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: _itemImageFor(resolvedName),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _toTitle(resolvedName),
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.25,
+                fontWeight: AppFont.w800,
+                color: _textDark,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          stepBtn(Icons.remove_rounded, qty > 1, () {
+            provider.decrementOptionalItemQuantity(
+              id,
+              serviceName: serviceName,
+            );
+            setQty(qty - 1);
+          }),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 56,
+            child: TextField(
+              controller: qtyController,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: AppFont.w800,
+                color: _textDark,
+              ),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+              onChanged: (value) {
+                final parsed = int.tryParse(value);
+                if (parsed != null && parsed > 0) {
+                  provider.updateOptionalItemQuantity(
+                    id,
+                    parsed,
+                    serviceName: serviceName,
+                  );
+                }
+              },
+              onSubmitted: (value) {
+                final parsed = int.tryParse(value);
+                if (parsed == null || parsed <= 0) setQty(qty);
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          stepBtn(Icons.add_rounded, true, () {
+            provider.incrementOptionalItemQuantity(
+              id,
+              serviceName: serviceName,
+            );
+            setQty(qty + 1);
+          }),
+          const SizedBox(width: 6),
+          GestureDetector(
+            onTap: () {
+              _qtyControllers.remove(controllerKey)?.dispose();
+              provider.removeOptionalItem(id, serviceName: serviceName);
+            },
+            child: const Padding(
+              padding: EdgeInsets.only(left: 8, right: 4),
+              child: Icon(Icons.close_rounded, size: 17, color: _textMuted),
+            ),
+          ),
+        ],
       ),
     );
   }

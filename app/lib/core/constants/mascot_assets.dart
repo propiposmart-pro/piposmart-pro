@@ -34,6 +34,7 @@ abstract final class MascotAssets {
   static const emptyParfum = 'assets/no-data/empty_parfum_mascot.webp';
   static const emptyDiskon = 'assets/no-data/empty_diskon_mascot.webp';
   static const emptyKategori = 'assets/no-data/empty_kategori_mascot.webp';
+  static const emptyProduk = 'assets/no-data/empty_product_mascot.webp';
   static const emptyRak = 'assets/no-data/empty_rak_mascot.webp';
   static const emptyPelanggan = 'assets/no-data/empty_pelanggan_mascot.webp';
   static const emptyPiutang = 'assets/no-data/empty_piutang_mascot.webp';

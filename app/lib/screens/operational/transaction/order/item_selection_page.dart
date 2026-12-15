@@ -3,6 +3,8 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
+import 'package:piposmart_pro/core/utils/layanan_icon_resolver.dart';
 import 'package:provider/provider.dart';
 import '../../../../data/models/item_model.dart';
 import '../../../../shared/widgets/custom_toast.dart';
@@ -22,7 +24,7 @@ class ItemSelectionPage extends StatefulWidget {
 
 class _ItemSelectionPageState extends State<ItemSelectionPage> {
   static const _primary = AppPalette.primary;
-  static const _bg = Color(0xFFF8F9FA);
+  static const _bg = Color(0xFFF5F6F9);
   static const _card = Colors.white;
   static const _textDark = Color(0xFF1F2937);
   static const _textMuted = Color(0xFF6B7280);
@@ -50,6 +52,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
       final trxProvider = context.read<TransactionProvider>();
       setState(() {
         _allItems = itemProvider.activeItems;
+        _assignItemPaths();
         _filteredItems = _allItems;
         final selectedItems = _isServiceScoped
             ? trxProvider.getOptionalItemsForService(widget.serviceName!)
@@ -153,6 +156,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
       appBar: AppBar(
         backgroundColor: _card,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black87, size: 20),
           onPressed: () => Navigator.pop(context),
@@ -168,29 +172,25 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
         centerTitle: true,
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+        child: Container(
+          color: _bg,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: SizedBox(
             width: double.infinity,
-            height: 56,
+            height: 52,
             child: ElevatedButton(
               onPressed: _saveSelection,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                elevation: 10,
-                shadowColor: _primary.withValues(alpha: 0.28),
               ),
               child: Text(
                 selectedCount > 0 ? "Simpan $selectedCount Item" : "Simpan",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: AppFont.w800,
-                  fontSize: 15,
-                  letterSpacing: 0.2,
-                ),
+                style: const TextStyle(fontWeight: AppFont.w800, fontSize: 15),
               ),
             ),
           ),
@@ -204,9 +204,16 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                 Expanded(
                   child: _filteredItems.isEmpty
                       ? _buildEmptyState()
-                      : ListView.builder(
+                      : GridView.builder(
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                           itemCount: _filteredItems.length,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 1,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 5.4,
+                              ),
                           itemBuilder: (context, index) {
                             final item = _filteredItems[index];
                             final isSelected = _selectedItems.contains(item.id);
@@ -221,186 +228,171 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
 
   Widget _buildTopPanel(bool isAllSelected, int selectedCount) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: AppShadows.card,
-      ),
+      color: _bg,
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppSearchField(
-            controller: _searchController,
-            onChanged: _filterItems,
-            hintText: "Cari Item (Baju, Celana...)",
-            height: 48,
-          ),
-          const SizedBox(height: 14),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: InkWell(
-                  onTap: _toggleSelectAll,
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: isAllSelected ? _primary : Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: isAllSelected
-                                  ? _primary
-                                  : Colors.grey.shade400,
-                              width: 1.6,
-                            ),
-                          ),
-                          child: isAllSelected
-                              ? const Icon(
-                                  Icons.check_rounded,
-                                  size: 14,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            selectedCount > 0
-                                ? "Pilih Semua Item ($selectedCount dipilih)"
-                                : "Pilih Semua Item",
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: AppFont.w600,
-                              color: _textDark,
-                            ),
-                          ),
-                        ),
-                      ],
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      "$selectedCount",
+                      style: const TextStyle(
+                        fontSize: 20,
+                        height: 1.1,
+                        fontWeight: AppFont.w900,
+                        color: _primary,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      "item dipilih",
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.1,
+                        fontWeight: AppFont.w700,
+                        color: _textDark,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              TextButton.icon(
-                onPressed: _showAddItemSheet,
-                icon: const Icon(
-                  Icons.add_circle_outline_rounded,
-                  size: 18,
-                  color: _primary,
-                ),
-                label: const Text(
-                  "Tambah Item",
-                  style: TextStyle(
-                    color: _primary,
-                    fontWeight: AppFont.w800,
-                    fontSize: 13,
+              GestureDetector(
+                onTap: _showAddItemSheet,
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: _card,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFFD9DEE7)),
                   ),
-                ),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, size: 16, color: _primary),
+                      SizedBox(width: 4),
+                      Text(
+                        "Tambah",
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: AppFont.w700,
+                          color: _primary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          AppSearchField(
+            controller: _searchController,
+            onChanged: _filterItems,
+            hintText: "Cari item (baju, celana...)",
+            height: 48,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Text(
+                "DAFTAR ITEM",
+                style: TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 0.8,
+                  fontWeight: AppFont.w800,
+                  color: _textMuted,
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: _toggleSelectAll,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    isAllSelected ? "Batal semua" : "Pilih semua",
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w800,
+                      color: _primary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
         ],
       ),
     );
   }
 
   Widget _buildItemCard(ItemLaundry item, bool isSelected) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isSelected
-              ? _primary.withValues(alpha: 0.4)
-              : Colors.grey.shade100,
-          width: 1.5,
-        ),
-        boxShadow: AppShadows.card,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => _toggleItem(item),
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? _primary.withValues(alpha: 0.1)
-                        : AppPalette.primarySoft,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.checkroom_rounded,
-                    color: isSelected ? _primary : AppPalette.primary,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Nama Item",
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: _textMuted,
-                          fontWeight: AppFont.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _toTitle(item.nama),
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: _textDark,
-                          fontWeight: isSelected ? AppFont.w800 : AppFont.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: isSelected ? _primary : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isSelected ? _primary : Colors.grey.shade300,
-                      width: 1.4,
-                    ),
-                  ),
-                  child: Icon(
-                    isSelected ? Icons.check_rounded : Icons.add_rounded,
-                    size: 18,
-                    color: isSelected ? Colors.white : Colors.grey.shade500,
-                  ),
-                ),
-              ],
+    return GestureDetector(
+      onTap: () => _toggleItem(item),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        decoration: BoxDecoration(
+          color: _card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFEEF0F4)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1B2A41).withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
             ),
-          ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              child: _itemVisual(item.id, isSelected),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _toTitle(item.nama),
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.25,
+                  fontWeight: AppFont.w800,
+                  color: _textDark,
+                ),
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: isSelected ? _primary : Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? _primary : const Color(0xFFD9DEE7),
+                  width: 1.5,
+                ),
+              ),
+              child: isSelected
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    )
+                  : null,
+            ),
+          ],
         ),
       ),
     );
@@ -435,6 +427,105 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
     );
   }
 
+  static const _itemAssets = <String, String>{
+    'baju': 'assets/icons/ic_baju.webp',
+    'celana': 'assets/images/layanan/Celana.webp',
+    'handuk': 'assets/images/layanan/Handuk.webp',
+    'selimut': 'assets/images/layanan/selimut.webp',
+    'jas': 'assets/images/layanan/Jas.webp',
+    'kaos kaki': 'assets/images/layanan/Kaos Kaki.webp',
+    'kaos': 'assets/images/layanan/kaos.webp',
+    'kemeja': 'assets/images/layanan/Kemeja.webp',
+    'blouse': 'assets/images/layanan/blouse.webp',
+    'jaket': 'assets/images/layanan/jaket.webp',
+    'rok': 'assets/images/layanan/rok.webp',
+    'dress': 'assets/images/layanan/Dress.webp',
+    'gaun': 'assets/images/layanan/gaun.webp',
+    'bantal': 'assets/images/layanan/bantal.webp',
+    'bed cover': 'assets/images/layanan/bed cover.webp',
+    'bedcover': 'assets/images/layanan/bed cover.webp',
+    'sprei': 'assets/images/layanan/bed cover.webp',
+    'karpet': 'assets/images/layanan/Karpet.webp',
+    'tirai': 'assets/images/layanan/tirai.webp',
+    'sajadah': 'assets/images/layanan/sajadah.webp',
+    'syal': 'assets/images/layanan/syal.webp',
+    'hijab': 'assets/images/layanan/hijab.webp',
+    'sofa': 'assets/images/layanan/sofa.webp',
+    'sepatu': 'assets/images/layanan/snikers.webp',
+    'sneakers': 'assets/images/layanan/snikers.webp',
+  };
+
+  /// Gambar cadangan yang berbeda-beda, dipakai bila kata kunci sudah dipakai item lain.
+  static const _itemPool = <String>[
+    'assets/images/layanan/tas.webp',
+    'assets/images/layanan/Kaos Kaki.webp',
+    'assets/images/layanan/gaun.webp',
+    'assets/images/layanan/Dress.webp',
+    'assets/images/layanan/sofa.webp',
+    'assets/images/layanan/syal.webp',
+    'assets/images/layanan/hijab.webp',
+    'assets/images/layanan/tirai.webp',
+    'assets/images/layanan/Karpet.webp',
+    'assets/images/layanan/sajadah.webp',
+    'assets/images/layanan/bantal.webp',
+    'assets/images/layanan/rok.webp',
+    'assets/images/layanan/jaket.webp',
+    'assets/images/layanan/blouse.webp',
+    'assets/images/layanan/Kemeja.webp',
+    'assets/images/layanan/kaos.webp',
+  ];
+
+  Map<String, String> _itemPaths = {};
+
+  /// Setiap item diberi gambar yang berbeda. Item yang kata kuncinya belum
+  /// dipakai langsung dapat gambarnya, item berikutnya mengambil dari cadangan.
+  void _assignItemPaths() {
+    final used = <String>{};
+    final result = <String, String>{};
+    var poolIndex = 0;
+    for (final item in _allItems) {
+      final key = item.nama.toLowerCase().trim();
+      String? path;
+      for (final entry in _itemAssets.entries) {
+        if (key.contains(entry.key) && !used.contains(entry.value)) {
+          path = entry.value;
+          break;
+        }
+      }
+      if (path == null) {
+        while (poolIndex < _itemPool.length &&
+            used.contains(_itemPool[poolIndex])) {
+          poolIndex++;
+        }
+        if (poolIndex < _itemPool.length) {
+          path = _itemPool[poolIndex];
+        }
+      }
+      if (path != null) {
+        used.add(path);
+        result[item.id] = path;
+      }
+    }
+    _itemPaths = result;
+  }
+
+  Widget _itemVisual(String itemId, bool isSelected) {
+    final path = _itemPaths[itemId];
+    final fallback = Icon(
+      Icons.local_laundry_service_rounded,
+      size: 20,
+      color: isSelected ? _primary : _textMuted,
+    );
+    if (path == null) return fallback;
+    return AppAssetImage(
+      path,
+      width: 26,
+      height: 26,
+      fit: BoxFit.contain,
+      errorWidget: fallback,
+    );
+  }
+
   String _toTitle(String value) {
     final words = value
         .trim()
@@ -453,6 +544,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
   void _showAddItemSheet() {
     final TextEditingController nameController = TextEditingController();
     bool isLoading = false;
+    String selectedIcon = layananIconAssetNames.first;
 
     showDialog(
       context: context,
@@ -517,7 +609,58 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
+                    const Text(
+                      "Pilih ikon",
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFont.w700,
+                        color: _textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 210,
+                      child: GridView.builder(
+                        padding: EdgeInsets.zero,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                            ),
+                        itemCount: layananIconAssetNames.length,
+                        itemBuilder: (context, index) {
+                          final fileName = layananIconAssetNames[index];
+                          final isPicked = fileName == selectedIcon;
+                          return GestureDetector(
+                            onTap: () =>
+                                setDialogState(() => selectedIcon = fileName),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: isPicked
+                                    ? _primary.withValues(alpha: 0.08)
+                                    : const Color(0xFFF5F6F9),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isPicked
+                                      ? _primary
+                                      : Colors.transparent,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: AppAssetImage(
+                                resolveLayananIconPath(fileName),
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 22),
 
                     // Submit button
                     SizedBox(
@@ -534,6 +677,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                                 final navigator = Navigator.of(dialogContext);
                                 final res = await itemProvider.saveItem(
                                   nama: nameController.text.trim(),
+                                  icon: selectedIcon,
                                 );
                                 if (!context.mounted) return;
 

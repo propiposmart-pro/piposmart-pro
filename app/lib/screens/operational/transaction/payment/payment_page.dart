@@ -1,5 +1,4 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -114,13 +113,6 @@ class _PaymentPageState extends State<PaymentPage> {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      _SummaryHeader(
-                        name: provider.selectedCustomer?.name ?? 'Pelanggan',
-                        gender: provider.selectedCustomer?.gender ?? 'L',
-                        itemCount: provider.displayCartItems.length,
-                        total: provider.grandTotal,
-                      ),
-
                       // 1. Status pembayaran (mode transaksi baru)
                       if (!isPelunasan) ...[
                         const _StepHeader(
@@ -265,81 +257,6 @@ class _StepHeader extends StatelessWidget {
             color: AppPalette.ink,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SummaryHeader extends StatelessWidget {
-  final String name;
-  final String gender;
-  final int itemCount;
-  final double total;
-
-  const _SummaryHeader({
-    required this.name,
-    required this.gender,
-    required this.itemCount,
-    required this.total,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF6F7FA),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Image.asset(
-              customerAvatarAsset(gender),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$itemCount layanan',
-                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            CurrencyFormatter.formatToRupiah(total),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: AppFont.w900,
-              color: AppPalette.primary,
-            ),
-          ),
-        ],
       ),
     );
   }

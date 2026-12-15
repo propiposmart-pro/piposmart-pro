@@ -41,13 +41,18 @@ class ItemProvider extends ChangeNotifier {
     required String nama,
     String? id,
     int status = 1,
+    String? icon,
   }) async {
     _isLoading = true;
     notifyListeners();
     try {
       final token = AuthStorage.token;
 
-      final Map<String, dynamic> payload = {"Nama": nama, "Status": status};
+      final Map<String, dynamic> payload = {
+        "Nama": nama,
+        "Status": status,
+        if (icon != null) "Icon": icon,
+      };
 
       final response = id == null
           ? await ApiClient.post('/items', body: payload, token: token)
