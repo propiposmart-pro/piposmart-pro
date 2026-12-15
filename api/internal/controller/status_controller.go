@@ -194,21 +194,37 @@ func orderFilterFromQuery(c *gin.Context) service.OrderListFilter {
 // ListOrders: GET /status/orders — daftar tab Transaksi.
 func (ctrl *StatusController) ListOrders(c *gin.Context) {
 	outletID := c.MustGet("outlet_id").(string)
+	// Cache singkat per kombinasi filter. Perubahan status membersihkan
+	// pola status:list:{outlet}:* lewat ClearCacheByPattern.
+	cacheKey := fmt.Sprintf("status:list:%s:%s", outletID, c.Request.URL.RawQuery)
+	var cached []service.OrderListItem
+	if database.GetCache(cacheKey, &cached) {
+		utils.JSONResponse(c, 200, "Success", cached)
+		return
+	}
 	items, err := ctrl.svc.ListOrders(outletID, orderFilterFromQuery(c))
 	if err != nil {
 		utils.ErrorResponse(c, 500, "Gagal mengambil transaksi")
 		return
 	}
+	database.SetCache(cacheKey, items, 20*time.Second)
 	utils.JSONResponse(c, 200, "Success", items)
 }
 
 // CountOrders: GET /status/orders/counts — jumlah per tab dengan filter sama.
 func (ctrl *StatusController) CountOrders(c *gin.Context) {
 	outletID := c.MustGet("outlet_id").(string)
+	cacheKey := fmt.Sprintf("status:counts:%s:%s", outletID, c.Request.URL.RawQuery)
+	var cached map[string]int64
+	if database.GetCache(cacheKey, &cached) {
+		utils.JSONResponse(c, 200, "Success", cached)
+		return
+	}
 	counts, err := ctrl.svc.CountOrders(outletID, orderFilterFromQuery(c))
 	if err != nil {
 		utils.ErrorResponse(c, 500, "Gagal menghitung transaksi")
 		return
 	}
+	database.SetCache(cacheKey, counts, 2*time.Minute)
 	utils.JSONResponse(c, 200, "Success", counts)
 }

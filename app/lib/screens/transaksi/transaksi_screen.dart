@@ -180,10 +180,16 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   String _tab = _semua;
   final _search = TextEditingController();
   Timer? _debounce;
+  // Satu perubahan status bisa datang dari beberapa sumber (layar ini, socket,
+  // provider). Timer ini menggabungkannya menjadi satu reload, lalu satu
+  // refresh susulan untuk nominal yang baru dihitung server.
+  Timer? _statusDebounce;
+  Timer? _statusFollowUp;
   _Filter _filter = const _Filter();
 
   final List<_Order> _orders = [];
   Map<String, int> _counts = {};
+  String? _countsKey;
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = true;
@@ -227,15 +233,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     });
     _events = appEventBus.stream.listen((e) {
       if (e is OrderStatusChanged) {
-        _reload();
-        // Server kadang baru selesai menghitung total beberapa saat setelah
-        // pesanan diubah; refresh tambahan memastikan nominal ikut terbaru.
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (mounted) _reload();
-        });
-        Future.delayed(const Duration(milliseconds: 4000), () {
-          if (mounted) _reload();
-        });
+        _scheduleStatusReload();
       } else if (e is OutletSwitched) {
         _reload();
       }
@@ -244,11 +242,26 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
   }
 
+  void _scheduleStatusReload() {
+    _statusDebounce?.cancel();
+    _statusFollowUp?.cancel();
+    _statusDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) _reload(forceCounts: true);
+    });
+    // Server kadang baru selesai menghitung total beberapa saat setelah
+    // pesanan diubah; satu refresh susulan memastikan nominal ikut terbaru.
+    _statusFollowUp = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) _reload(forceCounts: true);
+    });
+  }
+
   @override
   void dispose() {
     statusScanRequest.removeListener(_onScan);
     _events?.cancel();
     _debounce?.cancel();
+    _statusDebounce?.cancel();
+    _statusFollowUp?.cancel();
     _search.dispose();
     _scroll.dispose();
     super.dispose();
@@ -279,7 +292,12 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     return Uri(queryParameters: params).query;
   }
 
-  Future<void> _reload() async {
+  /// Query untuk jumlah per status. Parameter status dibuang karena server
+  /// menghitung semua status sekaligus, jadi ganti tab tidak perlu request ulang.
+  String _countsQuery() =>
+      _query(_tab, 1).replaceFirst(RegExp(r'^status=[^&]*&?'), '');
+
+  Future<void> _reload({bool forceCounts = false}) async {
     final id = ++_requestId;
     setState(() {
       _loading = true;
@@ -289,22 +307,37 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     });
     try {
       final token = AuthStorage.token;
+      final countsQuery = _countsQuery();
+      // Jumlah hanya diambil ulang jika filternya berubah atau ada perubahan status.
+      final fetchCounts = forceCounts || countsQuery != _countsKey;
+      final listFuture = ApiClient.getWithCache(
+        '/status/orders?${_query(_tab, 1)}',
+        token: token,
+        timeout: const Duration(seconds: 5),
+      );
+      final countsFuture = fetchCounts
+          ? ApiClient.getWithCache(
+              '/status/orders/counts?$countsQuery',
+              token: token,
+              timeout: const Duration(seconds: 5),
+            )
+          : null;
       final results = await Future.wait([
-        ApiClient.getWithCache(
-          '/status/orders?${_query(_tab, 1)}',
-          token: token,
-          timeout: const Duration(seconds: 5),
-        ),
-        ApiClient.getWithCache(
-          '/status/orders/counts?${_query(_tab, 1)}',
-          token: token,
-          timeout: const Duration(seconds: 5),
-        ),
+        listFuture,
+        if (countsFuture != null) countsFuture,
       ]);
       if (!mounted || id != _requestId) return;
       final list = jsonDecode(results[0].body)['data'] as List? ?? const [];
-      final counts = jsonDecode(results[1].body)['data'] as Map? ?? const {};
+      final counts = countsFuture == null
+          ? null
+          : jsonDecode(results[1].body)['data'] as Map? ?? const {};
       setState(() {
+        if (counts != null) {
+          _countsKey = countsQuery;
+          _counts = counts.map(
+            (k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0),
+          );
+        }
         _orders
           ..clear()
           ..addAll(
@@ -312,9 +345,6 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
               (e) => _Order.fromJson(Map<String, dynamic>.from(e)),
             ),
           );
-        _counts = counts.map(
-          (k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0),
-        );
         _hasMore = list.length >= 20;
         _loading = false;
         _selected.removeWhere((s) => !_orders.any((o) => o.id == s));
