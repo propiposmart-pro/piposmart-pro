@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -235,16 +236,14 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
         hasActiveSearchOrTab ||
         !_isDefaultSevenDayRange) {
       return const EmptyStateWidget.laporan(
-        icon: Icons.account_balance_wallet_outlined,
-        imagePath: EmptyArt.wallet,
+        imagePath: MascotAssets.emptyDeposit,
         title: 'Belum ada aktivitas deposit',
         message: 'Coba ubah periode, pencarian, atau filter aktivitas.',
       );
     }
 
     return EmptyStateWidget.laporan(
-      icon: Icons.account_balance_wallet_outlined,
-      imagePath: EmptyArt.wallet,
+      imagePath: MascotAssets.emptyDeposit,
       title: 'Tidak ada aktivitas dalam 7 hari terakhir',
       message:
           'Aktivitas terakhir ${DateFormat('d MMM yyyy', 'id_ID').format(lastActivity)}.',

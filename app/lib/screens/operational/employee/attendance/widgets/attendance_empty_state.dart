@@ -13,7 +13,10 @@ class AttendanceEmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          EmptyArt(icon: Icons.fact_check_outlined, size: 166),
+          const EmptyArt(
+            asset: 'assets/no-data/empty_attendance.webp',
+            size: 166,
+          ),
           const SizedBox(height: 18),
           const Text(
             'Selamat Datang di Absensi!',
