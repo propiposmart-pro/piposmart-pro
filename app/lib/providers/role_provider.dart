@@ -52,8 +52,12 @@ class RoleProvider extends ChangeNotifier {
   static String moduleLabel(String key) =>
       moduleLabels[key] ?? key.replaceAll('_', ' ').trim();
 
-  static String actionLabel(String key) =>
-      actionLabels[key] ?? key.replaceAll('_', ' ').trim();
+  /// Di Transaksi, "delete" berarti membatalkan pesanan (transaksi tidak
+  /// pernah dihapus), jadi labelnya "Batal".
+  static String actionLabel(String key, {String? module}) {
+    if (module == 'transaksi' && key == 'delete') return 'Batal';
+    return actionLabels[key] ?? key.replaceAll('_', ' ').trim();
+  }
 
   Future<void> fetchRoles() async {
     _isLoading = true;

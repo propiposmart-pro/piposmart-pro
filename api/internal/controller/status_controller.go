@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"net/http"
 	"piposmart/internal/database"
+	"piposmart/internal/middleware"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -117,6 +119,13 @@ func (ctrl *StatusController) UpdateStatusBulk(c *gin.Context) {
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, 400, "Data tidak valid")
+		return
+	}
+
+	// Membatalkan pesanan memakai izin "Batal" (transaksi:delete) di Role.
+	if strings.EqualFold(strings.TrimSpace(req.Status), "Batal") &&
+		!middleware.ActorCan(c, "transaksi", "delete") {
+		utils.ErrorResponse(c, 403, "Anda tidak memiliki izin untuk membatalkan pesanan")
 		return
 	}
 

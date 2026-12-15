@@ -186,7 +186,10 @@ class PermissionDetailModal extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    _actionLabel(a.toString()).toUpperCase(),
+                                    RoleProvider.actionLabel(
+                                      a.toString(),
+                                      module: entry.key,
+                                    ).toUpperCase(),
                                     style: TextStyle(
                                       fontSize: 9,
                                       fontWeight: AppFont.w900,
@@ -338,5 +341,4 @@ class PermissionDetailModal extends StatelessWidget {
 
   String _moduleLabel(String key) => RoleProvider.moduleLabel(key);
 
-  String _actionLabel(String key) => RoleProvider.actionLabel(key);
 }
