@@ -119,6 +119,8 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
       ? keuntunganDmy.format(_start)
       : '${keuntunganDmy.format(_start)} - ${keuntunganDmy.format(_end)}';
 
+  bool _bebanOpen = false;
+
   Future<void> _openFilter() async {
     final r =
         await showModalBottomSheet<(KeuntunganPeriode, DateTime, DateTime)>(
@@ -598,10 +600,44 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 label: 'Beban Operasional',
                 value: keuntunganRp.format(d.bebanOperasional),
                 color: const Color(0xFFFF8A1F),
+                onTap: () => setState(() => _bebanOpen = !_bebanOpen),
+                trailing: const Icon(
+                  Icons.chevron_left_rounded,
+                  size: 20,
+                  color: AppPalette.muted,
+                ),
               ),
             ),
           ],
         ),
+        if (_bebanOpen)
+          KeuntunganSection(
+            title: 'Detail Pengeluaran',
+            subtitle: 'Per kategori pengeluaran',
+            icon: Icons.receipt_long_rounded,
+            color: AppPalette.primary,
+            rows: d.kategoriPengeluaran.isEmpty
+                ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
+                : [
+                    for (final k in d.kategoriPengeluaran)
+                      KeuntunganRow(
+                        k.nama,
+                        keuntunganRp.format(k.total),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => KeuntunganKategoriDetailScreen(
+                              token: widget.token,
+                              start: keuntunganYmd.format(_start),
+                              end: keuntunganYmd.format(_end),
+                              kategoriId: k.id,
+                              kategoriNama: k.nama,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+          ),
         const SizedBox(height: 10),
         KeuntunganMiniTile(
           label: 'Total Pembatalan Transaksi',
@@ -656,33 +692,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
               : [
                   for (final m in d.metode)
                     KeuntunganRow(m.nama, keuntunganRp.format(m.total)),
-                ],
-        ),
-        KeuntunganSection(
-          title: 'Detail Pengeluaran',
-          subtitle: 'Per kategori pengeluaran',
-          icon: Icons.receipt_long_rounded,
-          color: AppPalette.primary,
-          rows: d.kategoriPengeluaran.isEmpty
-              ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
-              : [
-                  for (final k in d.kategoriPengeluaran)
-                    KeuntunganRow(
-                      k.nama,
-                      keuntunganRp.format(k.total),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => KeuntunganKategoriDetailScreen(
-                            token: widget.token,
-                            start: keuntunganYmd.format(_start),
-                            end: keuntunganYmd.format(_end),
-                            kategoriId: k.id,
-                            kategoriNama: k.nama,
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
         ),
       ],

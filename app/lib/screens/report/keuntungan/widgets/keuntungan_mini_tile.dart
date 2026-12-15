@@ -26,12 +26,16 @@ class KeuntunganMiniTile extends StatelessWidget {
   final IconData? icon;
   final Color color;
   final bool wide;
+  final Widget? trailing;
+  final VoidCallback? onTap;
   const KeuntunganMiniTile({
     required this.label,
     required this.value,
     this.icon,
     required this.color,
     this.wide = false,
+    this.trailing,
+    this.onTap,
   });
 
   @override
@@ -70,7 +74,7 @@ class KeuntunganMiniTile extends StatelessWidget {
         ),
       ],
     );
-    return Container(
+    final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: keuntunganCardDecoration(),
@@ -78,7 +82,17 @@ class KeuntunganMiniTile extends StatelessWidget {
         children: [
           if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
           Expanded(child: texts),
+          if (trailing != null) trailing!,
         ],
+      ),
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: card,
       ),
     );
   }
