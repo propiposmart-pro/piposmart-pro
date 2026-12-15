@@ -140,6 +140,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           const OptionalItemsNotesWidget(showNotes: false),
                           const SizedBox(height: 20),
                           _buildParfumSection(parfumProvider, trxProvider),
+                          const SizedBox(height: 20),
                           const RakSelector(),
                           const SizedBox(height: 20),
                           const OptionalItemsNotesWidget(showItems: false),

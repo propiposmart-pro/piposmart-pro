@@ -28,9 +28,18 @@ func (s *RakService) List(outletID string) ([]model.Rak, error) {
 	}
 	// Rak dianggap terisi selama masih dipakai pesanan aktif. Setelah pesanan
 	// Selesai atau Batal, rak otomatis kembali kosong.
+	if len(raks) == 0 {
+		return raks, nil
+	}
+	rakIDs := make([]string, 0, len(raks))
+	for _, rak := range raks {
+		rakIDs = append(rakIDs, rak.ID)
+	}
+	// Cari hanya untuk rak milik outlet ini, lewat indeks tr_rak, bukan memindai
+	// seluruh transaksi outlet.
 	var occupied []string
 	if err := s.db.Table("ac_transaksi").
-		Where("tr_outlet = ? AND tr_rak IS NOT NULL AND tr_status_order NOT IN ?", outletID, []string{"Selesai", "Batal"}).
+		Where("tr_rak IN ? AND tr_status_order NOT IN ?", rakIDs, []string{"Selesai", "Batal"}).
 		Distinct().Pluck("tr_rak", &occupied).Error; err != nil {
 		return raks, err
 	}

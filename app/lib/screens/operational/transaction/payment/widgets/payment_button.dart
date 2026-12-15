@@ -144,21 +144,6 @@ class PaymentBottomButton extends StatelessWidget {
               ),
               const SizedBox(height: 14),
             ],
-            if (!isLunasMode && provider.cartItems.isNotEmpty) ...[
-              _totalLine(
-                'Subtotal',
-                currencyFormatter.format(provider.subtotalRaw),
-              ),
-              if (provider.discountAmount > 0)
-                _totalLine(
-                  'Diskon',
-                  '- ${currencyFormatter.format(provider.discountAmount)}',
-                  highlight: true,
-                ),
-              const SizedBox(height: 4),
-              const Divider(height: 1, color: Color(0xFFEDEEF2)),
-              const SizedBox(height: 12),
-            ],
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
               decoration: BoxDecoration(
@@ -215,33 +200,6 @@ class PaymentBottomButton extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _totalLine(String label, String value, {bool highlight = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w500,
-              color: AppPalette.muted,
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w700,
-              color: highlight ? AppPalette.primary : AppPalette.ink,
-            ),
-          ),
-        ],
       ),
     );
   }

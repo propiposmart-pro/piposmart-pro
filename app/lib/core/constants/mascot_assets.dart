@@ -2,7 +2,7 @@
 /// Halaman memanggil konstanta di sini, bukan menulis path aset sendiri.
 abstract final class MascotAssets {
   // Maskot umum
-  static const robot = 'assets/asset_piposmartPro/mascots/mascot_robot.webp';
+  static const robot = 'assets/asset_piposmartPro/mascots/mascot_robot_256.png';
   static const scan = 'assets/asset_piposmartPro/mascots/mascot_scan.webp';
   static const onboardingRobot =
       'assets/asset_piposmartPro/mascots/onboarding_robot.png';
@@ -34,6 +34,7 @@ abstract final class MascotAssets {
   static const emptyParfum = 'assets/no-data/empty_parfum_mascot.webp';
   static const emptyDiskon = 'assets/no-data/empty_diskon_mascot.webp';
   static const emptyKategori = 'assets/no-data/empty_kategori_mascot.webp';
+  static const emptyRak = 'assets/no-data/empty_rak_mascot.webp';
   static const emptyPelanggan = 'assets/no-data/empty_pelanggan_mascot.webp';
   static const emptyPiutang = 'assets/no-data/empty_piutang_mascot.webp';
   static const emptyDeposit = 'assets/no-data/empty_deposit_mascot.webp';

@@ -79,9 +79,23 @@ class _RakSelectorState extends State<RakSelector> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Rak Penyimpanan',
-            style: TextStyle(fontSize: 14, fontWeight: AppFont.w800),
+          const Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Rak Penyimpanan',
+                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w800),
+                ),
+                TextSpan(
+                  text: ' (optional)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: AppFont.w400,
+                    color: AppPalette.muted,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 4),
           const Text(
@@ -89,28 +103,60 @@ class _RakSelectorState extends State<RakSelector> {
             style: TextStyle(fontSize: 12, color: AppPalette.muted),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Tanpa rak'),
-                selected: selectedId == null,
-                onSelected: (_) => provider.setRakId(null),
-              ),
-              for (final rak in _raks)
-                ChoiceChip(
-                  label: Text(rak.terisi ? '${rak.nama} (terisi)' : rak.nama),
-                  selected: selectedId == rak.id,
-                  // Rak yang masih dipakai pesanan aktif tidak bisa dipilih.
-                  onSelected: rak.terisi && selectedId != rak.id
-                      ? null
-                      : (_) => provider.setRakId(rak.id),
-                ),
-            ],
+          _buildRakGrid(provider, selectedId),
+        ],
+      ),
+    );
+  }
+
+  /// Rak ditata mengalir (Wrap) dengan jarak rapat, chip menyesuaikan lebar isinya.
+  Widget _buildRakGrid(TransactionProvider provider, String? selectedId) {
+    final options = <({String? id, String label, bool disabled, bool terisi})>[
+      (id: null, label: 'Tanpa rak', disabled: false, terisi: false),
+      for (final rak in _raks)
+        (
+          id: rak.id,
+          label: rak.nama,
+          disabled: rak.terisi && selectedId != rak.id,
+          terisi: rak.terisi,
+        ),
+    ];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final option in options) _rakChip(provider, option, selectedId),
+      ],
+    );
+  }
+
+  Widget _rakChip(
+    TransactionProvider provider,
+    ({String? id, String label, bool disabled, bool terisi}) option,
+    String? selectedId,
+  ) {
+    final selected = selectedId == option.id;
+    return ChoiceChip(
+      // Area sentuh dibuat lebih besar agar mudah diklik.
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      // Nama panjang turun ke baris kedua, tidak dipotong.
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (option.terisi) ...[
+            const Icon(Icons.lock_rounded, size: 12),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(option.label, textAlign: TextAlign.center, maxLines: 2),
           ),
         ],
       ),
+      selected: selected,
+      // Rak yang masih dipakai pesanan aktif tidak bisa dipilih.
+      onSelected: option.disabled ? null : (_) => provider.setRakId(option.id),
     );
   }
 }

@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/auth_storage.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/management_ui.dart';
@@ -88,10 +90,7 @@ class _RakListScreenState extends State<RakListScreen> {
             if (_isLoading)
               const ManagementListSkeleton(showSearch: false, itemCount: 4)
             else if (_items.isEmpty)
-              ManagementEmpty(
-                icon: Icons.shelves,
-                message: _error ?? 'Belum ada data rak',
-              )
+              _RakEmpty(message: _error ?? 'Belum ada data rak')
             else
               for (final item in _items)
                 ManagementCard(
@@ -144,19 +143,11 @@ class _RakListScreenState extends State<RakListScreen> {
     );
   }
 
-  /// Saran nama rak baru berurutan, mis. "Rak 001", "Rak 002".
-  /// Owner tetap bisa mengubahnya.
-  String _suggestNama() {
-    final next = _items.length + 1;
-    return 'Rak ${next.toString().padLeft(3, '0')}';
-  }
-
   Future<void> _openForm([Rak? existing]) async {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) =>
-          _RakFormDialog(existing: existing, suggestedNama: _suggestNama()),
+      builder: (_) => _RakFormDialog(existing: existing),
     );
     if (saved == true) await _fetch();
   }
@@ -206,18 +197,14 @@ class _RakListScreenState extends State<RakListScreen> {
 class _RakFormDialog extends StatefulWidget {
   final Rak? existing;
 
-  final String? suggestedNama;
-
-  const _RakFormDialog({this.existing, this.suggestedNama});
+  const _RakFormDialog({this.existing});
 
   @override
   State<_RakFormDialog> createState() => _RakFormDialogState();
 }
 
 class _RakFormDialogState extends State<_RakFormDialog> {
-  late final _nama = TextEditingController(
-    text: widget.existing?.nama ?? widget.suggestedNama,
-  );
+  late final _nama = TextEditingController(text: widget.existing?.nama ?? '');
   late final _keterangan = TextEditingController(
     text: widget.existing?.keterangan,
   );
@@ -278,7 +265,7 @@ class _RakFormDialogState extends State<_RakFormDialog> {
         ManagementTextField(
           controller: _nama,
           label: 'Nama rak',
-          hint: 'Contoh: Rak 001',
+          hint: 'Contoh: 1, 2, atau A',
         ),
         const SizedBox(height: 14),
         ManagementTextField(
@@ -296,6 +283,39 @@ class _RakFormDialogState extends State<_RakFormDialog> {
         const SizedBox(height: 22),
         ManagementButton(label: 'Simpan', loading: _isSaving, onPressed: _save),
       ],
+    );
+  }
+}
+
+/// Tampilan kosong untuk daftar rak, memakai maskot rak kosong.
+class _RakEmpty extends StatelessWidget {
+  final String message;
+  const _RakEmpty({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Center(
+        child: Column(
+          children: [
+            AppAssetImage(
+              MascotAssets.emptyRak,
+              width: 160,
+              height: 160,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              message,
+              style: const TextStyle(
+                color: AppPalette.muted,
+                fontWeight: AppFont.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
