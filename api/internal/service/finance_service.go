@@ -1,6 +1,7 @@
 package service
 
 import (
+	"database/sql"
 	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
@@ -1116,10 +1117,28 @@ func (s *FinanceService) GetOmsetGrowth(outletID string, months int) ([]OmsetGro
 		months = 36
 	}
 	now := time.Now()
-	firstMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).
-		AddDate(0, -(months - 1), 0)
-	start := firstMonth.Format("2006-01-02") + " 00:00:00"
+	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+	firstMonth := thisMonth.AddDate(0, -(months - 1), 0)
 	end := now.Format("2006-01-02") + " 23:59:59"
+
+	// Bulan sebelum transaksi pertama outlet tidak ditampilkan, supaya outlet
+	// baru tidak menampilkan riwayat kosong yang tidak relevan.
+	var earliest sql.NullTime
+	s.db.Raw(`SELECT MIN(tr_created) FROM ac_transaksi
+		WHERE tr_outlet = ? AND tr_status_order != 'Batal'`, outletID).Scan(&earliest)
+	if earliest.Valid {
+		et := earliest.Time
+		earliestMonth := time.Date(et.Year(), et.Month(), 1, 0, 0, 0, 0, now.Location())
+		if earliestMonth.After(firstMonth) {
+			firstMonth = earliestMonth
+		}
+	}
+	if firstMonth.After(thisMonth) {
+		firstMonth = thisMonth
+	}
+	start := firstMonth.Format("2006-01-02") + " 00:00:00"
+	count := (thisMonth.Year()-firstMonth.Year())*12 + int(thisMonth.Month()-firstMonth.Month()) + 1
+	months = count
 
 	type row struct {
 		Periode        string  `gorm:"column:periode"`

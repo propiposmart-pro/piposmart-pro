@@ -9,12 +9,12 @@ class LayananEmptyState extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.all(32),
       child: EmptyStateWidget.laporan(
-        icon: Icons.local_laundry_service_outlined,
-        imagePath: EmptyArt.laundry,
+        imagePath:
+            'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
         title: 'Belum ada data layanan',
         message:
             'Data layanan akan muncul setelah terdapat transaksi pada periode ini.',
-        imageWidth: 170,
+        imageWidth: 240,
       ),
     );
   }
