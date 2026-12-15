@@ -1,6 +1,7 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'app_asset_image.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class EmptyStateWidget extends StatelessWidget {
   final bool layered;
@@ -157,9 +158,9 @@ class EmptyStateWidget extends StatelessWidget {
 
 /// Maskot untuk tampilan data kosong.
 class EmptyArt extends StatelessWidget {
-  static const box = 'assets/no-data/empty_box.webp';
-  static const wallet = 'assets/no-data/empty_wallet.webp';
-  static const laundry = 'assets/no-data/empty_laundry.webp';
+  static const box = MascotAssets.emptyBox;
+  static const wallet = MascotAssets.emptyWallet;
+  static const laundry = MascotAssets.emptyLaundry;
 
   final String asset;
   final double size;

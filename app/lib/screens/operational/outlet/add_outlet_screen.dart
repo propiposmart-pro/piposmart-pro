@@ -11,6 +11,7 @@ import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/ceremonial_success_screen.dart';
 import 'outlet_success_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class AddOutletScreen extends StatefulWidget {
   const AddOutletScreen({super.key});
@@ -338,8 +339,8 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
           MaterialPageRoute(
             builder: (_) => OutletSuccessScreen(
               mascotAsset: isAdditionalOutlet
-                  ? 'assets/asset_piposmartPro/mascots/outlet_success_mascot.webp'
-                  : 'assets/asset_piposmartPro/mascots/outlet_new_success_mascot.webp',
+                  ? MascotAssets.outletSuccess
+                  : MascotAssets.outletNewSuccess,
               badge: isAdditionalOutlet
                   ? 'Outlet Tambahan Dibuat'
                   : 'Outlet Baru Dibuat',

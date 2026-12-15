@@ -16,6 +16,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../data/models/pegawai_model.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class EmployeeListScreen extends StatefulWidget {
   final bool openSalarySettings;
@@ -115,7 +116,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                         height: MediaQuery.sizeOf(context).height * 0.55,
                         child: Center(
                           child: EmptyStateWidget(
-                            imagePath: 'assets/no-data/empty_pegawai.webp',
+                            imagePath: MascotAssets.emptyPegawai,
                             imageWidth: 200,
                             title: "Belum ada pegawai",
                             message: "Silahkan tambahkan pegawai baru.",

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/events/app_events.dart';

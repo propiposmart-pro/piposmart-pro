@@ -354,7 +354,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
           style: const TextStyle(
             color: AppPalette.ink,
             fontSize: 17,
-            fontWeight: AppFont.w700,
+            fontWeight: AppFont.w800,
           ),
         ),
         centerTitle: false,
@@ -384,7 +384,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
               const SizedBox(height: 10),
               _buildImportButton(),
             ],
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
 
             _buildLabel(Icons.call_rounded, "Nomor Telepon (Opsional)"),
             CustomTextField(
@@ -394,7 +394,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
               keyboardType: TextInputType.phone,
               fillColor: const Color(0xFFF9F9F9),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
 
             _buildLabel(Icons.wc_rounded, "Jenis Kelamin", isRequired: true),
             Row(
@@ -404,7 +404,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                 _buildGenderCard("Wanita", Icons.female_rounded),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
 
             GestureDetector(
               onTap: _selectBirthDate,
@@ -427,7 +427,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
 
             _buildLabel(Icons.home_rounded, "Alamat (Opsional)"),
             CustomTextField(
@@ -436,7 +436,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
               maxLines: 3,
               fillColor: const Color(0xFFF9F9F9),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
 
             SizedBox(
               width: double.infinity,
@@ -464,7 +464,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                         style: const TextStyle(
                           fontSize: 15,
                           color: Colors.white,
-                          fontWeight: AppFont.w700,
+                          fontWeight: AppFont.w800,
                         ),
                       ),
               ),
@@ -580,8 +580,8 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
             width: 26,
             height: 26,
             decoration: BoxDecoration(
-              color: AppPalette.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(8),
+              color: AppPalette.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(icon, size: 15, color: AppPalette.primary),
           ),

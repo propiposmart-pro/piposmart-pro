@@ -8,6 +8,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/ceremonial_success_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 /// Layar sukses khusus pembuatan outlet.
 /// Tampilan: header merah melengkung dengan ribbon, maskot yang memancar,
@@ -21,8 +22,7 @@ class OutletSuccessScreen extends StatefulWidget {
     required this.primaryLabel,
     required this.onPrimary,
     required this.chips,
-    this.mascotAsset =
-        'assets/asset_piposmartPro/mascots/outlet_success_mascot.webp',
+    this.mascotAsset = MascotAssets.outletSuccess,
     this.soundAsset,
     this.playSound = true,
   });

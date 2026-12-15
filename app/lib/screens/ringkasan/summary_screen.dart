@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:piposmart_pro/screens/transaksi/transaksi_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/responsive_center.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key});
@@ -118,7 +119,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
       child: Row(
         children: [
           Image.asset(
-            'assets/asset_piposmartPro/mascots/mascot_robot.webp',
+            MascotAssets.robot,
             width: 44,
             height: 44,
             cacheWidth: 132,

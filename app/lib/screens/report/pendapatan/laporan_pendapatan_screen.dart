@@ -23,6 +23,7 @@ import 'widgets/pendapatan_day_tile.dart';
 import 'widgets/pendapatan_filter_sheet.dart';
 import 'widgets/pendapatan_filter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class LaporanPendapatanScreen extends StatefulWidget {
   const LaporanPendapatanScreen({super.key});
@@ -461,7 +462,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: EmptyStateWidget.laporan(
-                        imagePath: 'assets/no-data/empty_report_mascot.webp',
+                        imagePath: MascotAssets.emptyReport,
                         title: 'Belum ada data pendapatan',
                         message: 'Coba ubah periode atau filter',
                         imageWidth: 170,

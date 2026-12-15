@@ -106,7 +106,7 @@ class _PayrollWelcomeScreen extends StatelessWidget {
                 height: 220,
                 alignment: Alignment.center,
                 child: Image.asset(
-                  'assets/maskot/maskot.webp',
+                  MascotAssets.emptyPayroll,
                   fit: BoxFit.contain,
                 ),
               ),

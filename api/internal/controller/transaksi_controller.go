@@ -182,6 +182,14 @@ func (ctrl *TransaksiController) UpdateStatus(c *gin.Context) {
 		return
 	}
 
+	// Membatalkan pesanan wajib izin "Batal" (transaksi:delete), sama seperti
+	// jalur status. Tanpa pengecekan ini karyawan bisa lolos lewat endpoint ini.
+	if strings.EqualFold(strings.TrimSpace(req.Status), "Batal") &&
+		!middleware.ActorCan(c, "transaksi", "delete") {
+		utils.ErrorResponse(c, http.StatusForbidden, "Anda tidak memiliki izin untuk membatalkan pesanan")
+		return
+	}
+
 	scopeOutletID := c.MustGet("outlet_id").(string)
 	if err := ctrl.svc.UpdateStatus(req.IDs, scopeOutletID, req.Status, actorID, actorType, req.Alasan); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())

@@ -12,6 +12,7 @@ import '../../customer/manage_customer_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/customer_deposit_balance_panel.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class CustomerSelectionScreen extends StatefulWidget {
   const CustomerSelectionScreen({super.key});
@@ -83,7 +84,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                   )
                 : filteredCustomers.isEmpty
                 ? const EmptyStateWidget(
-                    imagePath: 'assets/no-data/empty_pelanggan_mascot.webp',
+                    imagePath: MascotAssets.emptyPelanggan,
                     imageWidth: 200,
                     message: "Customer tidak ditemukan",
                   )
@@ -289,13 +290,13 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                         color: Color(0xFFFFE5DD),
                         shape: BoxShape.circle,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Image.asset(
-                          customerAvatarAsset(customer.gender),
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                        ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset(
+                        customerAvatarAsset(customer.gender),
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
                       ),
                     ),
                     const SizedBox(width: 12),

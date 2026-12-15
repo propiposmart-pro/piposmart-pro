@@ -54,10 +54,13 @@ class OperationalGrid extends StatelessWidget {
       hasAccess: auth.canAccess('inventory', 'read'),
     ),
     _HomeMenu(
-      label: 'Pusat Bantuan',
-      icon: '$_pp/icons/icon_support_24_7.webp',
-      route: '/settings',
-      subscriptionExempt: true,
+      label: 'Absensi & Payroll',
+      icon: '$_pp/icons/ic3d_team.webp',
+      route: '/pegawai-list',
+      hasAccess:
+          auth.actorType == 'pegawai' ||
+          auth.isOwnerOrAdmin ||
+          auth.canAccess('pegawai', 'read'),
     ),
     _HomeMenu(
       label: 'Membership',
@@ -66,20 +69,17 @@ class OperationalGrid extends StatelessWidget {
       hasAccess: auth.isOwnerOrAdmin,
       subscriptionExempt: true,
     ),
+    _HomeMenu(
+      label: 'Pusat Bantuan',
+      icon: '$_pp/icons/icon_support_24_7.webp',
+      route: '/settings',
+      subscriptionExempt: true,
+    ),
     const _HomeMenu(
       label: 'Tutorial',
       icon: '$_pp/icons/icon_tutorial.webp',
       route: '/tutorial',
       subscriptionExempt: true,
-    ),
-    _HomeMenu(
-      label: 'Absensi & Payroll',
-      icon: '$_pp/icons/ic3d_team.webp',
-      route: '/pegawai-list',
-      hasAccess:
-          auth.actorType == 'pegawai' ||
-          auth.isOwnerOrAdmin ||
-          auth.canAccess('pegawai', 'read'),
     ),
   ];
 

@@ -17,6 +17,7 @@ import '../../../providers/service_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../data/models/service_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class ServiceListScreen extends StatefulWidget {
   const ServiceListScreen({super.key});
@@ -115,7 +116,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                 ? const ManagementListSkeleton(grouped: true)
                 : categories.isEmpty
                 ? const EmptyStateWidget(
-                    imagePath: 'assets/no-data/empty_kategori_mascot.webp',
+                    imagePath: MascotAssets.emptyKategori,
                     imageWidth: 200,
                     message: "Belum ada layanan terdaftar.",
                   )

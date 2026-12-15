@@ -143,6 +143,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           const SizedBox(height: 4),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 12,
@@ -185,15 +187,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 divider(),
                 stat(
                   '${n('pesanan_selesai')}',
-                  'Pesanan Selesai',
+                  'Selesai',
                   const Color(0xFF16A34A),
                 ),
                 divider(),
-                stat(
-                  '${n('pesanan_batal')}',
-                  'Pesanan Dibatalkan',
-                  AppPalette.primary,
-                ),
+                stat('${n('pesanan_batal')}', 'Dibatalkan', AppPalette.primary),
               ],
             ),
     );
@@ -206,6 +204,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
       child: Row(
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               label,
               style: TextStyle(
@@ -215,12 +214,20 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w800,
-              color: AppPalette.ink,
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
             ),
           ),
         ],
@@ -272,12 +279,20 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w800,
-              color: AppPalette.ink,
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
             ),
           ),
         ],

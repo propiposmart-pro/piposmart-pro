@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'widgets/auth_hero_background.dart';
 import 'package:piposmart_pro/core/service/fcm_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -51,9 +52,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final asset in const [
-        'assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png',
-        'assets/asset_piposmartPro/mascots/Professional hero vinyl mascot-2.png',
-        'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
+        MascotAssets.flyingP,
+        MascotAssets.heroVinyl,
+        MascotAssets.wavingAssistant,
       ]) {
         precacheImage(AssetImage(asset), context);
       }
@@ -269,9 +270,9 @@ class _SlideView extends StatelessWidget {
   final _Slide slide;
   final int step;
   static const _mascots = [
-    'assets/asset_piposmartPro/mascots/Flying red-caped P mascot-6.png',
-    'assets/asset_piposmartPro/mascots/Professional hero vinyl mascot-2.png',
-    'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
+    MascotAssets.flyingP,
+    MascotAssets.heroVinyl,
+    MascotAssets.wavingAssistant,
   ];
 
   @override

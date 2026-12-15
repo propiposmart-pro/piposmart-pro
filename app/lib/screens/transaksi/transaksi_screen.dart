@@ -18,6 +18,7 @@ import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_shimmer.dart';
 import '../status/detail/detail_orderan_sereen.dart';
 import '../status/status_pesanan_screen.dart' show statusScanRequest;
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 part 'widgets/transaksi_filter_sheet.dart';
 part 'widgets/transaksi_change_status_sheet.dart';
@@ -581,16 +582,18 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 200,
-                  height: 54,
-                  child: Image.asset(
-                    'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
+                if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+                  SizedBox(
+                    width: 200,
+                    height: 54,
+                    child: Image.asset(
+                      'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerLeft,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 22),
+                  const SizedBox(height: 22),
+                ],
                 Padding(
                   padding: EdgeInsets.zero,
                   child: Row(
@@ -685,6 +688,9 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                         color: st?.color ?? AppPalette.primary,
                         bg: st?.bg ?? const Color(0xFFFDE8E8),
                         icon: st?.icon ?? Icons.apps_rounded,
+                        iconAsset: t == _semua
+                            ? null
+                            : _statusBadgeAsset(st?.label ?? t),
                         onTap: () => _setTab(t),
                       );
                     },
@@ -739,18 +745,23 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                 const SizedBox(height: 60),
                 if (_error == null && _search.text.isEmpty && !_filter.active)
                   Image.asset(
-                    'assets/no-data/empty_transaksi.webp',
+                    MascotAssets.emptyTransaksi,
                     width: 200,
                     height: 200,
                     fit: BoxFit.contain,
                   )
-                else
-                  Icon(
-                    _error != null
-                        ? Icons.cloud_off_rounded
-                        : Icons.search_off_rounded,
+                else if (_error != null)
+                  const Icon(
+                    Icons.cloud_off_rounded,
                     size: 48,
                     color: AppPalette.muted,
+                  )
+                else
+                  Image.asset(
+                    MascotAssets.emptySearch,
+                    width: 200,
+                    height: 200,
+                    fit: BoxFit.contain,
                   ),
                 const SizedBox(height: 12),
                 Text(
@@ -945,6 +956,7 @@ class _StatusChip extends StatelessWidget {
   final Color color;
   final Color bg;
   final IconData icon;
+  final String? iconAsset;
   final VoidCallback onTap;
   const _StatusChip({
     required this.label,
@@ -954,6 +966,7 @@ class _StatusChip extends StatelessWidget {
     required this.bg,
     required this.icon,
     required this.onTap,
+    this.iconAsset,
   });
 
   @override
@@ -973,7 +986,10 @@ class _StatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: active ? Colors.white : color),
+          if (iconAsset != null)
+            Image.asset(iconAsset!, width: 18, height: 18, fit: BoxFit.contain)
+          else
+            Icon(icon, size: 16, color: active ? Colors.white : color),
           const SizedBox(width: 6),
           Text(
             label,

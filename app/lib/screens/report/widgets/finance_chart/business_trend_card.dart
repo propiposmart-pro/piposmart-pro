@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:piposmart_pro/data/models/report_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/screens/report/widgets/finance_chart/finance_donut_chart.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class BusinessTrendCard extends StatefulWidget {
   final List<ChartDataFinance> data;
@@ -150,7 +151,7 @@ class _BusinessTrendCardState extends State<BusinessTrendCard> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Image.asset(
-                                    'assets/no-data/empty_tren.webp',
+                                    MascotAssets.emptyTren,
                                     width: 200,
                                     fit: BoxFit.contain,
                                   ),

@@ -27,6 +27,7 @@ import 'deposit_period_filter_sheet.dart';
 import 'widgets/deposit_history_filter_sheet.dart';
 import 'widgets/deposit_activity_card.dart';
 import 'widgets/deposit_activity_overview_card.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 part 'deposit_history_part.dart';
 
@@ -186,7 +187,7 @@ class _DepositActivityHistoryScreenState
                   )
                 else if (entries.isEmpty)
                   const EmptyStateWidget.laporan(
-                    imagePath: 'assets/no-data/empty_deposit_mascot.webp',
+                    imagePath: MascotAssets.emptyDeposit,
                     title: 'Belum ada aktivitas deposit',
                     message:
                         'Coba ubah periode, pencarian, atau filter aktivitas.',

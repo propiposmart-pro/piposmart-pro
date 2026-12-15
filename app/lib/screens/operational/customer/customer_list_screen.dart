@@ -19,6 +19,7 @@ import 'manage_customer_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 part 'widgets/customer_bulk_contact_import.dart';
 part 'widgets/customer_list_support_widgets.dart';
@@ -636,34 +637,43 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       required IconData icon,
       required String tooltip,
       required VoidCallback? onTap,
-      Color color = AppPalette.ink,
+      Color color = Colors.white,
       bool badge = false,
     }) {
+      final enabled = onTap != null;
       return Tooltip(
         message: tooltip,
         child: Material(
-          color: Colors.white,
-          shape: const CircleBorder(side: BorderSide(color: Color(0xFFEEF0F4))),
+          color: Colors.white.withValues(alpha: enabled ? 0.2 : 0.1),
+          shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: SizedBox(
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Icon(icon, color: color, size: 20),
+                  Icon(
+                    icon,
+                    color: enabled ? Colors.white : Colors.white54,
+                    size: 22,
+                  ),
                   if (badge)
                     Positioned(
-                      right: 9,
-                      top: 9,
+                      right: 8,
+                      top: 8,
                       child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                          color: AppPalette.primary,
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
                           shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppPalette.primaryDeep,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
@@ -675,20 +685,30 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
       );
     }
 
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    final topInset = MediaQuery.paddingOf(context).top;
+    final header = Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 26),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: AppPalette.heroGradient,
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
       child: Row(
         children: [
           roundButton(
             icon: _selectionMode
                 ? Icons.close_rounded
-                : Icons.chevron_left_rounded,
+                : Icons.arrow_back_rounded,
             tooltip: _selectionMode ? 'Batal' : 'Kembali',
             onTap: () => _selectionMode
                 ? _toggleSelectionMode(false)
                 : Navigator.pop(context),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -698,14 +718,19 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       ? '${_selectedCustomerIds.length} dipilih'
                       : 'Pelanggan',
                   style: const TextStyle(
-                    color: AppPalette.ink,
+                    color: Colors.white,
                     fontSize: 20,
                     fontWeight: AppFont.w800,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   '${filteredCustomers.length} pelanggan',
-                  style: const TextStyle(color: AppPalette.muted, fontSize: 12),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 12.5,
+                    fontWeight: AppFont.w500,
+                  ),
                 ),
               ],
             ),
@@ -714,7 +739,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             roundButton(
               icon: Icons.select_all_rounded,
               tooltip: 'Pilih semua',
-              color: AppPalette.primary,
               onTap: filteredCustomers.isEmpty
                   ? null
                   : () {
@@ -736,7 +760,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             roundButton(
               icon: Icons.delete_outline_rounded,
               tooltip: 'Hapus terpilih',
-              color: Colors.red,
               onTap: _selectedCustomerIds.isEmpty
                   ? null
                   : () => _confirmBulkDelete(filteredCustomers, provider),
@@ -745,7 +768,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             roundButton(
               icon: Icons.tune_rounded,
               tooltip: 'Filter ulang tahun',
-              color: _hasBirthdayFilter ? AppPalette.primary : AppPalette.ink,
               badge: _hasBirthdayFilter,
               onTap: _openBirthdayFilter,
             ),
@@ -754,7 +776,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
               roundButton(
                 icon: Icons.checklist_rounded,
                 tooltip: 'Pilih pelanggan',
-                color: AppPalette.primary,
                 onTap: () => _toggleSelectionMode(true),
               ),
             ],
@@ -764,7 +785,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     );
 
     final search = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
       child: AppSearchField(
         controller: _searchController,
         onChanged: (val) => setState(() => _searchQuery = val),
@@ -812,7 +833,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             height: MediaQuery.sizeOf(context).height * 0.5,
             child: Center(
               child: EmptyStateWidget.pelanggan(
-                imagePath: 'assets/no-data/empty_pelanggan_mascot.webp',
+                imagePath: MascotAssets.emptyPelanggan,
                 imageWidth: 200,
                 message: _hasBirthdayFilter
                     ? 'Tidak ada pelanggan pada periode ulang tahun ini'
@@ -822,54 +843,61 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           )
         : _buildList(filteredCustomers, provider);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const SizedBox(height: 4),
-            header,
-            search,
-            ?birthdayChip,
-            const SizedBox(height: 18),
-            Expanded(child: body),
-          ],
-        ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: _selectionMode || !canCreate
-          ? null
-          : Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Container(
-                width: MediaQuery.of(context).size.width * 0.72,
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  gradient: const LinearGradient(
-                    colors: AppPalette.heroGradient,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F6FA),
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: Column(
+            children: [
+              const SizedBox(height: 4),
+              header,
+              search,
+              ?birthdayChip,
+              const SizedBox(height: 18),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+        floatingActionButton: _selectionMode || !canCreate
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Container(
+                  width: MediaQuery.of(context).size.width * 0.72,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: AppPalette.primary, width: 1.5),
                   ),
-                ),
-                child: FilledButton.icon(
-                  onPressed: _showAddCustomerActions,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    foregroundColor: Colors.white,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(26),
+                  child: FilledButton.icon(
+                    onPressed: _showAddCustomerActions,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: AppPalette.primary,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      elevation: 0,
                     ),
-                    elevation: 0,
-                  ),
-                  icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
-                  label: const Text(
-                    'Tambah pelanggan',
-                    style: TextStyle(fontWeight: AppFont.w700, fontSize: 14),
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 19),
+                    label: const Text(
+                      'Tambah pelanggan',
+                      style: TextStyle(fontWeight: AppFont.w700, fontSize: 14),
+                    ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 }

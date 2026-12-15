@@ -11,6 +11,7 @@ import 'diskon/diskon_list_screen.dart';
 import 'item/item_list_screen.dart';
 import 'parfum/parfum_list_screen.dart';
 import 'rak/rak_list_screen.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class LayananMenuScreen extends StatelessWidget {
   const LayananMenuScreen({super.key});
@@ -99,7 +100,7 @@ class LayananMenuScreen extends StatelessWidget {
       child: Row(
         children: [
           Image.asset(
-            'assets/asset_piposmartPro/mascots/mascot_robot.webp',
+            MascotAssets.robot,
             width: 60,
             height: 60,
             errorBuilder: (_, _, _) => const ManagementIconTile(

@@ -57,6 +57,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   Map<String, dynamic>? _data;
   String? _error;
+  int? _errorStatus;
   bool _isLoading = false;
   int _tab = 0;
   OmsetFilterResult? _filter;
@@ -193,6 +194,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   Future<void> _load() async {
     setState(() {
       _error = null;
+      _errorStatus = null;
       _isLoading = true;
     });
     try {
@@ -216,7 +218,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         queryParameters: query,
       ).toString();
       final response = await ApiClient.getWithCache(url, token: widget.token);
-      if (response.statusCode != 200) throw Exception(response.statusCode);
+      if (response.statusCode != 200) {
+        _errorStatus = response.statusCode;
+        throw Exception(response.statusCode);
+      }
       final data = jsonDecode(response.body)['data'] as Map<String, dynamic>;
       if (mounted) setState(() => _data = data);
     } catch (_) {
@@ -224,6 +229,106 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Widget _buildLockedView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                color: AppPalette.primarySoft,
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: const Icon(
+                Icons.lock_rounded,
+                size: 38,
+                color: AppPalette.primary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Ringkasan terkunci',
+              style: TextStyle(
+                color: AppPalette.ink,
+                fontSize: 17,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Akun Anda belum punya izin untuk melihat ringkasan penjualan ini.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppPalette.muted,
+                fontSize: 13,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF0E4E7)),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 16,
+                    color: AppPalette.primary,
+                  ),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Dibutuhkan izin: Laporan · Lihat Penjualan',
+                      style: TextStyle(
+                        color: AppPalette.ink,
+                        fontSize: 12,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Minta pemilik outlet mengaktifkan akses ini untuk role Anda.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppPalette.muted,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Cek lagi'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppPalette.primary,
+                side: BorderSide(
+                  color: AppPalette.primary.withValues(alpha: 0.4),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _openHistory() {
@@ -294,7 +399,9 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: _error != null
+      body: _errorStatus == 403
+          ? _buildLockedView()
+          : _error != null
           ? ReportErrorView(message: _error!, onRetry: _load)
           : _isLoading || _data == null
           ? const OmsetDaySkeleton()
