@@ -110,7 +110,11 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
           scrolledUnderElevation: 0,
           centerTitle: true,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+            icon: const Icon(
+              Icons.chevron_left,
+              color: AppPalette.ink,
+              size: 20,
+            ),
             onPressed: () {
               if (isEmployee) {
                 Navigator.pop(context);

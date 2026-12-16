@@ -98,7 +98,7 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
         ),
         centerTitle: false,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),

@@ -59,7 +59,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         backgroundColor: Colors.white,

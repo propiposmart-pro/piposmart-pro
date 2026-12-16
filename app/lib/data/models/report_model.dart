@@ -66,6 +66,7 @@ class ChartDataFinance {
   final double omset;
   final double income;
   final double expense;
+  final double refund;
   final int totalOrder;
 
   ChartDataFinance({
@@ -73,6 +74,7 @@ class ChartDataFinance {
     required this.omset,
     required this.income,
     required this.expense,
+    this.refund = 0,
     required this.totalOrder,
   });
 
@@ -82,6 +84,7 @@ class ChartDataFinance {
       omset: (json['omset'] ?? 0).toDouble(),
       income: (json['income'] ?? 0).toDouble(),
       expense: (json['expense'] ?? 0).toDouble(),
+      refund: (json['refund'] ?? 0).toDouble(),
       totalOrder: json['total_order'] ?? 0,
     );
   }

@@ -70,7 +70,7 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		)
 		finance.GET(
 			"/omset-growth",
-			middleware.AuthPermission("laporan", "read_omset"),
+			middleware.AuthAnyPermission("laporan", "read_omset", "read_analisa_omset"),
 			ctrl.GetOmsetGrowth,
 		)
 		finance.GET(

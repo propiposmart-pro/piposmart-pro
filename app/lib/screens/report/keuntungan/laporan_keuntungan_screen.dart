@@ -18,7 +18,6 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_kategori_detail_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -500,35 +499,68 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
-          onPressed: () => Navigator.maybePop(context),
+        leadingWidth: 96,
+        leading: SizedBox(
+          width: 96,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(
+                Icons.chevron_left,
+                color: Colors.black87,
+                size: 28,
+              ),
+              onPressed: () => Navigator.maybePop(context),
+            ),
+          ),
         ),
-        title: const Text(
-          'Laporan Keuntungan',
-          style: TextStyle(fontWeight: AppFont.w800, fontSize: 17),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'Laporan Keuntungan',
+            style: TextStyle(fontWeight: AppFont.w800, fontSize: 17),
+          ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Cetak / Kirim WA',
-            onPressed: _data == null ? null : _showReceipt,
-            icon: const Icon(
-              Icons.receipt_long_outlined,
-              color: AppPalette.primary,
+          SizedBox(
+            width: 96,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Cetak / Kirim WA',
+                  onPressed: _data == null ? null : _showReceipt,
+                  icon: const Icon(
+                    Icons.receipt_long_outlined,
+                    color: AppPalette.primary,
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _exporting || _data == null ? null : _showExport,
+                  icon: const Icon(
+                    Icons.description_outlined,
+                    color: AppPalette.primary,
+                  ),
+                ),
+              ],
             ),
           ),
-          IconButton(
-            onPressed: _exporting || _data == null ? null : _showExport,
-            icon: const Icon(
-              Icons.description_outlined,
-              color: AppPalette.primary,
-            ),
-          ),
-          ReportFilterAction(onPressed: _openFilter),
-          const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'keuntungan_filter',
+        tooltip: 'Filter',
+        backgroundColor: Colors.white,
+        foregroundColor: AppPalette.primary,
+        elevation: 4,
+        onPressed: _openFilter,
+        child: const Icon(Icons.tune_rounded),
+      ),
     );
   }
 

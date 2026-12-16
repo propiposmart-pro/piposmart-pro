@@ -186,7 +186,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                         width: 34,
                         height: 34,
                         child: Icon(
-                          Icons.arrow_back,
+                          Icons.chevron_left,
                           color: Colors.white,
                           size: 18,
                         ),

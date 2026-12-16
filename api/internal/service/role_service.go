@@ -113,6 +113,7 @@ func defaultReportPermissions() []string {
 		"read_service_summary",
 		"read_customer",
 		"read_debt",
+		"read_analisa_omset",
 	}
 }
 

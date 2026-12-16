@@ -11,7 +11,11 @@ class _PayrollPageSkeleton extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+        leading: const Icon(
+          Icons.chevron_left,
+          color: AppPalette.ink,
+          size: 20,
+        ),
         title: const Text(
           'Penggajian',
           style: TextStyle(
@@ -75,7 +79,11 @@ class _PayrollDetailSkeleton extends StatelessWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+        leading: const Icon(
+          Icons.chevron_left,
+          color: AppPalette.ink,
+          size: 20,
+        ),
         title: const Text(
           'Detail Penggajian',
           style: TextStyle(

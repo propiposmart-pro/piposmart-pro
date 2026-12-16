@@ -51,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _didWarmSecondaryAssets = false;
   final ScrollController _scrollController = ScrollController();
   bool _headerPinned = false;
+  Timer? _summaryTimer;
 
   void _onHomeScroll() {
     if (!mounted || !_scrollController.hasClients) return;
@@ -60,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _summaryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.removeListener(_onHomeScroll);
     _scrollController.dispose();
@@ -71,6 +73,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onHomeScroll);
+    // Pengaman: angka beranda diambil ulang berkala selama tab beranda aktif,
+    // jika event realtime (socket) dari transaksi atau pelunasan terlewat.
+    _summaryTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted || _currentIndex != _homeTabIndex) return;
+      context.read<AppProvider>().fetchDashboardSummary(forceRefresh: true);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = context.read<AuthProvider>();
       if (auth.actorType == 'pegawai') {

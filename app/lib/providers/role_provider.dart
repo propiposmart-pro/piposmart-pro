@@ -47,6 +47,7 @@ class RoleProvider extends ChangeNotifier {
     'read_service_summary': 'Lihat Ringkasan Layanan',
     'read_customer': 'Lihat Pelanggan',
     'read_debt': 'Lihat Piutang',
+    'read_analisa_omset': 'Lihat Analisa Omset',
   };
 
   static String moduleLabel(String key) =>

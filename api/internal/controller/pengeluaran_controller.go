@@ -2,7 +2,9 @@ package controller
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
@@ -87,6 +89,7 @@ func (ctrl *PengeluaranController) Create(c *gin.Context) {
 		return
 	}
 
+	invalidateExpenseCaches(outletID.(string))
 	utils.JSONResponse(c, http.StatusCreated, "Pengeluaran berhasil dicatat", p)
 }
 
@@ -155,6 +158,7 @@ func (ctrl *PengeluaranController) Update(c *gin.Context) {
 		return
 	}
 
+	invalidateExpenseCaches(outletID.(string))
 	utils.JSONResponse(c, 200, "Pengeluaran berhasil diperbarui", p)
 }
 
@@ -205,6 +209,7 @@ func (ctrl *PengeluaranController) Delete(c *gin.Context) {
 		return
 	}
 
+	invalidateExpenseCaches(outletID.(string))
 	utils.JSONResponse(c, 200, "Pengeluaran berhasil dihapus", nil)
 }
 
@@ -221,4 +226,14 @@ func parseExpenseDate(raw string) (time.Time, bool) {
 		}
 	}
 	return time.Time{}, false
+}
+
+// invalidateExpenseCaches menghapus cache yang memuat pengeluaran, supaya
+// beranda (Ringkasan Hari Ini) dan Ringkasan Penjualan langsung ikut berubah
+// tanpa menunggu TTL 5 menit.
+func invalidateExpenseCaches(outletID string) {
+	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID))
+	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s", outletID))
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID))
+	database.ClearCacheByPattern("report:*")
 }

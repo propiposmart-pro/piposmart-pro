@@ -23,7 +23,7 @@ class NotaPreviewPage extends StatelessWidget {
         backgroundColor: Colors.grey[200],
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black87, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
       ),

@@ -207,13 +207,14 @@ class HomeGreetingCard extends StatelessWidget {
               children: [
                 Text(
                   outletName.isEmpty
-                      ? 'Selamat ${_sapaanWaktu()}, Hai Juragan!'
-                      : 'Selamat ${_sapaanWaktu()}, Hai $outletName!',
-                  maxLines: 1,
+                      ? 'Selamat ${_sapaanWaktu()}, Juragan'
+                      : 'Selamat ${_sapaanWaktu()}, $outletName',
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 14,
+                    height: 1.3,
                     fontWeight: AppFont.w700,
                   ),
                 ),

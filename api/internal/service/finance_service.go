@@ -842,7 +842,15 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 				SELECT SUM(pg_total) 
 				FROM ac_pengeluaran 
 				WHERE pg_outlet = ? AND DATE(pg_tanggal) = dates.date
-			), 0) as expense 
+			), 0) as expense,
+			COALESCE((
+				SELECT SUM(dp4.dptr_jumlah_dp)
+				FROM ac_dp_transaksi dp4
+				JOIN ac_transaksi t4 ON t4.tr_id = dp4.dptr_transaksi
+				WHERE t4.tr_outlet = ? AND t4.tr_status_order = 'Batal'
+				  AND DATE(COALESCE(t4.tr_lastupdate, t4.tr_created)) = dates.date
+				  AND dp4.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
+			), 0) as refund
 		FROM (
 			SELECT DATE(tr_created) as date FROM ac_transaksi WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ? 
 			UNION 
@@ -851,6 +859,8 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			SELECT DATE(cdt_created) as date FROM ac_customer_deposit_cash_events WHERE cdt_outlet = ? AND cdt_created BETWEEN ? AND ?
 			UNION 
 			SELECT DATE(pg_tanggal) as date FROM ac_pengeluaran WHERE pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?
+			UNION
+			SELECT DATE(COALESCE(t5.tr_lastupdate, t5.tr_created)) as date FROM ac_transaksi t5 WHERE t5.tr_outlet = ? AND t5.tr_status_order = 'Batal' AND COALESCE(t5.tr_lastupdate, t5.tr_created) BETWEEN ? AND ?
 		) dates
 		ORDER BY dates.date DESC`
 
@@ -859,11 +869,13 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		Omset   float64 `gorm:"column:omset"`
 		Income  float64 `gorm:"column:income"`
 		Expense float64 `gorm:"column:expense"`
+		Refund  float64 `gorm:"column:refund"`
 	}
 
 	var rawHarian []dailyRow
 	s.db.Raw(queryHarian,
-		outletID, outletID, outletID, outletID,
+		outletID, outletID, outletID, outletID, outletID,
+		outletID, start, end,
 		outletID, start, end,
 		outletID, start, end,
 		outletID, start, end,
@@ -877,7 +889,8 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			"omset":     row.Omset,
 			"income":    row.Income,
 			"expense":   row.Expense,
-			"laba_rugi": row.Income - row.Expense,
+			"refund":    row.Refund,
+			"laba_rugi": row.Income - row.Expense - row.Refund,
 		})
 	}
 

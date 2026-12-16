@@ -81,6 +81,13 @@ class OperationalGrid extends StatelessWidget {
       route: '/tutorial',
       subscriptionExempt: true,
     ),
+    _HomeMenu(
+      label: 'Chat Bot',
+      icon: '$_pp/icons/ic3d_support.webp',
+      route: '/support-chat',
+      hasAccess: auth.actorType == 'user',
+      subscriptionExempt: true,
+    ),
   ];
 
   @override

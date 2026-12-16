@@ -635,7 +635,7 @@ class _OrderScreenState extends State<OrderScreen> {
         ),
       ),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+        icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
         onPressed: () {
           provider.endOrder();
           Navigator.pop(context);

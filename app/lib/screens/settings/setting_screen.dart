@@ -306,29 +306,16 @@ class _SettingScreenState extends State<SettingScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          "#LaundryCuanBisnisMaju",
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 15,
-                            fontWeight: AppFont.w500,
-                          ),
-                        ),
-                        const AppVersionText(
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 15,
-                            fontWeight: AppFont.w500,
-                          ),
-                        ),
-                      ],
+                    const Text(
+                      "#Teman Bertumbuh Pengusaha Laundry",
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 13,
+                        fontWeight: AppFont.w500,
+                      ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      "Teman Bertumbuh Pengusaha Laundry",
+                    const AppVersionText(
                       style: TextStyle(
                         color: Colors.grey,
                         fontSize: 13,

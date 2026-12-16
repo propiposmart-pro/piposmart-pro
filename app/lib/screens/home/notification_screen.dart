@@ -182,7 +182,7 @@ class _NotificationScreenState extends State<NotificationScreen>
       titleSpacing: 0,
       centerTitle: false,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppPalette.ink),
+        icon: const Icon(Icons.chevron_left, color: AppPalette.ink),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(

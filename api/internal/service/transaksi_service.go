@@ -903,8 +903,6 @@ func (s *TransaksiService) ProcessPayment(
 			return err
 		}
 
-		s.invalidateCache(trx.OutletID)
-
 		return nil
 	})
 
@@ -912,7 +910,10 @@ func (s *TransaksiService) ProcessPayment(
 		return err
 	}
 
+	// Cache beranda dihapus setelah commit, bukan di dalam transaksi, supaya
+	// request yang masuk di tengah transaksi tidak menyimpan angka lama.
 	if outletID != "" {
+		s.invalidateCache(outletID)
 		utils.AppHub.BroadcastToOutlet(outletID, gin.H{
 			"type":    "ORDER_UPDATED",
 			"message": fmt.Sprintf("Pembayaran transaksi %s berhasil diperbarui", trxID),

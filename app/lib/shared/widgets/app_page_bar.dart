@@ -19,7 +19,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
     this.isExporting = false,
     this.exportTooltip = 'Export laporan',
     this.actions,
-    this.backIcon = Icons.arrow_back,
+    this.backIcon = Icons.chevron_left,
   });
 
   @override
@@ -31,7 +31,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
       icon: Icon(
         backIcon,
         color: Colors.black87,
-        size: backIcon == Icons.arrow_back ? 20 : 28,
+        size: backIcon == Icons.chevron_left ? 20 : 28,
       ),
       onPressed: onBack ?? () => Navigator.maybePop(context),
     ),

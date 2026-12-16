@@ -12,7 +12,7 @@ class _CustomerAccessDenied extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.chevron_left),
         ),
         title: const Text('Pelanggan'),
         centerTitle: true,

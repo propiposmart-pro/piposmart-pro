@@ -418,7 +418,7 @@ class _TutorialScreenState extends State<TutorialScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, size: 22, color: Colors.black),
+          icon: const Icon(Icons.chevron_left, size: 22, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

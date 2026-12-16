@@ -396,7 +396,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       return const [];
     }
     const nav = {
-      'Kembali': Icons.arrow_back,
+      'Kembali': Icons.chevron_left,
       'Ganti topik': Icons.swap_horiz_rounded,
     };
     final options = all.where((o) => !nav.containsKey(o)).toList();

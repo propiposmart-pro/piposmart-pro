@@ -97,6 +97,7 @@ class AuthProvider extends ChangeNotifier {
       'read_service_summary',
       'read_customer',
       'read_debt',
+      'read_analisa_omset',
     ];
     return reportActions.any(canReadReportAction);
   }

@@ -17,6 +17,7 @@ class PiutangPeriodBar extends StatelessWidget {
       boxShadow: piutangShadow,
     ),
     child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(
           Icons.calendar_month_rounded,
@@ -24,27 +25,24 @@ class PiutangPeriodBar extends StatelessWidget {
           color: AppPalette.primary,
         ),
         const SizedBox(width: 10),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(
-                  text: 'Periode : ',
-                  style: TextStyle(color: AppPalette.muted),
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(
+                text: 'Periode : ',
+                style: TextStyle(color: AppPalette.muted),
+              ),
+              TextSpan(
+                text: periodLabel,
+                style: const TextStyle(
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
                 ),
-                TextSpan(
-                  text: periodLabel,
-                  style: const TextStyle(
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-              ],
-            ),
-            style: const TextStyle(fontSize: 12.5),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
+          style: const TextStyle(fontSize: 12.5),
+          maxLines: 1,
         ),
       ],
     ),

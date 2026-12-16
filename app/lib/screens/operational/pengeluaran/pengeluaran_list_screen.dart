@@ -278,7 +278,7 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
         titleSpacing: 0,
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back, size: 20),
+          icon: const Icon(Icons.chevron_left, size: 20),
           color: AppPalette.ink,
         ),
         title: const Text(
@@ -503,7 +503,7 @@ class _ExpenseAccessDenied extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.chevron_left),
         ),
         title: const Text('Pengeluaran'),
         centerTitle: true,

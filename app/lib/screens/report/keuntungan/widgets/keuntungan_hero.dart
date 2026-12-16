@@ -148,9 +148,10 @@ class KeuntunganHero extends StatelessWidget {
                       for (final e in segs)
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Container(
                                     width: 8,
@@ -171,16 +172,14 @@ class KeuntunganHero extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 3),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  keuntunganRp.format(e.$2),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: AppFont.w700,
-                                  ),
+                              Text(
+                                keuntunganRp.format(e.$2),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: AppFont.w700,
+                                  height: 1.25,
                                 ),
                               ),
                             ],

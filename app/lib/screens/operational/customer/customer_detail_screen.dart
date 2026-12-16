@@ -315,8 +315,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           else if (_ringkasanError != null)
             _ringkasanErrorTile()
           else ...[
-            line('Tanggal Transaksi Awal', _tgl(r['transaksi_awal'])),
-            line('Tanggal Transaksi Terakhir', _tgl(r['transaksi_terakhir'])),
+            line('Transaksi Pertama', _tgl(r['transaksi_awal'])),
+            line('Transaksi Terakhir', _tgl(r['transaksi_terakhir'])),
             line('Jumlah Transaksi', '${r['jumlah_transaksi'] ?? 0}'),
           ],
         ],

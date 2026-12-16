@@ -16,7 +16,7 @@ const _salesIcon = 'assets/asset_piposmartPro/icons/icon_wallet.webp';
 ///
 /// - Penjualan: nilai pesanan yang masuk hari ini (`penjualan`).
 /// - Pendapatan kotor: uang yang diterima hari ini (`pendapatan_hari_ini`).
-/// - Pendapatan bersih: pendapatan kotor dikurangi pengeluaran hari ini.
+/// - Pendapatan bersih: pendapatan kotor dikurangi pengeluaran dan pembatalan hari ini.
 class SummaryCard extends StatefulWidget {
   final VoidCallback? onOpenSummary;
   const SummaryCard({super.key, this.onOpenSummary});
@@ -62,8 +62,9 @@ class _SummaryCardState extends State<SummaryCard> {
 
     final sales = _num(summary?['penjualan']);
     final expenses = _num(summary?['pengeluaran']);
+    final cancelled = _num(summary?['pembatalan']);
     final gross = _num(summary?['pendapatan_hari_ini']);
-    final net = gross - expenses;
+    final net = gross - expenses - cancelled;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

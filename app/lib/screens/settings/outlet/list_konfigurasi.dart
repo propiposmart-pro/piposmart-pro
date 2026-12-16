@@ -106,7 +106,7 @@ class _KonfigurasiProfilOutletPageState
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -185,9 +185,7 @@ class _KonfigurasiProfilOutletPageState
           color: enabled ? Colors.white : const Color(0xFFF5F5F5),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: enabled
-                ? AppPalette.primaryBorder
-                : const Color(0xFFE5E7EB),
+            color: enabled ? AppPalette.primaryBorder : const Color(0xFFE5E7EB),
           ),
           boxShadow: enabled ? AppShadows.card : AppShadows.cardSoft,
         ),

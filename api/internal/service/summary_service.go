@@ -75,6 +75,17 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Select("COALESCE(SUM(pg_total), 0)").
 		Scan(&summary.Pengeluaran)
 
+	// 5. PEMBATALAN: uang yang sudah dibayar pada nota yang dibatalkan hari ini
+	// dianggap dikembalikan ke pelanggan (sama dengan laporan keuangan).
+	s.db.Raw(`
+		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
+		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
+		  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')`,
+		outletID, startDB, endDB).Scan(&summary.Pembatalan)
+
 	summary.ServerTime = now.Format("2006-01-02 15:04:05")
 
 	// Store in Cache (5 min TTL)

@@ -32,14 +32,14 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 10, color: AppPalette.muted),
+                style: const TextStyle(fontSize: 12, color: AppPalette.muted),
               ),
               Text(
                 v == null ? '-' : _fmt.format(v),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: AppFont.w700,
                   color: AppPalette.ink,
                 ),
@@ -119,7 +119,7 @@ class _OrderCard extends StatelessWidget {
                                     order.id,
                                     maxLines: 1,
                                     style: const TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 15,
                                       fontWeight: AppFont.w800,
                                       letterSpacing: 0.3,
                                       color: AppPalette.ink,
@@ -160,7 +160,7 @@ class _OrderCard extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 17,
                                     fontWeight: AppFont.w800,
                                     color: AppPalette.ink,
                                   ),
@@ -194,7 +194,7 @@ class _OrderCard extends StatelessWidget {
                                       const Text(
                                         'Layanan',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 13,
                                           color: AppPalette.muted,
                                         ),
                                       ),
@@ -202,7 +202,7 @@ class _OrderCard extends StatelessWidget {
                                       Text(
                                         '${order.layanan} layanan',
                                         style: const TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 15,
                                           fontWeight: AppFont.w700,
                                           color: AppPalette.ink,
                                         ),
@@ -223,7 +223,7 @@ class _OrderCard extends StatelessWidget {
                                       const Text(
                                         'Total',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 13,
                                           color: AppPalette.muted,
                                         ),
                                       ),
@@ -236,7 +236,7 @@ class _OrderCard extends StatelessWidget {
                                           ),
                                           maxLines: 1,
                                           style: const TextStyle(
-                                            fontSize: 15,
+                                            fontSize: 17,
                                             fontWeight: AppFont.w800,
                                             color: AppPalette.primary,
                                           ),
@@ -308,7 +308,7 @@ class _OrderCard extends StatelessWidget {
                                           ),
                                         ),
                                         textStyle: const TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 15,
                                           fontWeight: AppFont.w700,
                                         ),
                                       ),
@@ -333,7 +333,7 @@ class _OrderCard extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       textStyle: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 15,
                                         fontWeight: AppFont.w700,
                                       ),
                                     ),

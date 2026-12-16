@@ -615,6 +615,7 @@ func safeActionsForModule(module string) []string {
 			"read_home_summary", "read_daily_summary", "read_omset",
 			"read_pengeluaran", "read_pendapatan", "read_profit_loss",
 			"read_transaction", "read_service_summary", "read_customer", "read_debt",
+			"read_analisa_omset",
 		}
 	case "outlet":
 		return []string{"read"}

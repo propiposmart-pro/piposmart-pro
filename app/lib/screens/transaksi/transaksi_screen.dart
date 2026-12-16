@@ -523,7 +523,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       centerTitle: false,
       titleSpacing: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppPalette.ink),
+        icon: const Icon(Icons.chevron_left, color: AppPalette.ink),
         onPressed: () {
           if (_searching) {
             setState(() => _searching = false);
@@ -759,34 +759,43 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 const SizedBox(height: 60),
-                if (_error == null && _search.text.isEmpty && !_filter.active)
-                  Image.asset(
-                    MascotAssets.emptyTransaksi,
-                    width: 200,
-                    height: 200,
-                    fit: BoxFit.contain,
-                  )
-                else if (_error != null)
-                  const Icon(
-                    Icons.cloud_off_rounded,
-                    size: 48,
-                    color: AppPalette.muted,
-                  )
-                else
-                  Image.asset(
-                    MascotAssets.emptySearch,
-                    width: 200,
-                    height: 200,
-                    fit: BoxFit.contain,
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_error == null &&
+                          _search.text.isEmpty &&
+                          !_filter.active)
+                        Image.asset(
+                          MascotAssets.emptyTransaksi,
+                          width: 200,
+                          height: 200,
+                          fit: BoxFit.contain,
+                        )
+                      else if (_error != null)
+                        const Icon(
+                          Icons.cloud_off_rounded,
+                          size: 48,
+                          color: AppPalette.muted,
+                        )
+                      else
+                        Image.asset(
+                          MascotAssets.emptySearch,
+                          width: 200,
+                          height: 200,
+                          fit: BoxFit.contain,
+                        ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _error ??
+                            (_search.text.isNotEmpty || _filter.active
+                                ? 'Tidak ada transaksi yang cocok'
+                                : 'Belum ada transaksi di sini'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppPalette.muted),
+                      ),
+                    ],
                   ),
-                const SizedBox(height: 12),
-                Text(
-                  _error ??
-                      (_search.text.isNotEmpty || _filter.active
-                          ? 'Tidak ada transaksi yang cocok'
-                          : 'Belum ada transaksi di sini'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppPalette.muted),
                 ),
               ],
             )

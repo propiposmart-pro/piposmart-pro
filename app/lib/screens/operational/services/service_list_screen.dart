@@ -91,6 +91,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6F9),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: Column(
           children: [
@@ -165,26 +166,33 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
   Widget _buildHeader(bool canCreate, ServiceProvider provider) {
     return Container(
       color: Colors.white,
-      height: 56,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const Text(
-            'Kelola Layanan',
-            style: TextStyle(
-              color: Colors.black,
-              fontSize: 16,
-              fontWeight: AppFont.w800,
+      padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+      child: SizedBox(
+        height: 56,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Text(
+              'Kelola Layanan',
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: 16,
+                fontWeight: AppFont.w800,
+              ),
             ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
-              onPressed: () => Navigator.maybePop(context),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: const Icon(
+                  Icons.chevron_left,
+                  color: Colors.black,
+                  size: 20,
+                ),
+                onPressed: () => Navigator.maybePop(context),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

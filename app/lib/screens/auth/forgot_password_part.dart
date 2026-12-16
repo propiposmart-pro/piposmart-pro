@@ -248,7 +248,7 @@ extension ForgotPasswordUi on _ForgotPasswordScreenState {
                         width: 44,
                         height: 44,
                         child: Icon(
-                          Icons.arrow_back,
+                          Icons.chevron_left,
                           color: Colors.white,
                           size: 21,
                         ),

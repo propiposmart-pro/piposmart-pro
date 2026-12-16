@@ -76,7 +76,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppPalette.ink),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
