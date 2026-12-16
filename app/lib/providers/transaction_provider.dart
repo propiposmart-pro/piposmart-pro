@@ -157,6 +157,17 @@ class TransactionProvider extends ChangeNotifier {
   void endOrder() {
     _isOrderActive = false;
     _isEditLunas = false;
+    _pendingFotoSebelum = null;
+  }
+
+  // Foto sebelum dicuci yang dipilih saat buat pesanan. Diunggah setelah
+  // transaksi berhasil dibuat (butuh ID transaksi).
+  File? _pendingFotoSebelum;
+  File? get pendingFotoSebelum => _pendingFotoSebelum;
+
+  void setPendingFotoSebelum(File? file) {
+    _pendingFotoSebelum = file;
+    notifyListeners();
   }
 
   Customer? get selectedCustomer => _selectedCustomer;

@@ -39,6 +39,8 @@ type Outlet struct {
 	SkipProses         int `gorm:"column:ot_skip_proses;default:0" json:"ot_skip_proses"`
 	IsMetodePembayaran int `gorm:"column:ot_metode_pembayaran;default:1" json:"ot_metode_pembayaran"`
 	IsFiturDiskon      int `gorm:"column:ot_fitur_diskon;default:1" json:"ot_fitur_diskon"`
+	// Foto cucian: default mati, diaktifkan pemilik dari menu Outlet.
+	IsFotoCucian int `gorm:"column:ot_foto_cucian;default:0" json:"ot_foto_cucian"`
 
 	CreatedAt time.Time  `gorm:"column:ot_created;autoCreateTime;index:idx_outlet_owner_status_created,priority:3" json:"ot_created"`
 	UpdatedAt *time.Time `gorm:"column:ot_lastupdate;autoUpdateTime" json:"updated_at"`

@@ -344,15 +344,16 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                     height: 52,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF0F3),
+                      color: AppPalette.info.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppPalette.info.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Image.asset(
                       displayProducts.first.iconPath,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.local_laundry_service_outlined,
-                        color: AppPalette.primary,
-                      ),
+                      errorBuilder: (_, _, _) =>
+                          Icon(Icons.category_outlined, color: AppPalette.info),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -364,10 +365,10 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                           category.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: AppFont.w800,
-                            color: AppPalette.ink,
+                            color: AppPalette.info,
                           ),
                         ),
                         const SizedBox(height: 3),

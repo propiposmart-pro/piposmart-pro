@@ -20,6 +20,7 @@ class ModalPengaturanOutlet extends StatefulWidget {
 
 class _ModalPengaturanOutletState extends State<ModalPengaturanOutlet> {
   bool _skipProses = false;
+  bool _fotoCucian = false;
   bool _isLoading = false;
 
   @override
@@ -29,6 +30,7 @@ class _ModalPengaturanOutletState extends State<ModalPengaturanOutlet> {
     final profile = context.read<AppProvider>().outlet;
     if (profile != null) {
       _skipProses = profile.skipProses == 1;
+      _fotoCucian = profile.isFotoCucian == 1;
     } else {
       _skipProses = widget.initialSkipProses;
     }
@@ -44,6 +46,7 @@ class _ModalPengaturanOutletState extends State<ModalPengaturanOutlet> {
       // Mengirim 1 untuk aktif, 0 untuk tidak aktif
       final result = await provider.updateOutletProfile(
         skipProses: _skipProses ? 1 : 0,
+        isFotoCucian: _fotoCucian ? 1 : 0,
       );
 
       if (mounted) {
@@ -172,6 +175,49 @@ class _ModalPengaturanOutletState extends State<ModalPengaturanOutlet> {
                     Switch(
                       value: _skipProses,
                       onChanged: (value) => setState(() => _skipProses = value),
+                      activeColor: AppPalette.primary,
+                      activeTrackColor: AppPalette.primary.withValues(
+                        alpha: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+              // Foto cucian: aktifkan agar foto sebelum/sesudah dicuci bisa diunggah.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: _fotoCucian
+                      ? const Color(0xFFFFE4E1).withValues(alpha: 0.5)
+                      : const Color(0xFFF9F9F9),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _fotoCucian
+                        ? AppPalette.primary.withValues(alpha: 0.3)
+                        : Colors.grey.shade200,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _fotoCucian
+                          ? 'Foto Cucian Aktif'
+                          : 'Foto Cucian Tidak Aktif',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w700,
+                        color: _fotoCucian ? AppPalette.primary : Colors.grey,
+                      ),
+                    ),
+                    Switch(
+                      value: _fotoCucian,
+                      onChanged: (value) => setState(() => _fotoCucian = value),
                       activeColor: AppPalette.primary,
                       activeTrackColor: AppPalette.primary.withValues(
                         alpha: 0.3,

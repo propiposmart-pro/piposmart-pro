@@ -291,7 +291,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const SizedBox(height: 12),
         const RincianOrderWidget(),
         const SizedBox(height: 12),
-        const FotoCucianWidget(),
+        if (context.watch<AppProvider>().outlet?.isFotoCucian == 1) ...[
+          const FotoCucianWidget(),
+          const SizedBox(height: 12),
+        ],
         const SizedBox(height: 12),
         const StatusPembayaranWidget(),
         const SizedBox(height: 12),

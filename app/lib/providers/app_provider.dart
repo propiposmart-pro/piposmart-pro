@@ -374,6 +374,7 @@ class AppProvider extends ChangeNotifier {
     int? skipProses,
     int? isMetodePembayaran,
     int? isFiturDiskon,
+    int? isFotoCucian,
     File? imageFile,
   }) async {
     _isLoading = true;
@@ -421,6 +422,9 @@ class AppProvider extends ChangeNotifier {
       }
       if (isMetodePembayaran != null) {
         request.fields['metode_pembayaran'] = isMetodePembayaran.toString();
+      }
+      if (isFotoCucian != null) {
+        request.fields['foto_cucian'] = isFotoCucian.toString();
       }
       if (isFiturDiskon != null) {
         request.fields['fitur_diskon'] = isFiturDiskon.toString();

@@ -213,6 +213,9 @@ func (ctrl *OutletController) UpdateProfile(c *gin.Context) {
 	if diskon := c.PostForm("fitur_diskon"); diskon != "" {
 		updates["ot_fitur_diskon"] = diskon
 	}
+	if foto := c.PostForm("foto_cucian"); foto != "" {
+		updates["ot_foto_cucian"] = foto
+	}
 	if timezone := c.PostForm("timezone"); timezone != "" {
 		updates["ot_timezone"] = timezone
 	}

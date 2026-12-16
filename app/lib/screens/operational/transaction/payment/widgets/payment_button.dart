@@ -362,6 +362,29 @@ class PaymentBottomButton extends StatelessWidget {
 
     if (res['success'] == true) {
       final snapshot = res['snapshot'] as Map<String, dynamic>;
+
+      // Foto sebelum dicuci dari layar Buat Pesanan, diunggah ke transaksi baru.
+      final fotoSebelum = trxProvider.pendingFotoSebelum;
+      if (fotoSebelum != null) {
+        final trxMap = res['transaction'] as Map<String, dynamic>?;
+        final trxId =
+            '${trxMap?['id'] ?? trxMap?['tr_id'] ?? snapshot['tr_id'] ?? ''}';
+        if (trxId.isNotEmpty) {
+          final err = await trxProvider.uploadLaundryPhoto(
+            trxId,
+            'sebelum',
+            fotoSebelum,
+          );
+          if (err != null && context.mounted) {
+            CustomToast.show(
+              context,
+              message: 'Foto sebelum dicuci gagal diunggah: $err',
+              isError: true,
+            );
+          }
+        }
+        trxProvider.setPendingFotoSebelum(null);
+      }
       if (isNobuPayment) {
         final transaction = res['transaction'] as Map<String, dynamic>?;
         final orderId =

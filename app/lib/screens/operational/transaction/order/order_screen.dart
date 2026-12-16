@@ -1,5 +1,7 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/screens/operational/transaction/order/widgets/foto_sebelum_section.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/antar_jemput.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/modal_parfum_selection.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/optional_item_note_widget.dart';
@@ -242,6 +244,10 @@ class _OrderScreenState extends State<OrderScreen> {
               const RakSelector(),
               const SizedBox(height: 28),
               const OptionalItemsNotesWidget(showItems: false),
+              if (context.watch<AppProvider>().outlet?.isFotoCucian == 1) ...[
+                const SizedBox(height: 28),
+                const FotoSebelumSection(),
+              ],
             ],
           ),
         );
