@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/laporan_keuntungan_screen.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
@@ -52,6 +53,8 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final planLocked =
+        context.watch<SubscriptionProvider>().access?.canTransact == false;
 
     return Column(
       children: [
@@ -82,8 +85,9 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             height: 40,
           ),
           isLocked:
+              planLocked ||
               !auth.canReadReportAction('read_analisa_omset') &&
-              !auth.canReadReportAction('read_omset'),
+                  !auth.canReadReportAction('read_omset'),
           onTap: () => _navigateTo((token) => AnalisaOmsetScreen(token: token)),
         ),
         MenuReportTile(
@@ -106,7 +110,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_pendapatan'),
+          isLocked: planLocked || !auth.canReadReportAction('read_pendapatan'),
           onTap: () {
             Navigator.push(
               context,
@@ -124,7 +128,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_pendapatan'),
+          isLocked: planLocked || !auth.canReadReportAction('read_pendapatan'),
           onTap: () => _navigateTo((token) => const DepositReportScreen()),
         ),
         MenuReportTile(
@@ -135,7 +139,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_debt'),
+          isLocked: planLocked || !auth.canReadReportAction('read_debt'),
           onTap: () =>
               _navigateTo((token) => LaporanPiutangScreen(token: token)),
         ),
@@ -147,7 +151,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_profit_loss'),
+          isLocked: planLocked || !auth.canReadReportAction('read_profit_loss'),
           onTap: () =>
               _navigateTo((token) => LaporanLabaRugiScreen(token: token)),
         ),
@@ -159,7 +163,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_keuntungan'),
+          isLocked: planLocked || !auth.canReadReportAction('read_keuntungan'),
           onTap: () =>
               _navigateTo((token) => LaporanKeuntunganScreen(token: token)),
         ),

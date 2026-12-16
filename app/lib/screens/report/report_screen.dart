@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -280,6 +281,9 @@ class _ReportScreenState extends State<ReportScreen> {
       body: Consumer<ReportProvider>(
         builder: (context, provider, child) {
           final auth = context.watch<AuthProvider>();
+          final planLocked =
+              context.watch<SubscriptionProvider>().access?.canTransact ==
+              false;
           if (provider.isLoading && provider.dashboardSummary == null) {
             return const ReportDashboardSkeleton();
           }
@@ -333,7 +337,9 @@ class _ReportScreenState extends State<ReportScreen> {
                       width: 40,
                       height: 40,
                     ),
-                    isLocked: !auth.canReadReportAction('read_service_summary'),
+                    isLocked:
+                        planLocked ||
+                        !auth.canReadReportAction('read_service_summary'),
                     onTap: () =>
                         Navigator.pushNamed(context, '/service-report'),
                   ),
@@ -357,7 +363,9 @@ class _ReportScreenState extends State<ReportScreen> {
                       width: 40,
                       height: 40,
                     ),
-                    isLocked: !auth.canReadReportAction('read_customer'),
+                    isLocked:
+                        planLocked ||
+                        !auth.canReadReportAction('read_customer'),
                     onTap: () =>
                         Navigator.pushNamed(context, '/loyalty-report'),
                   ),

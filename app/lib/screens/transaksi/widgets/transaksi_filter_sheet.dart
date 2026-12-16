@@ -270,10 +270,21 @@ class _FilterSheetState extends State<_FilterSheet> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () => Navigator.pop(
-                        context,
-                        _Filter(type: _type, range: _range, preset: _preset),
-                      ),
+                      onPressed: () {
+                        if (_type != _DateType.created && _range == null) {
+                          CustomToast.show(
+                            context,
+                            message:
+                                'Pilih periode tanggal dulu agar filter ${_type.label} berfungsi.',
+                            isError: true,
+                          );
+                          return;
+                        }
+                        Navigator.pop(
+                          context,
+                          _Filter(type: _type, range: _range, preset: _preset),
+                        );
+                      },
                       child: const Text('Terapkan Filter'),
                     ),
                   ),

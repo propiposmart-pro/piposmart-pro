@@ -372,7 +372,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.add_circle_rounded,
-                size: 22,
+                size: 28,
                 color: AppPalette.primary,
               ),
             ],

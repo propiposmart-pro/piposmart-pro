@@ -301,22 +301,13 @@ class _MenuTile extends StatelessWidget {
                   ),
                 ),
                 if (locked)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppPalette.primaryBorder),
-                      ),
-                      child: const Icon(
-                        Icons.lock_rounded,
-                        size: 11,
-                        color: AppPalette.primary,
-                      ),
+                  const Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Icon(
+                      Icons.lock_outline_rounded,
+                      size: 13,
+                      color: Color(0xFFB0B5BD),
                     ),
                   ),
               ],
