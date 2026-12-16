@@ -127,15 +127,6 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
 	database.ClearCacheByPattern("report:*")
 	database.ClearCacheByPattern("customer:report:*")
-	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
-	database.ClearCacheByPattern("report:*")
-	database.ClearCacheByPattern("customer:report:*")
-	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
-	database.ClearCacheByPattern("report:*")
-	database.ClearCacheByPattern("customer:report:*")
-	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
-	database.ClearCacheByPattern("report:*")
-	database.ClearCacheByPattern("customer:report:*")
 
 	database.InvalidateCache(
 		fmt.Sprintf("summary:dashboard:%s", outletID.(string)),
