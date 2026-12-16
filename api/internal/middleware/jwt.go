@@ -160,7 +160,9 @@ func JWTAuth() gin.HandlerFunc {
 			}
 		}
 
-		if claims.OutletID != "" && OutletAccessChecker != nil && !isSubscriptionExempt(c.Request.Method, c.Request.URL.Path) {
+		exempt := isSubscriptionExempt(c.Request.Method, c.Request.URL.Path)
+		lockedReport := isSubscriptionLockedReport(c.Request.Method, c.Request.URL.Path)
+		if claims.OutletID != "" && OutletAccessChecker != nil && (!exempt || lockedReport) {
 			canAccess, err := OutletAccessChecker(claims.OutletID)
 			if err == nil && !canAccess {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
@@ -287,6 +289,31 @@ var subscriptionReadOnlyExemptPaths = map[string]bool{
 var subscriptionExemptPOSTPaths = map[string]bool{
 	"/api/v1/outlet/switch": true,
 	"/api/v1/transactions":  true,
+}
+
+// subscriptionLockedReportPrefixes: laporan yang dikunci saat langganan habis
+// walaupun grup route-nya termasuk pengecualian (penjualan, pengeluaran, dan
+// pelanggan tetap terbuka). Hanya berlaku untuk GET. Deposit tidak masuk daftar
+// ini karena endpoint-nya juga dipakai layar deposit pelanggan (kasir).
+var subscriptionLockedReportPrefixes = []string{
+	"/api/v1/finance/report-income",
+	"/api/v1/finance/report-piutang",
+	"/api/v1/finance/report-profit-loss",
+	"/api/v1/finance/omset-growth",
+	"/api/v1/report/services",
+	"/api/v1/report-customer/top",
+}
+
+func isSubscriptionLockedReport(method, path string) bool {
+	if method != http.MethodGet {
+		return false
+	}
+	for _, prefix := range subscriptionLockedReportPrefixes {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func isSubscriptionExempt(method, path string) bool {
