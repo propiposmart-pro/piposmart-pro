@@ -48,7 +48,9 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Scan(&summary.PendapatanHariIni)
 	var topUpIncome float64
 	s.db.Table("ac_customer_deposit_cash_events").
-		Where("cdt_outlet = ? AND cdt_event_type = 'TOP_UP' AND cdt_created BETWEEN ? AND ?", outletID, startDB, endDB).
+		// Semua event kas deposit: top up, koreksi kas, dan refund (negatif),
+		// sama dengan Ringkasan. Refund mengurangi uang yang dipegang outlet.
+		Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, startDB, endDB).
 		Select("COALESCE(SUM(cdt_total_paid), 0)").
 		Scan(&topUpIncome)
 	summary.PendapatanHariIni += topUpIncome
