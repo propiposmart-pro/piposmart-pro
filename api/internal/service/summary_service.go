@@ -26,12 +26,7 @@ func (s *SummaryService) getOutletLocation(outletID string) *time.Location {
 }
 
 func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummaryDTO, error) {
-	cacheKey := fmt.Sprintf("summary:dashboard:%s", outletID)
 	var summary model.HomeSummaryDTO
-
-	if database.GetCache(cacheKey, &summary) {
-		return summary, nil
-	}
 
 	loc := s.getOutletLocation(outletID)
 	now := time.Now().In(loc) // Gunakan waktu lokal outlet
@@ -87,9 +82,6 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		outletID, startDB, endDB).Scan(&summary.Pembatalan)
 
 	summary.ServerTime = now.Format("2006-01-02 15:04:05")
-
-	// Store in Cache (5 min TTL)
-	database.SetCache(cacheKey, summary, 5*time.Minute)
 
 	return summary, nil
 }
