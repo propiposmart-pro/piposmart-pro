@@ -194,7 +194,7 @@ func (s *FinanceService) getOmsetRangeSummaryFilteredRaw(outletID, start, end st
 	if !f.isActive() {
 		// Top up deposit tidak terkait nota, jadi dikosongkan saat filter aktif.
 		if err := s.db.Raw(`SELECT COALESCE(SUM(cdt_total_paid), 0) FROM ac_customer_deposit_cash_events
-		WHERE cdt_outlet = ? AND cdt_event_type = 'TOP_UP' AND DATE(cdt_created) BETWEEN ? AND ?`,
+		WHERE cdt_outlet = ? AND DATE(cdt_created) BETWEEN ? AND ?`,
 			outletID, start, end).Row().Scan(&res.Keuangan.TotalDeposit); err != nil {
 			return res, err
 		}
