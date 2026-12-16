@@ -100,7 +100,7 @@ class DiskonTicket extends StatelessWidget {
                   ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 18, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 18, 6),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
