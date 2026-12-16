@@ -209,11 +209,14 @@ class HomeGreetingCard extends StatelessWidget {
                   outletName.isEmpty
                       ? 'Selamat ${_sapaanWaktu()}, Juragan'
                       : 'Selamat ${_sapaanWaktu()}, $outletName',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  // Nama outlet bisa panjang. Biarkan kartu bertambah tinggi
+                  // secara natural agar nama tidak terpotong/menjadi ellipsis.
+                  maxLines: 3,
+                  softWrap: true,
+                  overflow: TextOverflow.visible,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: 13,
                     height: 1.3,
                     fontWeight: AppFont.w700,
                   ),

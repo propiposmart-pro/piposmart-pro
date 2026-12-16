@@ -41,6 +41,9 @@ class MainActivity : FlutterActivity() {
                     false -> listOf("com.whatsapp")
                     null -> listOf("com.whatsapp", "com.whatsapp.w4b")
                 }
+                val phone = call.argument<String>("phone")
+                    ?.filter { it.isDigit() }
+                    ?.takeIf { it.length >= 10 }
 
                 for (whatsappPackage in whatsappPackages) {
                     val intent = Intent(Intent.ACTION_SEND).apply {
@@ -48,6 +51,12 @@ class MainActivity : FlutterActivity() {
                         setPackage(whatsappPackage)
                         putExtra(Intent.EXTRA_STREAM, uri)
                         putExtra(Intent.EXTRA_TEXT, call.argument<String>("text").orEmpty())
+                        // WhatsApp memakai JID ini untuk membuka chat langsung
+                        // tanpa memaksa kasir mencari kontak secara manual.
+                        if (phone != null) {
+                            putExtra("jid", "$phone@s.whatsapp.net")
+                            putExtra("com.whatsapp.intent.extra.jid", "$phone@s.whatsapp.net")
+                        }
                         clipData = ClipData.newRawUri("Nota", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }

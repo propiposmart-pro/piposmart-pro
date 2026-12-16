@@ -3,6 +3,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/diskon_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
+import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/providers/notaprint_provider.dart';
 import 'package:piposmart_pro/providers/permission_provider.dart';
 import 'package:piposmart_pro/screens/home/home_screen.dart';
@@ -415,7 +416,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             'Nama Customer',
             '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}',
           ),
-          _buildDetailOrderRow('Detail Order', widget.orderDetail),
+          _buildOrderItems(),
           _buildDetailRow('Parfume', widget.perfume),
           _buildDetailRow('Tgl Masuk', widget.entryDate),
           _buildDetailRow('Est Selesai', widget.estimatedDate),
@@ -637,6 +638,82 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         ),
       ],
     );
+  }
+
+  Widget _buildOrderItems() {
+    final rawItems = widget.snapshot['cart_items'];
+    final items = rawItems is List
+        ? rawItems.whereType<CartItem>().toList()
+        : const <CartItem>[];
+
+    if (items.isEmpty) {
+      return _buildDetailOrderRow('Detail Order', widget.orderDetail);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2, bottom: 12),
+            child: Text(
+              'LAYANAN',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: AppFont.w800,
+                letterSpacing: 1.1,
+                color: Color(0xFF9AA4B2),
+              ),
+            ),
+          ),
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 13),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.serviceName,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.black87,
+                            fontWeight: AppFont.w600,
+                          ),
+                        ),
+                        Text(
+                          '(${item.duration} ${item.durationUnit})',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF777777),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${_formatQty(item.qty)} ${item.unit} × ${CurrencyFormatter.formatToRupiah(item.price)}',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatQty(double value) {
+    return value % 1 == 0
+        ? value.toInt().toString()
+        : value.toString().replaceFirst(RegExp(r'0+$'), '');
   }
 
   Widget _buildPriceRow(

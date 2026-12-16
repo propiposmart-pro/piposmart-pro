@@ -100,24 +100,28 @@ class OperationalGrid extends StatelessWidget {
         label: 'Pesanan',
         icon: '$_pp/icons/icon_delivery_cart.webp',
         onTap: onNewOrder,
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Layanan',
         icon: '$_pp/icons/icon_laundry_basket.webp',
         route: '/kelola-layanan',
         hasAccess: _canReadServices(auth),
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Pelanggan',
         icon: '$_pp/illustrations/illustration_employee.webp',
         route: '/customer-list',
         hasAccess: auth.canAccess('pelanggan', 'read'),
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Karyawan',
         icon: '$_pp/illustrations/illustration_laundry_worker.webp',
         route: '/pegawai-data',
         hasAccess: canManageOutlet || auth.canAccess('pegawai', 'read'),
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Outlet',
@@ -132,12 +136,16 @@ class OperationalGrid extends StatelessWidget {
         icon: '$_pp/icons/icon_coin_withdrawal.webp',
         route: '/expense-list',
         hasAccess: auth.canAccess('pengeluaran', 'read'),
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Laporan',
         icon: '$_pp/icons/icon_report_search.webp',
         route: '/laporan',
         hasAccess: auth.canReadAnyReport,
+        // Halaman daftar laporan tetap bisa dibuka; tile detail tetap
+        // memakai guard subscription masing-masing.
+        subscriptionExempt: true,
       ),
       _HomeMenu(
         label: 'Lainnya',

@@ -79,6 +79,7 @@ class SendNotaImage {
             'path': file.path,
             'isBusiness': isBusiness,
             'text': caption,
+            'phone': _normalizeWhatsAppPhone(customer?.phone),
           });
           return;
         } catch (_) {
@@ -105,6 +106,15 @@ class SendNotaImage {
       }
       debugPrint('Receipt share failed: $e');
     }
+  }
+
+  static String? _normalizeWhatsAppPhone(String? raw) {
+    if (raw == null) return null;
+    var phone = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (phone.startsWith('+')) phone = phone.substring(1);
+    if (phone.startsWith('0')) phone = '62${phone.substring(1)}';
+    if (!phone.startsWith('62') || phone.length < 10) return null;
+    return phone;
   }
 
   // Caption hanya pengantar singkat — rincian nota sudah tercetak di gambar,

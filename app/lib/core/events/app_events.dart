@@ -103,8 +103,12 @@ Timer? _orderStatusTimer;
 /// memicu event lokal DAN gema WebSocket hampir bersamaan; tanpa debounce,
 /// setiap provider yang mendengarkan mengambil ulang data dua kali (dan di
 /// jam ramai, ratusan perangkat per outlet melipatgandakan beban server).
-void notifyOrderStatusChanged() {
+void notifyOrderStatusChanged({bool immediate = false}) {
   _orderStatusTimer?.cancel();
+  if (immediate) {
+    if (!appEventBus.isClosed) appEventBus.add(OrderStatusChanged());
+    return;
+  }
   _orderStatusTimer = Timer(const Duration(milliseconds: 700), () {
     if (!appEventBus.isClosed) appEventBus.add(OrderStatusChanged());
   });

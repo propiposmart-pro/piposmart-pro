@@ -68,7 +68,7 @@ class FotoSebelumSection extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -87,8 +87,8 @@ class FotoSebelumSection extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: AppPalette.primarySoft,
                   borderRadius: BorderRadius.circular(12),
@@ -104,32 +104,35 @@ class FotoSebelumSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Foto Sebelum Dicuci',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Opsional. Disimpan ke pesanan setelah dibuat.',
-                      style: TextStyle(fontSize: 12, color: AppPalette.muted),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Foto Sebelum Dicuci',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFont.w800,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        _OptionalBadge(),
+                      ],
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
+          const SizedBox(height: 18),
+          Column(
             children: [
               GestureDetector(
                 onTap: () => _pick(context),
                 child: Container(
-                  width: 104,
-                  height: 104,
+                  width: double.infinity,
+                  height: 116,
                   decoration: BoxDecoration(
                     color: file == null
                         ? AppPalette.primarySoft.withValues(alpha: 0.5)
@@ -164,10 +167,11 @@ class FotoSebelumSection extends StatelessWidget {
                 ),
               ),
               if (file != null) ...[
-                const SizedBox(width: 12),
-                Expanded(
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Text(
                         'Foto siap diunggah',
@@ -210,6 +214,29 @@ class FotoSebelumSection extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _OptionalBadge extends StatelessWidget {
+  const _OptionalBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppPalette.surface,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: const Text(
+        'Opsional',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: AppFont.w700,
+          color: AppPalette.muted,
+        ),
       ),
     );
   }

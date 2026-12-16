@@ -123,7 +123,8 @@ class _RakSelectorState extends State<RakSelector> {
         (
           id: rak.id,
           label: rak.nama,
-          disabled: rak.terisi && selectedId != rak.id,
+          // Satu rak boleh dipakai beberapa cucian aktif sekaligus.
+          disabled: false,
           terisi: rak.terisi,
         ),
     ];
@@ -151,10 +152,6 @@ class _RakSelectorState extends State<RakSelector> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (option.terisi) ...[
-            const Icon(Icons.lock_rounded, size: 12),
-            const SizedBox(width: 4),
-          ],
           Flexible(
             child: Text(option.label, textAlign: TextAlign.center, maxLines: 2),
           ),
@@ -171,8 +168,7 @@ class _RakSelectorState extends State<RakSelector> {
         fontWeight: AppFont.w700,
         color: selected ? Colors.white : AppPalette.ink,
       ),
-      // Rak yang masih dipakai pesanan aktif tidak bisa dipilih.
-      onSelected: option.disabled ? null : (_) => provider.setRakId(option.id),
+      onSelected: (_) => provider.setRakId(option.id),
     );
   }
 }

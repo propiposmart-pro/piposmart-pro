@@ -21,7 +21,7 @@ var OutletStatusChecker func(outletID string) (bool, error)
 // Rute langganan & autentikasi tetap bisa diakses agar pengguna bisa perpanjang.
 var OutletAccessChecker func(outletID string) (bool, error)
 
-var subscriptionExemptPrefixes = []string{"/api/v1/subscriptions", "/api/v1/auth", "/api/v1/ws", "/api/v1/notifications"}
+var subscriptionExemptPrefixes = []string{"/api/v1/subscriptions", "/api/v1/auth", "/api/v1/ws", "/api/v1/notifications", "/api/v1/layanan", "/api/v1/pelanggan", "/api/v1/employees", "/api/v1/expenses"}
 
 type PegawaiSessionState struct {
 	TokenVersion    int
@@ -286,6 +286,7 @@ var subscriptionReadOnlyExemptPaths = map[string]bool{
 // (pindah ke outlet lain yang aktif).
 var subscriptionExemptPOSTPaths = map[string]bool{
 	"/api/v1/outlet/switch": true,
+	"/api/v1/transactions":  true,
 }
 
 func isSubscriptionExempt(method, path string) bool {

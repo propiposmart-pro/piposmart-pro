@@ -184,7 +184,7 @@ extension TransactionApi on TransactionProvider {
       if (response.statusCode == 200) {
         _paymentIdempotencyKeys.remove(transactionId);
         await fetchTransactionById(transactionId, silent: true);
-        notifyOrderStatusChanged();
+        notifyOrderStatusChanged(immediate: true);
         return _success('Pembayaran Berhasil');
       }
 
@@ -236,7 +236,7 @@ extension TransactionApi on TransactionProvider {
       if (response.statusCode == 200) {
         _paymentIdempotencyKeys.remove(transactionId);
         await fetchTransactionById(transactionId);
-        notifyOrderStatusChanged();
+        notifyOrderStatusChanged(immediate: true);
         _pendingOrder = null;
         return _success(data['message'] ?? 'Pelunasan berhasil');
       }
@@ -562,8 +562,13 @@ extension TransactionApi on TransactionProvider {
       snapshot['tr_id'] = trxData['tr_id'] ?? trxData['id'] ?? '';
     }
     _lastTransactionSnapshot = snapshot;
-    clearCart();
-    _pendingOrder = null;
+
+    // Jangan mengosongkan draft di sini. Setelah API berhasil, alur masih
+    // memproses foto/nota dan menampilkan halaman sukses. Mengosongkan cart
+    // terlalu dini membuat halaman Pembayaran sempat berubah menjadi
+    // "0 layanan" dan Rp 0 sebelum navigasi ke Pesanan Berhasil selesai.
+    // Pesanan baru akan memanggil startNewOrder(), yang mereset draft dengan
+    // aman setelah alur sukses selesai.
   }
 
   Map<String, dynamic> _buildSnapshot({String? kasirName}) {

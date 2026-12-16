@@ -55,6 +55,15 @@ class NotaPreviewWidget extends StatelessWidget {
         snapshot['customer_name']?.toString() ??
         snapshot['pelanggan']?.toString() ??
         '-';
+    final customerPhone =
+        (customer?.phone.isNotEmpty == true
+                ? customer!.phone
+                : snapshot['customer_phone'] ??
+                      snapshot['pelanggan_no_hp'] ??
+                      snapshot['no_hp'] ??
+                      '')
+            .toString()
+            .trim();
 
     final kasir =
         snapshot['tr_userupdate']?.toString() ??
@@ -327,6 +336,7 @@ class NotaPreviewWidget extends StatelessWidget {
 
               // ── Pelanggan (di text builder posisinya tepat setelah header/divider pertama) ──
               _row('Pelanggan', customerName, bold: true),
+              if (customerPhone.isNotEmpty) _row('No. WA', customerPhone),
               const Divider(height: 12),
 
               // ── Info transaksi ──
