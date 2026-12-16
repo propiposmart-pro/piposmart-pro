@@ -34,8 +34,8 @@ class HomeHeader extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(
-            width: 64,
-            height: 64,
+            width: 60,
+            height: 60,
             child: AppAssetImage(
               _monogram,
               fit: BoxFit.contain,

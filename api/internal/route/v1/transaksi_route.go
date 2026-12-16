@@ -23,18 +23,18 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	)
 	{
 		// CRUD & Finance
-		trx.POST("", ctrl.Create)
-		trx.GET("", ctrl.GetAll)
-		trx.GET("/performance", ctrl.GetAll)
-		trx.GET("/detail", ctrl.GetByID)
-		trx.GET("/nota-token", ctrl.NotaToken)
-		trx.POST("/payment", Idempotency(), ctrl.ProcessPayment)
-		trx.POST("/qris/nobu", controller.NewNobuController(service.NewNobuPaymentService(db)).GenerateQR)
-		trx.GET("/qris/nobu", controller.NewNobuController(service.NewNobuPaymentService(db)).QRStatus)
-		trx.PUT("/update", ctrl.Update)
-		trx.PATCH("/status/update", ctrl.UpdateStatus)
-		trx.POST("/photo", middleware.RateLimit("transaction-photo-upload", 30, time.Minute), ctrl.UploadPhoto)
-		trx.DELETE("/photo", ctrl.DeletePhoto)
+		trx.POST("", middleware.AuthPermission("transaksi", "create"), ctrl.Create)
+		trx.GET("", middleware.AuthPermission("transaksi", "read"), ctrl.GetAll)
+		trx.GET("/performance", middleware.AuthPermission("transaksi", "read"), ctrl.GetAll)
+		trx.GET("/detail", middleware.AuthPermission("transaksi", "read"), ctrl.GetByID)
+		trx.GET("/nota-token", middleware.AuthPermission("transaksi", "read"), ctrl.NotaToken)
+		trx.POST("/payment", middleware.AuthPermission("transaksi", "create"), Idempotency(), ctrl.ProcessPayment)
+		trx.POST("/qris/nobu", middleware.AuthPermission("transaksi", "create"), controller.NewNobuController(service.NewNobuPaymentService(db)).GenerateQR)
+		trx.GET("/qris/nobu", middleware.AuthPermission("transaksi", "read"), controller.NewNobuController(service.NewNobuPaymentService(db)).QRStatus)
+		trx.PUT("/update", middleware.AuthPermission("transaksi", "update"), ctrl.Update)
+		trx.PATCH("/status/update", middleware.AuthPermission("transaksi", "update_status"), ctrl.UpdateStatus)
+		trx.POST("/photo", middleware.AuthPermission("transaksi", "update"), middleware.RateLimit("transaction-photo-upload", 30, time.Minute), ctrl.UploadPhoto)
+		trx.DELETE("/photo", middleware.AuthPermission("transaksi", "update"), ctrl.DeletePhoto)
 		// Catatan:  bisa ditambahkan jika Service Update tersedia
 	}
 }

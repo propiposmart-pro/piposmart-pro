@@ -384,9 +384,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   key: _headerKey,
                                   child: const HomeHeader(),
                                 ),
-                                const SizedBox(height: 14),
-                                const HomeGreetingCard(),
                                 const SizedBox(height: 16),
+                                const HomeGreetingCard(),
+                                const SizedBox(height: 30),
                                 _HomeSection(
                                   child: KeyedSubtree(
                                     key: _incomeKey,
@@ -489,7 +489,7 @@ class _PinnedHomeHeader extends StatelessWidget {
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 12,
-        bottom: 12,
+        bottom: 6,
       ),
       decoration: const BoxDecoration(
         gradient: LinearGradient(

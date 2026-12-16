@@ -252,9 +252,13 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
   Widget _buildBody(TransactionProvider provider, TransactionModel trx) {
     final isBatal = trx.orderStatus == 'Batal';
-    final canCancel = trx.orderStatus == 'Diterima';
+    final canCancel =
+        trx.orderStatus == 'Diterima' || trx.orderStatus == 'Diproses';
     final belumLunas = trx.paymentStatus != 'Lunas' && !isBatal;
     final skipProses = context.watch<AppProvider>().outlet?.skipProses == 1;
+    final auth = context.watch<AuthProvider>();
+    final canUpdateStatus = auth.canAccess('transaksi', 'update_status');
+    final canPay = auth.canAccess('transaksi', 'create');
 
     return ListView(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
@@ -263,11 +267,20 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           currentStatus: trx.orderStatus,
           createdBy: trx.kasirName,
           skipProses: skipProses,
-          onLanjutkan: widget.readOnly
+          onLanjutkan: widget.readOnly || !canUpdateStatus
               ? null
               : () => _onLanjutkan(provider, trx),
         ),
         const SizedBox(height: 12),
+        if (belumLunas && canPay) ...[
+          _hasActiveNobuQr
+              ? _BayarButton(
+                  label: 'Lanjutkan Pembayaran QRIS',
+                  onBayar: () => _onLanjutkanQris(trx),
+                )
+              : _BayarButton(onBayar: () => _onBayar(provider, trx)),
+          const SizedBox(height: 12),
+        ],
         _CustomerSection(trx: trx),
         const SizedBox(height: 12),
         if (trx.items.isNotEmpty) _DetailLayananCard(trx: trx),
@@ -283,14 +296,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const StatusPembayaranWidget(),
         const SizedBox(height: 12),
         const MetodePembayaranWidget(),
-        const SizedBox(height: 12),
-        if (belumLunas)
-          _hasActiveNobuQr
-              ? _BayarButton(
-                  label: 'Lanjutkan Pembayaran QRIS',
-                  onBayar: () => _onLanjutkanQris(trx),
-                )
-              : _BayarButton(onBayar: () => _onBayar(provider, trx)),
         const SizedBox(height: 12),
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
@@ -430,12 +435,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     if (nextStatus == null) return;
 
     if (nextStatus == 'Selesai' && trx.paymentStatus != 'Lunas') {
-      CustomToast.show(
-        context,
-        message:
-            'Selesaikan pembayaran terlebih dahulu sebelum mengubah status ke Selesai.',
-        isError: true,
-      );
+      await _showBelumLunasDialog(provider, trx);
       return;
     }
 
@@ -461,6 +461,47 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   // ─── Dialogs ────────────────────────────────────────────────────────────────
+
+  Future<void> _showBelumLunasDialog(
+    TransactionProvider provider,
+    TransactionModel trx,
+  ) async {
+    final bayarQris = _hasActiveNobuQr;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Pembayaran Belum Lunas',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: AppFont.w700),
+        ),
+        content: const Text(
+          'Transaksi ini belum lunas. Selesaikan pembayaran terlebih dahulu sebelum mengubah status ke Selesai.',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              if (bayarQris) {
+                _onLanjutkanQris(trx);
+              } else {
+                _onBayar(provider, trx);
+              }
+            },
+            child: Text(bayarQris ? 'Lanjutkan Pembayaran' : 'Bayar Sekarang'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showBatalDialog(TransactionProvider provider, TransactionModel trx) {
     final alasanController = TextEditingController();

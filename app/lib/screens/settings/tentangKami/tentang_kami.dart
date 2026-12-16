@@ -258,6 +258,16 @@ class TentangKamiPage extends StatelessWidget {
                           const SizedBox(height: 12),
                         ],
 
+                        // YOUTUBE
+                        _contactItem(
+                          iconWidget: _brandIcon(FontAwesomeIcons.youtube),
+                          text: '@piposmartkasirlaundrypintar',
+                          onTap: () => _launchUrl(
+                            'https://youtube.com/@piposmartkasirlaundrypintar',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
                         // WEBSITE
                         if (website != null && website.isNotEmpty) ...[
                           _contactItem(

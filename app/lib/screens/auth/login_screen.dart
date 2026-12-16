@@ -325,8 +325,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   Align(
                                     alignment: Alignment.centerLeft,
                                     child: const AppBrandLogo(
-                                      width: 190,
-                                      height: 62,
+                                      width: 215,
+                                      height: 70,
                                       alignment: Alignment.centerLeft,
                                     ),
                                   ),
