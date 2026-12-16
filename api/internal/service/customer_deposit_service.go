@@ -30,6 +30,18 @@ const (
 	maxCustomerDepositKg     = 999999
 )
 
+// validDiscountPrecision: diskon rupiah harus bulat; diskon kiloan adalah
+// potongan dalam kg sehingga boleh sampai 2 desimal.
+func validDiscountPrecision(typ string, discount float64) bool {
+	if math.IsNaN(discount) || math.IsInf(discount, 0) {
+		return false
+	}
+	if typ == "KG" {
+		return math.Abs(discount*100-math.Round(discount*100)) <= 0.000001
+	}
+	return math.Abs(discount-math.Round(discount)) <= 0.000001
+}
+
 func validDepositPrecision(typ string, value, paid float64) bool {
 	if math.IsNaN(value) || math.IsInf(value, 0) || math.IsNaN(paid) || math.IsInf(paid, 0) {
 		return false
@@ -167,7 +179,7 @@ func (s *CustomerDepositService) TopUp(customerID, outletID, actorID, actorType,
 	if value <= 0 || paid < 0 || discount < 0 {
 		return model.CustomerDepositAccount{}, fmt.Errorf("nilai deposit tidak valid")
 	}
-	if !validDepositPrecision(typ, value, paid) || math.Abs(discount-math.Round(discount)) > 0.000001 {
+	if !validDepositPrecision(typ, value, paid) || !validDiscountPrecision(typ, discount) {
 		return model.CustomerDepositAccount{}, fmt.Errorf("rupiah dan kas harus bilangan bulat; kiloan maksimal 2 desimal")
 	}
 	if typ == "RUPIAH" && value > maxCustomerDepositRupiah {
