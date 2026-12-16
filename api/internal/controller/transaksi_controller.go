@@ -437,8 +437,8 @@ func (ctrl *TransaksiController) UploadPhoto(c *gin.Context) {
 	url, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
 		SubFolder: "transaksi/" + outletID,
 		Prefix:    kind,
-		MaxWidth:  800,
-		Quality:   60,
+		MaxWidth:  1024,
+		Quality:   70,
 	})
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())

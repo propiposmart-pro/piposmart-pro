@@ -355,9 +355,12 @@ extension TransactionApi on TransactionProvider {
       File compressed = file;
       for (final step in const [
         (maxWidth: 1024, quality: 70),
-        (maxWidth: 800, quality: 60),
-        (maxWidth: 800, quality: 45),
-        (maxWidth: 640, quality: 35),
+        (maxWidth: 1024, quality: 60),
+        (maxWidth: 1024, quality: 50),
+        (maxWidth: 900, quality: 50),
+        (maxWidth: 800, quality: 50),
+        (maxWidth: 800, quality: 40),
+        (maxWidth: 640, quality: 40),
       ]) {
         compressed = await UploadImageHelper.compressImage(
           file,
