@@ -44,13 +44,21 @@ jobs:
           if ! curl -fsS --max-time 15 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null "$URL"; then
             problems="API $NAME tidak sehat ($URL)."
           fi
+          if [ -z "$SSH_KEY" ]; then
+            problems="$problems SSH key server $NAME belum dikonfigurasi."
+            echo "::error::$problems"
+            exit 1
+          fi
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          used="$(ssh -o ConnectTimeout=15 root@"$SSH_HOST" "df --output=pcent / | tail -1" | tr -dc '0-9')"
+          if ! ssh-keyscan -T 15 -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null; then
+            problems="$problems SSH host server $NAME tidak bisa dijangkau."
+          fi
+          used="$(ssh -o BatchMode=yes -o ConnectTimeout=15 root@"$SSH_HOST" "df --output=pcent / | tail -1" 2>/tmp/monitor-ssh-error | tr -dc '0-9' || true)"
           if [ -z "$used" ]; then
-            problems="$problems Disk server $NAME tidak bisa dicek."
+            ssh_error="$(tr '\n' ' ' < /tmp/monitor-ssh-error | sed 's/[[:space:]]\+/ /g' | cut -c1-180)"
+            problems="$problems Disk server $NAME tidak bisa dicek${ssh_error:+ ($ssh_error)}."
           elif [ "$used" -ge "$DISK_LIMIT" ]; then
             problems="$problems Disk server $NAME terpakai $used%."
           fi
