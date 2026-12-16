@@ -48,7 +48,7 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Scan(&summary.PendapatanHariIni)
 	var topUpIncome float64
 	s.db.Table("ac_customer_deposit_cash_events").
-		Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, startDB, endDB).
+		Where("cdt_outlet = ? AND cdt_event_type = 'TOP_UP' AND cdt_created BETWEEN ? AND ?", outletID, startDB, endDB).
 		Select("COALESCE(SUM(cdt_total_paid), 0)").
 		Scan(&topUpIncome)
 	summary.PendapatanHariIni += topUpIncome
