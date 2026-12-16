@@ -350,12 +350,23 @@ extension TransactionApi on TransactionProvider {
   /// pesan error, atau null bila berhasil; detail dimuat ulang diam-diam.
   Future<String?> uploadLaundryPhoto(String id, String jenis, File file) async {
     try {
-      final compressed = await UploadImageHelper.compressImage(
-        file,
-        maxWidth: 1280,
-        quality: 80,
-        prefix: 'foto_$jenis',
-      );
+      // Target ukuran foto cucian ±100 KB: coba kombinasi lebar dan kualitas
+      // dari yang paling tajam ke paling kecil, berhenti saat sudah cukup kecil.
+      File compressed = file;
+      for (final step in const [
+        (maxWidth: 1024, quality: 70),
+        (maxWidth: 800, quality: 60),
+        (maxWidth: 800, quality: 45),
+        (maxWidth: 640, quality: 35),
+      ]) {
+        compressed = await UploadImageHelper.compressImage(
+          file,
+          maxWidth: step.maxWidth,
+          quality: step.quality,
+          prefix: 'foto_$jenis',
+        );
+        if (await compressed.length() <= 100 * 1024) break;
+      }
       final request = http.MultipartRequest(
         'POST',
         ApiClient.buildUri('${ApiEndpoints.transactions}/photo'),

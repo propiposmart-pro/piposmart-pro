@@ -14,27 +14,42 @@ class FotoSebelumSection extends StatelessWidget {
 
   Future<void> _pick(BuildContext context) async {
     final provider = context.read<TransactionProvider>();
-    final fromCamera = await showModalBottomSheet<bool>(
+    final fromCamera = await showDialog<bool>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Kamera'),
-              onTap: () => Navigator.pop(ctx, true),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Galeri'),
-              onTap: () => Navigator.pop(ctx, false),
-            ),
-          ],
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pilih sumber foto',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _SourceTile(
+                icon: Icons.photo_camera_outlined,
+                label: 'Kamera',
+                onTap: () => Navigator.pop(ctx, true),
+              ),
+              _SourceTile(
+                icon: Icons.photo_library_outlined,
+                label: 'Galeri',
+                onTap: () => Navigator.pop(ctx, false),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -51,70 +66,196 @@ class FotoSebelumSection extends StatelessWidget {
     final provider = context.watch<TransactionProvider>();
     final file = provider.pendingFotoSebelum;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Foto Sebelum Dicuci',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: AppFont.w700,
-            color: AppPalette.ink,
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFEDEFF3)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1B2A41).withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Opsional. Foto disimpan ke pesanan setelah pesanan dibuat.',
-          style: TextStyle(fontSize: 12.5, color: AppPalette.muted),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            GestureDetector(
-              onTap: () => _pick(context),
-              child: Container(
-                width: 96,
-                height: 96,
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFEDEFF3)),
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: file == null
-                    ? const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_a_photo_outlined,
-                            color: AppPalette.primary,
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Tambah foto',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppPalette.muted,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Image.file(file, fit: BoxFit.cover),
+                child: const Icon(
+                  Icons.photo_camera_outlined,
+                  color: AppPalette.primary,
+                  size: 22,
+                ),
               ),
-            ),
-            if (file != null) ...[
               const SizedBox(width: 12),
-              TextButton(
-                onPressed: () => provider.setPendingFotoSebelum(null),
-                child: const Text(
-                  'Hapus foto',
-                  style: TextStyle(color: AppPalette.primary),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Foto Sebelum Dicuci',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Opsional. Disimpan ke pesanan setelah dibuat.',
+                      style: TextStyle(fontSize: 12, color: AppPalette.muted),
+                    ),
+                  ],
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              GestureDetector(
+                onTap: () => _pick(context),
+                child: Container(
+                  width: 104,
+                  height: 104,
+                  decoration: BoxDecoration(
+                    color: file == null
+                        ? AppPalette.primarySoft.withValues(alpha: 0.5)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppPalette.primary.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: file == null
+                      ? const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_a_photo_outlined,
+                              color: AppPalette.primary,
+                              size: 26,
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Tambah foto',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: AppFont.w700,
+                                color: AppPalette.primary,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Image.file(file, fit: BoxFit.cover),
+                ),
+              ),
+              if (file != null) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Foto siap diunggah',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: AppFont.w700,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 44,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppPalette.primary,
+                            side: const BorderSide(
+                              color: AppPalette.primary,
+                              width: 1.5,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => provider.setPendingFotoSebelum(null),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Hapus foto',
+                            style: TextStyle(fontWeight: AppFont.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SourceTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SourceTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppPalette.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: AppPalette.primary, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: AppFont.w700,
+                color: AppPalette.ink,
+              ),
+            ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
