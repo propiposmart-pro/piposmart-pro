@@ -277,9 +277,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               CustomBottomNav(
                 currentIndex: _currentIndex,
                 onTap: (index) {
-                  // Beranda dan Akun tetap bisa dibuka saat langganan habis;
-                  // tab layanan lain diblokir.
+                  // Beranda, Transaksi, Status, dan Akun tetap bisa dibuka
+                  // saat trial atau paket langganan sudah habis.
                   if (index != _homeTabIndex &&
+                      index != 1 &&
+                      index != 2 &&
                       index != _accountTabIndex &&
                       blockIfSubscriptionExpired(context)) {
                     return;

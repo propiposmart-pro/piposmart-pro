@@ -353,7 +353,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
         padding: EdgeInsets.all(4),
         child: Icon(
           Icons.add_circle_rounded,
-          size: 26,
+          size: 32,
           color: AppPalette.primary,
         ),
       );
@@ -379,8 +379,8 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(icon, size: 16, color: AppPalette.primary),
+          padding: const EdgeInsets.all(8),
+          child: Icon(icon, size: 22, color: AppPalette.primary),
         ),
       );
     }
