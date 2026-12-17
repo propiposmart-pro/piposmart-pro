@@ -252,7 +252,9 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          fmt.format(deposit),
+                          customer.hasDeposit
+                              ? customer.depositSummary
+                              : fmt.format(deposit),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: AppFont.w800,

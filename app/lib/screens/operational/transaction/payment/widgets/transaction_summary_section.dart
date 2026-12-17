@@ -107,7 +107,7 @@ class _TransactionSummarySectionState extends State<TransactionSummarySection> {
             height: 64,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppPalette.primarySoft,
+              color: const Color(0xFFF3F4F6),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Image.asset(

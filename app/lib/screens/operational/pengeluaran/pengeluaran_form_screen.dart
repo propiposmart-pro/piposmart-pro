@@ -897,9 +897,10 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
       borderRadius: BorderRadius.circular(12),
       onTap: _choosePhoto,
       child: Container(
+        width: double.infinity,
         height: hasPhoto ? 220 : 130,
         decoration: BoxDecoration(
-          color: hasPhoto ? Colors.white : AppPalette.primarySoft,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: AppPalette.primary.withValues(alpha: 0.6),

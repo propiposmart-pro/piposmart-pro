@@ -237,104 +237,146 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
               ),
             ],
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 60,
-                height: 60,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFE9ED),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFFFD3DC)),
-                ),
-                child: Image.asset(
-                  product.iconPath,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.local_laundry_service_rounded,
-                    color: AppPalette.primary,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F6F8),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFEEF0F4)),
+                    ),
+                    child: Image.asset(
+                      product.iconPath,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.local_laundry_service_rounded,
+                        color: AppPalette.primary,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppPalette.primarySoft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        categoryName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: AppFont.w800,
-                          color: AppPalette.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      product.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: AppPalette.muted,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F3F6),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
                           child: Text(
-                            '${product.duration} ${product.durationUnit}'
-                            '${minOrder != null ? '  ·  Min ${_fmtQty(minOrder)} $unit' : ''}',
+                            categoryName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 10.5,
+                              fontWeight: AppFont.w800,
+                              color: AppPalette.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          product.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: AppFont.w800,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 13,
                               color: AppPalette.muted,
                             ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                '${product.duration} ${product.durationUnit}'
+                                '${minOrder != null ? '  ·  Min ${_fmtQty(minOrder)} $unit' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppPalette.muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${CurrencyFormatter.formatToRupiah(product.price)} / $unit',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: AppFont.w800,
+                            color: AppPalette.primary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${CurrencyFormatter.formatToRupiah(product.price)} / $unit',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.primary,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (!selected)
+                    _buildCardAction(categoryName, product, trx, inCart, unit),
+                ],
               ),
-              const SizedBox(width: 8),
-              const SizedBox(width: 8),
-              _buildCardAction(categoryName, product, trx, inCart, unit),
+              if (selected) ...[
+                const SizedBox(height: 10),
+                _buildQtyBar(categoryName, product, trx, inCart, unit),
+              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Bar jumlah di bawah kartu saat layanan sudah dipilih, dengan label
+  /// "Ubah jumlah" supaya jelas bahwa jumlahnya bisa diedit.
+  Widget _buildQtyBar(
+    String categoryName,
+    ServiceProduct product,
+    TransactionProvider trx,
+    double inCart,
+    String unit,
+  ) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F6F8),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Ubah jumlah',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: AppFont.w700,
+                color: AppPalette.muted,
+              ),
+            ),
+          ),
+          _buildCardAction(categoryName, product, trx, inCart, unit),
+        ],
       ),
     );
   }
@@ -374,13 +416,31 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
       }
     }
 
-    Widget stepBtn(IconData icon, VoidCallback onTap) {
+    final double? minOrder = product.minimalOrder;
+    final bool atMin = minOrder != null && inCart <= minOrder;
+
+    Widget roundBtn(IconData icon, VoidCallback? onTap, {required bool solid}) {
       return InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(icon, size: 22, color: AppPalette.primary),
+        child: Container(
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: solid ? AppPalette.primary : Colors.white,
+            shape: BoxShape.circle,
+            border: solid ? null : Border.all(color: const Color(0xFFD9DEE7)),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: solid
+                ? Colors.white
+                : (onTap == null
+                      ? const Color(0xFFB8BFCC)
+                      : const Color(0xFF6B7280)),
+          ),
         ),
       );
     }
@@ -388,20 +448,32 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        stepBtn(Icons.remove_circle_outline_rounded, () => change(-1)),
-        ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 44),
+        roundBtn(
+          Icons.remove_rounded,
+          atMin ? null : () => change(-1),
+          solid: false,
+        ),
+        const SizedBox(width: 8),
+        Container(
+          constraints: const BoxConstraints(minWidth: 64),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFD9DEE7)),
+          ),
           child: Text(
             '${_fmtQty(inCart)} $unit',
-            textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: AppFont.w800,
-              color: AppPalette.primary,
+              color: AppPalette.ink,
             ),
           ),
         ),
-        stepBtn(Icons.add_circle_rounded, () => change(1)),
+        const SizedBox(width: 8),
+        roundBtn(Icons.add_rounded, () => change(1), solid: true),
       ],
     );
   }

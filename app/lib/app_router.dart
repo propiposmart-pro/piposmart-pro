@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/help/pusat_bantuan_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/screens/settings/support_chat_screen.dart';
 import 'dart:io';
@@ -69,6 +70,7 @@ class AppRouter {
     '/kelola-role': (context) => const RoleListScreen(),
     '/membership': (context) => const MembershipScreen(),
     '/tutorial': (context) => const TutorialScreen(),
+    '/pusat-bantuan': (context) => const PusatBantuanScreen(),
     // Rute lama (koin/aktivasi/add-on) diarahkan ke membership.
     '/aktivasi-akun': (context) => const MembershipScreen(),
     '/coin-management': (context) => const MembershipScreen(),

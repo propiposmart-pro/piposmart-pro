@@ -220,8 +220,8 @@ class _HistoryItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.primaryLight,
@@ -230,8 +230,8 @@ class _HistoryItem extends StatelessWidget {
                 child: Center(
                   child: AppAssetImage(
                     _iconPathForLog(),
-                    width: 24,
-                    height: 24,
+                    width: 34,
+                    height: 34,
                   ),
                 ),
               ),

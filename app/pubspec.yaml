@@ -92,6 +92,7 @@ flutter:
     - assets/
     - assets/asset_piposmartPro/
     - assets/asset_piposmartPro/icons/
+    - assets/asset_piposmartPro/icons/nav/
     - assets/asset_piposmartPro/illustrations/
     - assets/asset_piposmartPro/avatars/
     - assets/asset_piposmartPro/mascots/

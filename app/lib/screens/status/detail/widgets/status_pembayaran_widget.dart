@@ -47,111 +47,114 @@ class StatusPembayaranWidget extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Rincian Pembayaran',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: AppFont.w800,
-                        color: Color(0xFF1A1A2E),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Rincian Pembayaran',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: AppFont.w800,
+                          color: Color(0xFF1A1A2E),
+                        ),
                       ),
-                    ),
-                    _StatusBadge(status: trx.paymentStatus, isLunas: isLunas),
-                  ],
+                      _StatusBadge(status: trx.paymentStatus, isLunas: isLunas),
+                    ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1, color: AppColors.border),
-
-              _SummaryRow(
-                label: 'Harga Pesanan',
-                value: 'Rp ${AppHelpers.formatNumber(hargaPesanan.round())}',
-              ),
-
-              if (hasJemput)
-                _SummaryRow(
-                  label: 'Biaya Jemput',
-                  value:
-                      'Rp ${AppHelpers.formatNumber(trx.jemputBiaya.round())}',
-                  valueColor: Colors.blue,
-                ),
-
-              if (hasAntar)
-                _SummaryRow(
-                  label: 'Biaya Antar',
-                  value:
-                      'Rp ${AppHelpers.formatNumber(trx.antarBiaya.round())}',
-                  valueColor: Colors.deepPurple,
-                ),
-
-              if (hasDiskon)
-                _SummaryRow(
-                  label: trx.diskon?.isPercentage == true
-                      ? 'Potongan Diskon (${trx.diskon!.formattedPercentage})'
-                      : 'Potongan Diskon',
-                  value:
-                      '- Rp ${AppHelpers.formatNumber(potonganDiskon.round())}',
-                  valueColor: Colors.green,
-                ),
-
-              if (hasRounding)
-                _SummaryRow(
-                  label: 'Pembulatan',
-                  value:
-                      '${roundingAmount > 0 ? "+ " : "- "}Rp ${AppHelpers.formatNumber(roundingAmount.abs().round())}',
-                  valueColor: Colors.blueGrey,
-                ),
-
-              const Divider(height: 1, color: AppColors.border),
-
-              _SummaryRow(
-                label: 'Total Tagihan',
-                value: 'Rp ${AppHelpers.formatNumber(totalAkhir.round())}',
-                labelBold: true,
-                valueFontSize: 16,
-                valueColor: AppColors.primary,
-              ),
-
-              if (hasDP) ...[
                 const Divider(height: 1, color: AppColors.border),
+
                 _SummaryRow(
-                  label: isLunas ? 'Telah Dibayar' : 'DP Dibayar',
-                  value: '- Rp ${AppHelpers.formatNumber(dpAmount.round())}',
-                  valueColor: Colors.green,
+                  label: 'Harga Pesanan',
+                  value: 'Rp ${AppHelpers.formatNumber(hargaPesanan.round())}',
                 ),
-                if (hasOutstandingOrChange) ...[
+
+                if (hasJemput)
+                  _SummaryRow(
+                    label: 'Biaya Jemput',
+                    value:
+                        'Rp ${AppHelpers.formatNumber(trx.jemputBiaya.round())}',
+                    valueColor: Colors.blue,
+                  ),
+
+                if (hasAntar)
+                  _SummaryRow(
+                    label: 'Biaya Antar',
+                    value:
+                        'Rp ${AppHelpers.formatNumber(trx.antarBiaya.round())}',
+                    valueColor: Colors.deepPurple,
+                  ),
+
+                if (hasDiskon)
+                  _SummaryRow(
+                    label: trx.diskon?.isPercentage == true
+                        ? 'Potongan Diskon (${trx.diskon!.formattedPercentage})'
+                        : 'Potongan Diskon',
+                    value:
+                        '- Rp ${AppHelpers.formatNumber(potonganDiskon.round())}',
+                    valueColor: Colors.green,
+                  ),
+
+                if (hasRounding)
+                  _SummaryRow(
+                    label: 'Pembulatan',
+                    value:
+                        '${roundingAmount > 0 ? "+ " : "- "}Rp ${AppHelpers.formatNumber(roundingAmount.abs().round())}',
+                    valueColor: Colors.blueGrey,
+                  ),
+
+                const Divider(height: 1, color: AppColors.border),
+
+                _SummaryRow(
+                  label: 'Total Tagihan',
+                  value: 'Rp ${AppHelpers.formatNumber(totalAkhir.round())}',
+                  labelBold: true,
+                  valueFontSize: 16,
+                  valueColor: AppColors.primary,
+                ),
+
+                if (hasDP) ...[
                   const Divider(height: 1, color: AppColors.border),
                   _SummaryRow(
-                    label: isLunas ? 'Kembalian' : 'Sisa Tagihan',
-                    value:
-                        'Rp ${AppHelpers.formatNumber(sisaBayar.abs().round())}',
-                    valueColor: isLunas ? Colors.blue : AppColors.primary,
+                    label: isLunas ? 'Telah Dibayar' : 'DP Dibayar',
+                    value: '- Rp ${AppHelpers.formatNumber(dpAmount.round())}',
+                    valueColor: Colors.green,
+                  ),
+                  if (hasOutstandingOrChange) ...[
+                    const Divider(height: 1, color: AppColors.border),
+                    _SummaryRow(
+                      label: isLunas ? 'Kembalian' : 'Sisa Tagihan',
+                      value:
+                          'Rp ${AppHelpers.formatNumber(sisaBayar.abs().round())}',
+                      valueColor: isLunas ? Colors.blue : AppColors.primary,
+                      labelBold: true,
+                      valueFontSize: 14,
+                      highlight: !isLunas,
+                    ),
+                  ],
+                ],
+                if (!hasDP && !isLunas && totalAkhir > 0) ...[
+                  const Divider(height: 1, color: AppColors.border),
+                  _SummaryRow(
+                    label: 'Sisa Tagihan',
+                    value: 'Rp ${AppHelpers.formatNumber(totalAkhir.round())}',
+                    valueColor: AppColors.primary,
                     labelBold: true,
                     valueFontSize: 14,
-                    highlight: !isLunas,
+                    highlight: true,
                   ),
                 ],
               ],
-              if (!hasDP && !isLunas && totalAkhir > 0) ...[
-                const Divider(height: 1, color: AppColors.border),
-                _SummaryRow(
-                  label: 'Sisa Tagihan',
-                  value: 'Rp ${AppHelpers.formatNumber(totalAkhir.round())}',
-                  valueColor: AppColors.primary,
-                  labelBold: true,
-                  valueFontSize: 14,
-                  highlight: true,
-                ),
-              ],
-            ],
+            ),
           ),
         );
       },

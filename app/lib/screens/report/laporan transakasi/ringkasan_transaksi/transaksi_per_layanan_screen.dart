@@ -462,8 +462,6 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _statusRowCard(),
-            const SizedBox(height: 14),
             LayananHeroCard(
               header: header,
               loading: false,
@@ -471,6 +469,8 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
             ),
             const SizedBox(height: 14),
             LayananSummaryCard(header: header),
+            const SizedBox(height: 14),
+            _statusRowCard(),
             if (items.isNotEmpty) ...[
               const SizedBox(height: 22),
               _sectionHeader(Icons.insights_rounded, 'Analisis'),

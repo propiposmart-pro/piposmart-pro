@@ -77,10 +77,10 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
           }),
         ),
         MenuReportTile(
-          title: "Analisa Omset",
-          subtitle: "Pertumbuhan omset per bulan dan grafiknya",
+          title: "Laporan Analisa Omset",
+          subtitle: "Pertumbuhan omset per bulan",
           image: Image.asset(
-            'assets/laporan/ic_omset.webp',
+            'assets/laporan/ic_analisa_omset.webp',
             width: 40,
             height: 40,
           ),
@@ -92,7 +92,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
         ),
         MenuReportTile(
           title: "Laporan Pengeluaran",
-          subtitle: "Rincian pengeluaran operasional per periode",
+          subtitle: "Pengeluaran operasional",
           image: Image.asset(
             'assets/laporan/ic_pengeluaran.webp',
             width: 40,
@@ -104,7 +104,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
         ),
         MenuReportTile(
           title: "Laporan Pendapatan",
-          subtitle: "Rincian uang masuk per metode pembayaran",
+          subtitle: "Uang masuk per metode bayar",
           image: Image.asset(
             'assets/laporan/ic_pendapatan.webp',
             width: 40,
@@ -157,9 +157,9 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
         ),
         MenuReportTile(
           title: "Laporan Keuntungan",
-          subtitle: "Pendapatan bersih setelah beban operasional",
+          subtitle: "Pendapatan bersih usaha",
           image: Image.asset(
-            'assets/laporan/ic_laporan_transaksi.webp',
+            'assets/laporan/ic_laporan_keuntungan.webp',
             width: 40,
             height: 40,
           ),

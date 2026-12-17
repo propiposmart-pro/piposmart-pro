@@ -35,7 +35,7 @@ class CustomBottomNav extends StatelessWidget {
         ],
       ),
       child: BottomAppBar(
-        height: _navBarHeight(context),
+        height: navBarHeight(context),
         color: Colors.white,
         elevation: 0,
         padding: EdgeInsets.zero,
@@ -136,7 +136,7 @@ double _navIconSize(String label) => switch (label) {
 
 /// Tinggi bar bawah yang ikut membesar saat font user diperbesar,
 /// supaya label menu tidak terpotong.
-double _navBarHeight(BuildContext context) {
+double navBarHeight(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
   return math.max(72, 46 + scale * 12 * 1.3 + 12);
 }

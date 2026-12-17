@@ -1,6 +1,7 @@
 import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/utils/assets_utils.dart';
 import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/providers/work_log_provider.dart';
@@ -75,6 +76,11 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
           title: 'Menyelesaikan Pesanan',
           color: AppPalette.success,
           asset: AppImages.icSelesai,
+        ),
+        WorkLogStage.payment => (
+          title: 'Pelunasan Transaksi',
+          color: AppPalette.success,
+          asset: AppImages.icPelunasan,
         ),
         WorkLogStage.cancelled => (
           title: 'Membatalkan Pesanan',
@@ -379,7 +385,7 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
           Padding(
             padding: const EdgeInsets.only(top: 24),
             child: EmptyStateWidget(
-              icon: Icons.assignment_outlined,
+              imagePath: MascotAssets.emptyTransaksi,
               title: workLog.searchQuery.isNotEmpty
                   ? 'Tidak ditemukan'
                   : 'Tidak ada aktivitas',

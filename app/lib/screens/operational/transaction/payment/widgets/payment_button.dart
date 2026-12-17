@@ -62,6 +62,11 @@ class PaymentBottomButton extends StatelessWidget {
         appProvider.outlet?.isMetodePembayaran == 1;
     // Transaksi tetap diperbolehkan setelah trial/paket berakhir.
     final canSubmit = _canProceed(isPaymentFeatureActive);
+    // Metode pembayaran wajib hanya untuk Lunas atau Bayar DP.
+    // Pesanan belum lunas (tanpa DP) boleh disimpan tanpa metode.
+    final needsPaymentMethod =
+        (isLunasMode || provider.isPaidStatus || provider.payWithDP) &&
+        provider.selectedPaymentMethod == null;
 
     final String bottomLabel;
     if (isLunasMode) {
@@ -121,21 +126,48 @@ class PaymentBottomButton extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            LoadingButton(
-              height: 58,
-              borderRadius: 18,
-              icon: Icons.shopping_bag_outlined,
-              label:
-                  (isLunasMode || provider.isPaidStatus) &&
-                      provider.selectedPaymentMethod == null
-                  ? 'Pilih Metode Pembayaran'
-                  : (isLunasMode || provider.isPaidStatus)
-                  ? 'Konfirmasi Pelunasan'
-                  : 'Buat Pesanan',
-              isLoading: provider.isLoading,
-              isDisabled: !canSubmit || provider.isLoading,
-              onPressed: () => _handlePayment(context),
-            ),
+            if (needsPaymentMethod)
+              OutlinedButton(
+                onPressed: () => _handlePayment(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(58),
+                  foregroundColor: AppPalette.primary,
+                  side: const BorderSide(color: AppPalette.primary, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.shopping_bag_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Pilih Metode Pembayaran',
+                      style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+                    ),
+                  ],
+                ),
+              )
+            else
+              LoadingButton(
+                height: 58,
+                borderRadius: 18,
+                icon: Icons.shopping_bag_outlined,
+                label:
+                    (isLunasMode || provider.isPaidStatus) &&
+                        provider.selectedPaymentMethod == null
+                    ? 'Pilih Metode Pembayaran'
+                    : (isLunasMode || provider.isPaidStatus)
+                    ? 'Konfirmasi Pelunasan'
+                    : 'Buat Pesanan',
+                isLoading: provider.isLoading,
+                // Tombol tetap bisa ditekan saat metode belum dipilih, supaya
+                // pengingat muncul (lihat _handlePayment).
+                isDisabled:
+                    (!canSubmit && !needsPaymentMethod) || provider.isLoading,
+                onPressed: () => _handlePayment(context),
+              ),
           ],
         ),
       ),
@@ -153,8 +185,17 @@ class PaymentBottomButton extends StatelessWidget {
     final isPaymentFeatureActive =
         context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
     final selectedMethod = trxProvider.selectedPaymentMethod;
-    if ((trxProvider.isLunasMode || trxProvider.isPaidStatus) &&
-        selectedMethod == null) {
+    final needsMethodNow =
+        (trxProvider.isLunasMode ||
+            trxProvider.isPaidStatus ||
+            trxProvider.payWithDP) &&
+        selectedMethod == null;
+    if (isPaymentFeatureActive && needsMethodNow) {
+      CustomToast.show(
+        context,
+        message: 'Pilih metode pembayaran terlebih dahulu',
+        isError: true,
+      );
       final target = paymentMethodKey?.currentContext;
       if (target != null) {
         await Scrollable.ensureVisible(
@@ -170,15 +211,6 @@ class PaymentBottomButton extends StatelessWidget {
         !trxProvider.isLunasMode &&
         !trxProvider.isPaidStatus &&
         !trxProvider.payWithDP;
-
-    if (isPaymentFeatureActive && !isPiutangMurni && selectedMethod == null) {
-      CustomToast.show(
-        context,
-        message: 'Silakan pilih metode pembayaran!',
-        isError: true,
-      );
-      return;
-    }
 
     if (!trxProvider.isLunasMode &&
         trxProvider.payWithDP &&

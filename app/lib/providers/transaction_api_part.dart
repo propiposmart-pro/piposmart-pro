@@ -29,8 +29,20 @@ extension TransactionApi on TransactionProvider {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final createdTotal = grandTotal;
+        // Uang yang langsung diterima saat nota dibuat (DP atau tunai) juga
+        // langsung masuk pendapatan; pemakaian deposit tidak dihitung.
+        final isDepositMethod =
+            _selectedPaymentMethod?.id.startsWith('DEPOSIT_') ?? false;
+        final receivedNow = _dpAmount > 0
+            ? _dpAmount
+            : (_isCashPayment
+                  ? (_cashReceived < totalToPay ? _cashReceived : totalToPay)
+                  : 0.0);
         _handleCreateSuccess(data, snapshot);
         appEventBus.add(SalesOptimistic(createdTotal));
+        if (!isDepositMethod && receivedNow > 0) {
+          appEventBus.add(IncomeOptimistic(receivedNow.toDouble()));
+        }
         notifyOrderStatusChanged();
         return {
           'success': true,

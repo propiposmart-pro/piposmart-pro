@@ -21,7 +21,6 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'widgets/pendapatan_income_search_field.dart';
 import 'widgets/pendapatan_income_chip.dart';
 import 'widgets/pendapatan_payment_method_chip.dart';
-import 'widgets/pendapatan_income_info_line.dart';
 import 'widgets/pendapatan_sticky_header_delegate.dart';
 
 class LaporanPendapatanDetailScreen extends StatefulWidget {
@@ -347,145 +346,180 @@ class _LaporanPendapatanDetailScreenState
     final String paymentDate = DateFormat(
       'dd MMM yyyy',
     ).format(tx.tanggalPembayaran);
-    final String transactionDate = DateFormat(
-      'dd MMM yyyy',
-    ).format(tx.tanggalTransaksi);
 
+    const divider = Color(0xFFD5DBE5);
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.black.withValues(alpha: 0.04),
-          width: 1.5,
-        ),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFEEF0F4)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Color(0x0D000000),
+            blurRadius: 16,
+            offset: Offset(0, 6),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            _openTransaction(tx);
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 15, 16, 13),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Baris 1: nomor transaksi dan badge tipe.
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    isDeposit ? tx.paymentType : tx.transactionId,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: AppFont.w800,
+                      letterSpacing: 0.3,
+                      color: Color(0xFF2C3E50),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PendapatanIncomeChip(
+                label: tx.paymentType.toUpperCase(),
+                color: typeColor,
+                bgColor: typeBgColor,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // Baris 2: nama pelanggan dan nominal bayar.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tx.pelangganNama,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: AppFont.w800,
+                    color: Color(0xFF2C3E50),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _fmt.format(tx.nominalBayar),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: AppFont.w800,
+                  color: kPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          PendapatanPaymentMethodChip(
+            label: tx.metodeNama,
+            assetPath: assetPath,
+          ),
+          const SizedBox(height: 10),
+          // Baris 3: tanggal dan nota/saldo dalam satu kotak bergaris.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: divider, width: 1.2),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tx.pelangganNama,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isDeposit ? activityLabel : 'Dibayar',
                         style: const TextStyle(
-                          fontSize: 15.5,
+                          fontSize: 13,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        paymentDate,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: AppFont.w700,
+                          color: Color(0xFF2C3E50),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 36,
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  color: divider,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        isDeposit ? 'Saldo' : 'Nota',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isDeposit
+                            ? _depositBalance(tx)
+                            : _fmt.format(tx.totalAkhir),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 14,
                           fontWeight: AppFont.w800,
                           color: Color(0xFF2C3E50),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _fmt.format(tx.nominalBayar),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFont.w800,
-                        color: kPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    PendapatanIncomeChip(
-                      label: tx.paymentType.toUpperCase(),
-                      color: typeColor,
-                      bgColor: typeBgColor,
-                    ),
-                    const SizedBox(width: 6),
-                    PendapatanPaymentMethodChip(
-                      label: tx.metodeNama,
-                      assetPath: assetPath,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: PendapatanIncomeInfoLine(
-                        icon: Icons.calendar_today_rounded,
-                        text: isDeposit
-                            ? '$activityLabel $paymentDate'
-                            : 'Dibayar $paymentDate',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: PendapatanIncomeInfoLine(
-                        icon: Icons.receipt_long_rounded,
-                        text: isDeposit
-                            ? 'Deposit ${tx.depositType.toUpperCase() == 'KG' ? 'Kiloan' : 'Rupiah'}'
-                            : 'TRX $transactionDate',
-                      ),
-                    ),
-                  ],
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: Color(0xFFF2E8E4)),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        isDeposit ? tx.paymentType : tx.transactionId,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: AppFont.w700,
-                          color: Color(0xFFAAA09B),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      isDeposit
-                          ? 'Saldo: ${_depositBalance(tx)}'
-                          : 'Nota: ${_fmt.format(tx.totalAkhir)}',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: AppFont.w800,
-                        color: Color(0xFF9B908B),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 12,
-                      color: Color(0xFFAAA09B),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 12),
+          // Tombol lihat detail.
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                _openTransaction(tx);
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kPrimary,
+                side: const BorderSide(color: kPrimary, width: 1.2),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Lihat detail',
+                style: TextStyle(fontSize: 14, fontWeight: AppFont.w700),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -213,7 +213,7 @@ class _JemputAntarWidgetState extends State<JemputAntarWidget> {
                           ),
                         ),
                         if (_data.jemputEnabled) const SizedBox(height: 4),
-                        const Divider(height: 24),
+                        const SizedBox(height: 10),
                         _buildServiceRow(
                           icon: Icons.north_east_rounded,
                           iconColor: _primaryColor,
@@ -379,39 +379,76 @@ class _JemputAntarWidgetState extends State<JemputAntarWidget> {
     required bool enabled,
     required ValueChanged<bool> onToggle,
   }) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: iconBg,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: iconColor, size: 20),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(fontSize: 14, color: Colors.black87),
-              ),
-              Text(
-                subtitle,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-              ),
-            ],
+    return InkWell(
+      onTap: () => onToggle(!enabled),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        decoration: BoxDecoration(
+          color: enabled
+              ? _primaryColor.withValues(alpha: 0.05)
+              : const Color(0xFFF7F8FA),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: enabled
+                ? _primaryColor.withValues(alpha: 0.25)
+                : const Color(0xFFEEF0F4),
           ),
         ),
-        Switch(
-          value: enabled,
-          onChanged: onToggle,
-          activeThumbColor: _primaryColor,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: enabled ? _primaryColor : const Color(0xFFD9DEE7),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: enabled ? Colors.white : const Color(0xFF6B7280),
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF2C3E50),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF8A94A6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: enabled,
+              onChanged: onToggle,
+              activeThumbColor: Colors.white,
+              activeTrackColor: _primaryColor,
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: const Color(0xFFD9DEE7),
+              trackOutlineColor: const WidgetStatePropertyAll(
+                Colors.transparent,
+              ),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

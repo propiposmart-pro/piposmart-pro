@@ -21,7 +21,7 @@ class DepositActivityOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 17, 18, 16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: AppPalette.heroGradient,
@@ -55,30 +55,30 @@ class DepositActivityOverviewCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 5),
-          Text(
-            balance,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 27,
-              fontWeight: AppFont.w900,
-              letterSpacing: -.4,
-            ),
-          ),
+          const SizedBox(height: 10),
+          _amount(balance, big: true),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              _metric('Top up', topUp, const Color(0xFF7BE0B2)),
-              const SizedBox(width: 24),
-              _metric('Terpakai', usage, const Color(0xFFFFB4A9)),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _statTile('Top up', topUp, const Color(0xFF7BE0B2)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _statTile('Terpakai', usage, const Color(0xFFFFB4A9)),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(10),
+              color: Colors.white.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
@@ -92,7 +92,7 @@ class DepositActivityOverviewCard extends StatelessWidget {
                   period,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: AppFont.w700,
                   ),
                 ),
@@ -104,7 +104,77 @@ class DepositActivityOverviewCard extends StatelessWidget {
     );
   }
 
-  Widget _metric(String label, String value, Color color) => Expanded(
+  /// Rupiah dan satuan (kg) dalam satu baris teks, satuan lebih kecil.
+  Widget _amount(
+    String value, {
+    required bool big,
+    Color color = Colors.white,
+  }) {
+    final parts = value.replaceAll('Kilogram', 'Kg').split(' + ');
+    final rupiah = parts.first;
+    final satuan = parts.length > 1 ? parts.sublist(1).join(' + ') : null;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: rupiah,
+            style: TextStyle(
+              color: color,
+              fontSize: big ? 26 : 15,
+              fontWeight: AppFont.w900,
+              letterSpacing: big ? -.4 : 0,
+            ),
+          ),
+          if (satuan != null)
+            TextSpan(
+              text: '  + $satuan',
+              style: TextStyle(
+                color: big ? Colors.white : color,
+                fontSize: big ? 15 : 12,
+                fontWeight: AppFont.w700,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Isi kotak: rupiah di baris pertama, kg di baris kedua (tidak dipotong).
+  Widget _tileValue(String value, Color color) {
+    final parts = value.replaceAll('Kilogram', 'Kg').split(' + ');
+    final rupiah = parts.first;
+    final satuan = parts.length > 1 ? parts.sublist(1).join(' + ') : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          rupiah,
+          style: TextStyle(
+            color: color,
+            fontSize: 15,
+            fontWeight: AppFont.w900,
+          ),
+        ),
+        if (satuan != null)
+          Text(
+            '+ $satuan',
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: AppFont.w700,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _statTile(String label, String value, Color color) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(14),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -112,17 +182,8 @@ class DepositActivityOverviewCard extends StatelessWidget {
           label,
           style: const TextStyle(color: Colors.white70, fontSize: 11),
         ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: color,
-            fontSize: 15,
-            fontWeight: AppFont.w800,
-          ),
-        ),
+        const SizedBox(height: 4),
+        _tileValue(value, color),
       ],
     ),
   );

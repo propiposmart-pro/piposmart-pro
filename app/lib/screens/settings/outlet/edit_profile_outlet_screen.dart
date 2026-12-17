@@ -733,6 +733,8 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
     );
     if (selected != null && mounted) {
       setState(() => _outletLocation = selected);
+      // Tombol SAVE AREA langsung menyimpan lokasi ke server.
+      _handleUpdate();
     }
   }
 

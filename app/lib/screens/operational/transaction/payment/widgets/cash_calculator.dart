@@ -78,13 +78,14 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
   /// Saran nominal di atas total: pembulatan ke 10.000, 50.000, dan 100.000.
   List<double> _suggestions() {
     final total = widget.grandTotal;
-    final values = <double>{};
+    final values = <double>{50000.0, 100000.0};
     for (final step in [10000.0, 50000.0, 100000.0]) {
       final rounded = (total / step).ceil() * step;
       if (rounded > total) values.add(rounded);
     }
     final sorted = values.toList()..sort();
-    return sorted.take(3).toList();
+    // 2 pilihan + "Uang Pas" + "Lainnya" = 4 chip (2 kolom x 2 baris).
+    return sorted.take(2).toList();
   }
 
   Widget _chip({
@@ -102,10 +103,11 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppPalette.primary : Colors.white,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected ? AppPalette.primary : Colors.grey.shade300,
+            width: selected ? 1.5 : 1,
           ),
         ),
         child: FittedBox(
@@ -116,7 +118,7 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: AppFont.w700,
-              color: selected ? Colors.white : Colors.grey.shade800,
+              color: selected ? AppPalette.primary : Colors.grey.shade800,
             ),
           ),
         ),

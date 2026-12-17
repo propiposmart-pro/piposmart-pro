@@ -254,6 +254,10 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return Scaffold(
       backgroundColor: AppPalette.surface,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left_rounded, size: 30),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: const Text('Membership Outlet'),
         backgroundColor: AppPalette.surface,
         surfaceTintColor: Colors.transparent,

@@ -207,12 +207,12 @@ class _MenuCard extends StatelessWidget {
             border: Border.all(color: const Color(0xFFEDEFF3), width: 1.2),
             boxShadow: AppShadows.cardSoft,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: data.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),

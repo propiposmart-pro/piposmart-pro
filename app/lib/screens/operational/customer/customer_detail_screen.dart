@@ -582,11 +582,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           color: Color(0xFFFFE5DD),
           shape: BoxShape.circle,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
+        child: ClipOval(
           child: Image.asset(
             customerAvatarAsset(customer.gender),
-            fit: BoxFit.contain,
+            width: 56,
+            height: 56,
+            fit: BoxFit.cover,
           ),
         ),
       ),

@@ -210,18 +210,109 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     if (!mounted) return;
 
     if (kirimWa == true) {
-      await _sendWhatsApp();
+      final isBusiness = await _pilihAkunWa();
+      if (isBusiness == null || !mounted) return;
+      await _sendWhatsApp(isBusiness: isBusiness);
     }
+  }
+
+  /// Pilih WhatsApp biasa atau WhatsApp Business. Opsi yang tidak terpasang
+  /// ditandai dan tidak bisa dipilih. Mengembalikan null jika dibatalkan.
+  Future<bool?> _pilihAkunWa() async {
+    final provider = context.read<NotaPrintProvider>();
+    final installed = await provider.checkInstalledWaApps();
+    if (!mounted) return null;
+
+    return showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        Widget tile({
+          required String title,
+          required String subtitle,
+          required IconData icon,
+          required bool available,
+          required bool isBusiness,
+        }) {
+          return ListTile(
+            leading: Icon(
+              icon,
+              color: available ? const Color(0xFF25D366) : Colors.grey,
+            ),
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              available ? subtitle : 'Tidak terpasang di perangkat ini',
+              style: const TextStyle(fontSize: 12),
+            ),
+            onTap: () {
+              if (available) {
+                Navigator.pop(ctx, isBusiness);
+                return;
+              }
+              // Tutup pilihan dulu agar toast tampil di atas layar utama.
+              Navigator.pop(ctx);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                CustomToast.show(
+                  context,
+                  message: isBusiness
+                      ? 'WhatsApp Business tidak ada'
+                      : 'WhatsApp tidak ada',
+                  isError: true,
+                );
+              });
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Kirim lewat aplikasi',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                tile(
+                  title: 'WhatsApp',
+                  subtitle: 'Akun WhatsApp biasa',
+                  icon: Icons.chat_rounded,
+                  available: installed.hasPersonal,
+                  isBusiness: false,
+                ),
+                tile(
+                  title: 'WhatsApp Business',
+                  subtitle: 'Akun bisnis',
+                  icon: Icons.storefront_rounded,
+                  available: installed.hasBusiness,
+                  isBusiness: true,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   // ─── KIRIM VIA WHATSAPP ──────────────────────────────────────────────────
 
-  Future<void> _sendWhatsApp() async {
+  Future<void> _sendWhatsApp({bool isBusiness = false}) async {
     await SendNotaImage.share(
       context: context,
       snapshot: widget.snapshot,
       customer: widget.customer,
       nota: widget.nota,
+      isBusiness: isBusiness,
       directToWhatsApp: true,
     );
   }
@@ -559,11 +650,18 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         const SizedBox(width: 16),
         Expanded(
           flex: 5,
-          child: Text(
-            value,
-            style: TextStyle(fontSize: 13, color: valueColor ?? Colors.black87),
-            textAlign: TextAlign.right,
-            softWrap: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              value,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 13,
+                color: valueColor ?? Colors.black87,
+              ),
+            ),
           ),
         ),
       ],

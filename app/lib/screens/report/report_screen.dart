@@ -330,8 +330,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(height: 6),
                   const _GroupLabel('Transaksi & Pelanggan'),
                   MenuReportTile(
-                    title: "Ringkasan Transaksi Per Layanan",
-                    subtitle: "Rekap transaksi untuk setiap layanan",
+                    title: "Ringkasan Layanan",
+                    subtitle: "Rekap transaksi per layanan",
                     image: const AppAssetImage(
                       'assets/laporan/ic_ringkasan_layanan.webp',
                       width: 40,
@@ -345,7 +345,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   MenuReportTile(
                     title: "Laporan Pelanggan",
-                    subtitle: "Detail pelanggan dan analisa pertumbuhan",
+                    subtitle: "Detail & pertumbuhan pelanggan",
                     image: const AppAssetImage(
                       'assets/laporan/ic_laporan_pelanggan.webp',
                       width: 40,
@@ -357,7 +357,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   MenuReportTile(
                     title: "Loyalitas Pelanggan",
-                    subtitle: "Peringkat pelanggan paling loyal per periode",
+                    subtitle: "Pelanggan paling loyal",
                     image: const AppAssetImage(
                       'assets/laporan/ic_loyalitas_pelanggan.webp',
                       width: 40,

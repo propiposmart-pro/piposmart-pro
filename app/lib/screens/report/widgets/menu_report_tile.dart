@@ -66,7 +66,7 @@ class _MenuReportTileState extends State<MenuReportTile> {
                           height: 48,
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF6F6F6),
+                            color: Colors.transparent,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: widget.image,

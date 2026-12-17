@@ -134,9 +134,7 @@ class FotoSebelumSection extends StatelessWidget {
                   width: double.infinity,
                   height: 116,
                   decoration: BoxDecoration(
-                    color: file == null
-                        ? AppPalette.primarySoft.withValues(alpha: 0.5)
-                        : Colors.white,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: AppPalette.primary.withValues(alpha: 0.25),

@@ -89,7 +89,12 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          40 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           _sectionCard(child: _profileRow(emp)),
           const SizedBox(height: 16),

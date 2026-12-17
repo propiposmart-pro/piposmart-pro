@@ -263,9 +263,10 @@ class _ConfirmationDialogContent extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryLight,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
               shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFE5E7EB)),
             ),
             child: Center(
               child: AppAssetImage(nextStatusIcon, width: 30, height: 30),
@@ -388,15 +389,15 @@ class _StepItem extends StatelessWidget {
       children: [
         AnimatedContainer(
           duration: const Duration(milliseconds: 300),
-          width: 52,
-          height: 52,
+          width: 56,
+          height: 56,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isHighlighted
-                ? AppColors.primaryLight
-                : Colors.grey.shade100,
+            color: Colors.white,
             border: Border.all(
-              color: isHighlighted ? AppColors.primary : Colors.grey.shade300,
+              color: isHighlighted
+                  ? AppColors.primary
+                  : const Color(0xFFE5E7EB),
               width: isHighlighted ? 2 : 1.5,
             ),
             boxShadow: isActive && !isBatal
@@ -435,7 +436,7 @@ class _StepItem extends StatelessWidget {
                       0,
                     ])
                   : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-              child: AppAssetImage(iconPath, width: 26, height: 26),
+              child: AppAssetImage(iconPath, width: 34, height: 34),
             ),
           ),
         ),

@@ -827,8 +827,8 @@ class PermissionProvider extends ChangeNotifier {
     }
   }
 
-  /// Cetak label cucian: judul besar di tengah, isi tebal dan lebih tinggi
-  /// rata kiri dengan kolom sejajar, garis penuh atas dan bawah, tanpa footer.
+  /// Cetak label cucian: judul besar, semua isi rata tengah, nilai tebal,
+  /// garis penuh atas dan bawah, tanpa footer.
   Future<Map<String, dynamic>> printLabel({
     required String title,
     required List<MapEntry<String, String>> fields,
@@ -859,34 +859,17 @@ class PermissionProvider extends ChangeNotifier {
       bytes.addAll([0x1D, 0x21, 0x00]);
       bytes.addAll([0x1B, 0x45, 0x00]);
 
-      // Garis dan isi: rata kiri.
-      bytes.addAll([0x1B, 0x61, 0x00]);
+      // Garis dan isi: rata tengah.
+      bytes.addAll([0x1B, 0x61, 0x01]);
       bytes.addAll(_safeUtf8Encode(rule));
 
       for (final field in fields) {
-        // Harga: satu baris seperti total, label di kiri dan nominal di kanan.
-        if (field.key == LabelTextBuilder.bigFieldKey) {
-          final int gap = lineChars - field.key.length - field.value.length;
-          bytes.addAll([0x1B, 0x45, 0x01]);
-          bytes.addAll([0x1D, 0x21, 0x01]);
-          if (gap >= 1) {
-            bytes.addAll(
-              _safeUtf8Encode('${field.key}${' ' * gap}${field.value}\n'),
-            );
-          } else {
-            bytes.addAll(_safeUtf8Encode('${field.key}\n${field.value}\n'));
-          }
-          bytes.addAll([0x1D, 0x21, 0x00]);
-          bytes.addAll([0x1B, 0x45, 0x00]);
-          continue;
-        }
-
         // Label kecil dan tidak tebal.
         bytes.addAll([0x1B, 0x45, 0x00]);
         bytes.addAll([0x1D, 0x21, 0x00]);
         bytes.addAll(_safeUtf8Encode('${field.key}\n'));
 
-        // Nilai besar dan tebal. Harga dibuat paling besar.
+        // Nilai tebal. Harga dibuat paling besar.
         final bool isBig = field.key == LabelTextBuilder.bigFieldKey;
         final int valueSize = isBig ? 0x11 : 0x01;
         final int valueChars = isBig ? lineChars ~/ 2 : lineChars;

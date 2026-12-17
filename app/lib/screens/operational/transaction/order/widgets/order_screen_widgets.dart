@@ -6,155 +6,163 @@ extension _OrderScreenWidgets on _OrderScreenState {
     final hasDeposit = customer?.hasDeposit == true;
     final isBirthday = customer?.isBirthdayToday == true;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    void openPicker() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const CustomerSelectionScreen()),
+      );
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE9ECF1)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1F2A44).withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+        onTap: canChange ? openPicker : null,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE9ECF1)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF1F2A44).withValues(alpha: 0.04),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          if (customer != null)
-            ClipOval(
-              child: Image.asset(
-                customerAvatarAsset(customer.gender),
-                width: 48,
-                height: 48,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-              ),
-            )
-          else
-            Container(
-              width: 48,
-              height: 48,
-              decoration: const BoxDecoration(
-                color: AppPalette.primarySoft,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.person_add_alt_1_rounded,
-                color: AppPalette.primary,
-                size: 22,
-              ),
-            ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  customer?.name ?? 'Belum ada pelanggan',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: AppFont.w800,
-                    fontSize: 15,
-                    color: AppPalette.ink,
+          child: Row(
+            children: [
+              if (customer != null)
+                ClipOval(
+                  child: Image.asset(
+                    customerAvatarAsset(customer.gender),
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.high,
+                  ),
+                )
+              else
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: AppPalette.primarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person_add_alt_1_rounded,
+                    color: AppPalette.primary,
+                    size: 22,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  customer == null
-                      ? 'Pilih pelanggan untuk mulai'
-                      : [
-                          if (customer.kode.isNotEmpty) '#${customer.kode}',
-                          if (isBirthday) 'Ulang tahun hari ini 🎂',
-                        ].join('  ·  '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
-                ),
-                if (hasDeposit) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppPalette.primarySoft,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          size: 12,
-                          color: AppPalette.primary,
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(
-                            customer!.depositSummary,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: AppFont.w800,
-                              color: AppPalette.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (canChange)
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CustomerSelectionScreen(),
-                ),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F8FA),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      customer == null
-                          ? Icons.search_rounded
-                          : Icons.swap_horiz_rounded,
-                      size: 16,
-                      color: AppPalette.primary,
-                    ),
-                    const SizedBox(width: 4),
                     Text(
-                      customer == null ? 'Cari' : 'Ganti',
+                      customer?.name ?? 'Belum ada pelanggan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: AppFont.w700,
-                        color: AppPalette.primary,
+                        fontWeight: AppFont.w800,
+                        fontSize: 15,
+                        color: AppPalette.ink,
                       ),
                     ),
+                    const SizedBox(height: 3),
+                    Text(
+                      customer == null
+                          ? 'Pilih pelanggan untuk mulai'
+                          : [
+                              if (customer.kode.isNotEmpty) '#${customer.kode}',
+                              if (isBirthday) 'Ulang tahun hari ini 🎂',
+                            ].join('  ·  '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppPalette.muted,
+                      ),
+                    ),
+                    if (hasDeposit) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppPalette.primarySoft,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              size: 12,
+                              color: AppPalette.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                customer!.depositSummary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: AppFont.w800,
+                                  color: AppPalette.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            ),
-        ],
+              if (canChange)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF7F8FA),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        customer == null
+                            ? Icons.search_rounded
+                            : Icons.swap_horiz_rounded,
+                        size: 16,
+                        color: AppPalette.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        customer == null ? 'Cari' : 'Ganti',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: AppFont.w700,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

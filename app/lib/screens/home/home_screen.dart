@@ -47,6 +47,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _homeTabIndex = 0;
   static const _accountTabIndex = 3;
   int _currentIndex = 0;
+  // Naik setiap kembali ke Beranda dari Transaksi, agar Transaksi mulai dari awal.
+  int _transaksiSession = 0;
   bool _showFirstTutorial = false;
   bool _didWarmSecondaryAssets = false;
   final ScrollController _scrollController = ScrollController();
@@ -199,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Widget> _getPages() {
     return [
       _buildHomeContent(),
-      const TransaksiScreen(),
+      TransaksiScreen(key: ValueKey('trx-$_transaksiSession')),
       const SummaryScreen(),
       const SettingScreen(),
     ];
@@ -237,14 +239,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Scaffold(
           backgroundColor: AppPalette.surface,
           resizeToAvoidBottomInset: false,
-          body: IndexedStack(
-            index: _currentIndex.clamp(0, pages.length - 1),
+          // extendBody: body sampai tepi bawah agar Menu Lainnya bisa muncul
+          // dari belakang navbar dan tetap menerima sentuhan.
+          extendBody: true,
+          body: Stack(
             children: [
-              for (var index = 0; index < pages.length; index++)
-                _LazyIndexedPage(
-                  active: index == _currentIndex,
-                  child: pages[index],
+              // Isi halaman berhenti di atas navbar agar tidak tertutup saat digulir.
+              Padding(
+                padding: EdgeInsets.only(bottom: navBarHeight(context)),
+                child: IndexedStack(
+                  index: _currentIndex.clamp(0, pages.length - 1),
+                  children: [
+                    for (var index = 0; index < pages.length; index++)
+                      _LazyIndexedPage(
+                        active: index == _currentIndex,
+                        child: pages[index],
+                      ),
+                  ],
                 ),
+              ),
+              const MenuLainnyaLayer(),
             ],
           ),
           floatingActionButton: SizedBox(
@@ -269,8 +283,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
           ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerDocked,
+          floatingActionButtonLocation: const _DockedAboveBarLocation(),
           bottomNavigationBar: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -286,7 +299,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       blockIfSubscriptionExpired(context)) {
                     return;
                   }
-                  setState(() => _currentIndex = index);
+                  setState(() {
+                    if (index == 0 && _currentIndex == 1) {
+                      _transaksiSession++;
+                    }
+                    _currentIndex = index;
+                  });
                 },
               ),
               // Area sorot panduan mencakup tombol Scan QR yang menjorok ke
@@ -405,6 +423,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 const SizedBox(height: 12),
                                 _HomeSection(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    10,
+                                    12,
+                                    8,
+                                  ),
                                   child: KeyedSubtree(
                                     key: _operationalKey,
                                     child: OperationalGrid(
@@ -528,5 +552,23 @@ class _HomeSection extends StatelessWidget {
       ),
       child: child,
     );
+  }
+}
+
+/// Tombol Scan QR tetap menempel di tepi atas navbar, walau ada bottom sheet
+/// Menu Lainnya. Bawaan centerDocked ikut naik sebesar tinggi sheet.
+class _DockedAboveBarLocation extends FloatingActionButtonLocation {
+  const _DockedAboveBarLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    // contentBottom sudah berada di tepi atas navbar, dan tidak dipengaruhi sheet.
+    final double barTop = geometry.contentBottom;
+    final double x =
+        (geometry.scaffoldSize.width -
+            geometry.floatingActionButtonSize.width) /
+        2;
+    final double y = barTop - geometry.floatingActionButtonSize.height / 2;
+    return Offset(x, y);
   }
 }

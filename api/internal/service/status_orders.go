@@ -84,10 +84,11 @@ func orderDateExpr(dateType string) string {
 		return `(SELECT MAX(dp.dptr_tanggal_dp) FROM ac_dp_transaksi dp
 			WHERE dp.dptr_transaksi = t.tr_id AND t.tr_status_pembayaran = 'Lunas')`
 	case "pengambilan":
-		// Waktu status diubah menjadi Selesai.
-		return `(SELECT MAX(l.lr_created) FROM ac_log_transaksi l
+		// Waktu status diubah menjadi Selesai; untuk pesanan yang belum selesai
+		// memakai estimasi selesai, supaya daftar tidak kosong.
+		return `COALESCE((SELECT MAX(l.lr_created) FROM ac_log_transaksi l
 			WHERE l.lr_transaksi = t.tr_id AND l.lr_field = 'status_order'
-			  AND l.lr_new_value = 'Selesai')`
+			  AND l.lr_new_value = 'Selesai'), t.tr_estimate, t.tr_created)`
 	default:
 		return "t.tr_created"
 	}
@@ -159,6 +160,10 @@ func (s *StatusService) ListOrders(outletID string, f OrderListFilter) ([]OrderL
 	order := "t.tr_created DESC"
 	if f.Sort == "oldest" {
 		order = "t.tr_created ASC"
+	}
+	if f.DateType == "pengambilan" {
+		// Yang paling dulu diambil tampil lebih dulu.
+		order = "COALESCE(t.tr_estimate, t.tr_created) ASC"
 	}
 	s.fillCategoryBounds(outletID, &f)
 	where, args := orderWhere(outletID, f, true)

@@ -140,108 +140,118 @@ class DetailBottomNavWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        child: Row(
-          children: [
-            _NavButton(
-              iconWidget: Icon(
-                Icons.edit_outlined,
-                size: 20,
-                color: _canEdit ? AppColors.green : Colors.grey.shade400,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, -4),
               ),
-              label: 'Edit Pesanan',
-              bgColor: _canEdit ? AppColors.greenLight : Colors.grey.shade100,
-              iconColor: _canEdit ? AppColors.green : Colors.grey.shade400,
-              onTap: _canEdit ? onEdit : null,
-            ),
-            const SizedBox(width: 8),
-            _NavButton(
-              iconWidget: const FaIcon(
-                FontAwesomeIcons.whatsapp,
-                size: 20,
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+          child: Row(
+            children: [
+              _NavButton(
+                asset: _kNavIcon('nav_edit'),
+                label: 'Edit Pesanan',
                 color: AppColors.green,
+                enabled: _canEdit,
+                onTap: _canEdit ? onEdit : null,
               ),
-              label: 'Kirim Struk',
-              bgColor: AppColors.greenLight,
-              iconColor: AppColors.green,
-              onTap: () => _sendWhatsApp(context),
-            ),
-            const SizedBox(width: 8),
-            _NavButton(
-              iconWidget: const Icon(
-                Icons.print_outlined,
-                size: 20,
+              _NavButton(
+                asset: _kNavIcon('nav_send'),
+                label: 'Kirim Struk',
+                color: AppColors.green,
+                onTap: () => _sendWhatsApp(context),
+              ),
+              _NavButton(
+                asset: _kNavIcon('nav_print'),
+                label: 'Print Nota',
                 color: AppColors.primary,
+                onTap: () => _navigateToPrintPage(context),
               ),
-              label: 'Print Nota',
-              bgColor: AppColors.primaryLight,
-              iconColor: AppColors.primary,
-              onTap: () => _navigateToPrintPage(context),
-            ),
-            const SizedBox(width: 8),
-            _NavButton(
-              iconWidget: const Icon(
-                Icons.label_outline,
-                size: 20,
+              _NavButton(
+                asset: _kNavIcon('nav_label'),
+                label: 'Print Label',
                 color: AppColors.primary,
+                onTap: () => _printLabel(context),
               ),
-              label: 'Print Label',
-              bgColor: AppColors.primaryLight,
-              iconColor: AppColors.primary,
-              onTap: () => _printLabel(context),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+String _kNavIcon(String name) =>
+    'assets/asset_piposmartPro/icons/nav/$name.webp';
+
 class _NavButton extends StatelessWidget {
-  final Widget iconWidget;
+  final String asset;
   final String label;
-  final Color bgColor;
-  final Color iconColor;
+  final Color color;
+  final bool enabled;
   final VoidCallback? onTap;
 
   const _NavButton({
-    required this.iconWidget,
+    required this.asset,
     required this.label,
-    required this.bgColor,
-    required this.iconColor,
-    this.onTap,
+    required this.color,
+    required this.onTap,
+    this.enabled = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final active = enabled && onTap != null;
+    final fg = active ? color : Colors.grey.shade400;
+    final Widget iconWidget = Image.asset(
+      asset,
+      width: 28,
+      height: 28,
+      color: active ? null : fg,
+      colorBlendMode: active ? null : BlendMode.srcIn,
+    );
+
     return Expanded(
       child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(10),
-          ),
+        onTap: active ? onTap : null,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              iconWidget,
-              const SizedBox(height: 4),
+              Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFFF3F4F6)
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: iconWidget,
+              ),
+              const SizedBox(height: 6),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: AppFont.w600,
-                    color: iconColor,
+                    fontSize: 11.5,
+                    fontWeight: AppFont.w700,
+                    color: active
+                        ? const Color(0xFF111827)
+                        : Colors.grey.shade400,
                   ),
                 ),
               ),

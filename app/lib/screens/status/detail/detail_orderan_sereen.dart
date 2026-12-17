@@ -251,14 +251,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   Widget _buildBody(TransactionProvider provider, TransactionModel trx) {
-    final isBatal = trx.orderStatus == 'Batal';
     final canCancel =
         trx.orderStatus == 'Diterima' || trx.orderStatus == 'Diproses';
-    final belumLunas = trx.paymentStatus != 'Lunas' && !isBatal;
     final skipProses = context.watch<AppProvider>().outlet?.skipProses == 1;
     final auth = context.watch<AuthProvider>();
     final canUpdateStatus = auth.canAccess('transaksi', 'update_status');
-    final canPay = auth.canAccess('transaksi', 'create');
 
     return ListView(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
@@ -272,15 +269,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
               : () => _onLanjutkan(provider, trx),
         ),
         const SizedBox(height: 12),
-        if (belumLunas && canPay) ...[
-          _hasActiveNobuQr
-              ? _BayarButton(
-                  label: 'Lanjutkan Pembayaran QRIS',
-                  onBayar: () => _onLanjutkanQris(trx),
-                )
-              : _BayarButton(onBayar: () => _onBayar(provider, trx)),
-          const SizedBox(height: 12),
-        ],
         _CustomerSection(trx: trx),
         const SizedBox(height: 12),
         if (trx.items.isNotEmpty) _DetailLayananCard(trx: trx),
@@ -300,6 +288,18 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const SizedBox(height: 12),
         const MetodePembayaranWidget(),
         const SizedBox(height: 12),
+        if (trx.paymentStatus != 'Lunas' &&
+            trx.orderStatus != 'Batal' &&
+            !widget.readOnly &&
+            auth.canAccess('transaksi', 'create')) ...[
+          _hasActiveNobuQr
+              ? _BayarButton(
+                  label: 'Lanjutkan Pembayaran QRIS',
+                  onBayar: () => _onLanjutkanQris(trx),
+                )
+              : _BayarButton(onBayar: () => _onBayar(provider, trx)),
+          const SizedBox(height: 12),
+        ],
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
         if (canCancel &&
@@ -872,19 +872,17 @@ class _BayarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ElevatedButton(
+      child: OutlinedButton(
         onPressed: onBayar,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary, width: 1.5),
           minimumSize: const Size(double.infinity, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Text(
-          label,
-          style: const TextStyle(color: Colors.white, fontWeight: AppFont.w700),
-        ),
+        child: Text(label, style: const TextStyle(fontWeight: AppFont.w700)),
       ),
     );
   }
