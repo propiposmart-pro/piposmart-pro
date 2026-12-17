@@ -890,7 +890,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			"income":    row.Income,
 			"expense":   row.Expense,
 			"refund":    row.Refund,
-			"laba_rugi": row.Income - row.Expense - row.Refund,
+			"laba_rugi": row.Income - row.Expense,
 		})
 	}
 
@@ -927,7 +927,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			"total_deposit_topup": summary.DepositTopup,
 			"total_expense":       summary.Expense,
 			"total_refund":        summary.Refund,
-			"profit_loss":         summary.Income - summary.Expense - summary.Refund,
+			"profit_loss":         summary.Income - summary.Expense,
 			"total_transaksi":     summary.TotalTransaksi,
 			"total_payments":      summary.TotalPayments,
 		},

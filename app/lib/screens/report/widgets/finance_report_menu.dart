@@ -157,7 +157,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
         ),
         MenuReportTile(
           title: "Laporan Keuntungan",
-          subtitle: "Pendapatan bersih setelah beban dan pembatalan",
+          subtitle: "Pendapatan bersih setelah beban operasional",
           image: Image.asset(
             'assets/laporan/ic_laporan_transaksi.webp',
             width: 40,

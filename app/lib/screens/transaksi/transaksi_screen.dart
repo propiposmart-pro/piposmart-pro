@@ -188,6 +188,8 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   _Filter _filter = const _Filter();
 
   final List<_Order> _orders = [];
+  // Hasil scan QR: jika tepat satu pesanan, langsung buka detailnya.
+  bool _openAfterScan = false;
   Map<String, int> _counts = {};
   String? _countsKey;
   bool _loading = true;
@@ -272,6 +274,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     if (v == null || v.isEmpty) return;
     statusScanRequest.value = null;
     _search.text = v;
+    _openAfterScan = true;
     setState(() => _tab = _semua);
     _reload();
   }
@@ -349,6 +352,10 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
         _loading = false;
         _selected.removeWhere((s) => !_orders.any((o) => o.id == s));
       });
+      if (_openAfterScan) {
+        _openAfterScan = false;
+        if (_orders.length == 1 && mounted) _openDetail(_orders.first);
+      }
     } catch (_) {
       if (!mounted || id != _requestId) return;
       setState(() {

@@ -247,8 +247,23 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
     );
   }
 
-  /// Pilihan cepat disusun 3 kolom dengan lebar sama, rapi di semua ukuran layar.
+  /// Pilihan cepat disusun 2 kolom dengan lebar sama.
   Widget _chipGrid(List<Widget> chips) {
-    return Wrap(spacing: 8, runSpacing: 8, children: chips);
+    final rows = <Widget>[];
+    for (var i = 0; i < chips.length; i += 2) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: chips[i]),
+            const SizedBox(width: 8),
+            Expanded(
+              child: i + 1 < chips.length ? chips[i + 1] : const SizedBox(),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(children: rows);
   }
 }

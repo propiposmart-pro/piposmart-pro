@@ -80,6 +80,8 @@ class AppProvider extends ChangeNotifier {
     _eventSubscription = appEventBus.stream.listen((event) {
       if (event is SalesOptimistic) {
         _applyOptimisticSales(event.amount);
+      } else if (event is IncomeOptimistic) {
+        _applyOptimisticIncome(event.amount);
       } else if (event is OrderStatusChanged ||
           event is ExpenseChanged ||
           event is DepositChanged) {
@@ -253,6 +255,14 @@ class AppProvider extends ChangeNotifier {
     if (current == null || amount <= 0) return;
     final sales = (current['penjualan'] as num?)?.toDouble() ?? 0;
     _summaryData = {...current, 'penjualan': sales + amount};
+    notifyListeners();
+  }
+
+  void _applyOptimisticIncome(double amount) {
+    final current = _summaryData;
+    if (current == null || amount <= 0) return;
+    final gross = (current['pendapatan_hari_ini'] as num?)?.toDouble() ?? 0;
+    _summaryData = {...current, 'pendapatan_hari_ini': gross + amount};
     notifyListeners();
   }
 

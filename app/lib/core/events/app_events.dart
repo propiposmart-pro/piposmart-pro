@@ -14,6 +14,13 @@ class SalesOptimistic extends AppEvent {
   SalesOptimistic(this.amount);
 }
 
+/// Pembayaran tunai/non-deposit tersimpan: pendapatan kotor dan bersih langsung
+/// ditambah (sementara), lalu diganti angka server dari refresh OrderStatusChanged.
+class IncomeOptimistic extends AppEvent {
+  final double amount;
+  IncomeOptimistic(this.amount);
+}
+
 class OutletSwitched extends AppEvent {}
 
 class AppDataReady extends AppEvent {}

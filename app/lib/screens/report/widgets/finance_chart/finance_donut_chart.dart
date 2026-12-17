@@ -21,8 +21,7 @@ class FinanceDonutChart extends StatelessWidget {
     final income = data.fold<double>(0, (sum, d) => sum + d.income);
     final expense = data.fold<double>(0, (sum, d) => sum + d.expense);
     final sales = data.fold<double>(0, (sum, d) => sum + d.omset);
-    final refund = data.fold<double>(0, (sum, d) => sum + d.refund);
-    final net = income - expense - refund;
+    final net = income - expense;
     final entries = <_Entry>[
       _Entry('Pendapatan Bersih', net.abs(), _profitColor),
       _Entry('Pendapatan Kotor', income, _incomeColor),

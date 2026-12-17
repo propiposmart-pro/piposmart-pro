@@ -232,7 +232,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
       ],
       disclaimers: const [
         'Laporan ini dibuat otomatis oleh sistem Piposmart berdasarkan data transaksi dan pengeluaran yang tercatat pada periode yang terkait.',
-        'Pendapatan bersih dihitung dari pendapatan kotor dikurangi beban operasional dan pembatalan transaksi, belum memperhitungkan pajak atau penyesuaian akuntansi lainnya.',
+        'Pendapatan bersih dihitung dari pendapatan kotor dikurangi beban operasional. Nota yang dibatalkan sudah tidak termasuk pendapatan kotor sehingga tidak dikurangkan lagi. Belum memperhitungkan pajak atau penyesuaian akuntansi lainnya.',
         'Piutang yang belum terealisasi tidak termasuk dalam pendapatan bersih.',
         'Laporan ini bersifat rahasia dan hanya ditujukan untuk kebutuhan internal usaha.',
       ],

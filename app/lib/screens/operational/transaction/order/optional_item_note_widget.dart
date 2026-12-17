@@ -1,5 +1,6 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/item_provider.dart';
+import 'package:piposmart_pro/core/utils/item_image_assignment.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'item_selection_page.dart';
 import 'package:flutter/material.dart';
@@ -396,36 +397,10 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
     );
   }
 
-  static const _itemImageMap = <String, String>{
-    'baju': 'assets/icons/ic_baju.webp',
-    'celana': 'assets/images/layanan/Celana.webp',
-    'handuk': 'assets/images/layanan/Handuk.webp',
-    'selimut': 'assets/images/layanan/selimut.webp',
-    'jas': 'assets/images/layanan/Jas.webp',
-    'kaos kaki': 'assets/images/layanan/Kaos Kaki.webp',
-    'kaos': 'assets/images/layanan/kaos.webp',
-    'kemeja': 'assets/images/layanan/Kemeja.webp',
-    'jaket': 'assets/images/layanan/jaket.webp',
-    'rok': 'assets/images/layanan/rok.webp',
-    'bantal': 'assets/images/layanan/bantal.webp',
-    'bed cover': 'assets/images/layanan/bed cover.webp',
-    'bedcover': 'assets/images/layanan/bed cover.webp',
-    'sprei': 'assets/images/layanan/bed cover.webp',
-    'karpet': 'assets/images/layanan/Karpet.webp',
-    'tirai': 'assets/images/layanan/tirai.webp',
-    'sajadah': 'assets/images/layanan/sajadah.webp',
-    'sepatu': 'assets/images/layanan/snikers.webp',
-  };
-
-  Widget _itemImageFor(String name) {
-    final key = name.toLowerCase().trim();
-    String? path;
-    for (final entry in _itemImageMap.entries) {
-      if (key.contains(entry.key)) {
-        path = entry.value;
-        break;
-      }
-    }
+  Widget _itemImageFor(String id, String name, ItemProvider itemProvider) {
+    final path =
+        assignItemImagePaths(itemProvider.activeItems)[id] ??
+        itemImageByKeyword(name);
     const fallback = Icon(
       Icons.local_laundry_service_rounded,
       size: 20,
@@ -501,7 +476,7 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
               color: const Color(0xFFF5F6F9),
               borderRadius: BorderRadius.circular(11),
             ),
-            child: _itemImageFor(resolvedName),
+            child: _itemImageFor(id, resolvedName, itemProvider),
           ),
           const SizedBox(width: 10),
           Expanded(

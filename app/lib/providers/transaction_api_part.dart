@@ -183,6 +183,9 @@ extension TransactionApi on TransactionProvider {
 
       if (response.statusCode == 200) {
         _paymentIdempotencyKeys.remove(transactionId);
+        if (!methodId.startsWith('DEPOSIT_')) {
+          appEventBus.add(IncomeOptimistic(amount));
+        }
         await fetchTransactionById(transactionId, silent: true);
         notifyOrderStatusChanged(immediate: true);
         return _success('Pembayaran Berhasil');
@@ -235,6 +238,9 @@ extension TransactionApi on TransactionProvider {
 
       if (response.statusCode == 200) {
         _paymentIdempotencyKeys.remove(transactionId);
+        if (!_selectedPaymentMethod!.id.startsWith('DEPOSIT_')) {
+          appEventBus.add(IncomeOptimistic(amountToPay));
+        }
         await fetchTransactionById(transactionId);
         notifyOrderStatusChanged(immediate: true);
         _pendingOrder = null;

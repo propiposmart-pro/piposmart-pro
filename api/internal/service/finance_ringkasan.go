@@ -60,14 +60,15 @@ type RingkasanResponse struct {
 // rumusnya bisa diuji tanpa database.
 //
 //   - Pendapatan kotor = pembayaran transaksi + top up deposit.
-//   - Pendapatan bersih = pendapatan kotor - (pengeluaran + refund pembatalan).
+//   - Pendapatan bersih = pendapatan kotor - pengeluaran. Nota batal sudah
+//     tidak ikut pendapatan kotor, jadi pembatalan tidak dikurangkan lagi.
 //   - Akan didapat = sisa tagihan yang belum dibayar (pemakaian deposit tidak
 //     dihitung karena uangnya sudah masuk saat top up).
 func FinalizeKeuangan(k *RingkasanKeuangan) {
 	k.PendapatanTransaksi = k.LunasLangsung + k.Pelunasan + k.DP
 	k.PendapatanKotor = k.PendapatanTransaksi + k.TopUpDeposit
 	k.AkanDidapat = k.PiutangBelumLunas + k.PiutangTagihan
-	k.TotalPengeluaran = k.Pengeluaran + k.Pembatalan
+	k.TotalPengeluaran = k.Pengeluaran
 	k.PendapatanBersih = k.PendapatanKotor - k.TotalPengeluaran
 }
 

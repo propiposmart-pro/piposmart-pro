@@ -50,8 +50,8 @@ class KeuntunganData {
   });
 
   double get piutangTotal => piutangDp + piutangBelumLunas;
-  double get pendapatanBersih =>
-      pendapatanKotor - bebanOperasional - pembatalan;
+  // Nota batal sudah tidak ada di pendapatan kotor, jadi tidak dikurangkan lagi.
+  double get pendapatanBersih => pendapatanKotor - bebanOperasional;
 }
 
 Future<Map<String, dynamic>> _get(

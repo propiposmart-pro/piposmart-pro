@@ -75,7 +75,7 @@ class RingkasanMetricGridWidget extends StatelessWidget {
               'Pengeluaran',
               v.totalPengeluaran,
               AppPalette.primary,
-              'Pengeluaran operasional dan pembatalan transaksi.',
+              'Pengeluaran operasional yang tercatat.',
             ),
           ],
         ),
