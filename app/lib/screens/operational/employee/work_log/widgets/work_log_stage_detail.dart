@@ -1,5 +1,7 @@
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/utils/assets_utils.dart';
 import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/providers/work_log_provider.dart';
@@ -74,6 +76,11 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
           title: 'Menyelesaikan Pesanan',
           color: AppPalette.success,
           asset: AppImages.icSelesai,
+        ),
+        WorkLogStage.payment => (
+          title: 'Pelunasan Transaksi',
+          color: AppPalette.success,
+          asset: AppImages.icPelunasan,
         ),
         WorkLogStage.cancelled => (
           title: 'Membatalkan Pesanan',
@@ -175,41 +182,11 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
               ),
               const SizedBox(height: 16),
 
-              // Featured Hero Card: TOTAL NOMINAL
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      stage.color.withValues(alpha: 0.09),
-                      stage.color.withValues(alpha: 0.02),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: stage.color.withValues(alpha: 0.18),
-                  ),
-                ),
+              ManagementCard(
                 child: Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: stage.color.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: stage.color,
-                        size: 20,
-                      ),
+                    const ManagementIconTile(
+                      icon: Icons.account_balance_wallet_outlined,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -217,7 +194,7 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'TOTAL NOMINAL',
+                            'Total Nominal',
                             style: TextStyle(
                               color: AppPalette.muted,
                               fontSize: 10,
@@ -408,7 +385,7 @@ class _WorkLogStageDetailState extends State<WorkLogStageDetail> {
           Padding(
             padding: const EdgeInsets.only(top: 24),
             child: EmptyStateWidget(
-              icon: Icons.assignment_outlined,
+              imagePath: MascotAssets.emptyTransaksi,
               title: workLog.searchQuery.isNotEmpty
                   ? 'Tidak ditemukan'
                   : 'Tidak ada aktivitas',

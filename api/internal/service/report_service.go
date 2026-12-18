@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"math"
 	"piposmart/internal/model"
 	"strings"
@@ -204,6 +205,12 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 
 // GetOperationalSummary: Untuk Bottom Sheet "Ringkasan"
 func (s *ReportService) GetOperationalSummary(outletID string, start, end string) (model.OperationalSummaryResponse, error) {
+	return cachedReport(fmt.Sprintf("report:ops:v1:%s:%s:%s", outletID, start, end), 2*time.Minute, func() (model.OperationalSummaryResponse, error) {
+		return s.getOperationalSummaryRaw(outletID, start, end)
+	})
+}
+
+func (s *ReportService) getOperationalSummaryRaw(outletID string, start, end string) (model.OperationalSummaryResponse, error) {
 	var res model.OperationalSummaryResponse
 
 	db := s.db.Session(&gorm.Session{})
@@ -214,7 +221,16 @@ func (s *ReportService) GetOperationalSummary(outletID string, start, end string
 	return res, nil
 }
 
-func (s *ReportService) GetServiceReport(outletID string, start, end string, page, limit int) (model.ServiceReportResponse, error) {
+// GetServiceReport menghitung ringkasan per layanan.
+// statusMode: "exclude" (default, tanpa transaksi Batal), "include" (semua
+// termasuk Batal), atau "batal" (hanya yang Batal).
+func (s *ReportService) GetServiceReport(outletID string, start, end string, page, limit int, statusMode string) (model.ServiceReportResponse, error) {
+	return cachedReport(fmt.Sprintf("report:service:v1:%s:%s:%s:%d:%d:%s", outletID, start, end, page, limit, statusMode), 2*time.Minute, func() (model.ServiceReportResponse, error) {
+		return s.getServiceReportRaw(outletID, start, end, page, limit, statusMode)
+	})
+}
+
+func (s *ReportService) getServiceReportRaw(outletID string, start, end string, page, limit int, statusMode string) (model.ServiceReportResponse, error) {
 	res := model.ServiceReportResponse{}
 	res.List = []model.ServiceBreakdown{}
 	res.Header.TotalQuantity = map[string]float64{"kg": 0, "pcs": 0, "m": 0, "koin": 0}
@@ -250,8 +266,19 @@ func (s *ReportService) GetServiceReport(outletID string, start, end string, pag
 		JOIN ac_transaksi t ON t.tr_id = dt.dtr_transaksi
 		LEFT JOIN ac_jenis_produk jp ON jp.jp_id = dt.dtr_layanan
 		LEFT JOIN ac_layanan ly ON ly.ly_id = jp.jp_layanan
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND t.tr_created BETWEEN ? AND ?
+		WHERE t.tr_outlet = ? AND %s AND t.tr_created BETWEEN ? AND ?
 		ORDER BY dt.dtr_transaksi, dt.dtr_id`
+
+	var statusClause string
+	switch statusMode {
+	case "include":
+		statusClause = "1 = 1"
+	case "batal":
+		statusClause = "t.tr_status_order = 'Batal'"
+	default:
+		statusClause = "t.tr_status_order != 'Batal'"
+	}
+	query = fmt.Sprintf(query, statusClause)
 
 	db := s.db.Session(&gorm.Session{})
 	err := db.Raw(query, outletID, start, end).Scan(&rows).Error

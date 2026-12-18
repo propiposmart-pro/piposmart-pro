@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/summary_provider.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -7,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:piposmart_pro/screens/transaksi/transaksi_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/responsive_center.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key});
@@ -30,11 +32,11 @@ class _SummaryScreenState extends State<SummaryScreen> {
     // key = kategori di provider & detail; title = label di kartu.
     const cards = [
       _SummaryCardData(
-        key: 'Pesanan Terlambat',
-        title: 'Terlambat',
-        subtitle: 'Pesanan yang telat diselesaikan',
-        colors: [Color(0xFFE0455F), Color(0xFFC8193A)],
-        icon: Icons.assignment_late_outlined,
+        key: 'Baru Masuk',
+        title: 'Baru Masuk',
+        subtitle: 'Pesanan aktif yang masuk hari ini',
+        colors: [Color(0xFF5B8DEF), Color(0xFF3A6BD6)],
+        icon: Icons.inventory_2_outlined,
       ),
       _SummaryCardData(
         key: 'Harus Selesai',
@@ -51,11 +53,11 @@ class _SummaryScreenState extends State<SummaryScreen> {
         icon: Icons.check_circle_outline_rounded,
       ),
       _SummaryCardData(
-        key: 'Baru Masuk',
-        title: 'Baru Masuk',
-        subtitle: 'Pesanan aktif yang masuk hari ini',
-        colors: [Color(0xFF5B8DEF), Color(0xFF3A6BD6)],
-        icon: Icons.inventory_2_outlined,
+        key: 'Pesanan Terlambat',
+        title: 'Terlambat',
+        subtitle: 'Pesanan yang telat diselesaikan',
+        colors: [Color(0xFFE0455F), Color(0xFFC8193A)],
+        icon: Icons.assignment_late_outlined,
       ),
     ];
 
@@ -67,12 +69,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
         elevation: 0,
         centerTitle: false,
         automaticallyImplyLeading: false,
-        title: Image.asset(
-          'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-          height: 44,
-          fit: BoxFit.contain,
-          alignment: Alignment.centerLeft,
-        ),
+        titleSpacing: HeaderBrandLogo.leftInset,
+        toolbarHeight: HeaderBrandLogo.rowHeight,
+        title: const HeaderBrandLogo(),
       ),
       body: Consumer<SummaryProvider>(
         builder: (context, provider, child) {
@@ -118,7 +117,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
       child: Row(
         children: [
           Image.asset(
-            'assets/asset_piposmartPro/mascots/mascot_robot.webp',
+            MascotAssets.robot,
             width: 44,
             height: 44,
             cacheWidth: 132,

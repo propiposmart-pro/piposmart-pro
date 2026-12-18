@@ -30,6 +30,7 @@ func RegisterStatusRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		status.GET("/aggregated", ctrl.GetAggregatedQueue)
 
 		// Workflow Status (Satuan & Bulk)
-		status.PATCH("/update", ctrl.UpdateStatusBulk) // Menggunakan endpoint bulk untuk efisiensi
+		// Wajib izin "Ubah status" transaksi, sama dengan /transaksi/status/update.
+		status.PATCH("/update", middleware.AuthPermission("transaksi", "update_status"), ctrl.UpdateStatusBulk)
 	}
 }

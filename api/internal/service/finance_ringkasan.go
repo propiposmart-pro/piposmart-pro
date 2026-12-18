@@ -60,14 +60,15 @@ type RingkasanResponse struct {
 // rumusnya bisa diuji tanpa database.
 //
 //   - Pendapatan kotor = pembayaran transaksi + top up deposit.
-//   - Pendapatan bersih = pendapatan kotor - (pengeluaran + refund pembatalan).
+//   - Pendapatan bersih = pendapatan kotor - pengeluaran. Nota batal sudah
+//     tidak ikut pendapatan kotor, jadi pembatalan tidak dikurangkan lagi.
 //   - Akan didapat = sisa tagihan yang belum dibayar (pemakaian deposit tidak
 //     dihitung karena uangnya sudah masuk saat top up).
 func FinalizeKeuangan(k *RingkasanKeuangan) {
 	k.PendapatanTransaksi = k.LunasLangsung + k.Pelunasan + k.DP
 	k.PendapatanKotor = k.PendapatanTransaksi + k.TopUpDeposit
 	k.AkanDidapat = k.PiutangBelumLunas + k.PiutangTagihan
-	k.TotalPengeluaran = k.Pengeluaran + k.Pembatalan
+	k.TotalPengeluaran = k.Pengeluaran
 	k.PendapatanBersih = k.PendapatanKotor - k.TotalPengeluaran
 }
 
@@ -159,8 +160,12 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 		) p`, outletID, start, end).Scan(&pay)
 	k.LunasLangsung, k.Pelunasan, k.DP = pay.LunasLangsung, pay.Pelunasan, pay.DP
 
-	s.db.Raw(`SELECT COALESCE(SUM(cdt_total_paid), 0), COUNT(*) FROM ac_customer_deposit_cash_events
-		WHERE cdt_outlet = ? AND cdt_event_type = 'TOP_UP' AND cdt_created BETWEEN ? AND ?`,
+	// Kas deposit bersih: top up + koreksi kas + refund (negatif), sama dengan
+	// Dashboard. Jumlah transaksi top up tetap hanya menghitung top up asli.
+	s.db.Raw(`SELECT COALESCE(SUM(cdt_total_paid), 0),
+			COALESCE(SUM(CASE WHEN cdt_event_type = 'TOP_UP' THEN 1 ELSE 0 END), 0)
+		FROM ac_customer_deposit_cash_events
+		WHERE cdt_outlet = ? AND cdt_created BETWEEN ? AND ?`,
 		outletID, start, end).Row().Scan(&k.TopUpDeposit, &t.TopUpDeposit)
 
 	// Piutang dari nota periode ini: sisa yang belum dibayar.

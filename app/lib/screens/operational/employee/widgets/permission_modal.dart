@@ -340,5 +340,4 @@ class PermissionDetailModal extends StatelessWidget {
   }
 
   String _moduleLabel(String key) => RoleProvider.moduleLabel(key);
-
 }

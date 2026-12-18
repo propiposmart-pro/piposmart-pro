@@ -274,11 +274,11 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        centerTitle: false,
+        centerTitle: true,
         titleSpacing: 0,
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back, size: 20),
+          icon: const Icon(Icons.chevron_left, size: 30),
           color: AppPalette.ink,
         ),
         title: const Text(
@@ -338,13 +338,15 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
                 itemCount: 4,
               )
             else if (expenses.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 30),
-                child: EmptyStateWidget.pengeluaran(
-                  imagePath: 'assets/laporan/ic_pengeluaran.webp',
-                  imageWidth: 150,
-                  title: 'Belum ada pengeluaran',
-                  message: 'Tidak ada pengeluaran pada periode ini.',
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.6,
+                child: const Center(
+                  child: EmptyStateWidget.pengeluaran(
+                    imagePath: 'assets/laporan/ic_pengeluaran.webp',
+                    imageWidth: 150,
+                    title: 'Belum ada pengeluaran',
+                    message: 'Tidak ada pengeluaran pada periode ini.',
+                  ),
                 ),
               )
             else
@@ -380,63 +382,12 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
           borderRadius: BorderRadius.circular(12),
           onTap: () => _openDetail(e),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 4, 12),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        e.id,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                    ),
-                    PopupMenuButton<String>(
-                      tooltip: 'Menu',
-                      color: Colors.white,
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(
-                        Icons.more_horiz_rounded,
-                        color: AppPalette.muted,
-                      ),
-                      onSelected: (v) {
-                        if (v == 'detail') _openDetail(e);
-                        if (v == 'edit') _openForm(e);
-                        if (v == 'delete') _delete(e);
-                      },
-                      itemBuilder: (_) => [
-                        _menuItem(
-                          'detail',
-                          Icons.remove_red_eye_outlined,
-                          'Lihat Pengeluaran',
-                        ),
-                        if (!e.isPayrollSource &&
-                            auth.canAccess('pengeluaran', 'update'))
-                          _menuItem(
-                            'edit',
-                            Icons.edit_outlined,
-                            'Edit Pengeluaran',
-                          ),
-                        if (!e.isPayrollSource &&
-                            auth.canAccess('pengeluaran', 'delete'))
-                          _menuItem(
-                            'delete',
-                            Icons.delete_outline_rounded,
-                            'Hapus Pengeluaran',
-                            danger: true,
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 10),
+                  padding: EdgeInsets.zero,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -552,7 +503,7 @@ class _ExpenseAccessDenied extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.chevron_left, size: 30),
         ),
         title: const Text('Pengeluaran'),
         centerTitle: true,

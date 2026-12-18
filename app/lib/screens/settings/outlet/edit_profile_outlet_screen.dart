@@ -326,7 +326,7 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
               Row(
                 children: [
                   _buildHeroButton(
-                    icon: Icons.arrow_back,
+                    icon: Icons.chevron_left,
                     onTap: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 14),
@@ -733,6 +733,8 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
     );
     if (selected != null && mounted) {
       setState(() => _outletLocation = selected);
+      // Tombol SAVE AREA langsung menyimpan lokasi ke server.
+      _handleUpdate();
     }
   }
 
@@ -1089,7 +1091,7 @@ class _OutletImageCropScreenState extends State<_OutletImageCropScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
           onPressed: _isCropping ? null : () => Navigator.pop(context),
         ),
         title: const Text(

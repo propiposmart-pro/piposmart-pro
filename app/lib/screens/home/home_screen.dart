@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:async';
+
 // lib/screens/home/home_screen.dart
 
 import 'package:piposmart_pro/providers/app_provider.dart';
@@ -22,6 +25,9 @@ import 'package:piposmart_pro/screens/status/widgets/qr_scanner_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/order_screen.dart';
 import 'package:piposmart_pro/screens/settings/setting_screen.dart';
 import 'package:flutter/material.dart';
+import '../../core/utils/auth_storage.dart';
+import '../status/detail/detail_orderan_sereen.dart';
+
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,10 +51,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const _homeTabIndex = 0;
   static const _accountTabIndex = 3;
   int _currentIndex = 0;
+  // Naik setiap kembali ke Beranda dari Transaksi, agar Transaksi mulai dari awal.
+  int _transaksiSession = 0;
   bool _showFirstTutorial = false;
   bool _didWarmSecondaryAssets = false;
   final ScrollController _scrollController = ScrollController();
   bool _headerPinned = false;
+  Timer? _summaryTimer;
 
   void _onHomeScroll() {
     if (!mounted || !_scrollController.hasClients) return;
@@ -58,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _summaryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.removeListener(_onHomeScroll);
     _scrollController.dispose();
@@ -69,33 +79,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onHomeScroll);
+    // Pengaman: angka beranda diambil ulang berkala selama tab beranda aktif,
+    // jika event realtime (socket) dari transaksi atau pelunasan terlewat.
+    _summaryTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted || _currentIndex != _homeTabIndex) return;
+      context.read<AppProvider>().fetchDashboardSummary(forceRefresh: true);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = context.read<AuthProvider>();
       if (auth.actorType == 'pegawai') {
-        await auth.silentRefreshToken();
+        await auth.silentRefreshToken(onlyIfStale: true);
         if (!mounted) return;
       }
       final appProv = context.read<AppProvider>();
       final contentProv = context.read<ContentProvider>();
 
       appProv.setContext(context);
-      if (appProv.outlet == null || appProv.summaryData == null) {
-        await appProv.fetchAppData();
-      }
+      // Data outlet dan konten dimuat bersamaan, tidak berurutan.
+      await Future.wait([
+        if (appProv.outlet == null || appProv.summaryData == null)
+          appProv.fetchAppData(),
+        if (contentProv.items.isEmpty) contentProv.fetchContent(),
+      ]);
       if (!mounted) return;
       LifecycleEventService.track(
         'app_opened',
         metadata: {'source': 'home'},
         localCooldown: const Duration(hours: 6),
       );
-      await FCMService.ensureNotificationReadiness(
-        context: context,
-        promptIfNeeded: true,
-        reason: 'home_entry',
+      // Izin notifikasi tidak menahan tampilan beranda.
+      unawaited(
+        FCMService.ensureNotificationReadiness(
+          context: context,
+          promptIfNeeded: true,
+          reason: 'home_entry',
+        ),
       );
-      if (contentProv.items.isEmpty) {
-        await contentProv.fetchContent();
-      }
       if (!mounted) return;
       AppImageCache.warmNetworkImages(context, [
         ...contentProv.promos
@@ -186,10 +205,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   List<Widget> _getPages() {
     return [
       _buildHomeContent(),
-      const TransaksiScreen(),
+      TransaksiScreen(key: ValueKey('trx-$_transaksiSession')),
       const SummaryScreen(),
       const SettingScreen(),
     ];
+  }
+
+  /// Mencari satu pesanan berdasarkan kode hasil scan. Mengembalikan null
+  /// jika tidak tepat satu hasil, sehingga tab Transaksi yang menangani.
+  Future<String?> _findOrderIdByCode(String code) async {
+    if (code.isEmpty) return null;
+    try {
+      final query = Uri(
+        queryParameters: {
+          'page': '1',
+          'limit': '2',
+          'date_type': 'created',
+          'q': code,
+        },
+      ).query;
+      final res = await ApiClient.getWithCache(
+        '/status/orders?$query',
+        token: AuthStorage.token,
+        timeout: const Duration(seconds: 5),
+      );
+      final list = jsonDecode(res.body)['data'] as List? ?? const [];
+      if (list.length != 1) return null;
+      final id = '${(list.first as Map)['tr_id'] ?? ''}';
+      return id.isEmpty ? null : id;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _startNewOrder() async {
@@ -210,6 +256,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(builder: (_) => const QrScannerScreen()),
     );
     if (result == null || result.isEmpty || !mounted) return;
+
+    // Hasil scan yang tepat satu pesanan langsung membuka detailnya, tanpa
+    // singgah di tab Transaksi.
+    final code = decodeScannedNotaCode(result);
+    final orderId = await _findOrderIdByCode(code);
+    if (!mounted) return;
+    if (orderId != null) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DetailPesananScreen(transactionId: orderId),
+        ),
+      );
+      return;
+    }
+
     setState(() => _currentIndex = 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       statusScanRequest.value = result;
@@ -224,54 +286,89 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Scaffold(
           backgroundColor: AppPalette.surface,
           resizeToAvoidBottomInset: false,
-          body: IndexedStack(
-            index: _currentIndex.clamp(0, pages.length - 1),
+          // extendBody: body sampai tepi bawah agar Menu Lainnya bisa muncul
+          // dari belakang navbar dan tetap menerima sentuhan.
+          extendBody: true,
+          body: Stack(
             children: [
-              for (var index = 0; index < pages.length; index++)
-                _LazyIndexedPage(
-                  active: index == _currentIndex,
-                  child: pages[index],
+              // Isi halaman berhenti di atas navbar agar tidak tertutup saat digulir.
+              Padding(
+                padding: EdgeInsets.only(bottom: navBarHeight(context)),
+                child: IndexedStack(
+                  index: _currentIndex.clamp(0, pages.length - 1),
+                  children: [
+                    for (var index = 0; index < pages.length; index++)
+                      _LazyIndexedPage(
+                        active: index == _currentIndex,
+                        child: pages[index],
+                      ),
+                  ],
                 ),
+              ),
+              const MenuLainnyaLayer(),
             ],
           ),
-          floatingActionButton: Transform.translate(
-            offset: const Offset(0, 10),
-            child: SizedBox(
-              key: _fabKey,
-              width: 62,
-              height: 62,
-              child: FloatingActionButton(
-                onPressed: _scanQr,
-                backgroundColor: AppPalette.primary,
-                elevation: 6,
-                shape: const CircleBorder(
-                  side: BorderSide(color: Colors.white, width: 4),
-                ),
-                child: const Icon(
-                  Icons.qr_code_scanner_rounded,
-                  color: Colors.white,
-                  size: 28,
-                ),
+          floatingActionButton: SizedBox(
+            key: _fabKey,
+            width: 62,
+            height: 62,
+            child: FloatingActionButton(
+              onPressed: _scanQr,
+              backgroundColor: AppPalette.primary,
+              elevation: 0,
+              focusElevation: 0,
+              hoverElevation: 0,
+              highlightElevation: 0,
+              disabledElevation: 0,
+              shape: const CircleBorder(
+                side: BorderSide(color: Colors.white, width: 4),
+              ),
+              child: const Icon(
+                Icons.qr_code_scanner_rounded,
+                color: Colors.white,
+                size: 28,
               ),
             ),
           ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerDocked,
-          bottomNavigationBar: KeyedSubtree(
-            key: _navKey,
-            child: CustomBottomNav(
-              currentIndex: _currentIndex,
-              onTap: (index) {
-                // Beranda dan Akun tetap bisa dibuka saat langganan habis;
-                // tab layanan lain diblokir.
-                if (index != _homeTabIndex &&
-                    index != _accountTabIndex &&
-                    blockIfSubscriptionExpired(context)) {
-                  return;
-                }
-                setState(() => _currentIndex = index);
-              },
-            ),
+          floatingActionButtonLocation: const _DockedAboveBarLocation(),
+          bottomNavigationBar: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              CustomBottomNav(
+                currentIndex: _currentIndex,
+                onTap: (index) {
+                  // Menu Lainnya ikut turun saat tab navbar ditekan.
+                  MenuLainnyaController.close();
+                  // Beranda, Transaksi, Status, dan Akun tetap bisa dibuka
+                  // saat trial atau paket langganan sudah habis.
+                  if (index != _homeTabIndex &&
+                      index != 1 &&
+                      index != 2 &&
+                      index != _accountTabIndex &&
+                      blockIfSubscriptionExpired(context)) {
+                    return;
+                  }
+                  setState(() {
+                    if (index == 0 && _currentIndex == 1) {
+                      _transaksiSession++;
+                    }
+                    _currentIndex = index;
+                  });
+                },
+              ),
+              // Area sorot panduan mencakup tombol Scan QR yang menjorok ke
+              // atas bar, supaya tidak tertutup redup saat panduan tampil.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: -44,
+                bottom: 0,
+                child: IgnorePointer(
+                  key: _navKey,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ],
           ),
         ),
         if (_showFirstTutorial)
@@ -356,9 +453,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   key: _headerKey,
                                   child: const HomeHeader(),
                                 ),
-                                const SizedBox(height: 14),
-                                const HomeGreetingCard(),
                                 const SizedBox(height: 16),
+                                const HomeGreetingCard(),
+                                const SizedBox(height: 30),
                                 _HomeSection(
                                   child: KeyedSubtree(
                                     key: _incomeKey,
@@ -375,6 +472,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 const SizedBox(height: 12),
                                 _HomeSection(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    10,
+                                    12,
+                                    8,
+                                  ),
                                   child: KeyedSubtree(
                                     key: _operationalKey,
                                     child: OperationalGrid(
@@ -461,7 +564,7 @@ class _PinnedHomeHeader extends StatelessWidget {
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 12,
-        bottom: 12,
+        bottom: 6,
       ),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -498,5 +601,26 @@ class _HomeSection extends StatelessWidget {
       ),
       child: child,
     );
+  }
+}
+
+/// Tombol Scan QR tetap menempel di tepi atas navbar, walau ada bottom sheet
+/// Menu Lainnya. Bawaan centerDocked ikut naik sebesar tinggi sheet.
+class _DockedAboveBarLocation extends FloatingActionButtonLocation {
+  const _DockedAboveBarLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    // contentBottom sudah berada di tepi atas navbar, dan tidak dipengaruhi sheet.
+    final double barTop = geometry.contentBottom;
+    final double x =
+        (geometry.scaffoldSize.width -
+            geometry.floatingActionButtonSize.width) /
+        2;
+    // Tombol sedikit diturunkan agar tidak terlalu naik di atas navbar.
+    const double dropBelowBarTop = 14;
+    final double y =
+        barTop - geometry.floatingActionButtonSize.height / 2 + dropBelowBarTop;
+    return Offset(x, y);
   }
 }

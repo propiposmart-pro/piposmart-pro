@@ -109,7 +109,7 @@ class _LegalDocumentPageState extends State<LegalDocumentPage> {
           leadingWidth: 112,
           leading: TextButton.icon(
             onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(Icons.arrow_back, size: 20),
+            icon: const Icon(Icons.chevron_left, size: 30),
             label: const Text('Kembali'),
           ),
           bottom: const PreferredSize(

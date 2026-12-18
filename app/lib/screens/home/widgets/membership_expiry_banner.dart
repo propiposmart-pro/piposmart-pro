@@ -3,9 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 const _reminderWindowDays = 7;
-const _expiryMascot = 'assets/asset_piposmartPro/mascots/mascot_robot.webp';
+const _expiryMascot = MascotAssets.robot;
 
 /// Popup tengah bergaya kartu hitung mundur.
 /// Maskot menyembul di tepi atas, angka sisa hari besar di tengah, lalu tombol OK.

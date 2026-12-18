@@ -84,10 +84,11 @@ func orderDateExpr(dateType string) string {
 		return `(SELECT MAX(dp.dptr_tanggal_dp) FROM ac_dp_transaksi dp
 			WHERE dp.dptr_transaksi = t.tr_id AND t.tr_status_pembayaran = 'Lunas')`
 	case "pengambilan":
-		// Waktu status diubah menjadi Selesai.
-		return `(SELECT MAX(l.lr_created) FROM ac_log_transaksi l
+		// Waktu status diubah menjadi Selesai; untuk pesanan yang belum selesai
+		// memakai estimasi selesai, supaya daftar tidak kosong.
+		return `COALESCE((SELECT MAX(l.lr_created) FROM ac_log_transaksi l
 			WHERE l.lr_transaksi = t.tr_id AND l.lr_field = 'status_order'
-			  AND l.lr_new_value = 'Selesai')`
+			  AND l.lr_new_value = 'Selesai'), t.tr_estimate, t.tr_created)`
 	default:
 		return "t.tr_created"
 	}
@@ -160,9 +161,34 @@ func (s *StatusService) ListOrders(outletID string, f OrderListFilter) ([]OrderL
 	if f.Sort == "oldest" {
 		order = "t.tr_created ASC"
 	}
+	if f.DateType == "pengambilan" {
+		// Yang paling dulu diambil tampil lebih dulu.
+		order = "COALESCE(t.tr_estimate, t.tr_created) ASC"
+	}
 	s.fillCategoryBounds(outletID, &f)
 	where, args := orderWhere(outletID, f, true)
-	sql := `
+	// Dua langkah: ambil ID halaman lebih dulu (ringan), lalu hitung kolom
+	// turunan hanya untuk ID tersebut. Subquery per baris tidak lagi dijalankan
+	// untuk seluruh riwayat outlet.
+	idSQL := `
+		SELECT t.tr_id
+		FROM ac_transaksi t
+		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
+		WHERE ` + where + `
+		ORDER BY ` + order + `
+		LIMIT ? OFFSET ?`
+	args = append(args, f.Limit, (f.Page-1)*f.Limit)
+
+	ids := []string{}
+	if err := s.db.Raw(idSQL, args...).Pluck("tr_id", &ids).Error; err != nil {
+		return nil, err
+	}
+	items := []OrderListItem{}
+	if len(ids) == 0 {
+		return items, nil
+	}
+
+	detailSQL := `
 		SELECT t.tr_id, COALESCE(p.pl_nama, 'Tanpa Nama') AS pelanggan_nama,
 			COALESCE(p.pl_nohp, '') AS pelanggan_hp,
 			COALESCE(p.pl_jenis_kelamin, '') AS pelanggan_gender,
@@ -173,13 +199,10 @@ func (s *StatusService) ListOrders(outletID string, f OrderListFilter) ([]OrderL
 			COALESCE(t.tr_estimate, (SELECT MAX(d2.dtr_ready_at) FROM ac_detail_transaksi d2 WHERE d2.dtr_transaksi = t.tr_id)) AS tr_estimate
 		FROM ac_transaksi t
 		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-		WHERE ` + where + `
-		ORDER BY ` + order + `
-		LIMIT ? OFFSET ?`
-	args = append(args, f.Limit, (f.Page-1)*f.Limit)
+		WHERE t.tr_id IN ?
+		ORDER BY ` + order
 
-	items := []OrderListItem{}
-	err := s.db.Raw(sql, args...).Scan(&items).Error
+	err := s.db.Raw(detailSQL, ids).Scan(&items).Error
 	return items, err
 }
 
@@ -230,6 +253,19 @@ func (s *StatusService) ValidateTransitions(ids []string, outletID, newStatus st
 	}
 	if len(rows) != len(ids) {
 		return fmt.Errorf("sebagian pesanan tidak ditemukan")
+	}
+	// Pesan alasan dikirim sebagai 422 agar aplikasi menampilkannya ke kasir,
+	// bukan pesan server umum (500).
+	if newStatus == "Selesai" {
+		var belumLunas int64
+		if err := s.db.Table("ac_transaksi").
+			Where("tr_id IN ? AND tr_outlet = ? AND tr_status_pembayaran <> ?", ids, outletID, "Lunas").
+			Count(&belumLunas).Error; err != nil {
+			return err
+		}
+		if belumLunas > 0 {
+			return fmt.Errorf("Ada pesanan yang belum lunas. Lunasi pembayaran dulu sebelum mengubah status ke Selesai")
+		}
 	}
 	skip := s.outletSkipsProses(outletID)
 	for _, r := range rows {

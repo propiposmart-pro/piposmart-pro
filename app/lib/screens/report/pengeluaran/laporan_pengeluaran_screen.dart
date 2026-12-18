@@ -406,7 +406,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -504,14 +504,14 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
                       // bisa di-scroll naik-turun saat data kosong.
                       SliverToBoxAdapter(
                         child: SizedBox(
-                          height: MediaQuery.sizeOf(context).height * 0.6,
+                          height: MediaQuery.sizeOf(context).height * 0.4,
                           child: const Padding(
                             padding: EdgeInsets.only(top: 40),
                             child: EmptyStateWidget.laporan(
                               imagePath: 'assets/laporan/ic_pengeluaran.webp',
                               title: 'Belum ada data pengeluaran',
                               message: 'Belum ada data yang dapat ditampilkan',
-                              imageWidth: 170,
+                              imageWidth: 120,
                             ),
                           ),
                         ),

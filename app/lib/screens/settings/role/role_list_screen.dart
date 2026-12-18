@@ -99,7 +99,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
               Row(
                 children: [
                   _circleIconButton(
-                    icon: Icons.arrow_back,
+                    icon: Icons.chevron_left,
                     onTap: () => Navigator.pop(context),
                   ),
                   const SizedBox(width: 12),

@@ -78,13 +78,14 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
   /// Saran nominal di atas total: pembulatan ke 10.000, 50.000, dan 100.000.
   List<double> _suggestions() {
     final total = widget.grandTotal;
-    final values = <double>{};
+    final values = <double>{50000.0, 100000.0};
     for (final step in [10000.0, 50000.0, 100000.0]) {
       final rounded = (total / step).ceil() * step;
       if (rounded > total) values.add(rounded);
     }
     final sorted = values.toList()..sort();
-    return sorted.take(3).toList();
+    // 2 pilihan + "Uang Pas" + "Lainnya" = 4 chip (2 kolom x 2 baris).
+    return sorted.take(2).toList();
   }
 
   Widget _chip({
@@ -94,25 +95,44 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
     bool custom = false,
   }) {
     final selected = _selected == keyName;
-    return InkWell(
-      onTap: custom ? _pickCustom : () => _pick(keyName, amount),
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppPalette.primary : Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppPalette.primary : Colors.grey.shade300,
+    final fg = selected ? AppPalette.primary : Colors.grey.shade800;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: custom ? _pickCustom : () => _pick(keyName, amount),
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppPalette.primary.withValues(alpha: 0.07)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppPalette.primary : Colors.grey.shade300,
+              width: selected ? 1.6 : 1,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: AppFont.w700,
-            color: selected ? Colors.white : Colors.grey.shade800,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: AppFont.w800,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -219,39 +239,65 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
           ),
         ),
         const SizedBox(height: 14),
-        Text(
-          'Pilihan cepat',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: AppFont.w600,
-            color: Colors.grey.shade600,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
-            _chip(
-              keyName: _keyPas,
-              label: 'Uang Pas',
-              amount: widget.grandTotal,
+            const Icon(
+              Icons.flash_on_rounded,
+              size: 18,
+              color: AppPalette.primary,
             ),
-            for (final value in _suggestions())
-              _chip(
-                keyName: 'amt:${value.toInt()}',
-                label: CurrencyFormatter.formatToRupiah(value),
-                amount: value,
+            const SizedBox(width: 4),
+            Text(
+              'Pilihan cepat',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: AppFont.w700,
+                color: Colors.grey.shade800,
               ),
-            _chip(
-              keyName: _keyCustom,
-              label: 'Lainnya',
-              amount: 0,
-              custom: true,
             ),
           ],
         ),
+        const SizedBox(height: 10),
+        _chipGrid([
+          _chip(
+            keyName: _keyPas,
+            label: 'Uang Pas',
+            amount: widget.grandTotal,
+          ),
+          for (final value in _suggestions())
+            _chip(
+              keyName: 'amt:${value.toInt()}',
+              label: CurrencyFormatter.formatToRupiah(value),
+              amount: value,
+            ),
+          _chip(
+            keyName: _keyCustom,
+            label: 'Lainnya',
+            amount: 0,
+            custom: true,
+          ),
+        ]),
       ],
     );
+  }
+
+  /// Pilihan cepat disusun 2 kolom dengan lebar sama.
+  Widget _chipGrid(List<Widget> chips) {
+    final rows = <Widget>[];
+    for (var i = 0; i < chips.length; i += 2) {
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: chips[i]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: i + 1 < chips.length ? chips[i + 1] : const SizedBox(),
+            ),
+          ],
+        ),
+      );
+    }
+    return Column(children: rows);
   }
 }

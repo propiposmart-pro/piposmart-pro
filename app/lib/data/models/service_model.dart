@@ -122,7 +122,8 @@ class ServiceProduct {
       duration: json['durasi'] ?? json['duration'] ?? 0,
       durationUnit: json['durasi_satuan'] ?? json['durationUnit'] ?? '',
       priority: json['prioritas'] ?? json['priority'] ?? 0,
-      iconPath: resolveLayananIconPath(
+      // Icon kosong berarti belum dipilih: tetap kosong (tampil placeholder).
+      iconPath: _iconPathFromJson(
         (json['icon'] ?? json['iconPath'] ?? '').toString(),
         serviceName: json['nama']?.toString() ?? json['name']?.toString() ?? '',
       ),
@@ -194,4 +195,9 @@ enum MatchType {
         return Icons.check_circle;
     }
   }
+}
+
+String _iconPathFromJson(String raw, {required String serviceName}) {
+  if (raw.trim().isEmpty) return '';
+  return resolveLayananIconPath(raw, serviceName: serviceName);
 }

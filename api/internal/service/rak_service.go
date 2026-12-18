@@ -23,8 +23,34 @@ func NewRakService(db *gorm.DB) *RakService {
 
 func (s *RakService) List(outletID string) ([]model.Rak, error) {
 	raks := []model.Rak{}
-	err := s.db.Where("rk_outlet = ?", outletID).Order("rk_nama ASC").Find(&raks).Error
-	return raks, err
+	if err := s.db.Where("rk_outlet = ?", outletID).Order("rk_nama ASC").Find(&raks).Error; err != nil {
+		return raks, err
+	}
+	// Rak dianggap terisi selama masih dipakai pesanan aktif. Setelah pesanan
+	// Selesai atau Batal, rak otomatis kembali kosong.
+	if len(raks) == 0 {
+		return raks, nil
+	}
+	rakIDs := make([]string, 0, len(raks))
+	for _, rak := range raks {
+		rakIDs = append(rakIDs, rak.ID)
+	}
+	// Cari hanya untuk rak milik outlet ini, lewat indeks tr_rak, bukan memindai
+	// seluruh transaksi outlet.
+	var occupied []string
+	if err := s.db.Table("ac_transaksi").
+		Where("tr_rak IN ? AND tr_status_order NOT IN ?", rakIDs, []string{"Selesai", "Batal"}).
+		Distinct().Pluck("tr_rak", &occupied).Error; err != nil {
+		return raks, err
+	}
+	busy := make(map[string]bool, len(occupied))
+	for _, id := range occupied {
+		busy[id] = true
+	}
+	for i := range raks {
+		raks[i].Terisi = busy[raks[i].ID]
+	}
+	return raks, nil
 }
 
 func (s *RakService) Create(rak model.Rak) (model.Rak, error) {

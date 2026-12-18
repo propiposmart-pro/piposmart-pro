@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
+import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
@@ -17,7 +19,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'edit_profile_owner_screen.dart';
 import 'outlet/list_konfigurasi.dart';
 import 'role/role_list_screen.dart';
-import 'keuangan/kategori%20pengeluaran/kategori_list.dart';
 import 'printer/nota_settings_page.dart';
 import 'printer/kelolah_permission.dart';
 import 'tentangKami/tentang_kami.dart';
@@ -133,21 +134,9 @@ class _SettingScreenState extends State<SettingScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        titleSpacing: 25,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 184,
-              height: 52,
-              child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-                fit: BoxFit.contain,
-                alignment: Alignment.centerLeft,
-              ),
-            ),
-          ],
-        ),
+        titleSpacing: HeaderBrandLogo.leftInset,
+        toolbarHeight: HeaderBrandLogo.rowHeight,
+        title: const HeaderBrandLogo(),
       ),
       // Pertahankan konten saat refresh background agar halaman tidak
       // berkedip dari skeleton ke layout utama setiap kali provider refresh.
@@ -270,7 +259,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     _buildMenuItem(
                       'assets/asset_piposmartPro/icons/ic3d_support.webp',
                       "WhatsApp Customer Support",
-                      "Pusat bantuan Teman Cuci",
+                      "Pusat bantuan Piposmart",
                       onTap: _openCustomerSupport,
                     ),
                     _buildMenuItem(
@@ -307,29 +296,26 @@ class _SettingScreenState extends State<SettingScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          "#LaundryCuanBisnisMaju",
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 15,
-                            fontWeight: AppFont.w500,
-                          ),
-                        ),
-                        const AppVersionText(
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 15,
-                            fontWeight: AppFont.w500,
-                          ),
-                        ),
-                      ],
+                    const Text(
+                      "#Teman Bertumbuh Pengusaha Laundry",
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 13,
+                        fontWeight: AppFont.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const AppVersionText(
+                      style: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 13,
+                        fontWeight: AppFont.w500,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     _buildLogoutButton(context),
-                    const SizedBox(height: 20),
+                    // Ruang aman: navbar + tombol Scan QR yang menjorok ke atas.
+                    SizedBox(height: navBarHeight(context) + 64),
                   ],
                 ),
               ),
@@ -404,102 +390,95 @@ class _SettingScreenState extends State<SettingScreen> {
         MaterialPageRoute(builder: (_) => const EditProfileOwnerScreen()),
       ),
       borderRadius: BorderRadius.circular(24),
-      child: Stack(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: AppDecorations.card(
-              radius: 24,
-              shadow: AppShadows.card,
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: AppPalette.primary.withValues(alpha: 0.12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
+        child: Row(
+          children: [
+            // Logo default: logo Piposmart Pro (inisial nama jika gagal muat).
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              clipBehavior: Clip.antiAlias,
+              // File logo punya banyak ruang putih; diperbesar agar penuh.
+              // Badge PRO di pojok kanan atas harus tetap masuk lingkaran,
+              // jadi diperbesar sedikit dan digeser ke kiri agar seimbang.
+              child: Transform.translate(
+                offset: const Offset(-2.5, 0),
+                child: Transform.scale(
+                scale: 1.15,
+                child: Image.asset(
+                'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
+                fit: BoxFit.cover,
+                cacheWidth: 160,
+                errorBuilder: (_, _, _) => Center(
                   child: Text(
                     initial,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppPalette.primary,
                       fontSize: 20,
                       fontWeight: AppFont.w900,
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 72),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          outletName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: AppFont.w900,
-                            color: Color(0xFF2C3E50),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          userName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: AppFont.w500,
-                            color: Colors.grey.shade700,
-                          ),
-                        ),
-                      ],
+              ),
+              ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    outletName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: AppFont.w900,
+                      color: Color(0xFF2C3E50),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            bottom: 12,
-            right: 12,
-            child: Container(
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade300),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: Colors.black,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 12,
-            right: 12,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppPalette.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                role,
-                style: TextStyle(
-                  color: AppPalette.primary,
-                  fontSize: 11,
-                  fontWeight: AppFont.w700,
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    userName,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w500,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      role,
+                      style: const TextStyle(
+                        color: AppPalette.primary,
+                        fontSize: 11,
+                        fontWeight: AppFont.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, size: 20),
+          ],
+        ),
       ),
     );
   }
@@ -646,7 +625,11 @@ class _SettingScreenState extends State<SettingScreen> {
             vertical: 4,
           ),
           leading: leadingIcon ?? _buildLeadingIcon(iconPath),
-          title: Text(title, style: _menuTitleStyle(context)),
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(title, maxLines: 1, style: _menuTitleStyle(context)),
+          ),
           subtitle: Text(sub, style: _menuSubtitleStyle(context)),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,

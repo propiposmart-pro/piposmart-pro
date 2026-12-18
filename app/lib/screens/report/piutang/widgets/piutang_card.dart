@@ -256,12 +256,16 @@ class PiutangCard extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
-                                  dueText,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: AppFont.w800,
-                                    color: accent,
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: Text(
+                                    dueText,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: AppFont.w800,
+                                      color: accent,
+                                    ),
                                   ),
                                 ),
                               ],

@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"net/http"
 	"piposmart/internal/config"
+	"piposmart/internal/database"
 	"piposmart/internal/middleware"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
@@ -1192,6 +1193,14 @@ func (s *AuthService) LoginAdmin(email, password string) (model.Admin, string, e
 
 // RevokeSession menaikkan versi sesi agar token aktif di server tidak berlaku lagi.
 func (s *AuthService) RevokeSession(actorID, actorType string) error {
+	if err := s.revokeSessionRaw(actorID, actorType); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *AuthService) revokeSessionRaw(actorID, actorType string) error {
 	switch actorType {
 	case "user":
 		id, err := strconv.ParseUint(actorID, 10, 64)

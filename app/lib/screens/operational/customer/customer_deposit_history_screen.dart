@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -235,16 +236,14 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
         hasActiveSearchOrTab ||
         !_isDefaultSevenDayRange) {
       return const EmptyStateWidget.laporan(
-        icon: Icons.account_balance_wallet_outlined,
-        imagePath: EmptyArt.wallet,
+        imagePath: MascotAssets.emptyDeposit,
         title: 'Belum ada aktivitas deposit',
         message: 'Coba ubah periode, pencarian, atau filter aktivitas.',
       );
     }
 
     return EmptyStateWidget.laporan(
-      icon: Icons.account_balance_wallet_outlined,
-      imagePath: EmptyArt.wallet,
+      imagePath: MascotAssets.emptyDeposit,
       title: 'Tidak ada aktivitas dalam 7 hari terakhir',
       message:
           'Aktivitas terakhir ${DateFormat('d MMM yyyy', 'id_ID').format(lastActivity)}.',
@@ -380,9 +379,15 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
         ? 'Pembatalan Pemakaian'
         : 'Pemakaian Deposit';
     String typeLabel(String value) => value == 'KG' ? 'Kiloan' : 'Rupiah';
-    String amount(CustomerDepositLedgerEntry e) => e.depositType == 'KG'
-        ? '${formatCompactQuantity(e.amount)} Kg'
-        : _money.format(e.amount);
+    String amount(CustomerDepositLedgerEntry e) {
+      if (e.depositType != 'KG') return _money.format(e.amount);
+      final kg = '${formatCompactQuantity(e.amount)} Kg';
+      // Top up kiloan: tampilkan juga nilai rupiah yang dibayar pelanggan.
+      return e.paidAmount > 0
+          ? '$kg\n${_money.format(e.paidAmount)} dibayar'
+          : kg;
+    }
+
     String balance(CustomerDepositLedgerEntry e) => e.depositType == 'KG'
         ? '${formatCompactQuantity(e.balanceAfter)} Kg'
         : _money.format(e.balanceAfter);
@@ -746,7 +751,7 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back, size: 17),
+                      icon: const Icon(Icons.chevron_left, size: 30),
                       visualDensity: VisualDensity.compact,
                     ),
                     Expanded(

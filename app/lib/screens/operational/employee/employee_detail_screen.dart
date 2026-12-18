@@ -21,8 +21,6 @@ class EmployeeDetailScreen extends StatefulWidget {
 }
 
 class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
-  bool _showInfo = true;
-
   bool? _pendingActive;
 
   bool _actionBusy = false;
@@ -72,242 +70,94 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
         : 'Login selamanya selama status aktif';
 
     return AppScaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFFFFFF),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFFFFFFF),
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 56,
-        titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 19),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Detail Pegawai',
+          'Detail pegawai',
           style: TextStyle(
             color: AppPalette.ink,
             fontWeight: AppFont.w800,
-            fontSize: 15,
+            fontSize: 16,
           ),
         ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EmployeeFormScreen(existing: emp),
-                ),
-              );
-              if (!mounted) return;
-              // Ambil ulang data terbaru supaya detail tidak menampilkan data basi.
-              await context.read<PegawaiProvider>().fetchEmployees();
-            },
-            child: const Text(
-              'EDIT',
-              style: TextStyle(
-                color: AppPalette.primary,
-                fontWeight: AppFont.w900,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
-          16,
-          6,
-          16,
-          32 + MediaQuery.viewPaddingOf(context).bottom,
+          20,
+          8,
+          20,
+          40 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          _buildProfileCard(context, emp, isActive),
-          const SizedBox(height: 12),
-          _buildStatusCard(context, emp, isActive, loginLabel),
-          const SizedBox(height: 12),
-          _buildInfoSection(emp),
-          const SizedBox(height: 12),
-          _actionTile(
-            icon: Icons.shield_outlined,
-            title: 'Hak Akses Modul',
-            subtitle: 'Lihat izin modul untuk role ${emp.role?.nama ?? 'ini'}.',
-            color: AppPalette.primary,
-            onTap: () => _showPermissionSheet(context),
-          ),
-          const SizedBox(height: 12),
-          _actionTile(
-            icon: Icons.logout_rounded,
-            title: 'Paksa Logout',
-            subtitle: 'Keluar dari semua sesi aktif aplikasi.',
-            color: AppPalette.warning,
-            onTap: () => _forceLogout(context),
-          ),
-          const SizedBox(height: 12),
-          _actionTile(
-            icon: Icons.delete_outline_rounded,
-            title: 'Hapus Karyawan',
-            subtitle: 'Hapus data pegawai secara permanen.',
-            color: AppPalette.danger,
-            onTap: () => _confirmDelete(context),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProfileCard(BuildContext context, Pegawai emp, bool isActive) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
-        boxShadow: AppShadows.cardSoft,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: AppPalette.primarySoft,
-            child: Icon(
-              Icons.person_rounded,
-              color: AppPalette.primary,
-              size: 32,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  emp.nama.toUpperCase(),
-                  style: const TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 15,
-                    fontWeight: AppFont.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  emp.email,
-                  style: const TextStyle(color: AppPalette.muted, fontSize: 11),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    _badge(emp.role?.nama ?? 'STAFF', AppPalette.primary),
-                    _badge(
-                      emp.type == 'base' ? 'BASE' : 'ADDON',
-                      AppPalette.info,
-                    ),
-                    _badge(
-                      isActive ? 'AKTIF' : 'NON-AKTIF',
-                      isActive ? AppPalette.success : AppPalette.warning,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusCard(
-    BuildContext context,
-    Pegawai emp,
-    bool isActive,
-    String loginLabel,
-  ) {
-    final bool addonExpired =
-        emp.type == 'addon' &&
-        (emp.activeUntil == null || !emp.activeUntil!.isAfter(DateTime.now()));
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
-        boxShadow: AppShadows.cardSoft,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          _sectionCard(child: _profileRow(emp)),
+          const SizedBox(height: 16),
+          _sectionCard(child: _statusRow(isActive, loginLabel)),
+          const SizedBox(height: 16),
+          _panel(
+            title: 'Informasi pegawai',
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Status Pegawai',
-                      style: TextStyle(color: AppPalette.muted, fontSize: 10),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isActive ? 'Pegawai Aktif' : 'Pegawai Nonaktif',
-                      style: const TextStyle(
-                        color: AppPalette.ink,
-                        fontSize: 15,
-                        fontWeight: AppFont.w800,
-                      ),
-                    ),
-                  ],
-                ),
+              _infoRow(
+                Icons.email_outlined,
+                'Email',
+                emp.email.isEmpty ? '-' : emp.email,
               ),
-              Switch(
-                value: isActive,
-                activeThumbColor: AppPalette.primary,
-                // Nonaktifkan saat toggle sedang diproses agar tak dobel kirim.
-                onChanged: _pendingActive != null ? null : _toggleStatus,
+              _infoRow(
+                Icons.phone_outlined,
+                'Telepon',
+                emp.nohp.isEmpty ? '-' : emp.nohp,
+              ),
+              _infoRow(
+                Icons.cake_outlined,
+                'Tanggal lahir',
+                PegawaiProvider.formatDateOrDash(emp.tanggalLahir),
+                last: true,
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          // Satu baris informatif: masa berlaku login (bukan pengulangan status).
-          Container(
+          const SizedBox(height: 16),
+          _panel(
+            title: 'Akses',
+            children: [
+              _navRow(
+                Icons.shield_outlined,
+                'Hak akses modul',
+                () => _showPermissionSheet(context),
+              ),
+              _navRow(
+                Icons.logout_rounded,
+                'Paksa logout',
+                () => _forceLogout(context),
+                last: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F9FB),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  emp.type == 'addon'
-                      ? Icons.schedule_rounded
-                      : Icons.all_inclusive_rounded,
-                  size: 16,
-                  color: addonExpired ? AppPalette.warning : AppPalette.muted,
+            height: 52,
+            child: OutlinedButton.icon(
+              onPressed: () => _confirmDelete(context),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text(
+                'Hapus karyawan',
+                style: TextStyle(fontWeight: AppFont.w700),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppPalette.danger,
+                side: BorderSide(
+                  color: AppPalette.danger.withValues(alpha: 0.35),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    loginLabel,
-                    style: TextStyle(
-                      color: addonExpired ? AppPalette.warning : AppPalette.ink,
-                      fontSize: 12,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -315,201 +165,260 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
     );
   }
 
-  Widget _buildInfoSection(Pegawai emp) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
-        boxShadow: AppShadows.cardSoft,
-      ),
-      child: Column(
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => setState(() => _showInfo = !_showInfo),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Informasi Pegawai',
-                    style: TextStyle(
-                      color: AppPalette.ink,
-                      fontSize: 13,
-                      fontWeight: AppFont.w800,
-                    ),
-                  ),
-                  Icon(
-                    _showInfo
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: AppPalette.ink,
-                    size: 22,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_showInfo) ...[
-            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F3F5)),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: [
-                  _infoRow(
-                    Icons.email_outlined,
-                    'Email',
-                    emp.email.isEmpty ? '-' : emp.email,
-                  ),
-                  const SizedBox(height: 14),
-                  _infoRow(
-                    Icons.phone_outlined,
-                    'Telepon',
-                    emp.nohp.isEmpty ? '-' : emp.nohp,
-                  ),
-                  const SizedBox(height: 14),
-                  _infoRow(
-                    Icons.cake_outlined,
-                    'Tanggal lahir',
-                    PegawaiProvider.formatDateOrDash(emp.tanggalLahir),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget _sectionCard({required Widget child}) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: const Color(0xFFEDEFF3)),
+    ),
+    child: child,
+  );
 
-  Widget _badge(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 9, fontWeight: AppFont.w800),
-      ),
-    );
-  }
-
-  Widget _infoRow(
-    IconData icon,
-    String label,
-    String value, {
-    IconData? trailingIcon,
-  }) {
+  Widget _profileRow(Pegawai emp) {
+    final initial = emp.nama.trim().isEmpty
+        ? '?'
+        : emp.nama.trim()[0].toUpperCase();
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 38,
-          height: 38,
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: AppPalette.primarySoft,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(18),
           ),
-          child: Icon(icon, color: AppPalette.primary, size: 18),
+          child: Text(
+            initial,
+            style: const TextStyle(
+              color: AppPalette.primary,
+              fontSize: 22,
+              fontWeight: AppFont.w800,
+            ),
+          ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                label,
+                emp.nama,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: AppPalette.muted,
-                  fontSize: 11,
-                  fontWeight: AppFont.w600,
+                  color: AppPalette.ink,
+                  fontSize: 18,
+                  fontWeight: AppFont.w800,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
-                value,
+                emp.email,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppPalette.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${emp.role?.nama ?? 'Staff'} · ${emp.type == 'base' ? 'Base' : 'Add-on'}',
                 style: const TextStyle(
-                  color: AppPalette.ink,
-                  fontSize: 13,
+                  color: AppPalette.primary,
+                  fontSize: 12,
                   fontWeight: AppFont.w700,
                 ),
               ),
             ],
           ),
         ),
-        if (trailingIcon != null)
-          Icon(trailingIcon, color: AppPalette.muted, size: 18),
+        IconButton(
+          tooltip: 'Edit',
+          onPressed: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => EmployeeFormScreen(existing: emp),
+              ),
+            );
+            if (!mounted) return;
+            await context.read<PegawaiProvider>().fetchEmployees();
+          },
+          icon: const Icon(Icons.edit_outlined, color: AppPalette.primary),
+        ),
       ],
     );
   }
 
-  Widget _actionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
+  Widget _statusRow(bool isActive, String loginLabel) {
+    final color = isActive ? AppPalette.success : AppPalette.muted;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isActive ? 'Akun aktif' : 'Akun nonaktif',
+                style: TextStyle(
+                  color: color,
+                  fontSize: 15,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                loginLabel,
+                style: const TextStyle(color: AppPalette.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        Switch(
+          value: isActive,
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppPalette.primary,
+          onChanged: _pendingActive != null ? null : _toggleStatus,
+        ),
+      ],
+    );
+  }
+
+  Widget _navRow(
+    IconData icon,
+    String title,
+    VoidCallback onTap, {
+    bool last = false,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.18)),
+          border: last
+              ? null
+              : const Border(bottom: BorderSide(color: Color(0xFFF5EEF0))),
         ),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: color, size: 19),
-            ),
-            const SizedBox(width: 12),
+            Icon(icon, size: 20, color: AppPalette.primary),
+            const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: AppPalette.ink,
-                      fontSize: 12,
-                      fontWeight: AppFont.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppPalette.muted,
-                      fontSize: 10,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: AppPalette.ink,
+                  fontSize: 14,
+                  fontWeight: AppFont.w700,
+                ),
               ),
             ),
+            const Icon(Icons.chevron_right_rounded, color: AppPalette.muted),
           ],
         ),
       ),
     );
   }
 
+  Widget _panel({required String title, required List<Widget> children}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading(title),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: const Color(0xFFEDEFF3)),
+          ),
+          child: Column(children: children),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionHeading(String title) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
+    child: Row(
+      children: [
+        Container(
+          width: 4,
+          height: 14,
+          decoration: BoxDecoration(
+            color: AppPalette.primary,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: const TextStyle(
+            color: AppPalette.ink,
+            fontSize: 14,
+            fontWeight: AppFont.w800,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _infoRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool last = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: Color(0xFFF5EEF0))),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBF5F6),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 17, color: AppPalette.primary),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: const TextStyle(color: AppPalette.muted, fontSize: 12.5),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppPalette.ink,
+                fontSize: 13.5,
+                fontWeight: AppFont.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showPermissionSheet(BuildContext context) {
     final permissions = widget.emp.role?.permissions ?? {};
+    final roleName = widget.emp.role?.nama ?? 'Staff';
+    final totalAksi = permissions.values.fold<int>(
+      0,
+      (sum, v) => sum + (v is List ? v.length : 0),
+    );
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -518,48 +427,81 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
         return Container(
           height: MediaQuery.of(ctx).size.height * 0.82,
           decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            color: Color(0xFFFCF9FA),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
           ),
           child: Column(
             children: [
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Container(
-                width: 40,
+                width: 44,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8EDF3),
+                  color: const Color(0xFFE3D9DC),
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
                 child: Row(
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'Hak Akses Modul',
-                        style: TextStyle(
-                          color: AppPalette.ink,
-                          fontSize: 16,
-                          fontWeight: AppFont.w900,
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: AppPalette.heroGradient,
                         ),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Icon(
+                        Icons.verified_user_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Hak akses modul',
+                            style: const TextStyle(
+                              color: AppPalette.ink,
+                              fontSize: 16,
+                              fontWeight: AppFont.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Role $roleName · ${permissions.length} modul · $totalAksi izin',
+                            style: const TextStyle(
+                              color: AppPalette.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppPalette.ink,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1, thickness: 1, color: Color(0xFFF1F3F5)),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(
-                    18,
-                    18,
-                    18,
+                    20,
+                    4,
+                    20,
                     24 + MediaQuery.viewPaddingOf(ctx).bottom,
                   ),
                   children: [
@@ -584,61 +526,89 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
 
   Widget _permissionCard(String moduleKey, dynamic actionsValue) {
     final actions = actionsValue is List ? actionsValue : const [];
-    final moduleLabel = RoleProvider.moduleLabel(moduleKey).toUpperCase();
+    final moduleLabel = RoleProvider.moduleLabel(moduleKey);
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
-        boxShadow: AppShadows.cardSoft,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF0E4E7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.shield_outlined,
-                size: 18,
-                color: AppPalette.primary,
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.grid_view_rounded,
+                  size: 17,
+                  color: AppPalette.primary,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  moduleLabel,
+                  style: const TextStyle(
+                    color: AppPalette.ink,
+                    fontSize: 14,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ),
               Text(
-                moduleLabel,
+                '${actions.length} izin',
                 style: const TextStyle(
-                  color: AppPalette.ink,
-                  fontSize: 13,
-                  fontWeight: AppFont.w800,
+                  color: AppPalette.muted,
+                  fontSize: 11.5,
+                  fontWeight: AppFont.w600,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: actions.map<Widget>((action) {
               final text = RoleProvider.actionLabel(
                 action.toString(),
                 module: moduleKey,
-              ).toUpperCase();
+              );
               return Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 6,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(8),
+                  color: const Color(0xFFF5F7FA),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text(
-                  text == 'SEMUA' ? 'SEMUA' : text,
-                  style: const TextStyle(
-                    color: AppPalette.primary,
-                    fontSize: 10,
-                    fontWeight: AppFont.w800,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.check_rounded,
+                      size: 13,
+                      color: AppPalette.success,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      text,
+                      style: const TextStyle(
+                        color: AppPalette.ink,
+                        fontSize: 11.5,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }).toList(),
@@ -651,14 +621,26 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
   Widget _permissionEmptyCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FB),
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFF0E4E7)),
       ),
-      child: const Text(
-        'Role ini belum punya permission yang tercatat.',
-        style: TextStyle(color: AppPalette.muted, fontSize: 12, height: 1.4),
+      child: const Column(
+        children: [
+          Icon(Icons.lock_outline_rounded, color: AppPalette.muted, size: 28),
+          SizedBox(height: 10),
+          Text(
+            'Role ini belum punya permission yang tercatat.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppPalette.muted,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+        ],
       ),
     );
   }

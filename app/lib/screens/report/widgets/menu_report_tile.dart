@@ -1,7 +1,7 @@
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class MenuReportTile extends StatefulWidget {
   final String title;
@@ -36,39 +36,50 @@ class _MenuReportTileState extends State<MenuReportTile> {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: AppDecorations.card(radius: 16, shadow: AppShadows.card),
       clipBehavior: Clip.antiAlias,
-      child: Column(
+      child: Stack(
         children: [
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: widget.isExpandable
-                  ? () => setState(() => _isExpanded = !_isExpanded)
-                  : () {
-                      if (blockIfSubscriptionExpired(context)) return;
-                      widget.onTap?.call();
-                    },
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF6F6F6),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: widget.image,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+          Column(
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: widget.isExpandable
+                      ? () => setState(() => _isExpanded = !_isExpanded)
+                      : () {
+                          if (widget.isLocked) {
+                            CustomToast.show(
+                              context,
+                              message:
+                                  'Laporan ini terkunci. Perpanjang paket atau minta owner membuka izin.',
+                              isError: true,
+                            );
+                            return;
+                          }
+                          widget.onTap?.call();
+                        },
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: widget.image,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  right: widget.isLocked ? 22 : 0,
+                                ),
                                 child: Text(
                                   widget.title,
                                   style: const TextStyle(
@@ -79,95 +90,74 @@ class _MenuReportTileState extends State<MenuReportTile> {
                                   ),
                                 ),
                               ),
-                              if (widget.isLocked)
-                                Container(
-                                  margin: const EdgeInsets.only(left: 8),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppPalette.primarySoft,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.lock_outline_rounded,
-                                        size: 11,
-                                        color: AppPalette.primary,
-                                      ),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Terkunci',
-                                        style: TextStyle(
-                                          fontSize: 9.5,
-                                          fontWeight: AppFont.w700,
-                                          color: AppPalette.primary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                              const SizedBox(height: 3),
+                              Text(
+                                widget.isLocked
+                                    ? 'Minta owner membuka izin untuk melihat laporan ini.'
+                                    : widget.subtitle,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.black.withValues(alpha: 0.42),
+                                  fontWeight: AppFont.w500,
+                                  height: 1.35,
                                 ),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            widget.isLocked
-                                ? 'Minta owner membuka izin untuk melihat laporan ini.'
-                                : widget.subtitle,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Colors.black.withValues(alpha: 0.42),
-                              fontWeight: AppFont.w500,
-                              height: 1.35,
+                        ),
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: _isExpanded ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 280),
+                          curve: Curves.easeOutCubic,
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: widget.isExpandable && _isExpanded
+                                  ? AppPalette.primary
+                                  : const Color(0xFFF4F4F4),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              widget.isExpandable
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.arrow_forward_ios_rounded,
+                              size: 16,
+                              color: widget.isExpandable && _isExpanded
+                                  ? Colors.white
+                                  : const Color(0xFF9A9A9A),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    AnimatedRotation(
-                      turns: _isExpanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: widget.isExpandable && _isExpanded
-                              ? AppPalette.primary
-                              : const Color(0xFFF4F4F4),
-                          shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          widget.isExpandable
-                              ? Icons.keyboard_arrow_down_rounded
-                              : Icons.arrow_forward_ios_rounded,
-                          size: 16,
-                          color: widget.isExpandable && _isExpanded
-                              ? Colors.white
-                              : const Color(0xFF9A9A9A),
-                        ),
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutCubic,
+                child: _isExpanded && widget.children != null
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: Column(children: [...widget.children!]),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+            ],
+          ),
+          if (widget.isLocked)
+            const Positioned(
+              top: 14,
+              right: 16,
+              child: Icon(
+                Icons.lock_outline_rounded,
+                size: 13,
+                color: Color(0xFFB0B5BD),
+              ),
             ),
-          ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-            child: _isExpanded && widget.children != null
-                ? Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Column(children: [...widget.children!]),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
         ],
       ),
     );

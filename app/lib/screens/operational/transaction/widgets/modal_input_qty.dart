@@ -73,7 +73,7 @@ class _ModalInputQtyState extends State<ModalInputQty> {
     return unit == 'pcs' || unit == 'pcs.' || unit == 'piece' || unit == 'item';
   }
 
-  // Satuan berbasis luas: input dimensi (P × L dalam cm) dikonversi ke m².
+  // Satuan berbasis luas: input dimensi (P × L dalam meter) langsung menjadi m².
   bool get _isAreaUnit {
     final unit = widget.unit.trim().toLowerCase();
     return unit == 'm' || unit == 'm2' || unit == 'm²';
@@ -164,17 +164,17 @@ class _ModalInputQtyState extends State<ModalInputQty> {
     });
   }
 
-  // Hitung luas dari dimensi cm → m² dan isikan ke kolom jumlah.
+  // Hitung luas dari dimensi (meter) → m² dan isikan ke kolom jumlah.
   void _recalcFromDimensions() {
-    final panjangCm =
+    final panjangM =
         double.tryParse(_normalizeQtyInput(_panjangController.text)) ?? 0;
-    final lebarCm =
+    final lebarM =
         double.tryParse(_normalizeQtyInput(_lebarController.text)) ?? 0;
 
-    if (panjangCm <= 0 || lebarCm <= 0) return;
+    if (panjangM <= 0 || lebarM <= 0) return;
 
-    // cm → m, lalu P × L = luas (m²). Dibulatkan ke 4 desimal sesuai batas qty.
-    final luas = (panjangCm / 100) * (lebarCm / 100);
+    // P × L dalam meter = luas (m²). Dibulatkan ke 4 desimal sesuai batas qty.
+    final luas = panjangM * lebarM;
     final clamped = luas.clamp(0, _maxQty).toDouble();
     final textVal = _formatQtyValue(
       double.parse(clamped.toStringAsFixed(_maxDecimalDigits)),
@@ -552,12 +552,12 @@ class _ModalInputQtyState extends State<ModalInputQty> {
   }
 
   Widget _buildDimensionCalculator() {
-    final panjangCm =
+    final panjangM =
         double.tryParse(_normalizeQtyInput(_panjangController.text)) ?? 0;
-    final lebarCm =
+    final lebarM =
         double.tryParse(_normalizeQtyInput(_lebarController.text)) ?? 0;
-    final hasResult = panjangCm > 0 && lebarCm > 0;
-    final luas = (panjangCm / 100) * (lebarCm / 100);
+    final hasResult = panjangM > 0 && lebarM > 0;
+    final luas = panjangM * lebarM;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 4, 24, 4),
@@ -667,7 +667,7 @@ class _ModalInputQtyState extends State<ModalInputQty> {
                             child: Text(
                               hasResult
                                   ? 'Luas = ${_formatQtyValue(double.parse(luas.toStringAsFixed(_maxDecimalDigits)))} $_unitLabel'
-                                  : 'Isi panjang & lebar (cm) untuk menghitung otomatis',
+                                  : 'Isi panjang & lebar (m) untuk menghitung otomatis',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12,
@@ -714,7 +714,7 @@ class _ModalInputQtyState extends State<ModalInputQty> {
               if (normalized.isEmpty) {
                 return newValue.copyWith(text: normalized);
               }
-              // Maks 4 digit cm + 2 desimal (mis. 9999.99 cm = ~100 m).
+              // Maks 4 digit meter + 2 desimal (mis. 9999.99 m).
               if (!RegExp(r'^\d{0,4}(\.\d{0,2})?$').hasMatch(normalized)) {
                 return oldValue;
               }
@@ -737,7 +737,7 @@ class _ModalInputQtyState extends State<ModalInputQty> {
               fontWeight: AppFont.w800,
               color: _border,
             ),
-            suffixText: 'cm',
+            suffixText: 'm',
             suffixStyle: const TextStyle(
               fontSize: 13,
               fontWeight: AppFont.w700,

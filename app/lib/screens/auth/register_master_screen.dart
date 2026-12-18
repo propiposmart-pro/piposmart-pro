@@ -73,7 +73,7 @@ class _RegisterMasterScreenState extends State<RegisterMasterScreen> {
               child: Column(
                 children: [
                   const SizedBox(height: 16),
-                  const AppBrandLogo(width: 160),
+                  const AppBrandLogo(width: 230),
                   const SizedBox(height: 12),
                   _buildStepperHeader(),
                   const SizedBox(height: 20),

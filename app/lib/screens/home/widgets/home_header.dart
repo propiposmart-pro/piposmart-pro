@@ -10,9 +10,10 @@ import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../shared/widgets/app_asset_image.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 const _monogram = 'assets/asset_piposmartPro/logos/logo_apk_pro_master.png';
-const _greetingMascot = 'assets/asset_piposmartPro/mascots/mascot_robot.webp';
+const _greetingMascot = MascotAssets.robot;
 
 /// Baris atas beranda: avatar brand, nama akun, peran, dan notifikasi.
 class HomeHeader extends StatelessWidget {
@@ -33,8 +34,8 @@ class HomeHeader extends StatelessWidget {
       child: Row(
         children: [
           const SizedBox(
-            width: 64,
-            height: 64,
+            width: 60,
+            height: 60,
             child: AppAssetImage(
               _monogram,
               fit: BoxFit.contain,
@@ -163,6 +164,15 @@ class _NotificationBellState extends State<_NotificationBell>
   }
 }
 
+/// Sapaan sesuai jam: pagi, siang, sore, atau malam.
+String _sapaanWaktu([DateTime? now]) {
+  final jam = (now ?? DateTime.now()).hour;
+  if (jam >= 4 && jam < 11) return 'Pagi';
+  if (jam >= 11 && jam < 15) return 'Siang';
+  if (jam >= 15 && jam < 18) return 'Sore';
+  return 'Malam';
+}
+
 /// Kartu sapaan transparan di bawah header: maskot + nama outlet.
 class HomeGreetingCard extends StatelessWidget {
   const HomeGreetingCard({super.key});
@@ -196,12 +206,18 @@ class HomeGreetingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  outletName.isEmpty ? 'Hai Juragan!' : 'Hai $outletName!',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  outletName.isEmpty
+                      ? 'Selamat ${_sapaanWaktu()}, Juragan'
+                      : 'Selamat ${_sapaanWaktu()}, $outletName',
+                  // Nama outlet bisa panjang. Biarkan kartu bertambah tinggi
+                  // secara natural agar nama tidak terpotong/menjadi ellipsis.
+                  maxLines: 3,
+                  softWrap: true,
+                  overflow: TextOverflow.visible,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: 13,
+                    height: 1.3,
                     fontWeight: AppFont.w700,
                   ),
                 ),

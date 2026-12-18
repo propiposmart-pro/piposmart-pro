@@ -3,28 +3,18 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/filter_laporan_labarugi.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
-import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detail_screen.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
-import 'dart:typed_data';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/core/utils/payment_name_helper.dart';
-import 'package:piposmart_pro/core/utils/payment_colors.dart';
-import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
-import 'widgets/metode_pembayaran_tile.dart';
-import 'widgets/pengeluaran_kategori_tile.dart';
 import 'widgets/laba_rugi_common.dart';
 import 'widgets/laba_rugi_tabs.dart';
 import 'widgets/laba_rugi_hero_card.dart';
@@ -345,7 +335,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
               icon: const Icon(
                 Icons.chevron_left,
                 color: Colors.black87,
-                size: 28,
+                size: 30,
               ),
               onPressed: () => Navigator.pop(context),
             ),

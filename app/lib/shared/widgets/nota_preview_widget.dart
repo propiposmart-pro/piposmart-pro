@@ -55,6 +55,15 @@ class NotaPreviewWidget extends StatelessWidget {
         snapshot['customer_name']?.toString() ??
         snapshot['pelanggan']?.toString() ??
         '-';
+    final customerPhone =
+        (customer?.phone.isNotEmpty == true
+                ? customer!.phone
+                : snapshot['customer_phone'] ??
+                      snapshot['pelanggan_no_hp'] ??
+                      snapshot['no_hp'] ??
+                      '')
+            .toString()
+            .trim();
 
     final kasir =
         snapshot['tr_userupdate']?.toString() ??
@@ -187,8 +196,9 @@ class NotaPreviewWidget extends StatelessWidget {
         orderStatus == 'finished';
 
     // ── Status banner (prioritas selesai > status bayar) ──
+    final lunasDate = isLunas ? NotaTextBuilder.lunasDateText(snapshot) : null;
     final statusBayarLabel = isLunas
-        ? 'LUNAS'
+        ? (lunasDate == null ? 'LUNAS' : 'LUNAS $lunasDate')
         : isBelumLunasWithoutDP
         ? 'BELUM LUNAS'
         : 'DP / BELUM LUNAS';
@@ -327,6 +337,7 @@ class NotaPreviewWidget extends StatelessWidget {
 
               // ── Pelanggan (di text builder posisinya tepat setelah header/divider pertama) ──
               _row('Pelanggan', customerName, bold: true),
+              if (customerPhone.isNotEmpty) _row('No. WA', customerPhone),
               const Divider(height: 12),
 
               // ── Info transaksi ──
@@ -528,7 +539,7 @@ class NotaPreviewWidget extends StatelessWidget {
                   ),
                 ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               const Divider(height: 1),
               const SizedBox(height: 8),
 
@@ -552,7 +563,7 @@ class NotaPreviewWidget extends StatelessWidget {
 
               // Ruang aman agar footer tidak menempel/terpotong di batas bawah
               // preview maupun hasil gambar nota.
-              const SizedBox(height: 24),
+              const SizedBox(height: 44),
             ],
           ),
         ),
@@ -731,6 +742,20 @@ class _DetailItem extends StatelessWidget {
     final mainName = parenMatch != null ? parenMatch.group(1)!.trim() : name;
     final parenNote = parenMatch != null ? parenMatch.group(2)!.trim() : '';
 
+    // Estimasi selesai per layanan (sinkron dengan nota_text_builder).
+    String estLine = '';
+    final readyRaw = d['ready_at'] ?? d['dtr_ready_at'];
+    if (readyRaw != null) {
+      try {
+        final dt = readyRaw is DateTime
+            ? readyRaw
+            : DateTime.parse(readyRaw.toString());
+        estLine = DateFormat('dd/MM/yyyy HH:mm', 'id').format(dt);
+      } catch (_) {
+        estLine = '';
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(
@@ -774,6 +799,15 @@ class _DetailItem extends StatelessWidget {
               ),
             ],
           ),
+          if (estLine.isNotEmpty)
+            Text(
+              'Est. Selesai: $estLine',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: AppFont.w600,
+                color: _kNotaMuted,
+              ),
+            ),
         ],
       ),
     );

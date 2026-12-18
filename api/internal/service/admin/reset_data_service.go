@@ -343,6 +343,16 @@ func (s *resetDataService) deleteTransactionTrees(tx *gorm.DB, outletID string) 
 		return fmt.Errorf("failed to delete transaksi: %w", err)
 	}
 
+	// Nomor transaksi memakai counter terpisah dari tabel transaksi. Reset
+	// data harus mengembalikan counter ini agar nota berikutnya dimulai dari 1,
+	// bukan melanjutkan nomor sebelum reset.
+	if err := tx.Exec(
+		"UPDATE ac_transaksi_seq SET ts_last_seq = 0 WHERE ts_outlet = ?",
+		outletID,
+	).Error; err != nil {
+		return fmt.Errorf("failed to reset nomor transaksi: %w", err)
+	}
+
 	return nil
 }
 

@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'package:piposmart_pro/shared/widgets/responsive_center.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 // lib/screens/status/status_pesanan_screen.dart
@@ -301,21 +302,9 @@ class _StatusPesananScreenState extends State<StatusPesananScreen>
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        titleSpacing: 25,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Container(
-              width: 184,
-              height: 52,
-              child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-                fit: BoxFit.contain,
-                alignment: Alignment.centerLeft,
-              ),
-            ),
-          ],
-        ),
+        titleSpacing: HeaderBrandLogo.leftInset,
+        toolbarHeight: HeaderBrandLogo.rowHeight,
+        title: const HeaderBrandLogo(),
         actions: _buildAppBarActions(),
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(bottomHeight),

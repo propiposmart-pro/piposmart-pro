@@ -103,6 +103,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'read_service_summary': 'Lihat ringkasan layanan',
     'read_customer': 'Lihat pelanggan',
     'read_debt': 'Lihat piutang',
+    'read_analisa_omset': 'Lihat analisa omset',
   };
 
   @override
@@ -168,6 +169,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
         'read_service_summary',
         'read_customer',
         'read_debt',
+        'read_analisa_omset',
       ];
     }
     if (moduleName == 'absensi' || moduleName == 'payroll') {
@@ -358,9 +360,9 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
                         width: 40,
                         height: 40,
                         child: Icon(
-                          Icons.arrow_back,
+                          Icons.chevron_left,
                           color: Colors.white,
-                          size: 18,
+                          size: 30,
                         ),
                       ),
                     ),

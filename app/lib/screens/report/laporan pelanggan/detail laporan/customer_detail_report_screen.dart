@@ -375,7 +375,7 @@ class _CustomerDetailReportScreenState
       scrolledUnderElevation: 0,
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+        icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(
@@ -449,16 +449,20 @@ class _CustomerDetailReportScreenState
               ),
               const SizedBox(height: 16),
 
-              CustomerGenderCard(
-                male: summary?.totalPria ?? 0,
-                female: summary?.totalWanita ?? 0,
-                loading: loading,
-              ),
-              if (!loading && _customer == null) ...[
-                const SizedBox(height: 16),
-                CustomerNewListCard(
-                  customers: summary?.newCustomers ?? const [],
+              // Saat mencari, diagram dan daftar pelanggan baru disembunyikan
+              // supaya hasil pencarian langsung terlihat dan mudah di-scroll.
+              if (_searchQuery.trim().isEmpty) ...[
+                CustomerGenderCard(
+                  male: summary?.totalPria ?? 0,
+                  female: summary?.totalWanita ?? 0,
+                  loading: loading,
                 ),
+                if (!loading && _customer == null) ...[
+                  const SizedBox(height: 16),
+                  CustomerNewListCard(
+                    customers: summary?.newCustomers ?? const [],
+                  ),
+                ],
               ],
               const SizedBox(height: 22),
               Row(

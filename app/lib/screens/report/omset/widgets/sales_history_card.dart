@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/assets_utils.dart';
@@ -27,8 +28,6 @@ class SalesHistoryCard extends StatelessWidget {
 
   static const _ink = Color(0xFF111827);
   static const _muted = Color(0xFF6B7280);
-  static const _label = Color(0xFF9CA3AF);
-  static const _line = Color(0xFFF1F3F6);
   static const _blue = Color(0xFF2563EB);
   static const _blueBg = Color(0xFFDBEAFE);
   static const _orange = Color(0xFFEA580C);
@@ -65,188 +64,228 @@ class SalesHistoryCard extends StatelessWidget {
     final hasName =
         item.namaPelanggan.isNotEmpty && item.namaPelanggan != 'Tanpa Nama';
     final name = hasName ? item.namaPelanggan : 'Tanpa Nama';
-    final initial = hasName ? item.namaPelanggan.trim()[0].toUpperCase() : '?';
 
     final paid = item.statusPembayaran.toLowerCase() == 'lunas';
     final showDp = !paid && item.dpAmount > 0;
     final statusOrder = item.statusOrder.trim();
+    final hasKasir = item.kasirName.isNotEmpty && item.kasirName != '-';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _open(context),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFEEF0F4)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0D000000),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Baris 1: nomor nota dan badge status.
+            Row(
               children: [
-                // Tanggal transaksi dan status order dalam satu baris
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: _dateColumn('Transaksi', _fmt(item.tanggal)),
-                    ),
-                    if (statusOrder.isNotEmpty) _statusPill(statusOrder),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-                const Divider(height: 1, color: _line),
-                const SizedBox(height: 14),
-
-                // Pelanggan, status, dan total
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: _blueBg,
-                      child: Text(
-                        initial,
-                        style: const TextStyle(
-                          color: _blue,
-                          fontWeight: AppFont.w800,
-                        ),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      item.nomorNota,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFont.w800,
+                        letterSpacing: 0.3,
+                        color: AppPalette.ink,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (statusOrder.isNotEmpty) ...[
+                  _statusPill(statusOrder),
+                  const SizedBox(width: 6),
+                ],
+                if (showDp) ...[
+                  _pill('DP', bg: _orangeBg, fg: _orange),
+                  const SizedBox(width: 6),
+                ],
+                _pill(
+                  paid ? 'Lunas' : 'Belum Lunas',
+                  bg: paid ? _greenBg : _redBg,
+                  fg: paid ? _green : _red,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            // Baris 2: avatar dan nama pelanggan, kasir di bawahnya.
+            Row(
+              children: [
+                ClipOval(
+                  child: Image.asset(
+                    customerAvatarAsset(item.pelangganGender),
+                    width: 46,
+                    height: 46,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: AppFont.w800,
+                          color: _ink,
+                        ),
+                      ),
+                      if (hasKasir)
+                        Text(
+                          'Kasir ${item.kasirName}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: _muted),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            // Baris 3: tanggal dan total, dua kolom dalam satu kotak.
+            _infoBox(
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tanggal',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _fmt(item.tanggal),
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: AppFont.w700,
                               color: _ink,
                             ),
                           ),
-                          if (item.kasirName.isNotEmpty &&
-                              item.kasirName != '-')
-                            Text(
-                              'Kasir ${item.kasirName}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: _muted,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (showDp) ...[
-                              _pill('DP', bg: _orangeBg, fg: _orange),
-                              const SizedBox(width: 6),
-                            ],
-                            _pill(
-                              paid ? 'Lunas' : 'Belum Lunas',
-                              bg: paid ? _greenBg : _redBg,
-                              fg: paid ? _green : _red,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _money.format(item.totalHarga),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: AppFont.w800,
-                            color: _ink,
-                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-
-                // Rincian pembayaran
-                if (item.payments.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  for (final p in item.payments) _paymentRow(p),
-                ],
-
-                const SizedBox(height: 10),
-                const Divider(height: 1, color: _line),
-                const SizedBox(height: 10),
-                // Nomor nota dan status order
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.nomorNota,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: AppFont.w600,
-                          color: _muted,
+                  ),
+                  Container(
+                    width: 1,
+                    height: 36,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: const Color(0xFFD5DBE5),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Total',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppPalette.muted,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.receipt_long_rounded,
+                              size: 16,
+                              color: _red,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _money.format(item.totalHarga),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: AppFont.w800,
+                                color: _red,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    const Text(
-                      'LIHAT DETAIL',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 14,
-                      color: AppPalette.primary,
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
+            // Baris 4: rincian pembayaran dalam kotak yang sama.
+            if (item.payments.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _infoBox(
+                Column(
+                  children: [for (final p in item.payments) _paymentRow(p)],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            // Tombol lihat detail.
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => _open(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _red,
+                  side: const BorderSide(color: _red, width: 1.2),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'Lihat detail',
+                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w700),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _dateColumn(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: AppFont.w700,
-            letterSpacing: .4,
-            color: _label,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: AppFont.w600,
-            color: _ink,
-          ),
-        ),
-      ],
-    );
-  }
+  /// Kotak putih bergaris, dipakai untuk tanggal, total, dan rincian bayar.
+  Widget _infoBox(Widget child) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xFFD5DBE5), width: 1.2),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: child,
+  );
 
   Widget _paymentRow(OmsetPayment p) {
     final when = p.tanggal == null ? null : _fmtDateTime(p.tanggal!);

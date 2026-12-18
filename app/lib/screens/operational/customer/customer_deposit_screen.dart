@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -432,11 +434,7 @@ class _CustomerDepositScreenState extends State<CustomerDepositScreen> {
         ),
         child: const Column(
           children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 34,
-              color: AppPalette.muted,
-            ),
+            EmptyArt(asset: MascotAssets.emptyDeposit, size: 112),
             SizedBox(height: 10),
             Text(
               'Belum ada aktivitas deposit',

@@ -2,15 +2,15 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 
-import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import '../../../shared/widgets/ceremonial_success_screen.dart';
 import 'outlet_success_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'widgets/outlet_form_builders.dart';
 
 class AddOutletScreen extends StatefulWidget {
   const AddOutletScreen({super.key});
@@ -19,7 +19,8 @@ class AddOutletScreen extends StatefulWidget {
   State<AddOutletScreen> createState() => _AddOutletScreenState();
 }
 
-class _AddOutletScreenState extends State<AddOutletScreen> {
+class _AddOutletScreenState extends State<AddOutletScreen>
+    with OutletFormBuilders<AddOutletScreen> {
   final _namaController = TextEditingController();
   final _phoneController = TextEditingController();
   final _alamatController = TextEditingController();
@@ -38,11 +39,20 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
   String? _selectedDistrict;
 
   // Data tambahan dari pendaftaran
-  static const _businessLocationOptions = ['Ruko', 'Rumah', 'Kios'];
+  static const _businessLocationOptions = [
+    'Ruko',
+    'Rumah',
+    'Kios',
+    'Apartemen',
+    'Industrial',
+    'Pabrik',
+  ];
   static const _businessCapitalOptions = [
     'Rp20 juta - Rp50 juta',
     'Rp50 juta - Rp80 juta',
-    'Di atas Rp100 juta',
+    'Rp100 juta - Rp200 juta',
+    'Rp250 juta - Rp500 juta',
+    'Di atas Rp500 juta',
   ];
   static const _employeeCountOptions = [
     '1 orang',
@@ -152,114 +162,6 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
 
   // --- UI PICKER ---
 
-  void _showLocationPicker({
-    required String title,
-    required List<dynamic> items,
-    required String? selectedCode,
-    required Function(String code) onSelected,
-    bool isLoading = false,
-  }) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    HapticFeedback.mediumImpact();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7,
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(35)),
-            ),
-            child: Column(
-              children: [
-                const SizedBox(height: 15),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 25),
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Color(0xFF2C3E50),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: isLoading
-                      ? const Center(
-                          child: AppCircularLoader(color: AppPalette.primary),
-                        )
-                      : items.isEmpty
-                      ? const Center(child: Text("Data tidak tersedia"))
-                      : ListView.builder(
-                          itemCount: items.length,
-                          padding: const EdgeInsets.only(bottom: 50),
-                          itemBuilder: (context, index) {
-                            final item = items[index];
-                            final isSelected =
-                                item['code'].toString() == selectedCode;
-                            return InkWell(
-                              onTap: () {
-                                onSelected(item['code'].toString());
-                                Navigator.pop(context);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 25,
-                                  vertical: 18,
-                                ),
-                                color: isSelected
-                                    ? AppPalette.primary.withValues(alpha: 0.05)
-                                    : Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item['name'],
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          color: isSelected
-                                              ? AppPalette.primary
-                                              : const Color(0xFF2C3E50),
-                                        ),
-                                      ),
-                                    ),
-                                    if (isSelected)
-                                      const Icon(
-                                        Icons.check_circle_rounded,
-                                        color: AppPalette.primary,
-                                        size: 20,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // --- ACTION SIMPAN ---
-
   void _handleSave() async {
     if (_namaController.text.isEmpty ||
         _phoneController.text.isEmpty ||
@@ -338,8 +240,8 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
           MaterialPageRoute(
             builder: (_) => OutletSuccessScreen(
               mascotAsset: isAdditionalOutlet
-                  ? 'assets/asset_piposmartPro/mascots/outlet_success_mascot.webp'
-                  : 'assets/asset_piposmartPro/mascots/outlet_new_success_mascot.webp',
+                  ? MascotAssets.outletSuccess
+                  : MascotAssets.outletNewSuccess,
               badge: isAdditionalOutlet
                   ? 'Outlet Tambahan Dibuat'
                   : 'Outlet Baru Dibuat',
@@ -430,143 +332,168 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: const Icon(
+            Icons.chevron_left,
+            color: Color(0xFF111827),
+            size: 30,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Tambah Outlet Baru",
-          style: TextStyle(color: Colors.black, fontSize: 18),
+          style: TextStyle(
+            color: Color(0xFF111827),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
       body: Column(
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               physics: const BouncingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CustomTextField(
-                    controller: _namaController,
-                    labelText: 'Nama outlet',
-                    hintText: 'Contoh: Piposmart Pro Cabang 2',
-                    isRequired: true,
+                  sectionCard(
+                    step: 1,
+                    title: 'Informasi outlet',
+                    icon: Icons.storefront_rounded,
+                    children: [
+                      modernField(
+                        controller: _namaController,
+                        label: 'Nama outlet',
+                        hint: 'Contoh: Piposmart Pro Cabang 2',
+                      ),
+                      const SizedBox(height: 16),
+                      modernField(
+                        controller: _phoneController,
+                        label: 'No handphone outlet',
+                        hint: '08123456789',
+                        keyboardType: TextInputType.phone,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  CustomTextField(
-                    controller: _phoneController,
-                    labelText: 'No handphone outlet',
-                    hintText: '08123456789',
-                    isRequired: true,
-                    keyboardType: TextInputType.phone,
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  sectionCard(
+                    step: 2,
+                    title: 'Lokasi outlet',
+                    icon: Icons.location_on_rounded,
+                    children: [
+                      buildLabel("Provinsi", isRequired: true),
+                      buildSelectorTrigger(
+                        label: _getNameFromList(_provinces, _selectedProvince),
+                        isLoading: _isProvinceLoading,
+                        onTap: () => showLocationPicker(
+                          title: "Pilih Provinsi",
+                          items: _provinces,
+                          selectedCode: _selectedProvince,
+                          onSelected: (code) => _fetchCities(code),
+                          isLoading: _isProvinceLoading,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
 
-                  _buildLabel("Provinsi", isRequired: true),
-                  _buildSelectorTrigger(
-                    label: _getNameFromList(_provinces, _selectedProvince),
-                    isLoading: _isProvinceLoading,
-                    onTap: () => _showLocationPicker(
-                      title: "Pilih Provinsi",
-                      items: _provinces,
-                      selectedCode: _selectedProvince,
-                      onSelected: (code) => _fetchCities(code),
-                      isLoading: _isProvinceLoading,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                      buildLabel("Kabupaten/Kota", isRequired: true),
+                      buildSelectorTrigger(
+                        label: _getNameFromList(_cities, _selectedCity),
+                        isLoading: _isCityLoading,
+                        onTap: _selectedProvince == null
+                            ? () => CustomToast.show(
+                                context,
+                                message: "Pilih provinsi dulu",
+                              )
+                            : () => showLocationPicker(
+                                title: "Pilih Kabupaten/Kota",
+                                items: _cities,
+                                selectedCode: _selectedCity,
+                                onSelected: (code) => _fetchDistricts(code),
+                                isLoading: _isCityLoading,
+                              ),
+                      ),
+                      const SizedBox(height: 16),
 
-                  _buildLabel("Kabupaten/Kota", isRequired: true),
-                  _buildSelectorTrigger(
-                    label: _getNameFromList(_cities, _selectedCity),
-                    isLoading: _isCityLoading,
-                    onTap: _selectedProvince == null
-                        ? () => CustomToast.show(
-                            context,
-                            message: "Pilih provinsi dulu",
-                          )
-                        : () => _showLocationPicker(
-                            title: "Pilih Kabupaten/Kota",
-                            items: _cities,
-                            selectedCode: _selectedCity,
-                            onSelected: (code) => _fetchDistricts(code),
-                            isLoading: _isCityLoading,
-                          ),
-                  ),
-                  const SizedBox(height: 16),
+                      buildLabel("Kecamatan", isRequired: true),
+                      buildSelectorTrigger(
+                        label: _getNameFromList(_districts, _selectedDistrict),
+                        isLoading: _isDistrictLoading,
+                        onTap: _selectedCity == null
+                            ? () => CustomToast.show(
+                                context,
+                                message: "Pilih kota dulu",
+                              )
+                            : () => showLocationPicker(
+                                title: "Pilih Kecamatan",
+                                items: _districts,
+                                selectedCode: _selectedDistrict,
+                                onSelected: (code) =>
+                                    setState(() => _selectedDistrict = code),
+                                isLoading: _isDistrictLoading,
+                              ),
+                      ),
+                      const SizedBox(height: 16),
 
-                  _buildLabel("Kecamatan", isRequired: true),
-                  _buildSelectorTrigger(
-                    label: _getNameFromList(_districts, _selectedDistrict),
-                    isLoading: _isDistrictLoading,
-                    onTap: _selectedCity == null
-                        ? () => CustomToast.show(
-                            context,
-                            message: "Pilih kota dulu",
-                          )
-                        : () => _showLocationPicker(
-                            title: "Pilih Kecamatan",
-                            items: _districts,
-                            selectedCode: _selectedDistrict,
-                            onSelected: (code) =>
-                                setState(() => _selectedDistrict = code),
-                            isLoading: _isDistrictLoading,
-                          ),
+                      modernField(
+                        controller: _alamatController,
+                        label: 'Alamat lengkap',
+                        hint: 'Jl. Ahmad Yani No. 123...',
+                        maxLines: 3,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-
-                  CustomTextField(
-                    controller: _alamatController,
-                    labelText: 'Alamat Lengkap',
-                    hintText: 'Jl. Ahmad Yani No. 123...',
-                    isRequired: true,
-                    maxLines: 3,
+                  const SizedBox(height: 14),
+                  sectionCard(
+                    step: 3,
+                    title: 'Profil usaha',
+                    icon: Icons.business_center_rounded,
+                    children: [
+                      buildOptionGroup(
+                        title: 'Tempat usaha',
+                        helper: 'Pilih lokasi utama operasional laundry kamu.',
+                        options: _businessLocationOptions,
+                        selectedValue: _selectedBusinessLocation,
+                        onSelected: (val) =>
+                            setState(() => _selectedBusinessLocation = val),
+                      ),
+                      const SizedBox(height: 18),
+                      buildOptionGroup(
+                        title: 'Modal awal usaha',
+                        helper:
+                            'Bantu Piposmart Pro menyesuaikan rekomendasi setup awal.',
+                        options: _businessCapitalOptions,
+                        selectedValue: _selectedBusinessCapital,
+                        onSelected: (val) =>
+                            setState(() => _selectedBusinessCapital = val),
+                      ),
+                      const SizedBox(height: 18),
+                      buildOptionGroup(
+                        title: 'Jumlah karyawan',
+                        helper: 'Termasuk owner jika ikut operasional harian.',
+                        options: _employeeCountOptions,
+                        selectedValue: _selectedEmployeeCount,
+                        onSelected: (val) =>
+                            setState(() => _selectedEmployeeCount = val),
+                      ),
+                      const SizedBox(height: 18),
+                      buildOptionGroup(
+                        title: 'Jumlah mesin dan pengering',
+                        helper:
+                            'Total mesin cuci dan pengering yang aktif dipakai.',
+                        options: _machineCountOptions,
+                        selectedValue: _selectedMachineCount,
+                        onSelected: (val) =>
+                            setState(() => _selectedMachineCount = val),
+                      ),
+                      const SizedBox(height: 18),
+                      _buildBusinessStartDatePicker(),
+                    ],
                   ),
-                  const SizedBox(height: 22),
-
-                  _buildOptionGroup(
-                    title: 'Tempat usaha',
-                    helper: 'Pilih lokasi utama operasional laundry kamu.',
-                    options: _businessLocationOptions,
-                    selectedValue: _selectedBusinessLocation,
-                    onSelected: (val) =>
-                        setState(() => _selectedBusinessLocation = val),
-                  ),
-                  const SizedBox(height: 18),
-                  _buildOptionGroup(
-                    title: 'Modal awal usaha',
-                    helper:
-                        'Bantu Piposmart Pro menyesuaikan rekomendasi setup awal.',
-                    options: _businessCapitalOptions,
-                    selectedValue: _selectedBusinessCapital,
-                    onSelected: (val) =>
-                        setState(() => _selectedBusinessCapital = val),
-                  ),
-                  const SizedBox(height: 18),
-                  _buildOptionGroup(
-                    title: 'Jumlah karyawan',
-                    helper: 'Termasuk owner jika ikut operasional harian.',
-                    options: _employeeCountOptions,
-                    selectedValue: _selectedEmployeeCount,
-                    onSelected: (val) =>
-                        setState(() => _selectedEmployeeCount = val),
-                  ),
-                  const SizedBox(height: 18),
-                  _buildOptionGroup(
-                    title: 'Jumlah mesin dan pengering',
-                    helper:
-                        'Total mesin cuci dan pengering yang aktif dipakai.',
-                    options: _machineCountOptions,
-                    selectedValue: _selectedMachineCount,
-                    onSelected: (val) =>
-                        setState(() => _selectedMachineCount = val),
-                  ),
-                  const SizedBox(height: 18),
-                  _buildBusinessStartDatePicker(),
 
                   const SizedBox(height: 12),
                   const Text(
@@ -593,7 +520,7 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildLabel('Usaha berjalan sejak', isRequired: true),
+        buildLabel('Usaha berjalan sejak', isRequired: true),
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Text(
@@ -609,7 +536,7 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
           children: [
             Expanded(
               flex: 3,
-              child: _buildBottomSheetSelector<int>(
+              child: buildBottomSheetSelector<int>(
                 value: selectedMonth,
                 hint: 'Bulan',
                 displayText: selected != null
@@ -630,7 +557,7 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
             const SizedBox(width: 10),
             Expanded(
               flex: 2,
-              child: _buildBottomSheetSelector<int>(
+              child: buildBottomSheetSelector<int>(
                 value: selectedYear,
                 hint: 'Tahun',
                 displayText: selected != null ? '$selectedYear' : null,
@@ -652,451 +579,22 @@ class _AddOutletScreenState extends State<AddOutletScreen> {
     );
   }
 
-  Widget _buildBottomSheetSelector<T>({
-    required T? value,
-    required String hint,
-    required List<T> options,
-    required String Function(T value) itemLabel,
-    required ValueChanged<T> onSelected,
-    String? displayText,
-  }) {
-    return InkWell(
-      onTap: () => _showBottomSheetSelector<T>(
-        title: hint,
-        value: value,
-        options: options,
-        itemLabel: itemLabel,
-        onSelected: onSelected,
-      ),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        height: 50,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE6EAF0)),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.025),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                displayText ?? hint,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: displayText != null
-                      ? const Color(0xFF2C3E50)
-                      : const Color(0xFFB6C0CC),
-                  fontSize: 13,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 20,
-              color: Color(0xFF94A3B8),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showBottomSheetSelector<T>({
-    required String title,
-    required T? value,
-    required List<T> options,
-    required String Function(T value) itemLabel,
-    required ValueChanged<T> onSelected,
-  }) {
-    FocusManager.instance.primaryFocus?.unfocus();
-    HapticFeedback.mediumImpact();
-
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.75,
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE5EAF0),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: Color(0xFF2C3E50),
-                          ),
-                        ),
-                        Text(
-                          'Pilih salah satu',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Colors.grey.shade500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    child: title.toLowerCase() == 'bulan'
-                        ? GridView.builder(
-                            shrinkWrap: true,
-                            padding: EdgeInsets.fromLTRB(
-                              12,
-                              0,
-                              12,
-                              24 + MediaQuery.of(sheetContext).padding.bottom,
-                            ),
-                            itemCount: options.length,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 8,
-                                  mainAxisSpacing: 8,
-                                  mainAxisExtent: 46,
-                                ),
-                            itemBuilder: (context, index) {
-                              final item = options[index];
-                              final selected = value != null && item == value;
-                              return InkWell(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  onSelected(item);
-                                  Navigator.pop(sheetContext);
-                                },
-                                borderRadius: BorderRadius.circular(16),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? AppPalette.primary.withValues(
-                                            alpha: 0.08,
-                                          )
-                                        : const Color(0xFFF9FAFB),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: selected
-                                          ? AppPalette.primary
-                                          : const Color(0xFFE8EDF2),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          itemLabel(item),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: selected
-                                                ? AppPalette.primary
-                                                : const Color(0xFF2C3E50),
-                                          ),
-                                        ),
-                                      ),
-                                      if (selected)
-                                        const Icon(
-                                          Icons.check_circle_rounded,
-                                          size: 17,
-                                          color: AppPalette.primary,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          )
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            padding: EdgeInsets.fromLTRB(
-                              12,
-                              0,
-                              12,
-                              24 + MediaQuery.of(sheetContext).padding.bottom,
-                            ),
-                            itemCount: options.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 6),
-                            itemBuilder: (context, index) {
-                              final item = options[index];
-                              final selected = value != null && item == value;
-                              return InkWell(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  onSelected(item);
-                                  Navigator.pop(sheetContext);
-                                },
-                                borderRadius: BorderRadius.circular(18),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? AppPalette.primary.withValues(
-                                            alpha: 0.08,
-                                          )
-                                        : const Color(0xFFF9FAFB),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: selected
-                                          ? AppPalette.primary
-                                          : const Color(0xFFE8EDF2),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          itemLabel(item),
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            color: selected
-                                                ? AppPalette.primary
-                                                : const Color(0xFF2C3E50),
-                                          ),
-                                        ),
-                                      ),
-                                      if (selected)
-                                        const Icon(
-                                          Icons.check_circle_rounded,
-                                          size: 18,
-                                          color: AppPalette.primary,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildOptionGroup({
-    required String title,
-    required String helper,
-    required List<String> options,
-    required String? selectedValue,
-    required ValueChanged<String> onSelected,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildLabel(title, isRequired: true),
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text(
-            helper,
-            style: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: 11,
-              height: 1.35,
-            ),
-          ),
-        ),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: options.map((option) {
-            final isSelected = selectedValue == option;
-            return InkWell(
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onSelected(option);
-              },
-              borderRadius: BorderRadius.circular(18),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppPalette.primary.withValues(alpha: 0.1)
-                      : const Color(0xFFF9F9F9),
-                  border: Border.all(
-                    color: isSelected
-                        ? AppPalette.primary
-                        : Colors.grey.shade300,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isSelected
-                            ? AppPalette.primary
-                            : Colors.transparent,
-                        border: Border.all(
-                          color: isSelected
-                              ? AppPalette.primary
-                              : Colors.grey.shade400,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: isSelected
-                          ? const Icon(
-                              Icons.check_rounded,
-                              size: 12,
-                              color: Colors.white,
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      option,
-                      style: TextStyle(
-                        color: isSelected
-                            ? AppPalette.primary
-                            : const Color(0xFF2C3E50),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLabel(String text, {bool isRequired = false}) => Padding(
-    padding: const EdgeInsets.only(bottom: 8, left: 4),
-    child: Row(
-      children: [
-        if (isRequired)
-          const Text(
-            '*',
-            style: TextStyle(color: AppPalette.primary, fontSize: 14),
-          ),
-        const SizedBox(width: 4),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF2C3E50)),
-        ),
-      ],
-    ),
-  );
-
-  Widget _buildSelectorTrigger({
-    required String label,
-    required VoidCallback onTap,
-    bool isLoading = false,
-  }) {
-    return InkWell(
-      onTap: isLoading ? null : onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        height: 56,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF9F9F9),
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: label == "Pilih"
-                      ? Colors.grey
-                      : const Color(0xFF2C3E50),
-                ),
-              ),
-            ),
-            isLoading
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: AppCircularLoader(
-                      strokeWidth: 2,
-                      color: AppPalette.primary,
-                    ),
-                  )
-                : const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 24,
-                    color: Color(0xFF2C3E50),
-                  ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildActionButton() => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 20),
+    child: Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFEEF0F4))),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       child: SizedBox(
         width: double.infinity,
-        height: 54,
+        height: 56,
         child: ElevatedButton(
           onPressed: _isLoading ? null : _handleSave,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppPalette.primary,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(18),
             ),
             elevation: 0,
           ),

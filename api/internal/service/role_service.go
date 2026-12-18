@@ -4,6 +4,7 @@ import (
 	"encoding/json" // Digunakan untuk konversi tipe
 	"errors"
 	"fmt"
+	"piposmart/internal/database"
 	"piposmart/internal/model"
 	"piposmart/internal/utils"
 
@@ -112,6 +113,7 @@ func defaultReportPermissions() []string {
 		"read_service_summary",
 		"read_customer",
 		"read_debt",
+		"read_analisa_omset",
 	}
 }
 
@@ -122,6 +124,14 @@ func (s *RoleService) List(outletID string) ([]model.Role, error) {
 }
 
 func (s *RoleService) Update(role model.Role) error {
+	if err := s.updateRaw(role); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *RoleService) updateRaw(role model.Role) error {
 	// 1. Validasi Keberadaan
 	var count int64
 	s.db.Model(&model.Role{}).Where("rl_id = ? AND rl_outlet = ?", role.ID, role.OutletID).Count(&count)
@@ -149,6 +159,14 @@ func (s *RoleService) Update(role model.Role) error {
 }
 
 func (s *RoleService) Delete(id string, outletID string) error {
+	if err := s.deleteRaw(id, outletID); err != nil {
+		return err
+	}
+	database.ClearPegawaiStateCache()
+	return nil
+}
+
+func (s *RoleService) deleteRaw(id string, outletID string) error {
 	var roleCount int64
 	s.db.Model(&model.Role{}).Where("rl_id = ? AND rl_outlet = ?", id, outletID).Count(&roleCount)
 	if roleCount == 0 {

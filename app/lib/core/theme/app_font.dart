@@ -12,7 +12,9 @@ class AppFont {
   // Berlaku juga saat build debug tanpa --dart-define agar efeknya konsisten.
   static const double sizeFactor = 0.90;
 
-  static double size(double value) => value * sizeFactor;
+  /// Ukuran font sudah diskalakan oleh MediaQuery.textScaler di main.dart
+  /// (mengikuti pengaturan HP), jadi nilainya dikembalikan apa adanya.
+  static double size(double value) => value;
   static const FontWeight w400 = isAndroid ? FontWeight.w400 : FontWeight.w400;
   static const FontWeight w500 = isAndroid ? FontWeight.w500 : FontWeight.w500;
   static const FontWeight w600 = isAndroid ? FontWeight.w500 : FontWeight.w600;

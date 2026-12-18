@@ -1,150 +1,263 @@
-import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
-import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'dart:typed_data';
-import 'package:piposmart_pro/providers/auth_provider.dart';
-import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_skeleton.dart';
-import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detail_screen.dart';
-import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
-import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
-import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
-import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
-import 'package:piposmart_pro/data/models/finance_model.dart';
-import 'package:piposmart_pro/core/utils/report_export_builder.dart';
-import 'package:piposmart_pro/core/utils/report_export_service.dart';
-import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
-import 'package:piposmart_pro/core/utils/payment_icon_helper.dart';
-import 'package:piposmart_pro/core/utils/payment_name_helper.dart';
+import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/data/models/finance_model.dart';
+import 'package:piposmart_pro/providers/auth_provider.dart';
+import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detail_screen.dart';
 import 'package:piposmart_pro/screens/report/pendapatan/widgets/pendapatan_common.dart';
-import 'package:piposmart_pro/screens/report/pendapatan/widgets/pendapatan_breakdown_item.dart';
 
-const kPrimary = AppPalette.primary;
-
-class PendapatanDayTile extends StatelessWidget {
+/// Kartu uang masuk per hari dengan gaya kotak tanggal. Ketuk kartu untuk
+/// membuka rincian metode pembayaran.
+class PendapatanDayTile extends StatefulWidget {
   final IncomeReport report;
   const PendapatanDayTile(this.report, {super.key});
 
   @override
+  State<PendapatanDayTile> createState() => _PendapatanDayTileState();
+}
+
+class _PendapatanDayTileState extends State<PendapatanDayTile> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final report = widget.report;
     final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final bool isToday = report.tanggal.startsWith(todayStr);
+    final isToday = report.tanggal.startsWith(todayStr);
+    final date = parseReportDate(report.tanggal);
+    final dayNum = date == null ? '-' : DateFormat('dd').format(date);
+    final monthText = date == null
+        ? ''
+        : DateFormat('MMM', 'id_ID').format(date).toUpperCase();
+    final weekdayText = date == null
+        ? ''
+        : DateFormat('EEEE, yyyy', 'id_ID').format(date);
+    final count = report.breakdown.length;
+    final tileColor = isToday ? AppPalette.primary : const Color(0xFFF4F5F8);
+    final tileText = isToday ? Colors.white : AppPalette.ink;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: isToday
-            ? Border.all(color: kPrimary.withValues(alpha: 0.35), width: 1.5)
-            : null,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEDEFF4)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F1B2A4A),
-            blurRadius: 18,
-            offset: Offset(0, 6),
+            color: Color(0x0A1B2A4A),
+            blurRadius: 14,
+            offset: Offset(0, 4),
           ),
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (isToday)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: const BoxDecoration(
-                  color: kPrimary,
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(12),
-                  ),
-                ),
-                child: const Text(
-                  'HARI INI',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 9,
-                    fontWeight: AppFont.w900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
-          // Material di dalam DecoratedBox (background putih) agar ListTile
-          // menggambar ink/splash di atasnya, bukan tersembunyi di bawah.
-          Material(
-            color: Colors.transparent,
-            child: Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                tilePadding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-                childrenPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: kPrimary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.calendar_today_rounded,
-                    size: 16,
-                    color: kPrimary,
-                  ),
-                ),
-                title: Text(
-                  pendapatanDayLabel(report.tanggal),
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      pendapatanRp.format(report.totalHarian),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: AppFont.w900,
-                        color: kPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 20,
-                      color: AppPalette.muted,
-                    ),
-                  ],
-                ),
+          InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              child: Row(
                 children: [
-                  const Divider(height: 1, color: Color(0xFFF1F1F1)),
-                  ...report.breakdown.map((item) {
-                    final isLast = item == report.breakdown.last;
-                    return PendapatanBreakdownItem(
-                      report.tanggal,
-                      item,
-                      isLast,
-                    );
-                  }),
+                  // Kotak tanggal ala kalender.
+                  Container(
+                    width: 58,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: tileColor,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          monthText,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: AppFont.w800,
+                            letterSpacing: 0.6,
+                            color: isToday
+                                ? Colors.white.withValues(alpha: 0.9)
+                                : AppPalette.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          dayNum,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: AppFont.w900,
+                            height: 1,
+                            color: tileText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          weekdayText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: AppFont.w800,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          isToday
+                              ? 'Hari ini · $count metode'
+                              : '$count metode',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Total dan panah sejajar di tengah secara vertikal.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            pendapatanRp.format(report.totalHarian),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: AppFont.w900,
+                              color: AppPalette.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      AnimatedRotation(
+                        turns: _open ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF4F5F8),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ),
+          if (_open)
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Color(0xFFF1F3F6))),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < report.breakdown.length; i++) ...[
+                    _BreakdownRow(
+                      item: report.breakdown[i],
+                      dateStr: report.tanggal,
+                    ),
+                    if (i < report.breakdown.length - 1)
+                      const Divider(height: 1, color: Color(0xFFF1F3F6)),
+                  ],
+                ],
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _BreakdownRow extends StatelessWidget {
+  final IncomeBreakdown item;
+  final String dateStr;
+
+  const _BreakdownRow({required this.item, required this.dateStr});
+
+  @override
+  Widget build(BuildContext context) {
+    final datePart = dateStr.length >= 10 ? dateStr.substring(0, 10) : dateStr;
+    final kategori = pendapatanDetectKategori(item.nama);
+    final displayName = pendapatanResolveDisplayName(item.nama, kategori);
+
+    return InkWell(
+      onTap: () {
+        final token = context.read<AuthProvider>().token ?? '';
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => LaporanPendapatanDetailScreen(
+              metodeNama: item.nama,
+              startDate: datePart,
+              endDate: datePart,
+              token: token,
+            ),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.info
+                        ? item.nama.replaceFirst('Pemakaian ', '')
+                        : displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: AppFont.w600,
+                      color: item.info ? AppPalette.muted : AppPalette.ink,
+                    ),
+                  ),
+                  if (item.info)
+                    const Text(
+                      'Pemakaian, tidak dihitung',
+                      style: TextStyle(fontSize: 11, color: AppPalette.muted),
+                    ),
+                ],
+              ),
+            ),
+            Text(
+              pendapatanRp.format(item.nominal),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: AppFont.w800,
+                color: item.info ? AppPalette.muted : AppPalette.ink,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

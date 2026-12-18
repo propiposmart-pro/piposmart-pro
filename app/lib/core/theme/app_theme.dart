@@ -205,6 +205,10 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: AppPalette.ink,
+        // Tombol back/ikon app bar dibuat lebih besar agar mudah ditekan
+        // dan terlihat jelas (banyak pengguna berusia lanjut).
+        iconTheme: IconThemeData(color: AppPalette.ink, size: 30),
+        actionsIconTheme: IconThemeData(color: AppPalette.ink, size: 26),
         surfaceTintColor: Colors.white,
         elevation: 0,
         centerTitle: true,

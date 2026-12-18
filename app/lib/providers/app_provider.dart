@@ -80,6 +80,8 @@ class AppProvider extends ChangeNotifier {
     _eventSubscription = appEventBus.stream.listen((event) {
       if (event is SalesOptimistic) {
         _applyOptimisticSales(event.amount);
+      } else if (event is IncomeOptimistic) {
+        _applyOptimisticIncome(event.amount);
       } else if (event is OrderStatusChanged ||
           event is ExpenseChanged ||
           event is DepositChanged) {
@@ -256,6 +258,14 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _applyOptimisticIncome(double amount) {
+    final current = _summaryData;
+    if (current == null || amount <= 0) return;
+    final gross = (current['pendapatan_hari_ini'] as num?)?.toDouble() ?? 0;
+    _summaryData = {...current, 'pendapatan_hari_ini': gross + amount};
+    notifyListeners();
+  }
+
   Future<void> fetchDashboardSummary({bool forceRefresh = false}) async {
     final inFlight = _dashboardSummaryFuture;
     if (inFlight != null) {
@@ -374,6 +384,7 @@ class AppProvider extends ChangeNotifier {
     int? skipProses,
     int? isMetodePembayaran,
     int? isFiturDiskon,
+    int? isFotoCucian,
     File? imageFile,
   }) async {
     _isLoading = true;
@@ -421,6 +432,9 @@ class AppProvider extends ChangeNotifier {
       }
       if (isMetodePembayaran != null) {
         request.fields['metode_pembayaran'] = isMetodePembayaran.toString();
+      }
+      if (isFotoCucian != null) {
+        request.fields['foto_cucian'] = isFotoCucian.toString();
       }
       if (isFiturDiskon != null) {
         request.fields['fitur_diskon'] = isFiturDiskon.toString();

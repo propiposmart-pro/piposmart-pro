@@ -38,6 +38,18 @@ class DetailLayananTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (item.categoryName.isNotEmpty &&
+                    item.categoryName != displayName) ...[
+                  Text(
+                    item.categoryName,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: AppFont.w700,
+                      color: AppPalette.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                ],
                 Text(
                   displayName.isNotEmpty ? displayName : '-',
                   style: const TextStyle(

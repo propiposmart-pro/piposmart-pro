@@ -83,7 +83,8 @@ func (ctrl *ReportController) GetServiceReport(c *gin.Context) {
 
 	page, limit := legacyCompatiblePagination(c, 20)
 
-	report, err := ctrl.svc.GetServiceReport(outletID, start+" 00:00:00", end+" 23:59:59", page, limit)
+	statusMode := c.DefaultQuery("status_order", "exclude")
+	report, err := ctrl.svc.GetServiceReport(outletID, start+" 00:00:00", end+" 23:59:59", page, limit, statusMode)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

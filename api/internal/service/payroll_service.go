@@ -1122,8 +1122,25 @@ func (s *PayrollService) nextUpcomingDue(cfg model.SalaryConfig, now time.Time) 
 	return nil
 }
 
+// ListActive memakai cache 60 detik per outlet. Perhitungan ulang gaji mengunci
+// baris outlet, jadi tanpa cache setiap buka halaman Payroll menahan request lain.
+// Cache dibersihkan setiap ada perubahan payroll (lihat invalidatePayrollActiveCache).
 func (s *PayrollService) ListActive(outletID string) (*PayrollSummary, error) {
-	return s.generateItems(outletID)
+	key := "payroll:active:" + outletID
+	var cached PayrollSummary
+	if database.GetCache(key, &cached) {
+		return &cached, nil
+	}
+	res, err := s.generateItems(outletID)
+	if err != nil {
+		return nil, err
+	}
+	database.SetCache(key, *res, 60*time.Second)
+	return res, nil
+}
+
+func (s *PayrollService) invalidatePayrollActiveCache(outletID string) {
+	database.ClearCacheByPattern("payroll:active:" + outletID)
 }
 
 func (s *PayrollService) GenerateForAllOutlets() error {
@@ -1224,6 +1241,15 @@ func (s *PayrollService) calcPayrollDueDates(period *model.PayrollPeriod, cfg mo
 }
 
 func (s *PayrollService) SaveConfig(outletID string, pegawaiID string, payload map[string]any) (model.SalaryConfig, error) {
+	res, err := s.saveConfigRaw(outletID, pegawaiID, payload)
+	if err != nil {
+		return res, err
+	}
+	s.invalidatePayrollActiveCache(outletID)
+	return res, nil
+}
+
+func (s *PayrollService) saveConfigRaw(outletID string, pegawaiID string, payload map[string]any) (model.SalaryConfig, error) {
 	cfg := model.SalaryConfig{
 		OutletID:     outletID,
 		PegawaiID:    pegawaiID,
@@ -1491,6 +1517,15 @@ func (s *PayrollService) GetItemDetail(outletID, itemID string) (map[string]any,
 }
 
 func (s *PayrollService) UpdateItemComponents(outletID, itemID string, payload map[string]any) (map[string]any, error) {
+	res, err := s.updateItemComponentsRaw(outletID, itemID, payload)
+	if err != nil {
+		return res, err
+	}
+	s.invalidatePayrollActiveCache(outletID)
+	return res, nil
+}
+
+func (s *PayrollService) updateItemComponentsRaw(outletID, itemID string, payload map[string]any) (map[string]any, error) {
 	var response map[string]any
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var item model.PayrollItem
@@ -1637,6 +1672,14 @@ func (s *PayrollService) UpdateItemComponents(outletID, itemID string, payload m
 }
 
 func (s *PayrollService) DeleteItem(outletID, itemID string) error {
+	if err := s.deleteItemRaw(outletID, itemID); err != nil {
+		return err
+	}
+	s.invalidatePayrollActiveCache(outletID)
+	return nil
+}
+
+func (s *PayrollService) deleteItemRaw(outletID, itemID string) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		var item model.PayrollItem
 		if err := tx.Where("pi_id = ? AND pi_outlet = ? AND pi_status <> ?", itemID, outletID, "deleted").First(&item).Error; err != nil {
@@ -1761,6 +1804,15 @@ func validatePayrollDueDate(item model.PayrollItem, now time.Time) error {
 }
 
 func (s *PayrollService) MarkPaid(outletID, itemID, method, paidBy, paidByType, buktiPath string) (map[string]any, error) {
+	res, err := s.markPaidRaw(outletID, itemID, method, paidBy, paidByType, buktiPath)
+	if err != nil {
+		return res, err
+	}
+	s.invalidatePayrollActiveCache(outletID)
+	return res, nil
+}
+
+func (s *PayrollService) markPaidRaw(outletID, itemID, method, paidBy, paidByType, buktiPath string) (map[string]any, error) {
 	var response map[string]any
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var item model.PayrollItem
@@ -1819,6 +1871,15 @@ func (s *PayrollService) MarkPaid(outletID, itemID, method, paidBy, paidByType, 
 }
 
 func (s *PayrollService) MarkBulkPaid(outletID string, itemIDs []string, method, paidBy, paidByType string) (map[string]any, error) {
+	res, err := s.markBulkPaidRaw(outletID, itemIDs, method, paidBy, paidByType)
+	if err != nil {
+		return res, err
+	}
+	s.invalidatePayrollActiveCache(outletID)
+	return res, nil
+}
+
+func (s *PayrollService) markBulkPaidRaw(outletID string, itemIDs []string, method, paidBy, paidByType string) (map[string]any, error) {
 	var paidAt time.Time
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		type paymentGroup struct {

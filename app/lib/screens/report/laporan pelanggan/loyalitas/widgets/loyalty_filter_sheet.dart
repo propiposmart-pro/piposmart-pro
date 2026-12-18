@@ -1,14 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
-/// Hasil filter: urutan (indeks di [loyaltySortOptions]) dan jenis kelamin
-/// (`null` = semua, `L`, atau `P`).
+/// Hasil filter: periode, urutan (indeks di [loyaltySortOptions]) dan jenis
+/// kelamin (`null` = semua, `L`, atau `P`).
 class LoyaltyFilter {
+  final int rangeIndex;
+  final DateTime startDate;
+  final DateTime endDate;
   final int sortIndex;
   final String? gender;
-  const LoyaltyFilter(this.sortIndex, this.gender);
+  const LoyaltyFilter({
+    required this.rangeIndex,
+    required this.startDate,
+    required this.endDate,
+    required this.sortIndex,
+    required this.gender,
+  });
 }
+
+/// Indeks periode kustom (rentang tanggal dipilih manual).
+const int loyaltyCustomRangeIndex = 3;
+
+const List<String> loyaltyRangeOptions = [
+  'Minggu Ini',
+  'Bulan Ini',
+  'Tahun Ini',
+  'Kustom',
+];
 
 const List<String> loyaltySortOptions = [
   'Nominal Tertinggi',
@@ -23,13 +43,37 @@ const List<(String?, String)> _genderOptions = [
   ('P', 'Perempuan'),
 ];
 
-/// Bottom sheet filter Loyalitas: urutan dan jenis kelamin.
+/// Hitung rentang tanggal untuk preset (0 = minggu ini, 1 = bulan ini,
+/// 2 = tahun ini).
+(DateTime, DateTime) loyaltyPresetRange(int index) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  switch (index) {
+    case 0:
+      return (today.subtract(const Duration(days: 6)), today);
+    case 2:
+      return (DateTime(now.year, 1, 1), DateTime(now.year, 12, 31));
+    default:
+      return (
+        DateTime(now.year, now.month, 1),
+        DateTime(now.year, now.month + 1, 0),
+      );
+  }
+}
+
+/// Bottom sheet filter Loyalitas: periode, urutan dan jenis kelamin.
 class LoyaltyFilterSheet extends StatefulWidget {
+  final int rangeIndex;
+  final DateTime startDate;
+  final DateTime endDate;
   final int sortIndex;
   final String? gender;
 
   const LoyaltyFilterSheet({
     super.key,
+    required this.rangeIndex,
+    required this.startDate,
+    required this.endDate,
     required this.sortIndex,
     required this.gender,
   });
@@ -39,8 +83,36 @@ class LoyaltyFilterSheet extends StatefulWidget {
 }
 
 class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
+  late int _range = widget.rangeIndex;
+  late DateTime _start = widget.startDate;
+  late DateTime _end = widget.endDate;
   late int _sort = widget.sortIndex;
   late String? _gender = widget.gender;
+
+  void _selectPreset(int index) {
+    final (start, end) = loyaltyPresetRange(index);
+    setState(() {
+      _range = index;
+      _start = start;
+      _end = end;
+    });
+  }
+
+  Future<void> _pickCustomRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(now.year - 2, 1, 1),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: DateTimeRange(start: _start, end: _end),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _range = loyaltyCustomRangeIndex;
+      _start = picked.start;
+      _end = picked.end;
+    });
+  }
 
   Widget _chip({
     required String label,
@@ -82,6 +154,7 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final fmt = DateFormat('d MMM yyyy', 'id_ID');
     return Container(
       decoration: const BoxDecoration(
         color: Color(0xFFF6F7FB),
@@ -119,10 +192,13 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => setState(() {
-                      _sort = 0;
-                      _gender = null;
-                    }),
+                    onPressed: () {
+                      _selectPreset(1);
+                      setState(() {
+                        _sort = 0;
+                        _gender = null;
+                      });
+                    },
                     child: const Text(
                       'Reset',
                       style: TextStyle(
@@ -134,6 +210,70 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                 ],
               ),
               const SizedBox(height: 14),
+              _sectionTitle('Periode'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < loyaltyRangeOptions.length - 1; i++)
+                    _chip(
+                      label: loyaltyRangeOptions[i],
+                      selected: _range == i,
+                      onTap: () => _selectPreset(i),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTap: _pickCustomRange,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: _range == loyaltyCustomRangeIndex
+                          ? AppPalette.primary
+                          : const Color(0xFFE8EBF2),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.date_range_rounded,
+                        size: 18,
+                        color: _range == loyaltyCustomRangeIndex
+                            ? AppPalette.primary
+                            : AppPalette.muted,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${fmt.format(_start)} – ${fmt.format(_end)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: AppFont.w600,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Ubah',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
               _sectionTitle('Urutkan berdasarkan'),
               const SizedBox(height: 8),
               // Grid 2 kolom: opsi tersusun rapi (baris 1: Nominal, baris 2: Transaksi).
@@ -185,8 +325,16 @@ class _LoyaltyFilterSheetState extends State<LoyaltyFilterSheet> {
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  onPressed: () =>
-                      Navigator.pop(context, LoyaltyFilter(_sort, _gender)),
+                  onPressed: () => Navigator.pop(
+                    context,
+                    LoyaltyFilter(
+                      rangeIndex: _range,
+                      startDate: _start,
+                      endDate: _end,
+                      sortIndex: _sort,
+                      gender: _gender,
+                    ),
+                  ),
                   child: const Text(
                     'Terapkan',
                     style: TextStyle(

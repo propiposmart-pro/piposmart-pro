@@ -1,24 +1,7 @@
-import 'dart:typed_data';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart';
-import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/report_export_builder.dart';
-import 'package:piposmart_pro/core/utils/report_export_service.dart';
-import 'package:piposmart_pro/providers/app_provider.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
-import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_common.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_ring_painter.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_ring_card.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_hero.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_hero_trend.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_row.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_section.dart';
-import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filter_sheet.dart';
 
 class KeuntunganMiniTile extends StatelessWidget {
   final String label;
@@ -26,6 +9,9 @@ class KeuntunganMiniTile extends StatelessWidget {
   final IconData? icon;
   final Color color;
   final bool wide;
+
+  /// Label di kiri dan nominal di kanan dalam satu baris.
+  final bool valueRight;
   final Widget? trailing;
   final VoidCallback? onTap;
   const KeuntunganMiniTile({
@@ -34,6 +20,7 @@ class KeuntunganMiniTile extends StatelessWidget {
     this.icon,
     required this.color,
     this.wide = false,
+    this.valueRight = false,
     this.trailing,
     this.onTap,
   });
@@ -74,17 +61,46 @@ class KeuntunganMiniTile extends StatelessWidget {
         ),
       ],
     );
+    final Widget content = valueRight
+        ? Row(
+            children: [
+              if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFont.w800,
+                    color: AppPalette.ink,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          )
+        : Row(
+            children: [
+              if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
+              Expanded(child: texts),
+              if (trailing != null) trailing!,
+            ],
+          );
     final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: keuntunganCardDecoration(),
-      child: Row(
-        children: [
-          if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
-          Expanded(child: texts),
-          if (trailing != null) trailing!,
-        ],
-      ),
+      child: content,
     );
     if (onTap == null) return card;
     return Material(

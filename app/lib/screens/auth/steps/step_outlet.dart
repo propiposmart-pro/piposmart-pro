@@ -20,11 +20,20 @@ class StepOutlet extends StatefulWidget {
 }
 
 class _StepOutletState extends State<StepOutlet> {
-  static const _businessLocationOptions = ['Ruko', 'Rumah', 'Kios'];
+  static const _businessLocationOptions = [
+    'Ruko',
+    'Rumah',
+    'Kios',
+    'Apartemen',
+    'Industrial',
+    'Pabrik',
+  ];
   static const _businessCapitalOptions = [
     'Rp20 juta - Rp50 juta',
     'Rp50 juta - Rp80 juta',
-    'Di atas Rp100 juta',
+    'Rp100 juta - Rp200 juta',
+    'Rp250 juta - Rp500 juta',
+    'Di atas Rp500 juta',
   ];
   static const _employeeCountOptions = [
     '1 orang',

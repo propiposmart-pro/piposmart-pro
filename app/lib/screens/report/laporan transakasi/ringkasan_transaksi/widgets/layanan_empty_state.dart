@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class LayananEmptyState extends StatelessWidget {
   const LayananEmptyState({super.key});
@@ -9,12 +10,11 @@ class LayananEmptyState extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.all(32),
       child: EmptyStateWidget.laporan(
-        icon: Icons.local_laundry_service_outlined,
-        imagePath: EmptyArt.laundry,
+        imagePath: MascotAssets.wavingAssistant,
         title: 'Belum ada data layanan',
         message:
             'Data layanan akan muncul setelah terdapat transaksi pada periode ini.',
-        imageWidth: 170,
+        imageWidth: 240,
       ),
     );
   }

@@ -371,10 +371,9 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		// 1. VALIDASI MASA AKTIF (trial / subscription outlet)
-		if err := NewSubscriptionService(s.db).EnsureCanTransact(tx, input.OutletID); err != nil {
-			return err
-		}
+		// Transaksi operasional tetap diizinkan saat trial/paket berakhir.
+		// Status membership ditampilkan di aplikasi, tetapi tidak memblokir
+		// pencatatan pesanan dan pendapatan outlet.
 		now := time.Now()
 
 		trxID, err := utils.GenTransaksiID(tx, input.OutletID)
@@ -903,8 +902,6 @@ func (s *TransaksiService) ProcessPayment(
 			return err
 		}
 
-		s.invalidateCache(trx.OutletID)
-
 		return nil
 	})
 
@@ -912,7 +909,10 @@ func (s *TransaksiService) ProcessPayment(
 		return err
 	}
 
+	// Cache beranda dihapus setelah commit, bukan di dalam transaksi, supaya
+	// request yang masuk di tengah transaksi tidak menyimpan angka lama.
 	if outletID != "" {
+		s.invalidateCache(outletID)
 		utils.AppHub.BroadcastToOutlet(outletID, gin.H{
 			"type":    "ORDER_UPDATED",
 			"message": fmt.Sprintf("Pembayaran transaksi %s berhasil diperbarui", trxID),

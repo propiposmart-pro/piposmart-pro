@@ -252,6 +252,8 @@ const reportIndexesMigration = "20261208_report_indexes_v1"
 const reportIndexesChecksum = "sha256:report-indexes-v1"
 const listIndexesMigration = "20261208_list_indexes_v1"
 const listIndexesChecksum = "sha256:list-indexes-v1"
+const statusListIndexMigration = "20261215_status_list_index_v1"
+const statusListIndexChecksum = "sha256:status-list-index-v1"
 const orderStatusTerminologyMigration = "20261211_order_status_terminology_v1"
 const orderStatusTerminologyChecksum = "sha256:order-status-terminology-v1"
 
@@ -276,6 +278,9 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 		return err
 	}
 	if err := applyTrackedSchemaMigration(db, reportIndexesMigration, reportIndexesChecksum, createReportIndexes); err != nil {
+		return err
+	}
+	if err := applyTrackedSchemaMigration(db, statusListIndexMigration, statusListIndexChecksum, createStatusListIndex); err != nil {
 		return err
 	}
 	if err := applyTrackedSchemaMigration(db, listIndexesMigration, listIndexesChecksum, createListIndexes); err != nil {
@@ -352,6 +357,28 @@ func createReportIndexes(db *gorm.DB) (migrationResult, error) {
 		created++
 	}
 	return migrationResult{RowsAffected: created}, nil
+}
+
+// createStatusListIndex mempercepat daftar dan jumlah per status Transaksi
+// (filter outlet + status, diurutkan tanggal). Dibuat bersyarat agar aman
+// dijalankan ulang pada instalasi yang sudah ada.
+func createStatusListIndex(db *gorm.DB) (migrationResult, error) {
+	const name = "idx_status_list_outlet_status_created"
+	var count int64
+	if err := db.Raw(`
+		SELECT COUNT(*)
+		FROM information_schema.statistics
+		WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ac_transaksi' AND INDEX_NAME = ?`,
+		name).Scan(&count).Error; err != nil {
+		return migrationResult{}, err
+	}
+	if count > 0 {
+		return migrationResult{}, nil
+	}
+	if err := db.Exec("CREATE INDEX " + name + " ON ac_transaksi (tr_outlet, tr_status_order, tr_created)").Error; err != nil {
+		return migrationResult{}, err
+	}
+	return migrationResult{RowsAffected: 1}, nil
 }
 
 func createListIndexes(db *gorm.DB) (migrationResult, error) {
@@ -588,6 +615,7 @@ func safeActionsForModule(module string) []string {
 			"read_home_summary", "read_daily_summary", "read_omset",
 			"read_pengeluaran", "read_pendapatan", "read_profit_loss",
 			"read_transaction", "read_service_summary", "read_customer", "read_debt",
+			"read_analisa_omset",
 		}
 	case "outlet":
 		return []string{"read"}

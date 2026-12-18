@@ -1,14 +1,14 @@
+import 'dart:async';
+
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
-import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/providers/setting_nota_provider.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/nobu_qris_payment_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/widgets/modal_uang_kembalian.dart';
 import 'package:piposmart_pro/screens/operational/transaction/widgets/modal_succes_order.dart';
-import 'package:piposmart_pro/screens/settings/membership/membership_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/loading_scren.dart';
 import 'package:flutter/material.dart';
@@ -60,10 +60,13 @@ class PaymentBottomButton extends StatelessWidget {
     final appProvider = context.watch<AppProvider>();
     final bool isPaymentFeatureActive =
         appProvider.outlet?.isMetodePembayaran == 1;
-    final subAccess = context.watch<SubscriptionProvider>().access;
-    final isMasaAktifHabis =
-        !isLunasMode && subAccess != null && !subAccess.canTransact;
-    final canSubmit = _canProceed(isPaymentFeatureActive) && !isMasaAktifHabis;
+    // Transaksi tetap diperbolehkan setelah trial/paket berakhir.
+    final canSubmit = _canProceed(isPaymentFeatureActive);
+    // Metode pembayaran wajib hanya untuk Lunas atau Bayar DP.
+    // Pesanan belum lunas (tanpa DP) boleh disimpan tanpa metode.
+    final needsPaymentMethod =
+        (isLunasMode || provider.isPaidStatus || provider.payWithDP) &&
+        provider.selectedPaymentMethod == null;
 
     final String bottomLabel;
     if (isLunasMode) {
@@ -84,81 +87,6 @@ class PaymentBottomButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isMasaAktifHabis) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFFFD8D3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.warning_amber_rounded,
-                      size: 18,
-                      color: AppPalette.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Masa aktif outlet habis. Perpanjang membership untuk membuat transaksi.',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: AppFont.w600,
-                          color: Color(0xFF7A2E24),
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const MembershipScreen(),
-                          ),
-                        );
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppPalette.primary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text(
-                        'Perpanjang',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            if (!isLunasMode && provider.cartItems.isNotEmpty) ...[
-              _totalLine(
-                'Subtotal',
-                currencyFormatter.format(provider.subtotalRaw),
-              ),
-              if (provider.discountAmount > 0)
-                _totalLine(
-                  'Diskon',
-                  '- ${currencyFormatter.format(provider.discountAmount)}',
-                  highlight: true,
-                ),
-              const SizedBox(height: 4),
-              const Divider(height: 1, color: Color(0xFFEDEEF2)),
-              const SizedBox(height: 12),
-            ],
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
               decoration: BoxDecoration(
@@ -198,50 +126,50 @@ class PaymentBottomButton extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            LoadingButton(
-              height: 58,
-              borderRadius: 18,
-              icon: Icons.shopping_bag_outlined,
-              label:
-                  (isLunasMode || provider.isPaidStatus) &&
-                      provider.selectedPaymentMethod == null
-                  ? 'Pilih Metode Pembayaran'
-                  : (isLunasMode || provider.isPaidStatus)
-                  ? 'Konfirmasi Pelunasan'
-                  : 'Buat Pesanan',
-              isLoading: provider.isLoading,
-              isDisabled: !canSubmit || provider.isLoading,
-              onPressed: () => _handlePayment(context),
-            ),
+            if (needsPaymentMethod)
+              OutlinedButton(
+                onPressed: () => _handlePayment(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(58),
+                  foregroundColor: AppPalette.primary,
+                  side: const BorderSide(color: AppPalette.primary, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.shopping_bag_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Pilih Metode Pembayaran',
+                      style: TextStyle(fontSize: 16, fontWeight: AppFont.w800),
+                    ),
+                  ],
+                ),
+              )
+            else
+              LoadingButton(
+                height: 58,
+                borderRadius: 18,
+                icon: Icons.shopping_bag_outlined,
+                label:
+                    (isLunasMode || provider.isPaidStatus) &&
+                        provider.selectedPaymentMethod == null
+                    ? 'Pilih Metode Pembayaran'
+                    : (isLunasMode || provider.isPaidStatus)
+                    ? 'Konfirmasi Pelunasan'
+                    : 'Buat Pesanan',
+                isLoading: provider.isLoading,
+                // Tombol tetap bisa ditekan saat metode belum dipilih, supaya
+                // pengingat muncul (lihat _handlePayment).
+                isDisabled:
+                    (!canSubmit && !needsPaymentMethod) || provider.isLoading,
+                onPressed: () => _handlePayment(context),
+              ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _totalLine(String label, String value, {bool highlight = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w500,
-              color: AppPalette.muted,
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w700,
-              color: highlight ? AppPalette.primary : AppPalette.ink,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -254,12 +182,29 @@ class PaymentBottomButton extends StatelessWidget {
 
   Future<void> _handlePayment(BuildContext context) async {
     final trxProvider = context.read<TransactionProvider>();
+    // Validasi data pesanan (termasuk alamat jemput/antar) dulu, sebelum
+    // dialog kembalian atau proses pembuatan pesanan dijalankan.
+    if (!trxProvider.isLunasMode) {
+      final orderError = trxProvider.validateOrderData();
+      if (orderError != null) {
+        CustomToast.show(context, message: orderError, isError: true);
+        return;
+      }
+    }
     final isPaymentFeatureActive =
         context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
-    final subAccess = context.read<SubscriptionProvider>().access;
     final selectedMethod = trxProvider.selectedPaymentMethod;
-    if ((trxProvider.isLunasMode || trxProvider.isPaidStatus) &&
-        selectedMethod == null) {
+    final needsMethodNow =
+        (trxProvider.isLunasMode ||
+            trxProvider.isPaidStatus ||
+            trxProvider.payWithDP) &&
+        selectedMethod == null;
+    if (isPaymentFeatureActive && needsMethodNow) {
+      CustomToast.show(
+        context,
+        message: 'Pilih metode pembayaran terlebih dahulu',
+        isError: true,
+      );
       final target = paymentMethodKey?.currentContext;
       if (target != null) {
         await Scrollable.ensureVisible(
@@ -275,26 +220,6 @@ class PaymentBottomButton extends StatelessWidget {
         !trxProvider.isLunasMode &&
         !trxProvider.isPaidStatus &&
         !trxProvider.payWithDP;
-
-    if (!trxProvider.isLunasMode &&
-        subAccess != null &&
-        !subAccess.canTransact) {
-      CustomToast.show(
-        context,
-        message: 'Masa aktif outlet habis, silakan perpanjang membership',
-        isError: true,
-      );
-      return;
-    }
-
-    if (isPaymentFeatureActive && !isPiutangMurni && selectedMethod == null) {
-      CustomToast.show(
-        context,
-        message: 'Silakan pilih metode pembayaran!',
-        isError: true,
-      );
-      return;
-    }
 
     if (!trxProvider.isLunasMode &&
         trxProvider.payWithDP &&
@@ -404,6 +329,34 @@ class PaymentBottomButton extends StatelessWidget {
 
     if (res['success'] == true) {
       final snapshot = res['snapshot'] as Map<String, dynamic>;
+
+      // Pengaturan nota sudah diprefetch dari halaman pembayaran.
+      final notaSettingsFuture = notaProvider.notaSettings == null
+          ? notaProvider.fetchNotaSettings()
+          : Future<void>.value();
+
+      // Foto sebelum dicuci dari layar Buat Pesanan, diunggah ke transaksi baru.
+      final fotoSebelum = trxProvider.pendingFotoSebelum;
+      if (fotoSebelum != null) {
+        final trxMap = res['transaction'] as Map<String, dynamic>?;
+        final trxId =
+            '${trxMap?['id'] ?? trxMap?['tr_id'] ?? snapshot['tr_id'] ?? ''}';
+        if (trxId.isNotEmpty) {
+          // Upload foto tidak boleh menahan layar sukses. Kompresi dan upload
+          // berjalan di belakang setelah transaksi utama berhasil dibuat.
+          unawaited(
+            trxProvider.uploadLaundryPhoto(trxId, 'sebelum', fotoSebelum).then((
+              error,
+            ) {
+              if (error != null) {
+                debugPrint('Foto sebelum dicuci gagal diunggah: $error');
+              }
+            }),
+          );
+        }
+        trxProvider.setPendingFotoSebelum(null);
+      }
+      await notaSettingsFuture;
       if (isNobuPayment) {
         final transaction = res['transaction'] as Map<String, dynamic>?;
         final orderId =

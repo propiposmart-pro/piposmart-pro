@@ -73,6 +73,8 @@ class SalesReportPdfBuilder {
           pw.SizedBox(height: 12),
           _summaryColumns(keuangan, transaksi),
           pw.SizedBox(height: 12),
+          _sectionTitle('Daftar Transaksi'),
+          pw.SizedBox(height: 6),
           _transactionTable(input.transactions),
           pw.SizedBox(height: 12),
           _categoryCard(layanan),
@@ -333,50 +335,88 @@ class SalesReportPdfBuilder {
       ('Batal Lunas', '${_n(transaksi['batal_lunas'])} Transaksi'),
       ('Batal Belum Lunas', '${_n(transaksi['batal_belum_lunas'])} Transaksi'),
     ];
-    pw.Widget column(List<(String, String)> rows) => pw.Expanded(
+    pw.Widget column(String title, List<(String, String)> rows) => pw.Expanded(
       child: pw.Container(
-        padding: const pw.EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 6),
         decoration: pw.BoxDecoration(
           border: pw.Border.all(color: PdfColor.fromHex('#EDF2F7')),
           borderRadius: pw.BorderRadius.circular(12),
         ),
         child: pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            for (final row in rows)
-              pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(vertical: 4),
-                child: pw.Row(
-                  children: [
-                    pw.Expanded(
-                      child: pw.Text(
-                        row.$1,
-                        style: pw.TextStyle(
-                          color: PdfColor.fromHex(_muted),
-                          fontSize: 8,
-                        ),
-                      ),
-                    ),
-                    pw.Text(
-                      row.$2,
-                      style: pw.TextStyle(
-                        color: PdfColor.fromHex(_ink),
-                        fontSize: 8,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
+            pw.Text(
+              title,
+              style: pw.TextStyle(
+                color: PdfColor.fromHex(_ink),
+                fontSize: 8.5,
+                fontWeight: pw.FontWeight.bold,
               ),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Expanded(
+              child: pw.Column(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+                      child: pw.Row(
+                        children: [
+                          pw.Expanded(
+                            child: pw.Text(
+                              rows[i].$1,
+                              style: pw.TextStyle(
+                                color: PdfColor.fromHex(_muted),
+                                fontSize: 8,
+                              ),
+                            ),
+                          ),
+                          pw.Text(
+                            rows[i].$2,
+                            textAlign: pw.TextAlign.right,
+                            style: pw.TextStyle(
+                              color: PdfColor.fromHex(_ink),
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (i < rows.length - 1)
+                      pw.Divider(
+                        height: 1,
+                        thickness: 0.5,
+                        color: PdfColor.fromHex('#EDF2F7'),
+                      ),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       ),
     );
 
     return pw.Row(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [column(left), pw.SizedBox(width: 12), column(right)],
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        column('Rincian Keuangan', left),
+        pw.SizedBox(width: 12),
+        column('Rincian Transaksi', right),
+      ],
     );
   }
+
+  static pw.Widget _sectionTitle(String text) => pw.Text(
+    text,
+    style: pw.TextStyle(
+      color: PdfColor.fromHex(_ink),
+      fontSize: 9.5,
+      fontWeight: pw.FontWeight.bold,
+    ),
+  );
 
   static pw.Widget _transactionTable(List<Map<String, dynamic>> rows) {
     const headers = [
@@ -438,9 +478,20 @@ class SalesReportPdfBuilder {
         8: const pw.FlexColumnWidth(1.5),
       },
       cellAlignments: {
+        3: pw.Alignment.center,
+        4: pw.Alignment.center,
         5: pw.Alignment.centerRight,
         6: pw.Alignment.centerRight,
         7: pw.Alignment.centerRight,
+        8: pw.Alignment.center,
+      },
+      headerAlignments: {
+        3: pw.Alignment.center,
+        4: pw.Alignment.center,
+        5: pw.Alignment.centerRight,
+        6: pw.Alignment.centerRight,
+        7: pw.Alignment.centerRight,
+        8: pw.Alignment.center,
       },
     );
   }

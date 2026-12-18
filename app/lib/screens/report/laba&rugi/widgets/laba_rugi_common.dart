@@ -90,11 +90,10 @@ class LabaRugiEmptyCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
       child: EmptyStateWidget.laporan(
-        icon: Icons.bar_chart_rounded,
-        layered: true,
+        imagePath: 'assets/no-data/empty_laba_rugi.webp',
         title: title,
         message: message,
-        imageWidth: 160,
+        imageWidth: 200,
       ),
     );
   }

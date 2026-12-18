@@ -1,8 +1,8 @@
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/laporan_keuntungan_screen.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 import 'package:piposmart_pro/screens/report/laba&rugi/laporan_laba_rugi_screen.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_day_screen.dart';
 import 'package:intl/intl.dart';
@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:provider/provider.dart';
 import 'menu_report_tile.dart';
+import 'package:piposmart_pro/screens/report/analisa_omset/analisa_omset_screen.dart';
 
 /// Daftar menu laporan keuangan di halaman Laporan.
 class FinanceReportMenu extends StatefulWidget {
@@ -25,7 +26,6 @@ class FinanceReportMenu extends StatefulWidget {
 
 class _FinanceReportMenuState extends State<FinanceReportMenu> {
   Future<void> _navigateTo(Widget Function(String token) builder) async {
-    if (blockIfSubscriptionExpired(context)) return;
     final token =
         await const FlutterSecureStorage().read(key: 'access_token') ?? '';
     if (!mounted) return;
@@ -53,6 +53,8 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final planLocked =
+        context.watch<SubscriptionProvider>().access?.canTransact == false;
 
     return Column(
       children: [
@@ -75,8 +77,22 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
           }),
         ),
         MenuReportTile(
+          title: "Laporan Analisa Omset",
+          subtitle: "Pertumbuhan omset per bulan",
+          image: Image.asset(
+            'assets/laporan/ic_analisa_omset.webp',
+            width: 40,
+            height: 40,
+          ),
+          isLocked:
+              planLocked ||
+              !auth.canReadReportAction('read_analisa_omset') &&
+                  !auth.canReadReportAction('read_omset'),
+          onTap: () => _navigateTo((token) => AnalisaOmsetScreen(token: token)),
+        ),
+        MenuReportTile(
           title: "Laporan Pengeluaran",
-          subtitle: "Rincian pengeluaran operasional per periode",
+          subtitle: "Pengeluaran operasional",
           image: Image.asset(
             'assets/laporan/ic_pengeluaran.webp',
             width: 40,
@@ -88,13 +104,13 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
         ),
         MenuReportTile(
           title: "Laporan Pendapatan",
-          subtitle: "Rincian uang masuk per metode pembayaran",
+          subtitle: "Uang masuk per metode bayar",
           image: Image.asset(
             'assets/laporan/ic_pendapatan.webp',
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_pendapatan'),
+          isLocked: planLocked || !auth.canReadReportAction('read_pendapatan'),
           onTap: () {
             Navigator.push(
               context,
@@ -112,7 +128,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_pendapatan'),
+          isLocked: planLocked || !auth.canReadReportAction('read_pendapatan'),
           onTap: () => _navigateTo((token) => const DepositReportScreen()),
         ),
         MenuReportTile(
@@ -123,7 +139,7 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_debt'),
+          isLocked: planLocked || !auth.canReadReportAction('read_debt'),
           onTap: () =>
               _navigateTo((token) => LaporanPiutangScreen(token: token)),
         ),
@@ -135,19 +151,19 @@ class _FinanceReportMenuState extends State<FinanceReportMenu> {
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_profit_loss'),
+          isLocked: planLocked || !auth.canReadReportAction('read_profit_loss'),
           onTap: () =>
               _navigateTo((token) => LaporanLabaRugiScreen(token: token)),
         ),
         MenuReportTile(
           title: "Laporan Keuntungan",
-          subtitle: "Pendapatan bersih setelah beban dan pembatalan",
+          subtitle: "Pendapatan bersih usaha",
           image: Image.asset(
-            'assets/laporan/ic_laporan_transaksi.webp',
+            'assets/laporan/ic_laporan_keuntungan.webp',
             width: 40,
             height: 40,
           ),
-          isLocked: !auth.canReadReportAction('read_keuntungan'),
+          isLocked: planLocked || !auth.canReadReportAction('read_keuntungan'),
           onTap: () =>
               _navigateTo((token) => LaporanKeuntunganScreen(token: token)),
         ),

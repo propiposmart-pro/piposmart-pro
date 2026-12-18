@@ -27,9 +27,15 @@ class LabelTextBuilder {
     final pickup = trx.estimateAt != null
         ? _formatPickup(trx.estimateAt!)
         : '-';
+    final services = trx.items
+        .map((item) => item.serviceName.trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
+        .toList();
     return [
       MapEntry('No Transaksi', trx.id ?? '-'),
       MapEntry('Nama Customer', trx.customer?.name ?? '-'),
+      MapEntry('Layanan', services.isEmpty ? '-' : services.join(', ')),
       MapEntry('Status Pembayaran', trx.paymentStatus),
       MapEntry('Tanggal Pengambilan', pickup),
       MapEntry(bigFieldKey, CurrencyFormatter.formatToRupiah(trx.totalPrice)),

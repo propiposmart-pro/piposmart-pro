@@ -29,7 +29,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   String _selectedUnit = "Pilih salah satu";
   String _selectedDurationUnit = "Hari";
-  String _selectedIcon = defaultLayananAssetFileName;
+  // Kosong = belum pilih icon ("No icon"), tidak otomatis boneka.
+  String _selectedIcon = '';
   bool _hasMinimumOrder = false;
 
   final Map<String, int> _priorityOptions = {
@@ -47,8 +48,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.initState();
     if (widget.existingProduct != null) {
       _initializeFromExisting();
-    } else {
-      _selectedIcon = iconList.first;
     }
   }
 
@@ -67,8 +66,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _selectedUnit = _displayUnitLabel(p.unit);
     if (_selectedUnit == _lainnyaUnit) _customUnitController.text = p.unit;
     _selectedDurationUnit = p.durationUnit;
-    _selectedIcon =
-        resolveLayananIconFileName(p.iconPath) ?? defaultLayananAssetFileName;
+    _selectedIcon = resolveLayananIconFileName(p.iconPath) ?? '';
 
     // Set selected priority label based on integer value
     _selectedPriorityLabel = _priorityOptions.entries
@@ -230,9 +228,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
               ),
-              itemCount: iconList.length,
+              itemCount: iconList.length + 1,
               itemBuilder: (context, index) {
-                final icon = iconList[index];
+                // Tile pertama = "No icon" (tanpa gambar).
+                final icon = index == 0 ? '' : iconList[index - 1];
                 final isSelected = _selectedIcon == icon;
 
                 return GestureDetector(
@@ -267,7 +266,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
-                      child: _buildProductImage(icon),
+                      child: icon.isEmpty
+                          ? _noIconPlaceholder(size: 22)
+                          : _buildProductImage(icon),
                     ),
                   ),
                 );
@@ -319,7 +320,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           color: AppPalette.primarySoft,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: _buildProductImage(_selectedIcon),
+                        child: _selectedIcon.isEmpty
+                            ? _noIconPlaceholder(size: 26)
+                            : _buildProductImage(_selectedIcon),
                       ),
                     ),
                   ],
@@ -461,6 +464,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
     );
   }
 
+  Widget _noIconPlaceholder({double size = 24}) {
+    return Center(
+      child: Icon(
+        Icons.hide_image_outlined,
+        color: Colors.grey.shade400,
+        size: size,
+      ),
+    );
+  }
+
   Widget _buildProductImage(String fileName) {
     return Image.asset(
       resolveLayananIconPath(fileName),
@@ -547,7 +560,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
       minimalOrder: minimalOrder,
       duration: int.tryParse(_durationController.text) ?? 1,
       durationUnit: _selectedDurationUnit,
-      iconPath: resolveLayananIconPath(_selectedIcon),
+      // Tanpa icon yang dipilih: simpan kosong, jangan diisi icon bawaan.
+      iconPath: _selectedIcon.isEmpty
+          ? ''
+          : resolveLayananIconPath(_selectedIcon),
       priority: _priorityOptions[_selectedPriorityLabel] ?? 0,
     );
 

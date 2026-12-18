@@ -27,6 +27,7 @@ class Outlet {
   final int skipProses;
   final int isMetodePembayaran;
   final int isFiturDiskon;
+  final int isFotoCucian;
 
   final DateTime createdAt;
 
@@ -55,6 +56,7 @@ class Outlet {
     required this.skipProses,
     required this.isMetodePembayaran,
     required this.isFiturDiskon,
+    this.isFotoCucian = 0,
     required this.createdAt,
   });
 
@@ -91,6 +93,7 @@ class Outlet {
       skipProses: json['ot_skip_proses'] ?? 0,
       isMetodePembayaran: json['ot_metode_pembayaran'] ?? 1,
       isFiturDiskon: json['ot_fitur_diskon'] ?? 1,
+      isFotoCucian: json['ot_foto_cucian'] ?? 0,
       createdAt: DateTime.parse(
         json['ot_created'] ?? DateTime.now().toString(),
       ).toLocal(),

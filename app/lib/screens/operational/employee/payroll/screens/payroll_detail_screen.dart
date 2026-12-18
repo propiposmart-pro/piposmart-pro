@@ -124,13 +124,13 @@ class _PayrollDetailScreenState extends State<_PayrollDetailScreen> {
     );
 
     return AppScaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: AppPalette.surface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         actions: isPaid

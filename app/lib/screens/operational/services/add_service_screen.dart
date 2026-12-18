@@ -9,9 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import '../../../providers/service_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/layanan_icon_image.dart';
 
 class AddServiceScreen extends StatefulWidget {
   final ServiceCategory? existingCategory;
@@ -203,9 +206,27 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
             ),
           ),
           if (products.isEmpty)
-            const ManagementEmpty(
-              icon: Icons.local_laundry_service_outlined,
-              message: 'Belum ada produk',
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  AppAssetImage(
+                    MascotAssets.emptyProduk,
+                    width: 160,
+                    height: 160,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Belum ada produk',
+                    style: TextStyle(
+                      color: AppPalette.muted,
+                      fontSize: 13,
+                      fontWeight: AppFont.w600,
+                    ),
+                  ),
+                ],
+              ),
             )
           else
             for (final item in products)
@@ -228,13 +249,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
               color: AppPalette.primarySoft,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Image.asset(
-              item.iconPath,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.local_laundry_service_outlined,
-                color: AppPalette.primary,
-              ),
-            ),
+            child: LayananIconImage(path: item.iconPath, size: 32),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -258,6 +273,17 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                     color: AppPalette.primary,
                   ),
                 ),
+                if (item.minimalOrder != null && item.minimalOrder! > 0) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Min. order ${item.minimalOrder!.toStringAsFixed(item.minimalOrder! % 1 == 0 ? 0 : 1)} ${TransactionProvider.displayUnit(item.unit)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w700,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

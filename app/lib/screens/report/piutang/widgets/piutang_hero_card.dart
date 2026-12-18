@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'piutang_common.dart';
-import 'piutang_ring_painter.dart';
 
 class PiutangHeroCard extends StatelessWidget {
   final double tempo;
@@ -37,16 +34,20 @@ class PiutangHeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          // Ikon hiasan di kanan, sejajar tengah tinggi kartu.
           const Positioned(
             right: -15,
-            bottom: -15,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.1,
-                child: Icon(
-                  Icons.receipt_long_rounded,
-                  size: 140,
-                  color: Colors.white,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.1,
+                  child: Icon(
+                    Icons.receipt_long_rounded,
+                    size: 140,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

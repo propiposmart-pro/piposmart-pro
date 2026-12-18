@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
-import 'package:piposmart_pro/shared/widgets/nota_preview_widget.dart';
+import 'package:piposmart_pro/shared/widgets/nota_digital_invoice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -49,12 +49,8 @@ class SendNotaImage {
       final controller = ScreenshotController();
 
       final imageBytes = await controller.captureFromLongWidget(
-        NotaPreviewWidget(
-          snapshot: snapshot,
-          customer: customer,
-          nota: nota,
-          digital: true,
-        ),
+        // Struk Digital model invoice (seperti Piposmart lama).
+        NotaDigitalInvoice(snapshot: snapshot, customer: customer, nota: nota),
         pixelRatio: 2.0,
         context: context,
       );
@@ -79,6 +75,7 @@ class SendNotaImage {
             'path': file.path,
             'isBusiness': isBusiness,
             'text': caption,
+            'phone': _normalizeWhatsAppPhone(customer?.phone),
           });
           return;
         } catch (_) {
@@ -105,6 +102,15 @@ class SendNotaImage {
       }
       debugPrint('Receipt share failed: $e');
     }
+  }
+
+  static String? _normalizeWhatsAppPhone(String? raw) {
+    if (raw == null) return null;
+    var phone = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (phone.startsWith('+')) phone = phone.substring(1);
+    if (phone.startsWith('0')) phone = '62${phone.substring(1)}';
+    if (!phone.startsWith('62') || phone.length < 10) return null;
+    return phone;
   }
 
   // Caption hanya pengantar singkat — rincian nota sudah tercetak di gambar,

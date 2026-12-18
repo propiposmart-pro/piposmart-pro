@@ -74,7 +74,7 @@ class TotalPengeluaranCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(
@@ -92,17 +92,17 @@ class TotalPengeluaranCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -15,
-            bottom: -15,
+          Positioned.fill(
             child: IgnorePointer(
               child: Opacity(
                 opacity: 0.12,
-                child: Image.asset(
-                  'assets/laporan/ic_pengeluaran.webp',
-                  width: 140,
-                  height: 140,
-                  fit: BoxFit.contain,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: const Icon(
+                    Icons.receipt_long_rounded,
+                    size: 110,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

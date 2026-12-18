@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class CelebrationChipData {
   const CelebrationChipData({required this.icon, required this.text});
@@ -22,8 +23,7 @@ class CeremonialSuccessScreen extends StatefulWidget {
     required this.onPrimary,
     required this.chips,
     this.chipsVertical = false,
-    this.mascotAsset =
-        'assets/asset_piposmartPro/mascots/outlet_success_mascot.webp',
+    this.mascotAsset = MascotAssets.outletSuccess,
     this.soundAsset,
     this.playSound = true,
   });

@@ -50,8 +50,8 @@ class KeuntunganData {
   });
 
   double get piutangTotal => piutangDp + piutangBelumLunas;
-  double get pendapatanBersih =>
-      pendapatanKotor - bebanOperasional - pembatalan;
+  // Nota batal sudah tidak ada di pendapatan kotor, jadi tidak dikurangkan lagi.
+  double get pendapatanBersih => pendapatanKotor - bebanOperasional;
 }
 
 Future<Map<String, dynamic>> _get(
@@ -120,6 +120,6 @@ Future<KeuntunganData> loadKeuntungan({
     kategoriPengeluaran: kategori,
     pendapatanKotor: _n(sum['total_income']).toDouble(),
     bebanOperasional: _n(sum['total_expense']).toDouble(),
-    pembatalan: _n(keu['total_batal_lunas']).toDouble(),
+    pembatalan: _n(sum['total_refund']).toDouble(),
   );
 }

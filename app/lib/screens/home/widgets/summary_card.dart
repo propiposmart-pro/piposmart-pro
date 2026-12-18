@@ -63,6 +63,8 @@ class _SummaryCardState extends State<SummaryCard> {
     final sales = _num(summary?['penjualan']);
     final expenses = _num(summary?['pengeluaran']);
     final gross = _num(summary?['pendapatan_hari_ini']);
+    // Nota yang dibatalkan sudah tidak ikut pendapatan kotor di server,
+    // jadi pembatalan tidak dikurangkan lagi dari pendapatan bersih.
     final net = gross - expenses;
 
     return Column(

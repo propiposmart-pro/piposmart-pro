@@ -196,7 +196,13 @@ class _FilterSheetState extends State<_FilterSheet> {
                         (t) => DropdownMenuItem(value: t, child: Text(t.label)),
                       )
                       .toList(),
-                  onChanged: (t) => setState(() => _type = t ?? _type),
+                  onChanged: (t) {
+                    if (t == null) return;
+                    // Jenis tanggal hanya berpengaruh jika ada rentang.
+                    // Tanpa rentang (Semua), pilih Bulan Ini agar pilihan terasa.
+                    setState(() => _type = t);
+                    if (_range == null) _quick('Bulan Ini');
+                  },
                 ),
                 const SizedBox(height: 16),
               ],
@@ -264,10 +270,21 @@ class _FilterSheetState extends State<_FilterSheet> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: () => Navigator.pop(
-                        context,
-                        _Filter(type: _type, range: _range, preset: _preset),
-                      ),
+                      onPressed: () {
+                        if (_type != _DateType.created && _range == null) {
+                          CustomToast.show(
+                            context,
+                            message:
+                                'Pilih periode tanggal dulu agar filter ${_type.label} berfungsi.',
+                            isError: true,
+                          );
+                          return;
+                        }
+                        Navigator.pop(
+                          context,
+                          _Filter(type: _type, range: _range, preset: _preset),
+                        );
+                      },
                       child: const Text('Terapkan Filter'),
                     ),
                   ),

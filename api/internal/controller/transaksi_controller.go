@@ -124,10 +124,9 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	database.ClearCacheByPattern(fmt.Sprintf("status:counts:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:summary:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:chart:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:profit_loss:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:expense:analisa:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
 
 	database.InvalidateCache(
 		fmt.Sprintf("summary:dashboard:%s", outletID.(string)),
@@ -182,6 +181,14 @@ func (ctrl *TransaksiController) UpdateStatus(c *gin.Context) {
 		return
 	}
 
+	// Membatalkan pesanan wajib izin "Batal" (transaksi:delete), sama seperti
+	// jalur status. Tanpa pengecekan ini karyawan bisa lolos lewat endpoint ini.
+	if strings.EqualFold(strings.TrimSpace(req.Status), "Batal") &&
+		!middleware.ActorCan(c, "transaksi", "delete") {
+		utils.ErrorResponse(c, http.StatusForbidden, "Anda tidak memiliki izin untuk membatalkan pesanan")
+		return
+	}
+
 	scopeOutletID := c.MustGet("outlet_id").(string)
 	if err := ctrl.svc.UpdateStatus(req.IDs, scopeOutletID, req.Status, actorID, actorType, req.Alasan); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
@@ -193,10 +200,18 @@ func (ctrl *TransaksiController) UpdateStatus(c *gin.Context) {
 	database.ClearCacheByPattern(fmt.Sprintf("status:counts:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:summary:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:chart:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:profit_loss:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:expense:analisa:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
 
 	database.InvalidateCache(
 		fmt.Sprintf("summary:dashboard:%s", outletID.(string)),
@@ -249,10 +264,18 @@ func (ctrl *TransaksiController) ProcessPayment(c *gin.Context) {
 	database.ClearCacheByPattern(fmt.Sprintf("status:counts:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:summary:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:chart:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:profit_loss:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:expense:analisa:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
 
 	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s", outletID.(string)))
@@ -351,10 +374,18 @@ func (ctrl *TransaksiController) Update(c *gin.Context) {
 	database.ClearCacheByPattern(fmt.Sprintf("status:counts:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:aggregated:%s:*", outletID.(string)))
 	database.ClearCacheByPattern(fmt.Sprintf("status:list:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:summary:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:chart:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:profit_loss:%s:*", outletID.(string)))
-	database.ClearCacheByPattern(fmt.Sprintf("finance:expense:analisa:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
 
 	database.InvalidateCache(
 		fmt.Sprintf("summary:dashboard:%s", outletID.(string)),
@@ -397,8 +428,8 @@ func (ctrl *TransaksiController) UploadPhoto(c *gin.Context) {
 	url, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
 		SubFolder: "transaksi/" + outletID,
 		Prefix:    kind,
-		MaxWidth:  1280,
-		Quality:   75,
+		MaxWidth:  1024,
+		Quality:   70,
 	})
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())

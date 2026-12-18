@@ -7,7 +7,7 @@ import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-enum WorkLogStage { newOrder, processing, ready, completed, cancelled }
+enum WorkLogStage { newOrder, processing, ready, completed, payment, cancelled }
 
 class WorkLogProvider extends ChangeNotifier {
   List<Pegawai> _employees = [];
@@ -86,6 +86,7 @@ class WorkLogProvider extends ChangeNotifier {
       _countStatus(const ['proses', 'cuci', 'dikerjakan']);
   int get readyCount => _countStatus(const ['siap']);
   int get completedCount => _countStatus(const ['selesai']);
+  int get paymentCount => _countStatus(const ['pelunasan', 'lunas']);
   int get cancelledCount => _countStatus(const ['batal']);
 
   Map<String, double> get totalQuantities {
@@ -112,6 +113,7 @@ class WorkLogProvider extends ChangeNotifier {
       WorkLogStage.processing => const ['proses', 'cuci', 'dikerjakan'],
       WorkLogStage.ready => const ['siap'],
       WorkLogStage.completed => const ['selesai'],
+      WorkLogStage.payment => const ['pelunasan', 'lunas'],
       WorkLogStage.cancelled => const ['batal'],
     };
     final employee = _selectedEmployee;

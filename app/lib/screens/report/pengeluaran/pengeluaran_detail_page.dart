@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/core/utils/expense_ref.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -94,7 +95,7 @@ class PengeluaranDetailPage extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -128,101 +129,111 @@ class PengeluaranDetailPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.shopping_bag_rounded,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Jumlah Pengeluaran',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13.5,
-                            fontWeight: AppFont.w600,
-                          ),
-                        ),
-                      ),
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            item.kategoriNama.isEmpty
-                                ? 'Umum'
-                                : item.kategoriNama,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: AppFont.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '-${_currency.format(item.jumlah)}',
-                      style: const TextStyle(
-                        fontSize: 36,
-                        color: Colors.white,
-                        fontWeight: AppFont.w800,
-                        letterSpacing: -0.5,
+                  Positioned(
+                    right: -14,
+                    bottom: -18,
+                    child: IgnorePointer(
+                      child: Icon(
+                        Icons.receipt_long_rounded,
+                        size: 110,
+                        color: Colors.white.withValues(alpha: 0.10),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.nama.isEmpty ? '-' : item.nama,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    height: 1,
-                    color: Colors.white.withValues(alpha: 0.18),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.event_rounded,
-                        size: 14,
-                        color: Colors.white70,
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.shopping_bag_rounded,
+                            color: Colors.white70,
+                            size: 15,
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'Jumlah Pengeluaran',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                              fontWeight: AppFont.w600,
+                            ),
+                          ),
+                          const Spacer(),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                item.kategoriNama.isEmpty
+                                    ? 'Umum'
+                                    : item.kategoriNama,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: AppFont.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        waktuLabel,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
+                      const SizedBox(height: 14),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '-${_currency.format(item.jumlah)}',
+                          style: const TextStyle(
+                            fontSize: 36,
+                            color: Colors.white,
+                            fontWeight: AppFont.w800,
+                            letterSpacing: -0.5,
+                          ),
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.nama.isEmpty ? '-' : item.nama,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: AppFont.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        height: 1,
+                        color: Colors.white.withValues(alpha: 0.18),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.event_rounded,
+                            size: 14,
+                            color: Colors.white70,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            waktuLabel,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -244,7 +255,7 @@ class PengeluaranDetailPage extends StatelessWidget {
                   _DetailRow(
                     icon: Icons.tag_rounded,
                     label: 'No Ref',
-                    value: item.id,
+                    value: shortExpenseRef(item.id),
                   ),
                   _DetailRow(
                     icon: Icons.edit_note_rounded,

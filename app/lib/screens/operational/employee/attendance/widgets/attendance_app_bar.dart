@@ -23,7 +23,7 @@ class AttendanceAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       elevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, size: 18),
+        icon: const Icon(Icons.chevron_left, size: 30),
         onPressed: onBack ?? () => Navigator.pop(context),
       ),
       titleSpacing: 0,

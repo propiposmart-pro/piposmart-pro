@@ -5,6 +5,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 
 import 'auth_theme.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class RegistrationSuccessScreen extends StatelessWidget {
   const RegistrationSuccessScreen({super.key, required this.onPrimary});
@@ -135,7 +136,7 @@ class RegistrationSuccessScreen extends StatelessWidget {
         );
       },
       child: Image.asset(
-        'assets/asset_piposmartPro/mascots/Waving Red-Hooded Assistant Mascot-5.png',
+        MascotAssets.wavingAssistant,
         width: 192,
         height: 192,
         fit: BoxFit.contain,

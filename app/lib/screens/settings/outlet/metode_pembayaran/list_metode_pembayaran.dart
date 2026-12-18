@@ -186,9 +186,9 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                         width: 34,
                         height: 34,
                         child: Icon(
-                          Icons.arrow_back,
+                          Icons.chevron_left,
                           color: Colors.white,
-                          size: 18,
+                          size: 30,
                         ),
                       ),
                     ),
@@ -635,7 +635,10 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       padding: EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          EmptyArt(icon: Icons.payments_outlined, asset: EmptyArt.wallet),
+          EmptyArt(
+            asset: 'assets/no-data/empty_metode_pembayaran.webp',
+            size: 200,
+          ),
           SizedBox(height: 12),
           Text(
             "Tidak ada metode pembayaran",

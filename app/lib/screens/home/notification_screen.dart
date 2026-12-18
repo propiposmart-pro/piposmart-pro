@@ -14,6 +14,7 @@ import '../../shared/widgets/app_cached_network_image.dart';
 import 'notification_detail_screen.dart'; // Import screen detail baru
 import '../../core/service/notification_navigation_service.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -129,7 +130,7 @@ class _NotificationScreenState extends State<NotificationScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Image.asset(
-                            'assets/no-data/empty_notifikasi.webp',
+                            MascotAssets.emptyNotifikasi,
                             width: 200,
                             height: 200,
                             fit: BoxFit.contain,
@@ -181,7 +182,7 @@ class _NotificationScreenState extends State<NotificationScreen>
       titleSpacing: 0,
       centerTitle: false,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppPalette.ink),
+        icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
         onPressed: () => Navigator.pop(context),
       ),
       title: const Text(

@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -263,7 +264,7 @@ class _ReportScreenState extends State<ReportScreen> {
             padding: const EdgeInsets.only(left: 16),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+              child: Icon(Icons.chevron_left, color: Colors.black87, size: 30),
             ),
           ),
         ),
@@ -280,6 +281,9 @@ class _ReportScreenState extends State<ReportScreen> {
       body: Consumer<ReportProvider>(
         builder: (context, provider, child) {
           final auth = context.watch<AuthProvider>();
+          final planLocked =
+              context.watch<SubscriptionProvider>().access?.canTransact ==
+              false;
           if (provider.isLoading && provider.dashboardSummary == null) {
             return const ReportDashboardSkeleton();
           }
@@ -326,20 +330,22 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(height: 6),
                   const _GroupLabel('Transaksi & Pelanggan'),
                   MenuReportTile(
-                    title: "Ringkasan Transaksi Per Layanan",
-                    subtitle: "Rekap transaksi untuk setiap layanan",
+                    title: "Ringkasan Layanan",
+                    subtitle: "Rekap transaksi per layanan",
                     image: const AppAssetImage(
                       'assets/laporan/ic_ringkasan_layanan.webp',
                       width: 40,
                       height: 40,
                     ),
-                    isLocked: !auth.canReadReportAction('read_service_summary'),
+                    isLocked:
+                        planLocked ||
+                        !auth.canReadReportAction('read_service_summary'),
                     onTap: () =>
                         Navigator.pushNamed(context, '/service-report'),
                   ),
                   MenuReportTile(
                     title: "Laporan Pelanggan",
-                    subtitle: "Detail pelanggan dan analisa pertumbuhan",
+                    subtitle: "Detail & pertumbuhan pelanggan",
                     image: const AppAssetImage(
                       'assets/laporan/ic_laporan_pelanggan.webp',
                       width: 40,
@@ -351,13 +357,15 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   MenuReportTile(
                     title: "Loyalitas Pelanggan",
-                    subtitle: "Peringkat pelanggan paling loyal per periode",
+                    subtitle: "Pelanggan paling loyal",
                     image: const AppAssetImage(
                       'assets/laporan/ic_loyalitas_pelanggan.webp',
                       width: 40,
                       height: 40,
                     ),
-                    isLocked: !auth.canReadReportAction('read_customer'),
+                    isLocked:
+                        planLocked ||
+                        !auth.canReadReportAction('read_customer'),
                     onTap: () =>
                         Navigator.pushNamed(context, '/loyalty-report'),
                   ),

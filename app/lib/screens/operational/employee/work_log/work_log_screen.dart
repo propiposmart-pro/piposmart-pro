@@ -88,16 +88,14 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
 
     return PopScope(
       canPop:
-          isEmployee ||
+          (isEmployee && workLog.selectedStage == null) ||
           (workLog.selectedStage == null && !workLog.hasSelectedEmployee),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (isEmployee) {
-          Navigator.pop(context);
-          return;
-        }
         if (workLog.selectedStage != null) {
           workLog.clearSelectedStage();
+        } else if (isEmployee) {
+          Navigator.pop(context);
         } else if (workLog.hasSelectedEmployee) {
           workLog.clearSelectedEmployee();
         }
@@ -110,15 +108,21 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
           scrolledUnderElevation: 0,
           centerTitle: true,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+            icon: const Icon(
+              Icons.chevron_left,
+              color: AppPalette.ink,
+              size: 30,
+            ),
             onPressed: () {
+              if (workLog.selectedStage != null) {
+                workLog.clearSelectedStage();
+                return;
+              }
               if (isEmployee) {
                 Navigator.pop(context);
                 return;
               }
-              if (workLog.selectedStage != null) {
-                workLog.clearSelectedStage();
-              } else if (workLog.hasSelectedEmployee) {
+              if (workLog.hasSelectedEmployee) {
                 workLog.clearSelectedEmployee();
               } else {
                 Navigator.pop(context);

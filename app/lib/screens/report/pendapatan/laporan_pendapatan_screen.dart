@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_skeleton.dart';
-import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detail_screen.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
@@ -16,19 +15,15 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 
-import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
-import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
-import 'package:piposmart_pro/core/utils/payment_icon_helper.dart';
-import 'package:piposmart_pro/core/utils/payment_name_helper.dart';
 import 'widgets/pendapatan_hero_card.dart';
 import 'widgets/pendapatan_common.dart';
 import 'widgets/pendapatan_day_tile.dart';
-import 'widgets/pendapatan_breakdown_item.dart';
 import 'widgets/pendapatan_filter_sheet.dart';
 import 'widgets/pendapatan_filter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class LaporanPendapatanScreen extends StatefulWidget {
   const LaporanPendapatanScreen({super.key});
@@ -293,7 +288,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
             return report.breakdown.map(
               (item) => [
                 ReportExportBuilder.formatTableDate(formattedDate),
-                item.nama,
+                item.info ? '${item.nama} (info, tidak dihitung)' : item.nama,
                 ReportExportBuilder.formatRupiah(item.nominal),
                 ReportExportBuilder.formatRupiah(report.totalHarian),
               ],
@@ -387,7 +382,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
         ),
         title: const Text(
           'Laporan Pendapatan',
@@ -467,7 +462,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: EmptyStateWidget.laporan(
-                        imagePath: 'assets/no-data/empty_report_mascot.webp',
+                        imagePath: MascotAssets.emptyReport,
                         title: 'Belum ada data pendapatan',
                         message: 'Coba ubah periode atau filter',
                         imageWidth: 170,

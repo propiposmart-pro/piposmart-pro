@@ -1,5 +1,7 @@
+import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 import 'dart:async';
 
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/events/app_events.dart';
@@ -88,7 +90,9 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
     _refreshTimer?.cancel();
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted && !_showWelcome) {
-        context.read<PayrollProvider>().fetchAll(silent: true);
+        // Polling hanya memuat payroll aktif (satu request). Riwayat, konfigurasi,
+        // dan pegawai menunggu pembukaan ulang atau perubahan dari layar lain.
+        context.read<PayrollProvider>().fetchDashboard(silent: true);
       }
     });
   }
@@ -146,13 +150,13 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
     final employeesNeedSetup = payroll.employeesWithoutSalaryConfig;
 
     return AppScaffold(
-      backgroundColor: const Color(0xFFF6F8FC),
+      backgroundColor: AppPalette.surface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

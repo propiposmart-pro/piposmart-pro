@@ -6,11 +6,11 @@ void main() {
     test('resolves legacy upload paths against plain API URL', () {
       expect(
         ApiClient.resolveUploadUrl('/uploads/content/banner.jpg'),
-        'https://api-dev.piposmart.example/uploads/content/banner.jpg',
+        'https://api-dev.piposmart.com/uploads/content/banner.jpg',
       );
       expect(
         ApiClient.resolveUploadUrl('pengeluaran/bukti.jpg'),
-        'https://api-dev.piposmart.example/uploads/pengeluaran/bukti.jpg',
+        'https://api-dev.piposmart.com/uploads/pengeluaran/bukti.jpg',
       );
     });
 

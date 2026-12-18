@@ -8,12 +8,16 @@ class _ChangeStatusSheet extends StatefulWidget {
   final List<String> allowed;
   final List<String> statuses;
   final bool anyPaid;
+  final VoidCallback onClose;
+  final void Function(String next, String alasan) onConfirm;
   const _ChangeStatusSheet({
     required this.count,
     required this.current,
     required this.allowed,
     required this.statuses,
     required this.anyPaid,
+    required this.onClose,
+    required this.onConfirm,
   });
 
   @override
@@ -38,9 +42,9 @@ class _ChangeStatusSheetState extends State<_ChangeStatusSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: SafeArea(
           top: false,
@@ -50,17 +54,6 @@ class _ChangeStatusSheetState extends State<_ChangeStatusSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDDE2E8),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
                 Row(
                   children: [
                     const Expanded(
@@ -75,7 +68,7 @@ class _ChangeStatusSheetState extends State<_ChangeStatusSheet> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: widget.onClose,
                     ),
                   ],
                 ),
@@ -136,10 +129,7 @@ class _ChangeStatusSheetState extends State<_ChangeStatusSheet> {
                     ),
                     onPressed: _picked == null
                         ? null
-                        : () => Navigator.pop(context, (
-                            _picked!,
-                            _alasan.text.trim(),
-                          )),
+                        : () => widget.onConfirm(_picked!, _alasan.text.trim()),
                     child: const Text(
                       'Update Status',
                       style: TextStyle(fontWeight: AppFont.w700),

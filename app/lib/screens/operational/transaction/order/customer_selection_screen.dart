@@ -1,5 +1,6 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +12,7 @@ import '../../../../data/models/customer_model.dart';
 import '../../customer/manage_customer_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
-import 'package:piposmart_pro/shared/widgets/customer_deposit_balance_panel.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class CustomerSelectionScreen extends StatefulWidget {
   const CustomerSelectionScreen({super.key});
@@ -43,14 +44,14 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
     }).toList();
 
     return AppScaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF8F9FB),
       appBar: AppBar(
         title: const Text(
           'Pilih Customer',
           style: TextStyle(color: Colors.black, fontSize: 16),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         backgroundColor: Colors.white,
@@ -69,54 +70,51 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
           ),
 
           if (_searchQuery.trim().isEmpty)
-            _buildRecentChips(customerProvider, trxProvider),
-
-          Expanded(
-            child: customerProvider.isLoading && !customerProvider.hasLoaded
-                ? const CustomerListSkeleton()
-                : customerProvider.errorMessage != null &&
-                      !customerProvider.hasLoaded
-                ? ReportErrorView(
-                    message: customerProvider.errorMessage!,
-                    onRetry: customerProvider.fetchCustomers,
-                    color: AppPalette.primary,
-                  )
-                : filteredCustomers.isEmpty
-                ? const EmptyStateWidget(
-                    imagePath: 'assets/no-data/empty_pelanggan_mascot.webp',
-                    imageWidth: 200,
-                    message: "Customer tidak ditemukan",
-                  )
-                : Column(
-                    children: [
-                      if (customerProvider.isLoading)
-                        const LinearProgressIndicator(
-                          minHeight: 2,
-                          color: AppPalette.primary,
-                          backgroundColor: AppPalette.primaryPale,
-                        ),
-                      Expanded(
-                        child: RefreshIndicator(
-                          color: AppPalette.primary,
-                          onRefresh: customerProvider.fetchCustomers,
-                          child: ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.only(
-                              left: 20,
-                              right: 20,
-                              bottom: 20,
+            Expanded(
+              child: customerProvider.isLoading && !customerProvider.hasLoaded
+                  ? const CustomerListSkeleton()
+                  : customerProvider.errorMessage != null &&
+                        !customerProvider.hasLoaded
+                  ? ReportErrorView(
+                      message: customerProvider.errorMessage!,
+                      onRetry: customerProvider.fetchCustomers,
+                      color: AppPalette.primary,
+                    )
+                  : filteredCustomers.isEmpty
+                  ? const EmptyStateWidget(
+                      imagePath: MascotAssets.emptyPelanggan,
+                      imageWidth: 200,
+                      message: "Customer tidak ditemukan",
+                    )
+                  : Column(
+                      children: [
+                        if (customerProvider.isLoading)
+                          const LinearProgressIndicator(
+                            minHeight: 2,
+                            color: AppPalette.primary,
+                            backgroundColor: AppPalette.primaryPale,
+                          ),
+                        Expanded(
+                          child: RefreshIndicator(
+                            color: AppPalette.primary,
+                            onRefresh: customerProvider.fetchCustomers,
+                            child: ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                              itemCount: filteredCustomers.length,
+                              itemBuilder: (context, index) {
+                                final customer = filteredCustomers[index];
+                                return _buildCustomerCard(
+                                  customer,
+                                  trxProvider,
+                                );
+                              },
                             ),
-                            itemCount: filteredCustomers.length,
-                            itemBuilder: (context, index) {
-                              final customer = filteredCustomers[index];
-                              return _buildCustomerCard(customer, trxProvider);
-                            },
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-          ),
+                      ],
+                    ),
+            ),
         ],
       ),
       // Tombol Tambah Customer Baru
@@ -151,243 +149,149 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
     );
   }
 
-  /// Chip pelanggan yang terakhir dilayani (berdasarkan last_transaction_at dari
-  /// backend), agar kasir tak perlu mengetik untuk pelanggan langganan.
-  Widget _buildRecentChips(
-    CustomerProvider customerProvider,
-    TransactionProvider trxProvider,
-  ) {
-    final recents =
-        customerProvider.customers
-            .where((c) => c.lastTransactionAt != null)
-            .toList()
-          ..sort(
-            (a, b) => b.lastTransactionAt!.compareTo(a.lastTransactionAt!),
-          );
-
-    if (recents.isEmpty) return const SizedBox.shrink();
-    final top = recents.take(5).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.history_rounded,
-                size: 15,
-                color: AppPalette.primary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Terakhir Dilayani',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: AppFont.w700,
-                  color: Colors.grey.shade800,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Row(
-            children: top.map((c) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(999),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: () {
-                      trxProvider.setCustomer(c);
-                      Navigator.pop(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppPalette.primary.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.person_rounded,
-                            size: 14,
-                            color: AppPalette.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            c.kode.isEmpty ? c.name : '#${c.kode} | ${c.name}',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: AppFont.w600,
-                              color: Color(0xFF2C3E50),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildCustomerCard(
     Customer customer,
     TransactionProvider trxProvider,
   ) {
+    final hasPhone = customer.phone.trim().isNotEmpty;
+    final deposit = customer.depositRupiah;
+    final fmt = NumberFormat.currency(
+      locale: 'id',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
+    void pick() {
+      trxProvider.setCustomer(customer);
+      Navigator.pop(context);
+    }
+
+    final meta = [
+      if (customer.kode.isNotEmpty) '#${customer.kode}',
+      hasPhone ? customer.formattedPhone : 'No. WA kosong',
+    ].join('  ·  ');
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF0F2F5)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE9ECF1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF1F2A44).withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          onTap: () {
-            trxProvider.setCustomer(customer);
-            Navigator.pop(context);
-          },
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFFE5DD),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Image.asset(
-                          customerAvatarAsset(customer.gender),
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            customer.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: AppFont.w700,
-                              fontSize: 16,
-                              color: AppPalette.ink,
-                            ),
-                          ),
-                          if (customer.kode.isNotEmpty)
-                            Text(
-                              '#${customer.kode}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w400,
-                                color: AppPalette.muted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          const SizedBox(height: 2),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.phone_iphone_rounded,
-                                size: 13,
-                                color: Colors.grey.shade400,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  customer.phone.trim().isEmpty
-                                      ? 'No. WA belum diisi'
-                                      : customer.formattedPhone,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppPalette.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      height: 32,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          trxProvider.setCustomer(customer);
-                          Navigator.pop(context);
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppPalette.primary,
-                          side: const BorderSide(
-                            color: AppPalette.primary,
-                            width: 1.5,
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          minimumSize: const Size(0, 32),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Text(
-                          'Pilih',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: AppFont.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                ClipOval(
+                  child: Image.asset(
+                    customerAvatarAsset(customer.gender),
+                    width: 60,
+                    height: 60,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.high,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                CustomerDepositBalancePanel(customer: customer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        customer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: AppFont.w800,
+                          fontSize: 16,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F8FA),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Saldo deposit',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          customer.hasDeposit
+                              ? customer.depositSummary
+                              : fmt.format(deposit),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                            color: deposit > 0
+                                ? AppPalette.primary
+                                : AppPalette.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: pick,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppPalette.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 26),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Pilih',
+                        style: TextStyle(
+                          fontWeight: AppFont.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

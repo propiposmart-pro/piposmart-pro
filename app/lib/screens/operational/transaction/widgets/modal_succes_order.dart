@@ -3,6 +3,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/diskon_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
+import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/providers/notaprint_provider.dart';
 import 'package:piposmart_pro/providers/permission_provider.dart';
 import 'package:piposmart_pro/screens/home/home_screen.dart';
@@ -209,18 +210,109 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     if (!mounted) return;
 
     if (kirimWa == true) {
-      await _sendWhatsApp();
+      final isBusiness = await _pilihAkunWa();
+      if (isBusiness == null || !mounted) return;
+      await _sendWhatsApp(isBusiness: isBusiness);
     }
+  }
+
+  /// Pilih WhatsApp biasa atau WhatsApp Business. Opsi yang tidak terpasang
+  /// ditandai dan tidak bisa dipilih. Mengembalikan null jika dibatalkan.
+  Future<bool?> _pilihAkunWa() async {
+    final provider = context.read<NotaPrintProvider>();
+    final installed = await provider.checkInstalledWaApps();
+    if (!mounted) return null;
+
+    return showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        Widget tile({
+          required String title,
+          required String subtitle,
+          required IconData icon,
+          required bool available,
+          required bool isBusiness,
+        }) {
+          return ListTile(
+            leading: Icon(
+              icon,
+              color: available ? const Color(0xFF25D366) : Colors.grey,
+            ),
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              available ? subtitle : 'Tidak terpasang di perangkat ini',
+              style: const TextStyle(fontSize: 12),
+            ),
+            onTap: () {
+              if (available) {
+                Navigator.pop(ctx, isBusiness);
+                return;
+              }
+              // Tutup pilihan dulu agar toast tampil di atas layar utama.
+              Navigator.pop(ctx);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                CustomToast.show(
+                  context,
+                  message: isBusiness
+                      ? 'WhatsApp Business tidak ada'
+                      : 'WhatsApp tidak ada',
+                  isError: true,
+                );
+              });
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Kirim lewat aplikasi',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                tile(
+                  title: 'WhatsApp',
+                  subtitle: 'Akun WhatsApp biasa',
+                  icon: Icons.chat_rounded,
+                  available: installed.hasPersonal,
+                  isBusiness: false,
+                ),
+                tile(
+                  title: 'WhatsApp Business',
+                  subtitle: 'Akun bisnis',
+                  icon: Icons.storefront_rounded,
+                  available: installed.hasBusiness,
+                  isBusiness: true,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   // ─── KIRIM VIA WHATSAPP ──────────────────────────────────────────────────
 
-  Future<void> _sendWhatsApp() async {
+  Future<void> _sendWhatsApp({bool isBusiness = false}) async {
     await SendNotaImage.share(
       context: context,
       snapshot: widget.snapshot,
       customer: widget.customer,
       nota: widget.nota,
+      isBusiness: isBusiness,
       directToWhatsApp: true,
     );
   }
@@ -414,8 +506,9 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
           _buildDetailRow(
             'Nama Customer',
             '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}',
+            wrapValue: true,
           ),
-          _buildDetailOrderRow('Detail Order', widget.orderDetail),
+          _buildOrderItems(),
           _buildDetailRow('Parfume', widget.perfume),
           _buildDetailRow('Tgl Masuk', widget.entryDate),
           _buildDetailRow('Est Selesai', widget.estimatedDate),
@@ -539,7 +632,12 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, {Color? valueColor}) {
+  Widget _buildDetailRow(
+    String label,
+    String value, {
+    Color? valueColor,
+    bool wrapValue = false,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -558,12 +656,28 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         const SizedBox(width: 16),
         Expanded(
           flex: 5,
-          child: Text(
-            value,
-            style: TextStyle(fontSize: 13, color: valueColor ?? Colors.black87),
-            textAlign: TextAlign.right,
-            softWrap: true,
-          ),
+          child: wrapValue
+              ? Text(
+                  value,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: valueColor ?? Colors.black87,
+                  ),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: valueColor ?? Colors.black87,
+                    ),
+                  ),
+                ),
         ),
       ],
     );
@@ -637,6 +751,82 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         ),
       ],
     );
+  }
+
+  Widget _buildOrderItems() {
+    final rawItems = widget.snapshot['cart_items'];
+    final items = rawItems is List
+        ? rawItems.whereType<CartItem>().toList()
+        : const <CartItem>[];
+
+    if (items.isEmpty) {
+      return _buildDetailOrderRow('Detail Order', widget.orderDetail);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2, bottom: 12),
+            child: Text(
+              'LAYANAN',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: AppFont.w800,
+                letterSpacing: 1.1,
+                color: Color(0xFF9AA4B2),
+              ),
+            ),
+          ),
+          ...items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 13),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.serviceName,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.black87,
+                            fontWeight: AppFont.w600,
+                          ),
+                        ),
+                        Text(
+                          '(${item.duration} ${item.durationUnit})',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF777777),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${_formatQty(item.qty)} ${item.unit} × ${CurrencyFormatter.formatToRupiah(item.price)}',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 12, color: Colors.black87),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatQty(double value) {
+    return value % 1 == 0
+        ? value.toInt().toString()
+        : value.toString().replaceFirst(RegExp(r'0+$'), '');
   }
 
   Widget _buildPriceRow(

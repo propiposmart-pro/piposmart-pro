@@ -16,6 +16,7 @@ import '../../../shared/widgets/custom_toast.dart';
 import '../../../data/models/parfum_model.dart';
 import './widgets/modal_add_parfum.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class ParfumListScreen extends StatefulWidget {
   const ParfumListScreen({super.key});
@@ -97,7 +98,7 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
         ),
         centerTitle: false,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -142,7 +143,7 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
               SizedBox(
                 height: MediaQuery.sizeOf(context).height * 0.5,
                 child: EmptyStateWidget(
-                  imagePath: 'assets/no-data/empty_parfum_mascot.webp',
+                  imagePath: MascotAssets.emptyParfum,
                   imageWidth: 200,
                   message: all.isEmpty
                       ? 'Belum ada data parfum'

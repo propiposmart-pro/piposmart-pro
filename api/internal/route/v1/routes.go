@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"piposmart/internal/controller"
+	"piposmart/internal/database"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
 	"time"
@@ -34,6 +35,13 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		return row.SessionVersion, err
 	}
 	middleware.PegawaiSessionStateChecker = func(actorID string) (middleware.PegawaiSessionState, error) {
+		// Cache singkat: request dari pegawai tidak lagi menyentuh database
+		// di setiap panggilan. Perubahan pegawai/peran membersihkan cache ini.
+		cacheKey := "pegawai:state:" + actorID
+		var cached middleware.PegawaiSessionState
+		if database.GetCache(cacheKey, &cached) {
+			return cached, nil
+		}
 		var row struct {
 			TokenVersion    int        `gorm:"column:pg_token_version"`
 			Status          int        `gorm:"column:pg_status"`
@@ -54,12 +62,14 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 		if row.Type == "addon" && (row.ActiveUntil == nil || !row.ActiveUntil.After(time.Now())) {
 			status = 0
 		}
-		return middleware.PegawaiSessionState{
+		state := middleware.PegawaiSessionState{
 			TokenVersion:    row.TokenVersion,
 			Status:          status,
 			Deleted:         row.DeletedAt != nil,
 			RolePermissions: row.RolePermissions,
-		}, nil
+		}
+		database.SetCache(cacheKey, state, 30*time.Second)
+		return state, nil
 	}
 
 	// --- DISABLE TRAILING SLASH REDIRECT ---

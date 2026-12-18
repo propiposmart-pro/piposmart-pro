@@ -145,3 +145,10 @@ func ClearCacheByPattern(pattern string) {
 		log.Printf("🧹 [Redis] CLEAR PATTERN: %s (%d keys deleted)", pattern, deletedCount)
 	}
 }
+
+// ClearPegawaiStateCache membuang cache status sesi pegawai (dipakai saat
+// status, peran, atau token pegawai berubah) agar perubahan langsung berlaku.
+func ClearPegawaiStateCache() {
+	ClearCacheByPattern("pegawai:state:*")
+	ClearCacheByPattern("employees:list:*")
+}

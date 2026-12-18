@@ -16,6 +16,7 @@ import '../../../shared/widgets/currency_formatter.dart';
 import './diskon_form_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/diskon_ticket.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 class DiskonListScreen extends StatefulWidget {
   const DiskonListScreen({super.key});
@@ -91,7 +92,7 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
               const ManagementListSkeleton(showSearch: false, itemCount: 4)
             else if (items.isEmpty)
               const EmptyStateWidget(
-                imagePath: 'assets/no-data/empty_diskon_mascot.webp',
+                imagePath: MascotAssets.emptyDiskon,
                 imageWidth: 200,
                 message: 'Belum ada data diskon',
               )

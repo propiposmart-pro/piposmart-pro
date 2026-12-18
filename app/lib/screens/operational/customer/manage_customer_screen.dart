@@ -302,7 +302,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
           elevation: 0,
           leading: IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back),
+            icon: const Icon(Icons.chevron_left, size: 30),
           ),
           title: Text(_isEditMode ? 'Edit Pelanggan' : 'Pelanggan Baru'),
           centerTitle: true,
@@ -335,93 +335,114 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
       );
     }
 
+    final title = _isEditMode ? "Edit Pelanggan" : "Tambah Pelanggan Baru";
+    final subtitle = _isEditMode
+        ? "Perbarui data pelanggan."
+        : "Masukkan data pelanggan untuk layanan personal.";
+
     return AppScaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          _isEditMode ? "Edit Pelanggan" : "Pelanggan Baru",
-          style: const TextStyle(color: Colors.black, fontSize: 18),
+          title,
+          style: const TextStyle(
+            color: AppPalette.ink,
+            fontSize: 17,
+            fontWeight: AppFont.w800,
+          ),
         ),
-        centerTitle: true,
+        centerTitle: false,
+        titleSpacing: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
         physics: const BouncingScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+            ),
             const SizedBox(height: 20),
+
+            _buildLabel(Icons.person_rounded, "Nama Pelanggan"),
             CustomTextField(
               controller: _nameController,
-              labelText: "Nama Lengkap",
-              hintText: "Nama pelanggan",
+              hintText: "Masukkan nama pelanggan",
               isRequired: true,
               fillColor: const Color(0xFFF9F9F9),
               inputFormatters: [_CustomerNameInputFormatter()],
             ),
+            if (!_isEditMode) ...[
+              const SizedBox(height: 10),
+              _buildImportButton(),
+            ],
             const SizedBox(height: 20),
 
-            // --- FIELD WHATSAPP DENGAN TOMBOL IMPOR DI SAMPING ---
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: CustomTextField(
-                    controller: _phoneController,
-                    labelText: "Nomor WhatsApp (Opsional)",
-                    hintText: "Boleh dikosongkan",
-                    isRequired: false,
-                    keyboardType: TextInputType.phone,
-                    fillColor: const Color(0xFFF9F9F9),
-                  ),
-                ),
-                if (!_isEditMode) ...[
-                  const SizedBox(width: 12),
-                  _buildImportButton(),
-                ],
-              ],
+            _buildLabel(Icons.call_rounded, "Nomor Telepon (Opsional)"),
+            CustomTextField(
+              controller: _phoneController,
+              hintText: "Masukkan nomor telepon pelanggan",
+              isRequired: false,
+              keyboardType: TextInputType.phone,
+              fillColor: const Color(0xFFF9F9F9),
             ),
-
             const SizedBox(height: 20),
-            _buildLabel("Jenis Kelamin", isRequired: true),
+
+            _buildLabel(Icons.wc_rounded, "Jenis Kelamin", isRequired: true),
             Row(
               children: [
                 _buildGenderCard("Pria", Icons.male_rounded),
-                const SizedBox(width: 15),
+                const SizedBox(width: 12),
                 _buildGenderCard("Wanita", Icons.female_rounded),
               ],
             ),
             const SizedBox(height: 20),
+
             GestureDetector(
               onTap: _selectBirthDate,
               child: AbsorbPointer(
-                child: CustomTextField(
-                  controller: _birthDateController,
-                  labelText: "Tanggal Lahir (Opsional)",
-                  hintText: "Pilih tanggal",
-                  prefixIcon: const Icon(
-                    Icons.calendar_month_rounded,
-                    size: 20,
-                  ),
-                  fillColor: const Color(0xFFF9F9F9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildLabel(Icons.cake_rounded, "Tanggal Lahir (Opsional)"),
+                    CustomTextField(
+                      controller: _birthDateController,
+                      hintText: "Pilih tanggal lahir",
+                      prefixIcon: const Icon(
+                        Icons.calendar_today_rounded,
+                        size: 18,
+                        color: AppPalette.primary,
+                      ),
+                      fillColor: const Color(0xFFF9F9F9),
+                    ),
+                  ],
                 ),
               ),
             ),
             const SizedBox(height: 20),
+
+            _buildLabel(Icons.home_rounded, "Alamat (Opsional)"),
             CustomTextField(
               controller: _addressController,
-              labelText: "Alamat (Opsional)",
-              hintText: "Alamat lengkap...",
+              hintText: "Masukkan alamat pelanggan",
               maxLines: 3,
               fillColor: const Color(0xFFF9F9F9),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
+
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -430,7 +451,7 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppPalette.primary,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: 0,
                 ),
@@ -444,16 +465,34 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
                         ),
                       )
                     : Text(
-                        _isEditMode ? "SIMPAN PERUBAHAN" : "TAMBAH PELANGGAN",
+                        _isEditMode ? "Simpan Perubahan" : "Simpan Pelanggan",
                         style: const TextStyle(
                           fontSize: 15,
                           color: Colors.white,
-                          letterSpacing: 0.5,
+                          fontWeight: AppFont.w800,
                         ),
                       ),
               ),
             ),
-            const SizedBox(height: 50),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppPalette.ink,
+                  side: BorderSide(color: Colors.grey.shade300),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  "Batal",
+                  style: TextStyle(fontSize: 15, fontWeight: AppFont.w600),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -461,36 +500,29 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
   }
 
   Widget _buildImportButton() {
-    return Container(
-      height: 56, // Menyesuaikan tinggi CustomTextField standar
-      width: 56,
-      margin: const EdgeInsets.only(
-        bottom: 2,
-      ), // Halus buat alignment shadow container sebelah
-      decoration: BoxDecoration(
-        color: AppPalette.primary.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppPalette.primary.withValues(alpha: 0.2)),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _importFromContacts,
-          borderRadius: BorderRadius.circular(18),
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.contact_phone_rounded,
-                color: AppPalette.primary,
-                size: 22,
-              ),
-              SizedBox(height: 2),
-              Text(
-                "Impor",
-                style: TextStyle(color: AppPalette.primary, fontSize: 9),
-              ),
-            ],
+    return SizedBox(
+      width: double.infinity,
+      height: 46,
+      child: OutlinedButton.icon(
+        onPressed: _importFromContacts,
+        icon: const Icon(
+          Icons.contact_phone_rounded,
+          color: AppPalette.primary,
+          size: 18,
+        ),
+        label: const Text(
+          "Ambil dari Kontak",
+          style: TextStyle(
+            color: AppPalette.primary,
+            fontSize: 13,
+            fontWeight: AppFont.w600,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppPalette.primary.withValues(alpha: 0.06),
+          side: BorderSide(color: AppPalette.primary.withValues(alpha: 0.25)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -498,21 +530,26 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
   }
 
   Widget _buildGenderCard(String label, IconData icon) {
-    bool isSelected = _selectedGender == label;
+    final isSelected = _selectedGender == label;
     return Expanded(
       child: InkWell(
         onTap: () {
           HapticFeedback.selectionClick();
           setState(() => _selectedGender = label);
         },
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: isSelected ? AppPalette.primary : const Color(0xFFF9F9F9),
-            borderRadius: BorderRadius.circular(18),
+            color: isSelected
+                ? AppPalette.primary.withValues(alpha: 0.08)
+                : const Color(0xFFF9F9F9),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? AppPalette.primary : Colors.grey.shade300,
+              color: isSelected
+                  ? AppPalette.primary.withValues(alpha: 0.6)
+                  : Colors.grey.shade300,
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Row(
@@ -520,14 +557,16 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
             children: [
               Icon(
                 icon,
-                size: 20,
-                color: isSelected ? Colors.white : Colors.grey,
+                size: 18,
+                color: isSelected ? AppPalette.primary : Colors.grey.shade600,
               ),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.grey.shade700,
+                  fontSize: 14,
+                  fontWeight: isSelected ? AppFont.w700 : AppFont.w500,
+                  color: isSelected ? AppPalette.primary : Colors.grey.shade700,
                 ),
               ),
             ],
@@ -537,18 +576,41 @@ class _ManageCustomerScreenState extends State<ManageCustomerScreen> {
     );
   }
 
-  Widget _buildLabel(String text, {bool isRequired = false}) {
+  Widget _buildLabel(IconData icon, String text, {bool isRequired = false}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10, left: 4),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          if (isRequired)
-            const Text("*", style: TextStyle(color: AppPalette.primary)),
-          const SizedBox(width: 4),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 14, color: Color(0xFF2C3E50)),
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              color: AppPalette.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 15, color: AppPalette.primary),
           ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: AppFont.w600,
+                color: AppPalette.ink,
+              ),
+            ),
+          ),
+          if (isRequired) ...[
+            const SizedBox(width: 4),
+            const Text(
+              "*",
+              style: TextStyle(
+                color: AppPalette.primary,
+                fontWeight: AppFont.w700,
+              ),
+            ),
+          ],
         ],
       ),
     );

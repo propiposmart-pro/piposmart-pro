@@ -188,9 +188,11 @@ class _MyAppState extends State<MyApp> {
       //    agar tampilan seimbang di kedua platform. Satu tuas untuk seluruh app.
       builder: (context, child) {
         final mqData = MediaQuery.of(context);
+        // Ikuti ukuran font di pengaturan HP. Batas bawah/atas dijaga agar
+        // layout tidak rusak, tapi pilihan kecil maupun besar tetap terbaca.
         final double osFactor = mqData.textScaler
             .scale(1.0)
-            .clamp(1.0, 1.15)
+            .clamp(0.85, 1.3)
             .toDouble();
         final double platformBase = AppFont.sizeFactor;
         return MediaQuery(

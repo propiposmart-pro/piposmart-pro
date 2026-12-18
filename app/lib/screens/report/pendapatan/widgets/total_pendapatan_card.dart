@@ -51,14 +51,16 @@ class TotalPendapatanCard extends StatelessWidget {
           child: Stack(
             children: [
               const Positioned(
-                right: 6,
-                bottom: 6,
+                // Mepet pojok kanan bawah & sebagian terpotong tepi kartu,
+                // supaya tidak menimpa angka total.
+                right: -24,
+                bottom: -24,
                 child: IgnorePointer(
                   child: Opacity(
                     opacity: 0.1,
                     child: Icon(
                       Icons.payments_rounded,
-                      size: 96,
+                      size: 88,
                       color: Colors.white,
                     ),
                   ),

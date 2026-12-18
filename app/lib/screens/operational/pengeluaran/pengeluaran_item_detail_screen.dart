@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/api_client.dart';
 import '../../../../data/models/pengeluaran_model.dart';
+import '../../../../core/utils/expense_ref.dart';
 import '../../../../providers/pengeluaran_provider.dart';
 import '../../../../providers/payroll_provider.dart';
 import '../../../../providers/auth_provider.dart';
@@ -110,7 +111,7 @@ class PengeluaranItemDetailScreen extends StatelessWidget {
         titleSpacing: 0,
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.arrow_back, size: 20),
+          icon: const Icon(Icons.chevron_left, size: 30),
           color: _ink,
         ),
         title: const Text(
@@ -249,7 +250,7 @@ class PengeluaranItemDetailScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 const Divider(height: 1, color: Color(0xFFEDEFF2)),
                 const SizedBox(height: 6),
-                _row('No Ref', currentItem.id),
+                _row('No Ref', shortExpenseRef(currentItem.id)),
                 _row('Nama Pengeluaran', currentItem.nama),
                 _row('Tanggal dan Waktu', date),
                 _row(

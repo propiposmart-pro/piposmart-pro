@@ -1,6 +1,7 @@
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 enum AppUpdatePromptKind { optional, mandatory }
 
@@ -41,7 +42,7 @@ class AppUpdatePromptView extends StatelessWidget {
   String get _badgeLabel => _isMandatory ? 'Wajib update' : 'Disarankan update';
 
   String get _mascotAsset =>
-      _isMandatory ? 'assets/maskot/3 1.webp' : 'assets/maskot/4 1.webp';
+      _isMandatory ? MascotAssets.smartHero : MascotAssets.heroVinyl;
 
   IconData get _badgeIcon =>
       _isMandatory ? Icons.gpp_maybe_rounded : Icons.auto_awesome_rounded;

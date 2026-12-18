@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'package:piposmart_pro/core/theme/app_palette.dart';
-import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
@@ -24,7 +23,6 @@ import 'loyalty_export_data.dart';
 import 'widgets/loyalty_filter_sheet.dart';
 import 'widgets/loyalty_insight_card.dart';
 import 'widgets/loyalty_podium.dart';
-import 'widgets/loyalty_range_chips.dart';
 import 'widgets/loyalty_rank_row.dart';
 import 'widgets/loyalty_section_title.dart';
 import 'widgets/loyalty_summary_card.dart';
@@ -90,20 +88,14 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
   }
 
   void _setRangeDates(int index) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    switch (index) {
-      case 0:
-        _startDate = today.subtract(const Duration(days: 6));
-        _endDate = today;
-      case 2:
-        _startDate = DateTime(now.year, 1, 1);
-        _endDate = DateTime(now.year, 12, 31);
-      default:
-        _startDate = DateTime(now.year, now.month, 1);
-        _endDate = DateTime(now.year, now.month + 1, 0);
-    }
+    if (index == loyaltyCustomRangeIndex) return;
+    final (start, end) = loyaltyPresetRange(index);
+    _startDate = start;
+    _endDate = end;
   }
+
+  String get _periodLabel =>
+      _rangeIndex == loyaltyCustomRangeIndex ? 'Kustom' : _ranges[_rangeIndex];
 
   Future<void> _fetch() async {
     final token = context.read<AuthProvider>().token;
@@ -115,15 +107,6 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
       endDate: fmt.format(_endDate),
       jenisKelamin: _gender,
     );
-  }
-
-  void _changeRange(int index) {
-    if (_rangeIndex == index) return;
-    setState(() {
-      _rangeIndex = index;
-      _setRangeDates(index);
-    });
-    _fetch();
   }
 
   /// Gabungan podium dan daftar, diurutkan sesuai filter.
@@ -160,16 +143,26 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) =>
-          LoyaltyFilterSheet(sortIndex: _sortIndex, gender: _gender),
+      builder: (_) => LoyaltyFilterSheet(
+        rangeIndex: _rangeIndex,
+        startDate: _startDate,
+        endDate: _endDate,
+        sortIndex: _sortIndex,
+        gender: _gender,
+      ),
     );
     if (result == null) return;
     final genderChanged = result.gender != _gender;
+    final periodChanged =
+        result.startDate != _startDate || result.endDate != _endDate;
     setState(() {
+      _rangeIndex = result.rangeIndex;
+      _startDate = result.startDate;
+      _endDate = result.endDate;
       _sortIndex = result.sortIndex;
       _gender = result.gender;
     });
-    if (genderChanged) await _fetch();
+    if (genderChanged || periodChanged) await _fetch();
   }
 
   // ------------------------------------------------------------ export
@@ -208,7 +201,7 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
       await provider.completeExportPages('top-pelanggan');
       final items = _ranked(provider);
       final baseName = loyaltyFileBaseName(_startDate, _endDate);
-      final periodLabel = _ranges[_rangeIndex];
+      final periodLabel = _periodLabel;
 
       if (pdf) {
         final Uint8List? logoBytes = await ReportExportService.loadLogoBytes();
@@ -263,7 +256,8 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
     return Consumer<LaporanProvider>(
       builder: (context, provider, _) {
         final ranked = _ranked(provider);
-        final hasFilter = _gender != null || _sortIndex != 0;
+        final hasFilter =
+            _gender != null || _sortIndex != 0 || _rangeIndex != 1;
 
         return AppScaffold(
           backgroundColor: _kBg,
@@ -277,7 +271,7 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
               icon: const Icon(
                 Icons.chevron_left,
                 color: Colors.black87,
-                size: 28,
+                size: 30,
               ),
               onPressed: () => Navigator.pop(context),
             ),

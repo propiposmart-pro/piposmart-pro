@@ -28,7 +28,7 @@ class LayananMenuScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         titleSpacing: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -43,7 +43,11 @@ class LayananMenuScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          _buildGreeting(outletName),
+          ManagementGreeting(
+            outletName: outletName,
+            caption: 'Kelola seluruh layanan Anda di sini.',
+            fallbackIcon: Icons.local_laundry_service_rounded,
+          ),
           const SizedBox(height: 10),
           const Text(
             'Kategori Pengaturan',
@@ -94,50 +98,6 @@ class LayananMenuScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildGreeting(String outletName) {
-    return ManagementCard(
-      child: Row(
-        children: [
-          Image.asset(
-            'assets/asset_piposmartPro/mascots/mascot_robot.webp',
-            width: 60,
-            height: 60,
-            errorBuilder: (_, _, _) => const ManagementIconTile(
-              icon: Icons.local_laundry_service_rounded,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Hai, $outletName',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 15,
-                    fontWeight: AppFont.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Kelola seluruh layanan Anda di sini.',
-                  style: TextStyle(
-                    color: AppPalette.muted,
-                    fontSize: 12,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMenu(
     BuildContext context, {
     required IconData icon,
@@ -145,52 +105,12 @@ class LayananMenuScreen extends StatelessWidget {
     required String caption,
     required Widget page,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: managementBorder),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () =>
-              Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                ManagementIconTile(icon: icon),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: AppPalette.ink,
-                          fontSize: 14,
-                          fontWeight: AppFont.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        caption,
-                        style: const TextStyle(
-                          color: AppPalette.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return ManagementMenuTile(
+      icon: icon,
+      title: title,
+      caption: caption,
+      onTap: () =>
+          Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
     );
   }
 }

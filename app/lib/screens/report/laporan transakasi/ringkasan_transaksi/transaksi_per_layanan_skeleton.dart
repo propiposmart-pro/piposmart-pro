@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 
+/// Skeleton halaman Transaksi Per Layanan. Susunannya mengikuti halaman
+/// asli: filter, kartu total merah, kartu Ringkasan Layanan, lalu Analisis.
 class TransaksiPerLayananSkeleton extends StatefulWidget {
   const TransaksiPerLayananSkeleton({super.key});
 
@@ -33,15 +36,16 @@ class _TransaksiPerLayananSkeletonState
     super.dispose();
   }
 
+  /// Kotak shimmer abu-abu. [onRed] dipakai di atas kartu merah.
   Widget _box({
     double? width,
     double height = 13,
-    double radius = 6,
-    bool white = false,
+    double radius = 8,
+    bool onRed = false,
   }) {
     return AnimatedBuilder(
       animation: _anim,
-      builder: (_, __) => Container(
+      builder: (_, _) => Container(
         width: width,
         height: height,
         decoration: BoxDecoration(
@@ -49,16 +53,16 @@ class _TransaksiPerLayananSkeletonState
           gradient: LinearGradient(
             begin: Alignment(_anim.value - 1, 0),
             end: Alignment(_anim.value + 1, 0),
-            colors: white
+            colors: onRed
                 ? const [
-                    Color(0x40FFFFFF),
-                    Color(0x73FFFFFF),
-                    Color(0x40FFFFFF),
+                    Color(0x33FFFFFF),
+                    Color(0x59FFFFFF),
+                    Color(0x33FFFFFF),
                   ]
                 : const [
-                    Color(0xFFE8E8E8),
-                    Color(0xFFF5F5F5),
-                    Color(0xFFE8E8E8),
+                    Color(0xFFE9ECF1),
+                    Color(0xFFF6F7FA),
+                    Color(0xFFE9ECF1),
                   ],
           ),
         ),
@@ -66,159 +70,136 @@ class _TransaksiPerLayananSkeletonState
     );
   }
 
-  // LayananSummaryHeader skeleton
-  Widget _skSummaryHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFE53935), Color(0xFFEF5350)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _box(width: 100, height: 12, white: true),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: _skStatChip()),
-              const SizedBox(width: 8),
-              Expanded(child: _skStatChip()),
-              const SizedBox(width: 8),
-              Expanded(child: _skStatChip()),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _skStatChip() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _box(width: 55, height: 10, white: true),
-          const SizedBox(height: 7),
-          _box(width: 40, height: 18, white: true),
-        ],
-      ),
-    );
-  }
-
-  // LayananTableHeader skeleton
-  Widget _skTableHeader() {
-    return Container(
+  Widget _card({required Widget child}) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Expanded(flex: 2, child: _box(height: 12)),
-          const SizedBox(width: 8),
-          Expanded(child: _box(height: 12)),
-          const SizedBox(width: 8),
-          Expanded(child: _box(height: 12)),
-          const SizedBox(width: 8),
-          Expanded(child: _box(height: 12)),
-        ],
-      ),
-    );
-  }
+      borderRadius: BorderRadius.circular(22),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0F1B2A4A),
+          blurRadius: 18,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    child: child,
+  );
 
-  // LayananTableRow skeleton
-  Widget _skTableRow({bool isEven = false, double opacity = 1.0}) {
-    return Opacity(
-      opacity: opacity,
-      child: Container(
-        color: isEven ? const Color(0xFFFAFAFA) : Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
+  Widget _filterBar() => Container(
+    width: double.infinity,
+    height: 52,
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    alignment: Alignment.centerLeft,
+    child: _box(width: 180, height: 14),
+  );
+
+  Widget _heroCard() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(26),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppPalette.primaryDeep, AppPalette.primary],
+      ),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Expanded(
-              flex: 2,
-              child: Row(
-                children: [
-                  _box(width: 28, height: 28, radius: 8),
-                  const SizedBox(width: 8),
-                  Expanded(child: _box(height: 13)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: _box(height: 13)),
-            const SizedBox(width: 8),
-            Expanded(child: _box(height: 13)),
-            const SizedBox(width: 8),
-            Expanded(child: _box(height: 13)),
+            _box(width: 40, height: 40, radius: 12, onRed: true),
+            const SizedBox(width: 12),
+            _box(width: 180, height: 16, onRed: true),
           ],
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 22),
+        _box(width: 120, height: 12, onRed: true),
+        const SizedBox(height: 10),
+        _box(width: 200, height: 30, onRed: true),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            _box(width: 96, height: 30, radius: 999, onRed: true),
+            const SizedBox(width: 8),
+            _box(width: 110, height: 30, radius: 999, onRed: true),
+            const SizedBox(width: 8),
+            _box(width: 100, height: 30, radius: 999, onRed: true),
+          ],
+        ),
+      ],
+    ),
+  );
 
-  // LayananInsightCard skeleton
-  Widget _skInsightCard() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _box(width: 18, height: 18, radius: 9),
-              const SizedBox(width: 8),
-              _box(width: 80, height: 13),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _box(height: 11),
-          const SizedBox(height: 6),
-          _box(height: 11),
-          const SizedBox(height: 6),
-          SizedBox(width: double.infinity * 0.7, child: _box(height: 11)),
-        ],
-      ),
-    );
-  }
+  Widget _sectionTitle(double w) => Row(
+    children: [
+      _box(width: 40, height: 40, radius: 12),
+      const SizedBox(width: 12),
+      _box(width: w, height: 16),
+    ],
+  );
+
+  Widget _statRow() => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    child: Row(
+      children: [
+        _box(width: 34, height: 34, radius: 10),
+        const SizedBox(width: 12),
+        _box(width: 130, height: 12),
+        const Spacer(),
+        _box(width: 50, height: 14),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _skSummaryHeader(),
-          const SizedBox(height: 8),
-          _skTableHeader(),
-          const Divider(height: 0.5, thickness: 0.5, color: Color(0xFFF0F0F0)),
-          _skTableRow(isEven: false),
-          const Divider(height: 0.5, thickness: 0.5, color: Color(0xFFF0F0F0)),
-          _skTableRow(isEven: true),
-          const Divider(height: 0.5, thickness: 0.5, color: Color(0xFFF0F0F0)),
-          _skTableRow(isEven: false),
-          const Divider(height: 0.5, thickness: 0.5, color: Color(0xFFF0F0F0)),
-          _skTableRow(isEven: true),
-          const Divider(height: 0.5, thickness: 0.5, color: Color(0xFFF0F0F0)),
-          _skTableRow(isEven: false, opacity: 0.45),
-          _skInsightCard(),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      children: [
+        _filterBar(),
+        const SizedBox(height: 14),
+        _heroCard(),
+        const SizedBox(height: 22),
+        _sectionTitle(150),
+        const SizedBox(height: 12),
+        _card(child: Column(children: [_statRow(), _statRow(), _statRow()])),
+        const SizedBox(height: 22),
+        _sectionTitle(110),
+        const SizedBox(height: 12),
+        _card(
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  _box(width: 120, height: 120, radius: 60),
+                  const SizedBox(width: 20),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _box(height: 12),
+                        const SizedBox(height: 12),
+                        _box(height: 12),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _statRow(),
+              _statRow(),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

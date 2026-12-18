@@ -54,7 +54,7 @@ class KelolaLayananScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppPalette.ink, size: 20),
+          icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -207,12 +207,12 @@ class _MenuCard extends StatelessWidget {
             border: Border.all(color: const Color(0xFFEDEFF3), width: 1.2),
             boxShadow: AppShadows.cardSoft,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: data.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),

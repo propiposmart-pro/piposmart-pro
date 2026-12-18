@@ -10,6 +10,8 @@ import '../../../shared/widgets/custom_toast.dart';
 import '../../../data/models/item_model.dart';
 import './widgets/modal_add_item.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/item_image_assignment.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 
 class ItemListScreen extends StatefulWidget {
   const ItemListScreen({super.key});
@@ -37,6 +39,7 @@ class _ItemListScreenState extends State<ItemListScreen> {
     final canUpdate = auth.canAccess('item', 'update');
     final canDelete = auth.canAccess('item', 'delete');
     final items = provider.items;
+    final itemPaths = assignItemImagePaths(items);
     final activeCount = items.where((e) => e.status == 1).length;
 
     return ManagementScaffold(
@@ -75,6 +78,7 @@ class _ItemListScreenState extends State<ItemListScreen> {
                         ),
                       _buildItemCard(
                         items[i],
+                        imagePath: itemPaths[items[i].id],
                         canUpdate: canUpdate,
                         canDelete: canDelete,
                       ),
@@ -90,6 +94,7 @@ class _ItemListScreenState extends State<ItemListScreen> {
 
   Widget _buildItemCard(
     ItemLaundry item, {
+    String? imagePath,
     required bool canUpdate,
     required bool canDelete,
   }) {
@@ -99,18 +104,37 @@ class _ItemListScreenState extends State<ItemListScreen> {
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 19,
-            backgroundColor: isActive
-                ? AppPalette.primarySoft
-                : const Color(0xFFF1F3F6),
-            child: Text(
-              item.nama.isEmpty ? '?' : item.nama[0].toUpperCase(),
-              style: TextStyle(
-                fontWeight: AppFont.w900,
-                color: isActive ? AppPalette.primary : AppPalette.muted,
-              ),
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isActive
+                  ? AppPalette.primarySoft
+                  : const Color(0xFFF1F3F6),
+              shape: BoxShape.circle,
             ),
+            child: imagePath == null
+                ? Text(
+                    item.nama.isEmpty ? '?' : item.nama[0].toUpperCase(),
+                    style: TextStyle(
+                      fontWeight: AppFont.w900,
+                      color: isActive ? AppPalette.primary : AppPalette.muted,
+                    ),
+                  )
+                : AppAssetImage(
+                    imagePath,
+                    width: 26,
+                    height: 26,
+                    fit: BoxFit.contain,
+                    errorWidget: Text(
+                      item.nama.isEmpty ? '?' : item.nama[0].toUpperCase(),
+                      style: TextStyle(
+                        fontWeight: AppFont.w900,
+                        color: isActive ? AppPalette.primary : AppPalette.muted,
+                      ),
+                    ),
+                  ),
           ),
           const SizedBox(width: 14),
           Expanded(

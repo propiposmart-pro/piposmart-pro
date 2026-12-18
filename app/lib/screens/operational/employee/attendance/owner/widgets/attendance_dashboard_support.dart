@@ -150,7 +150,10 @@ class _EmptyRoster extends StatelessWidget {
     ),
     child: Column(
       children: [
-        EmptyArt(icon: Icons.fact_check_outlined, size: 120),
+        const EmptyArt(
+          asset: 'assets/no-data/empty_attendance.webp',
+          size: 160,
+        ),
         const SizedBox(height: 12),
         const Text(
           'Tidak Ada Data Karyawan',

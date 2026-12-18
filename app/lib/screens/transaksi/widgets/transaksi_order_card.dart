@@ -32,14 +32,14 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 10, color: AppPalette.muted),
+                style: const TextStyle(fontSize: 12, color: AppPalette.muted),
               ),
               Text(
                 v == null ? '-' : _fmt.format(v),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: AppFont.w700,
                   color: AppPalette.ink,
                 ),
@@ -111,20 +111,23 @@ class _OrderCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                               ],
-                              Flexible(
-                                child: Text(
-                                  order.id,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: AppFont.w800,
-                                    letterSpacing: 0.3,
-                                    color: AppPalette.ink,
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    order.id,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: AppFont.w800,
+                                      letterSpacing: 0.3,
+                                      color: AppPalette.ink,
+                                    ),
                                   ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               if (s != null) ...[
                                 _Badge(
                                   s.label.toUpperCase(),
@@ -139,7 +142,7 @@ class _OrderCard extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 14),
-                          // Baris 2: pelanggan + total.
+                          // Baris 2: avatar dan nama pelanggan.
                           Row(
                             children: [
                               ClipOval(
@@ -152,53 +155,21 @@ class _OrderCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      order.nama,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: AppFont.w800,
-                                        color: AppPalette.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '${order.layanan} layanan',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppPalette.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      CurrencyFormatter.formatToRupiah(
-                                        order.total,
-                                      ),
-                                      maxLines: 1,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: AppFont.w800,
-                                        color: AppPalette.ink,
-                                      ),
-                                    ),
+                                child: Text(
+                                  order.nama,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: AppFont.w800,
+                                    color: AppPalette.ink,
                                   ),
-                                ],
+                                ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14),
-                          // Baris 3: waktu.
+                          const SizedBox(height: 10),
+                          // Baris 3: ringkasan layanan dan total, dua kolom.
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(
@@ -206,7 +177,91 @@ class _OrderCard extends StatelessWidget {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF6F7FB),
+                              color: Colors.white,
+                              border: Border.all(
+                                color: const Color(0xFFD5DBE5),
+                                width: 1.2,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Layanan',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppPalette.muted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${order.layanan} layanan',
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: AppFont.w700,
+                                          color: AppPalette.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 30,
+                                  color: const Color(0xFFE3E7EE),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      const Text(
+                                        'Total',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppPalette.muted,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          CurrencyFormatter.formatToRupiah(
+                                            order.total,
+                                          ),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: AppFont.w800,
+                                            color: AppPalette.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          // Baris 4: waktu.
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(
+                                color: const Color(0xFFD5DBE5),
+                                width: 1.2,
+                              ),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Row(
@@ -253,7 +308,7 @@ class _OrderCard extends StatelessWidget {
                                           ),
                                         ),
                                         textStyle: const TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 15,
                                           fontWeight: AppFont.w700,
                                         ),
                                       ),
@@ -278,7 +333,7 @@ class _OrderCard extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       textStyle: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 15,
                                         fontWeight: AppFont.w700,
                                       ),
                                     ),

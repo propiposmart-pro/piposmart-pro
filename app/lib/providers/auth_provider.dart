@@ -97,6 +97,7 @@ class AuthProvider extends ChangeNotifier {
       'read_service_summary',
       'read_customer',
       'read_debt',
+      'read_analisa_omset',
     ];
     return reportActions.any(canReadReportAction);
   }
@@ -121,7 +122,18 @@ class AuthProvider extends ChangeNotifier {
   // SESSION MANAGEMENT
   // ==========================================
 
-  Future<bool> silentRefreshToken() async {
+  DateTime? _lastSilentRefreshAt;
+  static const _silentRefreshFreshFor = Duration(minutes: 10);
+
+  /// [onlyIfStale]: lewati refresh bila sudah berhasil dalam 10 menit terakhir.
+  /// Dipakai saat beranda dibuka agar tidak ada dua request tambahan setiap kali.
+  Future<bool> silentRefreshToken({bool onlyIfStale = false}) async {
+    final last = _lastSilentRefreshAt;
+    if (onlyIfStale &&
+        last != null &&
+        DateTime.now().difference(last) < _silentRefreshFreshFor) {
+      return true;
+    }
     debugPrint("📡 Memulai Silent Refresh Token...");
     try {
       final storedToken = await _storage.read(key: 'access_token');
@@ -138,6 +150,7 @@ class AuthProvider extends ChangeNotifier {
         final newToken = data['access_token'];
 
         await syncAccessToken(newToken);
+        _lastSilentRefreshAt = DateTime.now();
 
         final userResponse = await ApiClient.get('/auth/me', token: newToken);
         if (userResponse.statusCode == 200) {
@@ -1002,6 +1015,33 @@ class AuthProvider extends ChangeNotifier {
       return [];
     } catch (e) {
       return [];
+    }
+  }
+
+  /// Mengambil ulang izin role dari server. Izin disimpan saat login, jadi
+  /// perubahan role oleh owner baru terlihat setelah diperbarui dari sini.
+  Future<void> refreshPermissions() async {
+    if (_token == null || _token!.isEmpty) return;
+    try {
+      final response = await ApiClient.get('/auth/me', token: _token);
+      if (response.statusCode != 200) return;
+      final userData = jsonDecode(response.body)['data'];
+      if (userData is! Map) return;
+      final actorType =
+          _actorType ?? await _storage.read(key: 'actor_type') ?? 'pegawai';
+      if (actorType == 'user') return;
+      final roleData = userData['role'] is Map
+          ? Map<String, dynamic>.from(userData['role'])
+          : <String, dynamic>{};
+      final roleName = userData['role_name'] ?? roleData['nama'] ?? 'Pegawai';
+      await _setSessionData(
+        roleData['permission'],
+        actorType,
+        roleName.toString(),
+      );
+      notifyListeners();
+    } catch (_) {
+      // Gagal memperbarui izin tidak boleh memutus layar; izin lama tetap dipakai.
     }
   }
 

@@ -82,7 +82,7 @@ class SummaryGridSection extends StatelessWidget {
         isLocked: !canReadSummary,
       ),
       _MetricData(
-        title: 'Pesanan Diambil',
+        title: 'Pesanan Selesai',
         value: canReadSummary ? '${summary?.pesananDiambil ?? 0}' : '∗∗∗',
         trend: summary?.pesananTrend ?? 0,
         icon: Icons.task_alt_rounded,

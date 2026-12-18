@@ -630,6 +630,20 @@ class ThermalReceiptPrintWidget extends StatelessWidget {
         ? ' ($durasi $durasiSatuan)'
         : '';
 
+    // Estimasi selesai per layanan (sama dengan nota_text_builder).
+    String estLine = '';
+    final readyRaw = d['ready_at'] ?? d['dtr_ready_at'];
+    if (readyRaw != null) {
+      try {
+        final dt = readyRaw is DateTime
+            ? readyRaw
+            : DateTime.parse(readyRaw.toString());
+        estLine = DateFormat('dd/MM/yyyy HH:mm', 'id').format(dt);
+      } catch (_) {
+        estLine = '';
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
@@ -661,6 +675,11 @@ class ThermalReceiptPrintWidget extends StatelessWidget {
               ),
             ],
           ),
+          if (estLine.isNotEmpty)
+            Text(
+              'Est. Selesai: $estLine',
+              style: TextStyle(fontSize: smallFont, color: Colors.black),
+            ),
         ],
       ),
     );

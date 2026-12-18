@@ -1,6 +1,7 @@
 package service
 
 import (
+	"database/sql"
 	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
@@ -295,6 +296,7 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, endDate st
             COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) as dp_amount,
             t.tr_total - COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) as sisa_bayar,
             p.pl_nama as pelanggan_nama,
+            COALESCE(p.pl_jenis_kelamin, '') as pelanggan_gender,
             COALESCE(t.tr_estimate, DATE_ADD(t.tr_created, INTERVAL 2 DAY)) as tr_estimate,
             (
                 SELECT CASE dp2.dptr_metode_pembayaran
@@ -541,6 +543,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		SELECT DATE(dp.dptr_tanggal_dp) as tanggal,
 			COALESCE(mp.mp_nama_metode, dp.dptr_metode_pembayaran) as metode_nama,
 			COALESCE(mp.mp_kategori, 'Pembayaran') as metode_kategori,
+			0 as is_info,
 			SUM(dp.dptr_jumlah_dp) as total_harian_per_metode
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
@@ -558,6 +561,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		SELECT DATE(cdt.cdt_created) as tanggal,
 			COALESCE(mp2.mp_nama_metode, 'Top Up Deposit') as metode_nama,
 			COALESCE(mp2.mp_kategori, 'Deposit') as metode_kategori,
+			0 as is_info,
 			SUM(cdt.cdt_total_paid) as total_harian_per_metode
 		FROM ac_customer_deposit_cash_events cdt
 		LEFT JOIN ac_metode_pembayaran mp2 ON cdt.cdt_payment_method = mp2.mp_id
@@ -569,7 +573,24 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		params = append(params, metodeID, metodeID)
 	}
 	unionSQL += " GROUP BY DATE(cdt.cdt_created), mp2.mp_id, cdt.cdt_payment_method, metode_nama, metode_kategori"
-	if err := s.db.Raw("SELECT COALESCE(SUM(total_harian_per_metode),0) total_income FROM ("+unionSQL+") income_total", params...).Scan(&header).Error; err != nil {
+	// Pemakaian deposit untuk bayar pesanan ditampilkan sebagai info saja (is_info = 1).
+	// Uangnya sudah dihitung saat top up tunai, jadi tidak dijumlahkan ke total.
+	if metodeID == "" {
+		unionSQL += ` UNION ALL
+		SELECT DATE(dp.dptr_tanggal_dp) as tanggal,
+			CASE WHEN dp.dptr_metode_pembayaran = 'DEPOSIT_KG' THEN 'Pemakaian Deposit Kg' ELSE 'Pemakaian Deposit Rupiah' END as metode_nama,
+			'Info' as metode_kategori,
+			1 as is_info,
+			SUM(dp.dptr_jumlah_dp) as total_harian_per_metode
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
+		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+			AND dp.dptr_tanggal_dp BETWEEN ? AND ?
+			AND dp.dptr_metode_pembayaran IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
+		GROUP BY DATE(dp.dptr_tanggal_dp), dp.dptr_metode_pembayaran`
+		params = append(params, outletID, start, end)
+	}
+	if err := s.db.Raw("SELECT COALESCE(SUM(total_harian_per_metode),0) total_income FROM ("+unionSQL+") income_total WHERE is_info = 0", params...).Scan(&header).Error; err != nil {
 		return nil, err
 	}
 	var totalDays int64
@@ -591,6 +612,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		Tanggal      string  `gorm:"column:tanggal"`
 		MetodeNama   string  `gorm:"column:metode_nama"`
 		MetodeKat    string  `gorm:"column:metode_kategori"`
+		IsInfo       int     `gorm:"column:is_info"`
 		TotalNominal float64 `gorm:"column:total_harian_per_metode"`
 	}
 	var rows []rawIncome
@@ -602,6 +624,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 	type DailyBreakdown struct {
 		Nama    string  `json:"nama"`
 		Nominal float64 `json:"nominal"`
+		Info    bool    `json:"info"`
 	}
 	type DailyIncome struct {
 		Tanggal     string           `json:"tanggal"`
@@ -614,8 +637,10 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		if _, ok := dailyMap[r.Tanggal]; !ok {
 			dailyMap[r.Tanggal] = &DailyIncome{Tanggal: r.Tanggal, TotalHarian: 0, Breakdown: []DailyBreakdown{}}
 		}
-		dailyMap[r.Tanggal].TotalHarian += r.TotalNominal
-		dailyMap[r.Tanggal].Breakdown = append(dailyMap[r.Tanggal].Breakdown, DailyBreakdown{Nama: r.MetodeNama, Nominal: r.TotalNominal})
+		if r.IsInfo == 0 {
+			dailyMap[r.Tanggal].TotalHarian += r.TotalNominal
+		}
+		dailyMap[r.Tanggal].Breakdown = append(dailyMap[r.Tanggal].Breakdown, DailyBreakdown{Nama: r.MetodeNama, Nominal: r.TotalNominal, Info: r.IsInfo == 1})
 	}
 	processedDates := make(map[string]bool)
 	for _, r := range rows {
@@ -759,7 +784,7 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 }
 
 func (s *FinanceService) GetProfitLossReport(outletID string, start, end string) (map[string]interface{}, error) {
-	cacheKey := fmt.Sprintf("finance:profit_loss:v6:%s:%s:%s", outletID, start, end)
+	cacheKey := fmt.Sprintf("finance:profit_loss:v7:%s:%s:%s", outletID, start, end)
 	var cachedRes map[string]interface{}
 	if database.GetCache(cacheKey, &cachedRes) {
 		return cachedRes, nil
@@ -771,6 +796,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		CashIncome     float64 `json:"total_cash_income"`
 		DepositTopup   float64 `json:"total_deposit_topup"`
 		Expense        float64 `json:"total_expense"`
+		Refund         float64 `json:"total_refund"`
 		TotalTransaksi int64   `json:"total_transaksi"`
 		TotalPayments  int64   `json:"total_payments"`
 	}
@@ -801,6 +827,18 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, start, end).
 		Scan(&summary.Expense)
 
+	// Refund pembatalan: uang yang sudah dibayar pada transaksi yang dibatalkan
+	// dalam periode. Harus sama dengan rumus di ringkasan keuangan agar laba
+	// bersih kedua laporan balance.
+	s.db.Raw(`
+		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
+		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
+		  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods,
+		outletID, start, end).Scan(&summary.Refund)
+
 	// 4. Query harian. Omset tetap ditampilkan sebagai nilai transaksi,
 	// sedangkan income mengikuti pengakuan pendapatan berbasis penerimaan kas.
 	queryHarian := `
@@ -828,7 +866,15 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 				SELECT SUM(pg_total) 
 				FROM ac_pengeluaran 
 				WHERE pg_outlet = ? AND DATE(pg_tanggal) = dates.date
-			), 0) as expense 
+			), 0) as expense,
+			COALESCE((
+				SELECT SUM(dp4.dptr_jumlah_dp)
+				FROM ac_dp_transaksi dp4
+				JOIN ac_transaksi t4 ON t4.tr_id = dp4.dptr_transaksi
+				WHERE t4.tr_outlet = ? AND t4.tr_status_order = 'Batal'
+				  AND DATE(COALESCE(t4.tr_lastupdate, t4.tr_created)) = dates.date
+				  AND dp4.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
+			), 0) as refund
 		FROM (
 			SELECT DATE(tr_created) as date FROM ac_transaksi WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ? 
 			UNION 
@@ -837,6 +883,8 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			SELECT DATE(cdt_created) as date FROM ac_customer_deposit_cash_events WHERE cdt_outlet = ? AND cdt_created BETWEEN ? AND ?
 			UNION 
 			SELECT DATE(pg_tanggal) as date FROM ac_pengeluaran WHERE pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?
+			UNION
+			SELECT DATE(COALESCE(t5.tr_lastupdate, t5.tr_created)) as date FROM ac_transaksi t5 WHERE t5.tr_outlet = ? AND t5.tr_status_order = 'Batal' AND COALESCE(t5.tr_lastupdate, t5.tr_created) BETWEEN ? AND ?
 		) dates
 		ORDER BY dates.date DESC`
 
@@ -845,11 +893,13 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		Omset   float64 `gorm:"column:omset"`
 		Income  float64 `gorm:"column:income"`
 		Expense float64 `gorm:"column:expense"`
+		Refund  float64 `gorm:"column:refund"`
 	}
 
 	var rawHarian []dailyRow
 	s.db.Raw(queryHarian,
-		outletID, outletID, outletID, outletID,
+		outletID, outletID, outletID, outletID, outletID,
+		outletID, start, end,
 		outletID, start, end,
 		outletID, start, end,
 		outletID, start, end,
@@ -863,6 +913,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			"omset":     row.Omset,
 			"income":    row.Income,
 			"expense":   row.Expense,
+			"refund":    row.Refund,
 			"laba_rugi": row.Income - row.Expense,
 		})
 	}
@@ -899,6 +950,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			"total_cash_income":   summary.CashIncome,
 			"total_deposit_topup": summary.DepositTopup,
 			"total_expense":       summary.Expense,
+			"total_refund":        summary.Refund,
 			"profit_loss":         summary.Income - summary.Expense,
 			"total_transaksi":     summary.TotalTransaksi,
 			"total_payments":      summary.TotalPayments,
@@ -1093,4 +1145,105 @@ func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, met
 		"page":   page,
 		"limit":  limit,
 	}, nil
+}
+
+// OmsetGrowthItem satu bulan pada Analisa Omset: total omset dan pertumbuhan
+// dibanding bulan sebelumnya.
+type OmsetGrowthItem struct {
+	Periode        string  `json:"periode"`
+	Label          string  `json:"label"`
+	TotalOmset     float64 `json:"total_omset"`
+	TotalTransaksi int64   `json:"total_transaksi"`
+	GrowthNominal  float64 `json:"growth_nominal"`
+	GrowthPersen   float64 `json:"growth_persen"`
+}
+
+// GetOmsetGrowth mengembalikan omset per bulan untuk N bulan terakhir
+// (terbaru di atas). Bulan tanpa transaksi tetap dikirim dengan nilai 0.
+func (s *FinanceService) GetOmsetGrowth(outletID string, months int) ([]OmsetGrowthItem, error) {
+	if months < 2 {
+		months = 2
+	}
+	if months > 36 {
+		months = 36
+	}
+	now := time.Now()
+	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+	firstMonth := thisMonth.AddDate(0, -(months - 1), 0)
+	end := now.Format("2006-01-02") + " 23:59:59"
+
+	// Bulan sebelum transaksi pertama outlet tidak ditampilkan, supaya outlet
+	// baru tidak menampilkan riwayat kosong yang tidak relevan.
+	var earliest sql.NullTime
+	s.db.Raw(`SELECT MIN(tr_created) FROM ac_transaksi
+		WHERE tr_outlet = ? AND tr_status_order != 'Batal'`, outletID).Scan(&earliest)
+	if earliest.Valid {
+		et := earliest.Time
+		earliestMonth := time.Date(et.Year(), et.Month(), 1, 0, 0, 0, 0, now.Location())
+		if earliestMonth.After(firstMonth) {
+			firstMonth = earliestMonth
+		}
+	}
+	if firstMonth.After(thisMonth) {
+		firstMonth = thisMonth
+	}
+	start := firstMonth.Format("2006-01-02") + " 00:00:00"
+	count := (thisMonth.Year()-firstMonth.Year())*12 + int(thisMonth.Month()-firstMonth.Month()) + 1
+	months = count
+
+	type row struct {
+		Periode        string  `gorm:"column:periode"`
+		TotalOmset     float64 `gorm:"column:total_omset"`
+		TotalTransaksi int64   `gorm:"column:total_transaksi"`
+	}
+	var rows []row
+	s.db.Raw(`SELECT DATE_FORMAT(tr_created, '%Y-%m') AS periode,
+			COALESCE(SUM(tr_total), 0) AS total_omset,
+			COUNT(tr_id) AS total_transaksi
+		FROM ac_transaksi
+		WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?
+		GROUP BY periode`, outletID, start, end).Scan(&rows)
+
+	byPeriode := make(map[string]row, len(rows))
+	for _, r := range rows {
+		byPeriode[r.Periode] = r
+	}
+
+	// Susun dari bulan terlama ke terbaru, lalu hitung pertumbuhan.
+	items := make([]OmsetGrowthItem, 0, months)
+	for i := 0; i < months; i++ {
+		m := firstMonth.AddDate(0, i, 0)
+		key := m.Format("2006-01")
+		r := byPeriode[key]
+		item := OmsetGrowthItem{
+			Periode:        key,
+			Label:          namaBulanID[m.Month()] + " " + m.Format("2006"),
+			TotalOmset:     r.TotalOmset,
+			TotalTransaksi: r.TotalTransaksi,
+		}
+		if i > 0 {
+			prev := items[i-1].TotalOmset
+			item.GrowthNominal = item.TotalOmset - prev
+			switch {
+			case prev > 0:
+				item.GrowthPersen = item.GrowthNominal / prev * 100
+			case item.TotalOmset > 0:
+				item.GrowthPersen = 100
+			}
+		}
+		items = append(items, item)
+	}
+
+	// Tampilkan terbaru di atas.
+	for i, j := 0, len(items)-1; i < j; i, j = i+1, j-1 {
+		items[i], items[j] = items[j], items[i]
+	}
+	return items, nil
+}
+
+var namaBulanID = map[time.Month]string{
+	time.January: "Januari", time.February: "Februari", time.March: "Maret",
+	time.April: "April", time.May: "Mei", time.June: "Juni",
+	time.July: "Juli", time.August: "Agustus", time.September: "September",
+	time.October: "Oktober", time.November: "November", time.December: "Desember",
 }

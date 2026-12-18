@@ -1,10 +1,10 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/metode_pembayaran_provider.dart';
+import 'package:piposmart_pro/providers/setting_nota_provider.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/antar_jemput.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/discount_section.dart';
 import 'package:piposmart_pro/screens/operational/transaction/payment/payment_method.dart';
@@ -36,6 +36,7 @@ class _PaymentPageState extends State<PaymentPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<TransactionProvider>();
       final paymentMethodProvider = context.read<PaymentMethodProvider>();
+      final notaProvider = context.read<NotaSettingsProvider>();
       final isPaymentFeatureActive =
           context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
 
@@ -47,6 +48,11 @@ class _PaymentPageState extends State<PaymentPage> {
           provider.setPaymentMethod(cashMethod);
         }
       });
+      // Muat sebelum tombol submit ditekan agar halaman sukses tidak menunggu
+      // request pengaturan nota.
+      if (notaProvider.notaSettings == null) {
+        notaProvider.fetchNotaSettings();
+      }
 
       if (!provider.isLunasMode) {
         if (provider.selectedCustomer != null) {
@@ -59,6 +65,20 @@ class _PaymentPageState extends State<PaymentPage> {
         provider.setRoundingMode(RoundingMode.none);
         // FIX: prefill data jemput/antar dari nota yang sudah ada
         provider.prefillJemputAntarFromPendingOrder();
+      }
+
+      // Jangan biarkan halaman pembayaran tampil kosong ketika route dibuka
+      // tanpa draft pesanan (misalnya dari deep-link/route lama). Kondisi ini
+      // sebelumnya terlihat seperti loading lama dengan "0 layanan" dan Rp 0.
+      if (mounted &&
+          !provider.isLunasMode &&
+          (provider.selectedCustomer == null || provider.cartItems.isEmpty)) {
+        CustomToast.show(
+          context,
+          message: 'Pilih pelanggan dan tambahkan layanan terlebih dahulu.',
+          isError: true,
+        );
+        Navigator.of(context).pop();
       }
     });
   }
@@ -73,6 +93,10 @@ class _PaymentPageState extends State<PaymentPage> {
         final bool isDiskonEnabled = appProvider.outlet?.isFiturDiskon == 1;
         final bool isPaymentFeatureActive =
             appProvider.outlet?.isMetodePembayaran == 1;
+
+        final bool hasEmptyNewOrder =
+            !isPelunasan &&
+            (provider.selectedCustomer == null || provider.cartItems.isEmpty);
 
         bool showRounding = false;
 
@@ -92,9 +116,9 @@ class _PaymentPageState extends State<PaymentPage> {
                 elevation: 0,
                 leading: IconButton(
                   icon: const Icon(
-                    Icons.arrow_back,
+                    Icons.chevron_left,
                     color: Colors.black,
-                    size: 20,
+                    size: 30,
                   ),
                   onPressed: provider.isLoading
                       ? null
@@ -114,13 +138,6 @@ class _PaymentPageState extends State<PaymentPage> {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      _SummaryHeader(
-                        name: provider.selectedCustomer?.name ?? 'Pelanggan',
-                        gender: provider.selectedCustomer?.gender ?? 'L',
-                        itemCount: provider.displayCartItems.length,
-                        total: provider.grandTotal,
-                      ),
-
                       // 1. Status pembayaran (mode transaksi baru)
                       if (!isPelunasan) ...[
                         const _StepHeader(
@@ -205,7 +222,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 ),
               ),
               bottomNavigationBar: IgnorePointer(
-                ignoring: provider.isLoading,
+                ignoring: provider.isLoading || hasEmptyNewOrder,
                 child: PaymentBottomButton(
                   provider: provider,
                   paymentMethodKey: _paymentMethodKey,
@@ -265,81 +282,6 @@ class _StepHeader extends StatelessWidget {
             color: AppPalette.ink,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SummaryHeader extends StatelessWidget {
-  final String name;
-  final String gender;
-  final int itemCount;
-  final double total;
-
-  const _SummaryHeader({
-    required this.name,
-    required this.gender,
-    required this.itemCount,
-    required this.total,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF6F7FA),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Image.asset(
-              customerAvatarAsset(gender),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$itemCount layanan',
-                  style: const TextStyle(fontSize: 12, color: AppPalette.muted),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            CurrencyFormatter.formatToRupiah(total),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: AppFont.w900,
-              color: AppPalette.primary,
-            ),
-          ),
-        ],
       ),
     );
   }

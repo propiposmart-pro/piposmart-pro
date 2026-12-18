@@ -204,16 +204,19 @@
         .info-grid {
             display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px;
         }
+        /* Label dan nilai dalam satu baris: label kiri, nilai (tanggal) kanan. */
         .info-item {
             background: var(--bg); border-radius: 16px; padding: 12px 14px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
         }
         .info-item .label {
             font-size: 11px; font-weight: 600; color: var(--muted);
-            text-transform: uppercase; letter-spacing: .06em;
+            text-transform: uppercase; letter-spacing: .06em; white-space: nowrap;
         }
         .info-item .value {
             font-size: 13px; font-weight: 600; line-height: 1.25;
-            margin-top: 3px; color: var(--ink); overflow-wrap: anywhere;
+            color: var(--ink); white-space: nowrap; text-align: right;
+            font-variant-numeric: tabular-nums;
         }
 
         /* ── Antar jemput ── */
@@ -264,12 +267,15 @@
         .details-section { margin-top: 20px; }
         .detail-row {
             display: flex; justify-content: space-between; align-items: flex-start;
-            gap: 12px; padding: 12px 2px; border-bottom: 1px dashed var(--line);
+            gap: 12px; padding: 12px 17px; border-bottom: 1px dashed var(--line);
         }
         .detail-row:last-child { border-bottom: none; }
         .detail-name { font-size: 14px; font-weight: 600; color: var(--ink); }
         .detail-qty { font-size: 12px; color: var(--muted); margin-top: 2px; }
-        .detail-price { font-size: 14px; font-weight: 700; white-space: nowrap; }
+        .detail-price {
+            font-size: 14px; font-weight: 700; white-space: nowrap;
+            text-align: right; min-width: 96px; font-variant-numeric: tabular-nums;
+        }
         .detail-note {
             font-size: 12px; color: var(--muted); font-weight: 400;
             margin-top: 2px; font-style: italic;
@@ -285,7 +291,10 @@
             display: flex; justify-content: space-between; align-items: center;
             font-size: 13px; color: var(--muted); padding: 6px 0;
         }
-        .total-row .amount { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+        .total-row .amount {
+            font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums;
+            text-align: right; min-width: 96px; white-space: nowrap;
+        }
         .total-row.discount .amount { color: var(--ok); }
         .total-row.dp-row .amount { color: var(--blue); }
         .total-row.sisa { color: var(--warn); font-weight: 600; }
@@ -364,7 +373,6 @@
 
         @media (min-width: 640px) {
             .card { padding: 28px 30px 34px; }
-            .info-grid { grid-template-columns: 1fr 1fr 1fr; }
         }
     </style>
 </head>
@@ -821,11 +829,14 @@
                     const durationText = showDuration && duration && Number(duration) !== 0
                         ? ` (${duration} ${durationUnit})`
                         : '';
+                    const readyAt = d.ready_at ?? d.dtr_ready_at;
+                    const estText = readyAt ? `<div class="detail-qty">Est. selesai: ${fmtDate(readyAt)}</div>` : '';
                     return `
                     <div class="detail-row">
                         <div>
                             <div class="detail-name">${d.nama_layanan || '-'}${durationText}</div>
                             <div class="detail-qty">${d.qty || 0} ${d.satuan || ''}</div>
+                            ${estText}
                         </div>
                         <div class="detail-price">${fmt(d.subtotal)}</div>
                     </div>`;

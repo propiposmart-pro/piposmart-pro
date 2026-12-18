@@ -1,0 +1,456 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:piposmart_pro/data/models/customer_model.dart';
+import 'package:piposmart_pro/data/models/setting_nota_model.dart';
+import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+/// Struk Digital model invoice (seperti Piposmart lama): kop outlet + QR,
+/// info order & pelanggan, tabel layanan, syarat, ringkasan total dan
+/// pembayaran. Dipakai sebagai gambar yang dikirim ke WhatsApp.
+class NotaDigitalInvoice extends StatelessWidget {
+  final Map snapshot;
+  final Customer? customer;
+  final NotaSettings? nota;
+
+  const NotaDigitalInvoice({
+    super.key,
+    required this.snapshot,
+    required this.customer,
+    this.nota,
+  });
+
+  static const _red = Color(0xFFC8102E);
+  static const _ink = Color(0xFF1F2937);
+  static const _muted = Color(0xFF6B7280);
+  static const _grey = Color(0xFFE5E7EB);
+
+  static double _d(dynamic v) {
+    if (v == null) return 0;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString().replaceAll(RegExp(r'[^0-9.\-]'), '')) ??
+        0;
+  }
+
+  static String _rp(double v) =>
+      NumberFormat.decimalPattern('id').format(v.round());
+
+  static String _qty(double q) =>
+      q % 1 == 0 ? q.toInt().toString() : q.toString().replaceAll('.', ',');
+
+  static String _date(dynamic raw, DateFormat f) {
+    if (raw == null) return '-';
+    try {
+      final dt = raw is DateTime ? raw : DateTime.parse(raw.toString());
+      return f.format(dt);
+    } catch (_) {
+      return '-';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = DateFormat('EEEE, dd MM yyyy HH:mm', 'id');
+    final outletName = nota?.cnNamaOutlet ?? 'Piposmart Pro Laundry';
+    final alamat = nota?.cnAlamat ?? '';
+    final kontak = nota?.cnKontak ?? '';
+
+    final trxCode =
+        (snapshot['tr_id'] ??
+                snapshot['tr_code'] ??
+                snapshot['transaction_code'] ??
+                '-')
+            .toString();
+    final details = (snapshot['details'] as List? ?? []).whereType<Map>().toList();
+
+    final customerName =
+        customer?.name ??
+        (snapshot['customer_name'] ?? snapshot['pelanggan'] ?? '-').toString();
+    final customerPhone =
+        (customer?.phone.isNotEmpty == true
+                ? customer!.phone
+                : snapshot['customer_phone'] ??
+                      snapshot['pelanggan_no_hp'] ??
+                      snapshot['no_hp'] ??
+                      '-')
+            .toString();
+    final customerAddress =
+        (customer?.address ??
+                snapshot['customer_address'] ??
+                snapshot['pelanggan_alamat'] ??
+                '-')
+            .toString();
+
+    final orderStatus =
+        (snapshot['tr_status'] ??
+                snapshot['status_order'] ??
+                snapshot['status'] ??
+                'Diterima')
+            .toString();
+
+    final created = _date(snapshot['tr_created'] ?? snapshot['created_at'], f);
+    final ready = details.isEmpty
+        ? '-'
+        : _date(details.first['ready_at'] ?? details.first['dtr_ready_at'], f);
+
+    final grandTotal = _d(
+      snapshot['tr_total'] ?? snapshot['grand_total'] ?? snapshot['total_akhir'],
+    );
+    final discount = _d(
+      snapshot['tr_diskon'] ??
+          snapshot['discount_amount'] ??
+          snapshot['potongan_diskon'],
+    );
+    final jemputAntar =
+        _d(snapshot['jemput_biaya']) + _d(snapshot['antar_biaya']);
+    final statusBayar =
+        (snapshot['tr_status_pembayaran'] ??
+                snapshot['payment_status'] ??
+                snapshot['status_pembayaran'] ??
+                '')
+            .toString()
+            .trim()
+            .toLowerCase();
+    final isLunas = statusBayar == 'lunas';
+    final dp = _d(snapshot['tr_dp'] ?? snapshot['dp_amount']);
+    final dibayar = isLunas
+        ? grandTotal
+        : _d(snapshot['tr_bayar'] ?? snapshot['paid_amount'] ?? dp);
+    final sisa = (grandTotal - dibayar).clamp(0, double.infinity).toDouble();
+    final cash = _d(snapshot['tr_cash'] ?? snapshot['cash_received']);
+    final kembalian = cash > dibayar ? cash - dibayar : 0.0;
+
+    final statusBayarLabel = isLunas
+        ? 'LUNAS'
+        : dibayar > 0
+        ? 'DP / BELUM LUNAS'
+        : 'BELUM LUNAS';
+    final statusBayarColor = isLunas
+        ? const Color(0xFF15803D)
+        : _red;
+
+    final syarat = (nota?.cnFooterNota ?? '').trim();
+    final showQr = (nota?.cnSettQr ?? true) && trxCode != '-';
+
+    return Material(
+      color: Colors.white,
+      child: SizedBox(
+        width: 520,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // ── Kop outlet + QR ──
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          outletName,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                          ),
+                        ),
+                        if (alamat.isNotEmpty) ...[
+                          const SizedBox(height: 3),
+                          Text(alamat, style: _small),
+                        ],
+                        if (kontak.isNotEmpty) Text(kontak, style: _small),
+                      ],
+                    ),
+                  ),
+                  if (showQr)
+                    QrImageView(
+                      data: NotaTextBuilder.getLinkNota(snapshot),
+                      size: 78,
+                      padding: EdgeInsets.zero,
+                      backgroundColor: Colors.white,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              // ── Info order + pelanggan ──
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Order Id: $trxCode',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: _red,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _kv('Tanggal Transaksi', created),
+                        _kv('Tanggal Estimasi Selesai', ready),
+                        _kv('Status Transaksi', orderStatus),
+                        _kv('Status Pembayaran', statusBayarLabel),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    flex: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: _grey,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Ditujukan Kpd:',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: _ink,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _kv('Nama Pelanggan', customerName, labelW: 62),
+                          _kv('No Handphone', customerPhone, labelW: 62),
+                          _kv('Alamat', customerAddress, labelW: 62),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // ── Tabel layanan ──
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                decoration: const BoxDecoration(
+                  color: _grey,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+                ),
+                child: _tableRow(
+                  ['No', 'Layanan', 'Varian', 'Qty', 'Harga', 'Subtotal'],
+                  header: true,
+                ),
+              ),
+              for (var i = 0; i < details.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  color: const Color(0xFFFDE2E4),
+                  child: () {
+                    final d = details[i];
+                    final qty = _d(d['dtr_qty'] ?? d['qty']);
+                    final sub = _d(d['dtr_subtotal'] ?? d['subtotal']);
+                    final satuan = (d['dtr_satuan'] ?? d['satuan'] ?? '')
+                        .toString();
+                    return _tableRow([
+                      '${i + 1}',
+                      (d['nama_layanan'] ??
+                              d['dtr_nama_layanan'] ??
+                              d['nama_kategori'] ??
+                              '-')
+                          .toString(),
+                      (d['nama_varian'] ??
+                              d['dtr_nama_varian'] ??
+                              d['varian'] ??
+                              d['nama_kategori'] ??
+                              '-')
+                          .toString(),
+                      '${_qty(qty)} $satuan'.trim(),
+                      'Rp. ${_rp(qty == 0 ? 0 : sub / qty)}',
+                      'Rp. ${_rp(sub)}',
+                    ]);
+                  }(),
+                ),
+              const SizedBox(height: 16),
+
+              // ── Syarat + ringkasan ──
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (syarat.isNotEmpty) ...[
+                          const Text(
+                            'Syarat dan Ketentuan',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: _ink,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(syarat, style: _small),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  SizedBox(
+                    width: 190,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _box(const Color(0xFFDCFCE7), [
+                          if (jemputAntar > 0)
+                            _money('Jemput/Antar', jemputAntar),
+                          _money('Diskon', discount),
+                          _money('Total', grandTotal, bold: true),
+                        ]),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Pembayaran',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusBayarColor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                statusBayarLabel,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: statusBayarColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        _box(const Color(0xFFF1F2F4), [
+                          _money('Jumlah Dibayar', dibayar),
+                          _money('Sisa Pembayaran', sisa),
+                          _money('Kembalian', kembalian),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              const Center(
+                child: Text.rich(
+                  TextSpan(
+                    text: 'Powered by ',
+                    style: TextStyle(fontSize: 10.5, color: _muted),
+                    children: [
+                      TextSpan(
+                        text: 'Piposmart Pro',
+                        style: TextStyle(
+                          color: _red,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _small = TextStyle(fontSize: 10.5, color: _muted, height: 1.4);
+
+  Widget _kv(String k, String v, {double labelW = 96}) => Padding(
+    padding: const EdgeInsets.only(bottom: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: labelW, child: Text(k, style: _small)),
+        Text(': ', style: _small),
+        Expanded(
+          child: Text(
+            v,
+            style: const TextStyle(fontSize: 10.5, color: _ink, height: 1.4),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  static const _flex = [2, 5, 5, 3, 4, 4];
+
+  Widget _tableRow(List<String> cells, {bool header = false}) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < cells.length; i++)
+        Expanded(
+          flex: _flex[i],
+          child: Text(
+            cells[i],
+            style: TextStyle(
+              fontSize: 10.5,
+              color: _ink,
+              fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+            ),
+          ),
+        ),
+    ],
+  );
+
+  Widget _box(Color bg, List<Widget> rows) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Column(children: rows),
+  );
+
+  Widget _money(String label, double v, {bool bold = false}) {
+    final style = TextStyle(
+      fontSize: 11,
+      color: _ink,
+      fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text('Rp.', style: style),
+          SizedBox(
+            width: 62,
+            child: Text(_rp(v), textAlign: TextAlign.right, style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}

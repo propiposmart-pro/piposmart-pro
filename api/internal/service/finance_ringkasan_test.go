@@ -22,7 +22,7 @@ func TestFinalizeKeuangan(t *testing.T) {
 	if k.AkanDidapat != 45000 {
 		t.Fatalf("akan didapat harus tanpa deposit, got %v", k.AkanDidapat)
 	}
-	if k.TotalPengeluaran != 45000 || k.PendapatanBersih != 135000 {
+	if k.TotalPengeluaran != 40000 || k.PendapatanBersih != 140000 {
 		t.Fatalf("pengeluaran %v bersih %v", k.TotalPengeluaran, k.PendapatanBersih)
 	}
 }

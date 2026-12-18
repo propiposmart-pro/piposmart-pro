@@ -1,4 +1,3 @@
-import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:async';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
@@ -11,7 +10,6 @@ import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:flutter/material.dart';
@@ -444,7 +442,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -456,13 +454,6 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
           ),
         ),
         actions: [
-          if (canRead)
-            ReportFilterAction(
-              onPressed: () => _openFilterPage(
-                context.read<LaporanProvider>().piutangReport,
-              ),
-              active: _hasActiveFilter,
-            ),
           Consumer<LaporanProvider>(
             builder: (context, provider, _) {
               final items = _filteredForSummary(provider.piutangReport);
@@ -480,6 +471,38 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
           ),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: canRead
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                FloatingActionButton(
+                  heroTag: 'piutang_filter',
+                  tooltip: 'Filter',
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppPalette.primary,
+                  elevation: 4,
+                  onPressed: () => _openFilterPage(
+                    context.read<LaporanProvider>().piutangReport,
+                  ),
+                  child: const Icon(Icons.tune_rounded),
+                ),
+                if (_hasActiveFilter)
+                  Positioned(
+                    right: 2,
+                    top: 2,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: AppPalette.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : null,
       body: !canRead
           ? const SafeArea(
               child: SingleChildScrollView(
@@ -542,8 +565,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
                                 tempoCount + belumCount,
                               ),
                               const SizedBox(height: 12),
-                              const PiutangPeriodBar(),
-                              const SizedBox(height: 14),
+
                               PiutangRincianCard(
                                 tempoTotal,
                                 belumTotal,

@@ -1,22 +1,25 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:piposmart_pro/core/utils/report_export_builder.dart';
+import 'package:piposmart_pro/core/utils/report_export_service.dart';
+import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/customer_deposit_model.dart';
 import '../../../data/models/customer_model.dart';
 import '../../../data/models/deposit_report_model.dart';
 import '../../../providers/deposit_report_provider.dart';
-import '../../../shared/widgets/app_shimmer.dart';
 import '../widgets/report_error_view.dart';
 import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_activity_history_screen.dart';
 import 'deposit_analytics_screen.dart';
 import 'widgets/deposit_report_skeleton.dart';
-import 'widgets/deposit_report_filter_sheet.dart';
-import 'widgets/deposit_customer_picker.dart';
 
 class DepositReportScreen extends StatefulWidget {
   const DepositReportScreen({super.key});
@@ -28,6 +31,7 @@ class DepositReportScreen extends StatefulWidget {
 class _DepositReportScreenState extends State<DepositReportScreen>
     with WidgetsBindingObserver {
   bool _didLoad = false;
+  bool _isExporting = false;
   // Dashboard hanya menampilkan aktivitas hari berjalan. Saldo pada header
   // tetap saldo aktif karena backend menghitungnya terpisah dari periode ledger.
   DateTime _reportDay = DateTime.now();
@@ -108,6 +112,144 @@ class _DepositReportScreenState extends State<DepositReportScreen>
     );
   }
 
+  Future<void> _showExportSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => ReportDownloadSheet(
+        isExporting: _isExporting,
+        description:
+            'Download ringkasan deposit sesuai tampilan laporan hari ini.',
+        onExportPdf: () {
+          Navigator.pop(sheetContext);
+          _export(pdf: true);
+        },
+        onExportExcel: () {
+          Navigator.pop(sheetContext);
+          _export(pdf: false);
+        },
+      ),
+    );
+  }
+
+  Future<void> _export({required bool pdf}) async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      final h = context.read<DepositReportProvider>().header;
+      final logoBytes = pdf ? await ReportExportService.loadLogoBytes() : null;
+      final document = _buildExportDocument(h, logoBytes);
+      if (!mounted) return;
+      final extension = pdf ? 'pdf' : 'xlsx';
+      final fileName =
+          'laporan_deposit_${ReportExportBuilder.formatFileDate(_start)}.$extension';
+      if (pdf) {
+        await ReportExportService.exportPdf(
+          context: context,
+          document: document,
+          fileName: fileName,
+          shareTitle: 'Laporan Deposit',
+        );
+      } else {
+        await ReportExportService.exportExcel(
+          context: context,
+          document: document,
+          fileName: fileName,
+          shareTitle: 'Laporan Deposit',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        CustomToast.show(
+          context,
+          message: 'Gagal export laporan deposit: $error',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  ReportPdfDocument _buildExportDocument(
+    DepositReportHeader h,
+    Uint8List? logoBytes,
+  ) {
+    String rp(double value) => ReportExportBuilder.formatRupiah(value);
+    String kg(double value) => '${formatCompactQuantity(value)} Kg';
+
+    return ReportPdfDocument(
+      title: 'Laporan Deposit',
+      subtitle:
+          'Ringkasan saldo, top up, penggunaan, dan refund deposit sesuai tampilan laporan.',
+      periodLabel: 'Periode Laporan Deposit',
+      rangeLabel: ReportExportBuilder.formatDateRange(_start, _end),
+      generatedAtLabel: ReportExportBuilder.formatGeneratedAt(),
+      primaryValue: rp(h.totalTopUpRupiah),
+      primaryCaption: 'Total top up deposit',
+      logoBytes: logoBytes,
+      metrics: [
+        ReportPdfMetric(
+          title: 'Total Deposit Nominal',
+          value: rp(h.currentRupiah),
+          background: PdfColor.fromHex(AppPalette.primaryPaleHex),
+          accent: PdfColor.fromHex(AppPalette.primaryHex),
+        ),
+        ReportPdfMetric(
+          title: 'Total Deposit Satuan',
+          value: kg(h.currentKg),
+          background: PdfColor.fromHex('#F3F0FF'),
+          accent: PdfColor.fromHex('#7C4DFF'),
+        ),
+        ReportPdfMetric(
+          title: 'Pelanggan Aktif',
+          value: '${h.customersActive}',
+          background: PdfColor.fromHex('#F3FBF6'),
+          accent: PdfColor.fromHex('#10B981'),
+        ),
+      ],
+      tables: [
+        ReportPdfTable(
+          title: 'Rincian Deposit',
+          subtitle: 'Nilai top up, penggunaan, dan refund.',
+          headers: const ['Kelompok', 'Keterangan', 'Nilai'],
+          rows: [
+            ['Topup Deposit', 'Topup Deposit (Rp)', rp(h.totalTopUpRupiah)],
+            ['Topup Deposit', 'Topup Deposit (Kg)', kg(h.totalTopUpKg)],
+            ['Topup Deposit', 'Jumlah Topup Deposit', '${h.topUpCount} Topup'],
+            [
+              'Penggunaan Deposit',
+              'Penggunaan Deposit (Rp)',
+              rp(h.totalUsageRupiah),
+            ],
+            [
+              'Penggunaan Deposit',
+              'Penggunaan Deposit (Kg)',
+              kg(h.totalUsageKg),
+            ],
+            [
+              'Penggunaan Deposit',
+              'Total Penjualan Deposit',
+              '${h.usageCount} Transaksi',
+            ],
+            ['Refund Deposit', 'Refund Deposit (Rp)', rp(h.totalRefundRupiah)],
+            ['Refund Deposit', 'Refund Deposit (Kg)', kg(h.totalRefundKg)],
+          ],
+        ),
+        ReportPdfTable(
+          title: 'Aktivitas dalam Periode',
+          subtitle: 'Mutasi deposit pada rentang yang dipilih.',
+          headers: const ['Aktivitas', 'Rupiah', 'Kiloan'],
+          rows: [
+            ['Top Up', rp(h.totalTopUpRupiah), kg(h.totalTopUpKg)],
+            ['Pemakaian', rp(h.totalUsageRupiah), kg(h.totalUsageKg)],
+            ['Pengembalian', rp(h.totalRefundRupiah), kg(h.totalRefundKg)],
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -118,7 +260,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.maybePop(context),
         ),
         title: const Text(
@@ -129,6 +271,19 @@ class _DepositReportScreenState extends State<DepositReportScreen>
             fontWeight: AppFont.w800,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Export laporan',
+            onPressed: _isExporting ? null : _showExportSheet,
+            icon: _isExporting
+                ? const ReportExportIconSkeleton()
+                : const Icon(
+                    Icons.description_outlined,
+                    size: 24,
+                    color: AppPalette.primary,
+                  ),
+          ),
+        ],
       ),
       body: Consumer<DepositReportProvider>(
         builder: (context, provider, _) {

@@ -4,12 +4,26 @@ import 'package:piposmart_pro/screens/auth/legal/kebijakan_privasi.dart';
 import 'package:piposmart_pro/screens/auth/legal/syarat_dan_ketentuan.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/setting_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/update/app_update_service.dart';
 
 class TentangKamiPage extends StatelessWidget {
+  // Kontak bawaan (dari Piposmart lama), dipakai jika pengaturan server kosong.
+  static const _defaultWhatsapp = '0811773036';
+  static const _defaultInstagram = '@piposmart';
+  static const _defaultFacebook = 'Piposmart Indonesia';
+  static const _defaultEmail = 'support@piposmartlaundry.com';
+  static const _defaultWebsite = 'https://www.piposmart.com';
+  static final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
+
+  static String _pick(String? value, String fallback) =>
+      (value == null || value.trim().isEmpty) ? fallback : value;
+
   const TentangKamiPage({super.key});
 
   Future<void> _launchUrl(String? urlString) async {
@@ -64,50 +78,57 @@ class TentangKamiPage extends StatelessWidget {
                   final settings = provider.appSettings;
                   final isLoading = provider.isLoading;
 
-                  final whatsapp = settings?['whatsapp_number'] as String?;
-                  final instagram = settings?['instagram_username'] as String?;
-                  final facebook = settings?['facebook_username'] as String?;
-                  final email = settings?['email'] as String?;
+                  final whatsapp = _pick(
+                    settings?['whatsapp_number'] as String?,
+                    _defaultWhatsapp,
+                  );
+                  final instagram = _pick(
+                    settings?['instagram_username'] as String?,
+                    _defaultInstagram,
+                  );
+                  final facebook = _pick(
+                    settings?['facebook_username'] as String?,
+                    _defaultFacebook,
+                  );
+                  final email = _pick(
+                    settings?['email'] as String?,
+                    _defaultEmail,
+                  );
                   final tiktok = settings?['tiktok_username'] as String?;
-                  final website = settings?['website_url'] as String?;
+                  final website = _pick(
+                    settings?['website_url'] as String?,
+                    _defaultWebsite,
+                  );
                   final playstore = settings?['playstore_url'] as String?;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       // HEADER
-                      Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                  width: 1.2,
-                                ),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.arrow_back,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
+                      SizedBox(
+                        height: 48,
+                        child: Row(
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => Navigator.pop(context),
+                              icon: const Icon(
+                                Icons.chevron_left,
+                                color: Colors.white,
+                                size: 30,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          const Text(
-                            'Kembali',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: AppFont.w600,
+                            const SizedBox(width: 6),
+                            const Text(
+                              'Kembali',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: AppFont.w600,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
 
                       const SizedBox(height: 30),
@@ -176,11 +197,8 @@ class TentangKamiPage extends StatelessWidget {
                         // WHATSAPP
                         if (whatsapp != null && whatsapp.isNotEmpty) ...[
                           _contactItem(
-                            iconWidget: _buildCircleIcon(
-                              Icons.wechat,
-                              Colors.green,
-                            ),
-                            text: whatsapp,
+                            iconWidget: _brandIcon(FontAwesomeIcons.whatsapp),
+                            text: 'Customer Service · $whatsapp',
                             onTap: () => _launchWhatsApp(whatsapp),
                           ),
                           const SizedBox(height: 12),
@@ -189,7 +207,7 @@ class TentangKamiPage extends StatelessWidget {
                         // INSTAGRAM
                         if (instagram != null && instagram.isNotEmpty) ...[
                           _contactItem(
-                            iconWidget: _buildCircleIconInstagram(),
+                            iconWidget: _brandIcon(FontAwesomeIcons.instagram),
                             text: instagram.startsWith('@')
                                 ? instagram
                                 : '@$instagram',
@@ -203,13 +221,11 @@ class TentangKamiPage extends StatelessWidget {
                         // FACEBOOK
                         if (facebook != null && facebook.isNotEmpty) ...[
                           _contactItem(
-                            iconWidget: _buildCircleIcon(
-                              Icons.facebook,
-                              const Color(0xFF1877F2),
-                            ),
+                            iconWidget: _brandIcon(FontAwesomeIcons.facebook),
                             text: facebook,
-                            onTap: () =>
-                                _launchUrl('https://facebook.com/$facebook'),
+                            onTap: () => _launchUrl(
+                              'https://facebook.com/${facebook.replaceAll(' ', '')}',
+                            ),
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -234,14 +250,7 @@ class TentangKamiPage extends StatelessWidget {
                         // TIKTOK
                         if (tiktok != null && tiktok.isNotEmpty) ...[
                           _contactItem(
-                            iconWidget: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 2),
-                              child: Icon(
-                                Icons.music_note,
-                                color: Colors.black,
-                                size: 24,
-                              ),
-                            ),
+                            iconWidget: _brandIcon(FontAwesomeIcons.tiktok),
                             text: tiktok.startsWith('@') ? tiktok : '@$tiktok',
                             onTap: () => _launchUrl(
                               'https://tiktok.com/@${tiktok.replaceAll('@', '')}',
@@ -249,6 +258,16 @@ class TentangKamiPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                         ],
+
+                        // YOUTUBE
+                        _contactItem(
+                          iconWidget: _brandIcon(FontAwesomeIcons.youtube),
+                          text: '@piposmartkasirlaundrypintar',
+                          onTap: () => _launchUrl(
+                            'https://youtube.com/@piposmartkasirlaundrypintar',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
 
                         // WEBSITE
                         if (website != null && website.isNotEmpty) ...[
@@ -324,9 +343,9 @@ class TentangKamiPage extends StatelessWidget {
                           const SizedBox(height: 12),
                           InkWell(
                             onTap: () {
-                              if (playstore != null && playstore.isNotEmpty) {
-                                _launchUrl(playstore);
-                              }
+                              // Pakai pengaturan server bila ada; jika kosong,
+                              // otomatis ke halaman aplikasi di Play Store.
+                              AppUpdateService.launchStore(playstore);
                             },
                             borderRadius: BorderRadius.circular(24),
                             child: Container(
@@ -397,9 +416,40 @@ class TentangKamiPage extends StatelessWidget {
 
                       const SizedBox(height: 40),
 
+                      FutureBuilder<PackageInfo>(
+                        future: _packageInfo,
+                        builder: (context, snap) {
+                          final version = snap.data?.version;
+                          return Text(
+                            version == null ? '' : 'Versi $version',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              fontSize: 13,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 10),
                       Text(
-                        ' PIPOSMART 2026',
-                        style: const TextStyle(
+                        'License',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'PT. Piposmart Digital Indonesia',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'PIPOSMART 2026',
+                        style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
                           fontWeight: AppFont.w600,
@@ -416,6 +466,15 @@ class TentangKamiPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// Logo brand tanpa lingkaran latar.
+  Widget _brandIcon(FaIconData icon) {
+    return SizedBox(
+      width: 30,
+      height: 30,
+      child: Center(child: FaIcon(icon, color: Colors.white, size: 24)),
     );
   }
 
@@ -463,7 +522,7 @@ class TentangKamiPage extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(30),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(30),
@@ -473,12 +532,17 @@ class TentangKamiPage extends StatelessWidget {
             SizedBox(width: 30, child: Center(child: iconWidget)),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                text,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: AppFont.w500,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: AppFont.w500,
+                  ),
                 ),
               ),
             ),

@@ -58,7 +58,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData();
+      // Izin Batal bisa berubah setelah login; ambil ulang agar tombol sesuai.
+      if (mounted) context.read<AuthProvider>().refreshPermissions();
+    });
   }
 
   void _onKirimNotif(TransactionModel trx, {String? statusLabel}) async {
@@ -208,7 +212,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                 icon: const Icon(
                   Icons.chevron_left,
                   color: Colors.black,
-                  size: 28,
+                  size: 30,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -247,10 +251,11 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   Widget _buildBody(TransactionProvider provider, TransactionModel trx) {
-    final isBatal = trx.orderStatus == 'Batal';
-    final canCancel = trx.orderStatus == 'Diterima';
-    final belumLunas = trx.paymentStatus != 'Lunas' && !isBatal;
+    final canCancel =
+        trx.orderStatus == 'Diterima' || trx.orderStatus == 'Diproses';
     final skipProses = context.watch<AppProvider>().outlet?.skipProses == 1;
+    final auth = context.watch<AuthProvider>();
+    final canUpdateStatus = auth.canAccess('transaksi', 'update_status');
 
     return ListView(
       padding: const EdgeInsets.only(top: 12, bottom: 24),
@@ -259,7 +264,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           currentStatus: trx.orderStatus,
           createdBy: trx.kasirName,
           skipProses: skipProses,
-          onLanjutkan: widget.readOnly
+          onLanjutkan: widget.readOnly || !canUpdateStatus
               ? null
               : () => _onLanjutkan(provider, trx),
         ),
@@ -274,25 +279,32 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         const SizedBox(height: 12),
         const RincianOrderWidget(),
         const SizedBox(height: 12),
-        const FotoCucianWidget(),
+        if (context.watch<AppProvider>().outlet?.isFotoCucian == 1) ...[
+          const FotoCucianWidget(),
+          const SizedBox(height: 12),
+        ],
         const SizedBox(height: 12),
         const StatusPembayaranWidget(),
         const SizedBox(height: 12),
         const MetodePembayaranWidget(),
         const SizedBox(height: 12),
-        if (belumLunas)
+        if (trx.paymentStatus != 'Lunas' &&
+            trx.orderStatus != 'Batal' &&
+            !widget.readOnly &&
+            auth.canAccess('transaksi', 'create')) ...[
           _hasActiveNobuQr
               ? _BayarButton(
                   label: 'Lanjutkan Pembayaran QRIS',
                   onBayar: () => _onLanjutkanQris(trx),
                 )
               : _BayarButton(onBayar: () => _onBayar(provider, trx)),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
         if (canCancel &&
             !widget.readOnly &&
-            context.read<AuthProvider>().canAccess('transaksi', 'delete'))
+            context.watch<AuthProvider>().canAccess('transaksi', 'delete'))
           _BatalButton(onBatal: () => _showBatalDialog(provider, trx)),
         const SizedBox(height: 12),
       ],
@@ -426,12 +438,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     if (nextStatus == null) return;
 
     if (nextStatus == 'Selesai' && trx.paymentStatus != 'Lunas') {
-      CustomToast.show(
-        context,
-        message:
-            'Selesaikan pembayaran terlebih dahulu sebelum mengubah status ke Selesai.',
-        isError: true,
-      );
+      await _showBelumLunasDialog(provider, trx);
       return;
     }
 
@@ -457,6 +464,47 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   // ─── Dialogs ────────────────────────────────────────────────────────────────
+
+  Future<void> _showBelumLunasDialog(
+    TransactionProvider provider,
+    TransactionModel trx,
+  ) async {
+    final bayarQris = _hasActiveNobuQr;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Pembayaran Belum Lunas',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: AppFont.w700),
+        ),
+        content: const Text(
+          'Transaksi ini belum lunas. Selesaikan pembayaran terlebih dahulu sebelum mengubah status ke Selesai.',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              if (bayarQris) {
+                _onLanjutkanQris(trx);
+              } else {
+                _onBayar(provider, trx);
+              }
+            },
+            child: Text(bayarQris ? 'Lanjutkan Pembayaran' : 'Bayar Sekarang'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showBatalDialog(TransactionProvider provider, TransactionModel trx) {
     final alasanController = TextEditingController();
@@ -780,7 +828,7 @@ class _BackButton extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(Icons.chevron_left, size: 28),
+        child: const Icon(Icons.chevron_left, size: 30),
       ),
     );
   }
@@ -824,19 +872,17 @@ class _BayarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: ElevatedButton(
+      child: OutlinedButton(
         onPressed: onBayar,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary, width: 1.5),
           minimumSize: const Size(double.infinity, 48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
-        child: Text(
-          label,
-          style: const TextStyle(color: Colors.white, fontWeight: AppFont.w700),
-        ),
+        child: Text(label, style: const TextStyle(fontWeight: AppFont.w700)),
       ),
     );
   }

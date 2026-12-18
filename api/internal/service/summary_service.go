@@ -26,12 +26,7 @@ func (s *SummaryService) getOutletLocation(outletID string) *time.Location {
 }
 
 func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummaryDTO, error) {
-	cacheKey := fmt.Sprintf("summary:dashboard:%s", outletID)
 	var summary model.HomeSummaryDTO
-
-	if database.GetCache(cacheKey, &summary) {
-		return summary, nil
-	}
 
 	loc := s.getOutletLocation(outletID)
 	now := time.Now().In(loc) // Gunakan waktu lokal outlet
@@ -53,6 +48,8 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Scan(&summary.PendapatanHariIni)
 	var topUpIncome float64
 	s.db.Table("ac_customer_deposit_cash_events").
+		// Semua event kas deposit: top up, koreksi kas, dan refund (negatif),
+		// sama dengan Ringkasan. Refund mengurangi uang yang dipegang outlet.
 		Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, startDB, endDB).
 		Select("COALESCE(SUM(cdt_total_paid), 0)").
 		Scan(&topUpIncome)
@@ -75,10 +72,18 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Select("COALESCE(SUM(pg_total), 0)").
 		Scan(&summary.Pengeluaran)
 
-	summary.ServerTime = now.Format("2006-01-02 15:04:05")
+	// 5. PEMBATALAN: uang yang sudah dibayar pada nota yang dibatalkan hari ini
+	// dianggap dikembalikan ke pelanggan (sama dengan laporan keuangan).
+	s.db.Raw(`
+		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
+		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
+		  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')`,
+		outletID, startDB, endDB).Scan(&summary.Pembatalan)
 
-	// Store in Cache (5 min TTL)
-	database.SetCache(cacheKey, summary, 5*time.Minute)
+	summary.ServerTime = now.Format("2006-01-02 15:04:05")
 
 	return summary, nil
 }

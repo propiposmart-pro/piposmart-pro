@@ -4,6 +4,7 @@ package middleware
 import (
 	"errors"
 	"fmt"
+	"gorm.io/gorm"
 	"log"
 	"net/http"
 	"piposmart/internal/config"
@@ -21,7 +22,7 @@ var OutletStatusChecker func(outletID string) (bool, error)
 // Rute langganan & autentikasi tetap bisa diakses agar pengguna bisa perpanjang.
 var OutletAccessChecker func(outletID string) (bool, error)
 
-var subscriptionExemptPrefixes = []string{"/api/v1/subscriptions", "/api/v1/auth", "/api/v1/ws", "/api/v1/notifications"}
+var subscriptionExemptPrefixes = []string{"/api/v1/subscriptions", "/api/v1/auth", "/api/v1/ws", "/api/v1/notifications", "/api/v1/layanan", "/api/v1/pelanggan", "/api/v1/employees", "/api/v1/expenses", "/api/v1/report", "/api/v1/report-customer", "/api/v1/finance", "/api/v1/transactions", "/api/v1/status"}
 
 type PegawaiSessionState struct {
 	TokenVersion    int
@@ -160,7 +161,9 @@ func JWTAuth() gin.HandlerFunc {
 			}
 		}
 
-		if claims.OutletID != "" && OutletAccessChecker != nil && !isSubscriptionExempt(c.Request.Method, c.Request.URL.Path) {
+		exempt := isSubscriptionExempt(c.Request.Method, c.Request.URL.Path)
+		lockedReport := isSubscriptionLockedReport(c.Request.Method, c.Request.URL.Path)
+		if claims.OutletID != "" && OutletAccessChecker != nil && (!exempt || lockedReport) {
 			canAccess, err := OutletAccessChecker(claims.OutletID)
 			if err == nil && !canAccess {
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
@@ -174,6 +177,15 @@ func JWTAuth() gin.HandlerFunc {
 
 		if claims.ActorType == "pegawai" && PegawaiSessionStateChecker != nil {
 			state, err := PegawaiSessionStateChecker(claims.ActorID)
+			// Gangguan baca database bukan alasan memutus sesi pegawai.
+			if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+				log.Printf("auth:jwt pegawai state lookup failed actor=%s err=%v", claims.ActorID, err)
+				c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
+					"status":  false,
+					"message": "Server sedang sibuk. Silakan coba lagi.",
+				})
+				return
+			}
 			if err != nil || state.Status != 1 || state.Deleted {
 				log.Printf(
 					"auth:jwt unauthorized reason=employee_inactive_or_deleted method=%s path=%s ip=%s actor=%s status=%d deleted=%t err=%v",
@@ -286,6 +298,32 @@ var subscriptionReadOnlyExemptPaths = map[string]bool{
 // (pindah ke outlet lain yang aktif).
 var subscriptionExemptPOSTPaths = map[string]bool{
 	"/api/v1/outlet/switch": true,
+	"/api/v1/transactions":  true,
+}
+
+// subscriptionLockedReportPrefixes: laporan yang dikunci saat langganan habis
+// walaupun grup route-nya termasuk pengecualian (penjualan, pengeluaran, dan
+// pelanggan tetap terbuka). Hanya berlaku untuk GET. Deposit tidak masuk daftar
+// ini karena endpoint-nya juga dipakai layar deposit pelanggan (kasir).
+var subscriptionLockedReportPrefixes = []string{
+	"/api/v1/finance/report-income",
+	"/api/v1/finance/report-piutang",
+	"/api/v1/finance/report-profit-loss",
+	"/api/v1/finance/omset-growth",
+	"/api/v1/report/services",
+	"/api/v1/report-customer/top",
+}
+
+func isSubscriptionLockedReport(method, path string) bool {
+	if method != http.MethodGet {
+		return false
+	}
+	for _, prefix := range subscriptionLockedReportPrefixes {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func isSubscriptionExempt(method, path string) bool {

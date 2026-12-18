@@ -24,6 +24,7 @@ class WorkLogEmployeeView extends StatelessWidget {
     final processingCount = workLog.processingCount;
     final readyCount = workLog.readyCount;
     final completeCount = workLog.completedCount;
+    final paymentCount = workLog.paymentCount;
     final cancelledCount = workLog.cancelledCount;
     final rangeLabel =
         '${DateFormat('d', 'id_ID').format(workLog.selectedRange.start)}–'
@@ -255,6 +256,14 @@ class WorkLogEmployeeView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 9),
+        WorkLogActivityCard(
+          assetPath: AppImages.icPelunasan,
+          title: 'Pelunasan Transaksi',
+          subtitle: 'Pembayaran lunas',
+          count: paymentCount,
+          color: AppPalette.success,
+          onTap: () => workLog.selectStage(WorkLogStage.payment),
+        ),
         WorkLogActivityCard(
           assetPath: AppImages.icBatal,
           title: 'Membatalkan Pesanan',
