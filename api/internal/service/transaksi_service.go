@@ -960,6 +960,9 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 				if err := s.refundDepositForTransaction(tx, trx, actorID); err != nil {
 					return err
 				}
+				if err := catatPengeluaranPembatalan(tx, trx.ID, trx.OutletID, actorID, actorType); err != nil {
+					return err
+				}
 				cancelledOutlets[trx.OutletID] = struct{}{}
 			}
 
