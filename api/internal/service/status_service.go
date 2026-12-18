@@ -166,6 +166,9 @@ func (s *StatusService) UpdateStatusBulk(ids []string, outletID, newStatus, acto
 				if err := s.refundDepositForTransaction(tx, id, outletID, actorID); err != nil {
 					return err
 				}
+				if err := catatPengeluaranPembatalan(tx, id, outletID, actorID, actorType); err != nil {
+					return err
+				}
 			}
 			oldStatus := oldStatusMap[id]
 			var oldStatusPtr *string
