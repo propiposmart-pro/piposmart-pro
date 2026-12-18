@@ -9,6 +9,9 @@ class KeuntunganMiniTile extends StatelessWidget {
   final IconData? icon;
   final Color color;
   final bool wide;
+
+  /// Label di kiri dan nominal di kanan dalam satu baris.
+  final bool valueRight;
   final Widget? trailing;
   final VoidCallback? onTap;
   const KeuntunganMiniTile({
@@ -17,6 +20,7 @@ class KeuntunganMiniTile extends StatelessWidget {
     this.icon,
     required this.color,
     this.wide = false,
+    this.valueRight = false,
     this.trailing,
     this.onTap,
   });
@@ -57,17 +61,46 @@ class KeuntunganMiniTile extends StatelessWidget {
         ),
       ],
     );
+    final Widget content = valueRight
+        ? Row(
+            children: [
+              if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: AppPalette.muted),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: AppFont.w800,
+                    color: AppPalette.ink,
+                  ),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          )
+        : Row(
+            children: [
+              if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
+              Expanded(child: texts),
+              if (trailing != null) trailing!,
+            ],
+          );
     final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: keuntunganCardDecoration(),
-      child: Row(
-        children: [
-          if (iconBox != null) ...[iconBox, const SizedBox(width: 10)],
-          Expanded(child: texts),
-          if (trailing != null) trailing!,
-        ],
-      ),
+      child: content,
     );
     if (onTap == null) return card;
     return Material(

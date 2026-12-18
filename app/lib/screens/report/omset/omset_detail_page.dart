@@ -163,9 +163,17 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
   }
 
   void _setStatus(String? status) {
-    if (status == _currentStatus) return;
+    final selectedNow = _statusPesanan == 'Batal' ? 'Batal' : _currentStatus;
+    if (status == selectedNow) return;
     setState(() {
-      _currentStatus = status;
+      // Batal adalah status pesanan, jadi tidak ikut filter status bayar.
+      if (status == 'Batal') {
+        _currentStatus = null;
+        _statusPesanan = 'Batal';
+      } else {
+        _currentStatus = status;
+        _statusPesanan = null;
+      }
       _hasActiveFilter = _isFilterActive();
     });
     _fetchData();
@@ -315,7 +323,10 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: _SearchField(controller: _searchController),
           ),
-          _StatusChips(selected: _currentStatus, onSelected: _setStatus),
+          _StatusChips(
+            selected: _statusPesanan == 'Batal' ? 'Batal' : _currentStatus,
+            onSelected: _setStatus,
+          ),
           Expanded(
             child: provider.isLoading
                 ? ListView.builder(
@@ -392,72 +403,95 @@ class _Hero extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.receipt_long_rounded,
-                  color: Colors.white,
-                  size: 16,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Total Transaksi',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: AppFont.w600,
+          // Watermark ikon nota, sama seperti kartu ringkasan lainnya.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Opacity(
+                    opacity: 0.1,
+                    child: Icon(
+                      Icons.receipt_long_rounded,
+                      size: 120,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '$count nota',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: AppFont.w800,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _money.format(total),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 34,
-                fontWeight: AppFont.w800,
-                letterSpacing: -0.5,
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            dateLabel,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.receipt_long_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Total Transaksi',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.5,
+                        fontWeight: AppFont.w600,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$count nota',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: AppFont.w800,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _money.format(total),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    fontWeight: AppFont.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                dateLabel,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
           ),
         ],
       ),
@@ -476,6 +510,7 @@ class _StatusChips extends StatelessWidget {
     ('Lunas', 'Lunas'),
     ('Belum Lunas', 'Belum Lunas'),
     ('DP', 'DP'),
+    ('Batal', 'Batal'),
   ];
 
   @override

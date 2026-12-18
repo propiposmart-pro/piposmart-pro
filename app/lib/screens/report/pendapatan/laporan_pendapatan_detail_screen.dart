@@ -394,38 +394,21 @@ class _LaporanPendapatanDetailScreenState
             ],
           ),
           const SizedBox(height: 14),
-          // Baris 2: nama pelanggan dan nominal bayar.
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  tx.pelangganNama,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: AppFont.w800,
-                    color: Color(0xFF2C3E50),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _fmt.format(tx.nominalBayar),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: AppFont.w800,
-                  color: kPrimary,
-                ),
-              ),
-            ],
+          // Baris 2: nama pelanggan lengkap (tidak dipotong).
+          Text(
+            tx.pelangganNama,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: AppFont.w800,
+              color: Color(0xFF2C3E50),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           PendapatanPaymentMethodChip(
             label: tx.metodeNama,
             assetPath: assetPath,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           // Baris 3: tanggal dan nota/saldo dalam satu kotak bergaris.
           Container(
             width: double.infinity,
@@ -472,7 +455,7 @@ class _LaporanPendapatanDetailScreenState
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        isDeposit ? 'Saldo' : 'Nota',
+                        isDeposit ? 'Saldo' : 'Nominal bayar',
                         style: const TextStyle(
                           fontSize: 13,
                           color: AppPalette.muted,
@@ -482,14 +465,25 @@ class _LaporanPendapatanDetailScreenState
                       Text(
                         isDeposit
                             ? _depositBalance(tx)
-                            : _fmt.format(tx.totalAkhir),
+                            : _fmt.format(tx.nominalBayar),
                         maxLines: 1,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: AppFont.w800,
-                          color: Color(0xFF2C3E50),
+                          color: isDeposit ? const Color(0xFF2C3E50) : kPrimary,
                         ),
                       ),
+                      if (!isDeposit) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'Nota ${_fmt.format(tx.totalAkhir)}',
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

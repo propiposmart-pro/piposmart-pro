@@ -159,27 +159,27 @@ class DetailBottomNavWidget extends StatelessWidget {
             children: [
               _NavButton(
                 asset: _kNavIcon('nav_edit'),
-                label: 'Edit Pesanan',
-                color: AppColors.green,
+                label: 'Edit Pesan',
+                color: const Color(0xFF2563EB),
                 enabled: _canEdit,
                 onTap: _canEdit ? onEdit : null,
               ),
               _NavButton(
                 asset: _kNavIcon('nav_send'),
                 label: 'Kirim Struk',
-                color: AppColors.green,
+                color: const Color(0xFF16A34A),
                 onTap: () => _sendWhatsApp(context),
               ),
               _NavButton(
                 asset: _kNavIcon('nav_print'),
                 label: 'Print Nota',
-                color: AppColors.primary,
+                color: const Color(0xFFC91C39),
                 onTap: () => _navigateToPrintPage(context),
               ),
               _NavButton(
                 asset: _kNavIcon('nav_label'),
                 label: 'Print Label',
-                color: AppColors.primary,
+                color: const Color(0xFFD97706),
                 onTap: () => _printLabel(context),
               ),
             ],
@@ -216,8 +216,8 @@ class _NavButton extends StatelessWidget {
       asset,
       width: 28,
       height: 28,
-      color: active ? null : fg,
-      colorBlendMode: active ? null : BlendMode.srcIn,
+      color: fg,
+      colorBlendMode: BlendMode.srcIn,
     );
 
     return Expanded(
@@ -235,7 +235,7 @@ class _NavButton extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: active
-                      ? const Color(0xFFF3F4F6)
+                      ? color.withValues(alpha: 0.12)
                       : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(14),
                 ),

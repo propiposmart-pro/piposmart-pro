@@ -11,6 +11,7 @@ import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/analisa_omset_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
+import 'package:piposmart_pro/shared/widgets/info_dialog.dart';
 
 part 'widgets/analisa_omset_hero.dart';
 part 'widgets/analisa_omset_summary.dart';
@@ -230,7 +231,10 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
           showGrowth: _selected != _items.length - 1,
         ),
         const SizedBox(height: 28),
-        _SectionTitle(title: 'Detail ${selected.label}'),
+        _SectionTitle(
+          title: 'Detail ${selected.label}',
+          onInfo: () => showAnalisaOmsetDetailInfo(context),
+        ),
         const SizedBox(height: 16),
         _MetricGrid(
           tiles: [

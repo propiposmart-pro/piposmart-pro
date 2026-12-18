@@ -18,6 +18,7 @@ import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_shimmer.dart';
 import '../status/detail/detail_orderan_sereen.dart';
 import '../status/status_pesanan_screen.dart' show statusScanRequest;
+import '../status/widgets/qr_scanner_screen.dart' show decodeScannedNotaCode;
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 part 'widgets/transaksi_filter_sheet.dart';
@@ -273,7 +274,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     final v = statusScanRequest.value;
     if (v == null || v.isEmpty) return;
     statusScanRequest.value = null;
-    _search.text = v;
+    _search.text = decodeScannedNotaCode(v);
     _openAfterScan = true;
     setState(() => _tab = _semua);
     _reload();

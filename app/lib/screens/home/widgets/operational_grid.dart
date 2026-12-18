@@ -103,10 +103,7 @@ class OperationalGrid extends StatelessWidget {
       }
     });
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => MenuLainnyaController._prepare(
-        extraMenus,
-        MenuLainnyaController.closeInstant,
-      ),
+      (_) => MenuLainnyaController._prepare(extraMenus, null),
     );
     final canManageOutlet = auth.isOwnerOrAdmin;
 
@@ -174,14 +171,13 @@ class OperationalGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Transform.translate(
-          // Baris pertama naik, baris kedua turun (jarak antar baris dilebarkan).
-          offset: const Offset(0, 4),
+          offset: const Offset(0, 0),
           child: GridView.count(
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisCount: 4,
-            mainAxisSpacing: 24,
+            mainAxisSpacing: 6,
             crossAxisSpacing: 12,
             mainAxisExtent: _menuTileExtent(context),
             children: menus.map((m) => _MenuTile(menu: m)).toList(),
@@ -194,14 +190,7 @@ class OperationalGrid extends StatelessWidget {
   void _showMore(BuildContext context, List<_HomeMenu> menus) {
     MenuLainnyaController.open(
       context,
-      menus
-          .map(
-            (m) => _MenuTile(
-              menu: m,
-              beforeNavigate: MenuLainnyaController.closeInstant,
-            ),
-          )
-          .toList(),
+      menus.map((m) => _MenuTile(menu: m)).toList(),
     );
   }
 }
@@ -224,7 +213,7 @@ class MenuLainnyaController {
   static OverlayEntry? _dismissEntry;
 
   /// Menyiapkan isi sheet sebelum dibuka, supaya ikon sudah termuat.
-  static void _prepare(List<_HomeMenu> menus, VoidCallback onNavigate) {
+  static void _prepare(List<_HomeMenu> menus, VoidCallback? onNavigate) {
     items.value = menus
         .map((m) => _MenuTile(menu: m, beforeNavigate: onNavigate))
         .toList();
@@ -256,6 +245,11 @@ class MenuLainnyaController {
   }
 
   static void close() => isOpen.value = false;
+
+  /// Dipanggil saat halaman menu ditutup (back). Sheet yang masih terbuka
+  /// langsung ditampilkan penuh lagi, tanpa animasi.
+  static final ValueNotifier<int> returnTick = ValueNotifier<int>(0);
+  static void restoreAfterReturn() => returnTick.value++;
 
   /// Tutup tanpa animasi, dipakai saat menu dipilih. Animasi tutup tidak
   /// berjalan saat halaman baru menutupi beranda, sehingga sheet bisa tetap
@@ -295,13 +289,21 @@ class _MenuLainnyaLayerState extends State<MenuLainnyaLayer>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 300),
+    duration: const Duration(milliseconds: 180),
   );
 
   @override
   void initState() {
     super.initState();
     MenuLainnyaController.isOpen.addListener(_onOpenChanged);
+    MenuLainnyaController.returnTick.addListener(_onReturned);
+    if (MenuLainnyaController.isOpen.value) _controller.value = 1;
+  }
+
+  void _onReturned() {
+    if (!MenuLainnyaController.isOpen.value) return;
+    _controller.value = 1;
+    MenuLainnyaController._measureSheet();
   }
 
   void _onOpenChanged() {
@@ -323,6 +325,7 @@ class _MenuLainnyaLayerState extends State<MenuLainnyaLayer>
   @override
   void dispose() {
     MenuLainnyaController.isOpen.removeListener(_onOpenChanged);
+    MenuLainnyaController.returnTick.removeListener(_onReturned);
     _controller.dispose();
     super.dispose();
   }
@@ -340,7 +343,7 @@ class _MenuLainnyaLayerState extends State<MenuLainnyaLayer>
         animation: _controller,
         builder: (context, _) {
           final t = _controller.value;
-          final eased = Curves.easeOutCubic.transform(t);
+          final eased = Curves.easeOut.transform(t);
           return IgnorePointer(
             ignoring: t == 0,
             child: Stack(
@@ -432,8 +435,9 @@ class _MenuLainnyaLayerState extends State<MenuLainnyaLayer>
                                         crossAxisCount: 3,
                                         mainAxisSpacing: 8,
                                         crossAxisSpacing: 12,
-                                        mainAxisExtent:
-                                            _menuTileExtent(context) - 6,
+                                        mainAxisExtent: _menuTileExtent(
+                                          context,
+                                        ),
                                         children: menuItems,
                                       ),
                                 ),
@@ -478,7 +482,10 @@ class _MenuTile extends StatelessWidget {
     if (menu.onTap != null) {
       menu.onTap!();
     } else if (menu.route != null) {
-      Navigator.pushNamed(context, menu.route!);
+      Navigator.pushNamed(
+        context,
+        menu.route!,
+      ).then((_) => MenuLainnyaController.restoreAfterReturn());
     }
     beforeNavigate?.call();
   }

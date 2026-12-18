@@ -156,6 +156,7 @@ class OmsetDetail {
   final String id;
   final String nomorNota;
   final String namaPelanggan;
+  final String pelangganGender;
   final double totalHarga;
   final String statusPembayaran;
   final String tanggal;
@@ -182,6 +183,7 @@ class OmsetDetail {
     required this.id,
     required this.nomorNota,
     required this.namaPelanggan,
+    this.pelangganGender = '',
     required this.totalHarga,
     required this.statusPembayaran,
     required this.tanggal,
@@ -432,6 +434,7 @@ class OmsetDetail {
       id: (json['id'] ?? '').toString(),
       nomorNota: (json['tr_invoice'] ?? json['id'] ?? '-').toString(),
       namaPelanggan: namaPelanggan,
+      pelangganGender: (json['pelanggan_gender'] ?? '').toString(),
       totalHarga: (json['total_akhir'] ?? json['tr_total'] ?? 0).toDouble(),
       statusPembayaran:
           json['status_pembayaran'] ??
@@ -733,12 +736,21 @@ class IncomeBreakdown {
   final String nama;
   final double nominal;
 
-  IncomeBreakdown({required this.nama, required this.nominal});
+  /// Baris informasi (mis. pemakaian deposit): ditampilkan, tapi tidak
+  /// dihitung ke total pendapatan.
+  final bool info;
+
+  IncomeBreakdown({
+    required this.nama,
+    required this.nominal,
+    this.info = false,
+  });
 
   factory IncomeBreakdown.fromJson(Map<String, dynamic> json) =>
       IncomeBreakdown(
         nama: json['nama'] ?? '',
         nominal: (json['nominal'] ?? 0).toDouble(),
+        info: json['info'] == true,
       );
 }
 
@@ -764,6 +776,7 @@ class IncomeReport {
       breakdownByMethod[normalizedName] = IncomeBreakdown(
         nama: existing?.nama ?? item.nama.trim(),
         nominal: (existing?.nominal ?? 0) + item.nominal,
+        info: existing?.info ?? item.info,
       );
     }
 

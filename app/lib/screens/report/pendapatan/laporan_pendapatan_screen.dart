@@ -288,7 +288,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
             return report.breakdown.map(
               (item) => [
                 ReportExportBuilder.formatTableDate(formattedDate),
-                item.nama,
+                item.info ? '${item.nama} (info, tidak dihitung)' : item.nama,
                 ReportExportBuilder.formatRupiah(item.nominal),
                 ReportExportBuilder.formatRupiah(report.totalHarian),
               ],

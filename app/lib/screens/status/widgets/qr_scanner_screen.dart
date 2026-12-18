@@ -32,28 +32,39 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   String _extractId(String raw) {
     debugPrint('=== QR RAW VALUE: $raw');
+    final trimmed = raw.trim();
 
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      try {
-        final uri = Uri.tryParse(raw);
-        if (uri != null && uri.pathSegments.isNotEmpty) {
-          final lastSegment = uri.pathSegments.last;
-          try {
-            final normalized = base64Url.normalize(lastSegment);
-            final decoded = utf8.decode(base64Url.decode(normalized));
-            debugPrint('=== BASE64 DECODED: $decoded');
-            return decoded.split('/').last.trim();
-          } catch (_) {
-            debugPrint('=== BUKAN BASE64, pakai segment: $lastSegment');
-            return lastSegment.trim();
-          }
-        }
-      } catch (e) {
-        debugPrint('=== URL PARSE ERROR: $e');
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      final uri = Uri.tryParse(trimmed);
+      if (uri != null && uri.pathSegments.isNotEmpty) {
+        var segment = uri.pathSegments.last.trim();
+        // Token nota baru: "<base64(trxID)>.<tanda tangan>". Yang dipakai
+        // hanya bagian ID; tanda tangan tidak perlu untuk pencarian.
+        if (segment.contains('.')) segment = segment.split('.').first;
+        final id = _decodeTrxId(segment);
+        if (id != null) return id;
+        return segment;
       }
     }
 
-    return raw.trim();
+    return _decodeTrxId(trimmed) ?? trimmed;
+  }
+
+  /// Mengubah base64 (url-safe, tanpa padding) menjadi kode nota, mis.
+  /// "VFJYLzMuMDAxLzE5" -> "TRX/3.001/19". Hanya dipakai bila hasilnya
+  /// berbentuk kode nota (mengandung "/" dan tanpa spasi).
+  String? _decodeTrxId(String value) {
+    if (!RegExp(r'^[A-Za-z0-9_-]+={0,2}$').hasMatch(value)) return null;
+    try {
+      final decoded = utf8
+          .decode(base64Url.decode(base64Url.normalize(value)))
+          .trim();
+      if (decoded.contains('/') && !decoded.contains(' ')) {
+        debugPrint('=== BASE64 DECODED: $decoded');
+        return decoded;
+      }
+    } catch (_) {}
+    return null;
   }
 
   void _toggleTorch() {
@@ -136,4 +147,34 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       ),
     );
   }
+}
+
+/// Mengubah isi QR (link nota atau base64 kode nota) menjadi kode transaksi.
+/// Nilai yang tidak dikenali dikembalikan apa adanya.
+String decodeScannedNotaCode(String raw) {
+  final value = raw.trim();
+  String? decodeB64(String v) {
+    if (!RegExp(r'^[A-Za-z0-9_+/-]+={0,2}$').hasMatch(v)) return null;
+    try {
+      final d = utf8
+          .decode(
+            base64Url.decode(
+              base64Url.normalize(v.replaceAll('+', '-').replaceAll('/', '_')),
+            ),
+          )
+          .trim();
+      if (d.contains('/') && !d.contains(' ')) return d;
+    } catch (_) {}
+    return null;
+  }
+
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    final uri = Uri.tryParse(value);
+    if (uri != null && uri.pathSegments.isNotEmpty) {
+      var seg = uri.pathSegments.last.trim();
+      if (seg.contains('.')) seg = seg.split('.').first;
+      return decodeB64(seg) ?? seg;
+    }
+  }
+  return decodeB64(value) ?? value;
 }

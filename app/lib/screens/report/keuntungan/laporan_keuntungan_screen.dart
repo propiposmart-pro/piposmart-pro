@@ -142,8 +142,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
       ? keuntunganDmy.format(_start)
       : '${keuntunganDmy.format(_start)} - ${keuntunganDmy.format(_end)}';
 
-  bool _bebanOpen = false;
-
   Future<void> _openFilter() async {
     final r =
         await showModalBottomSheet<(KeuntunganPeriode, DateTime, DateTime)>(
@@ -538,7 +536,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     if (d == null) {
       if (_loading) {
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 150),
           physics: const AlwaysScrollableScrollPhysics(),
           children: const [KeuntunganReportSkeleton()],
         );
@@ -577,7 +575,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         ? d.transaksiSelesai / d.totalTransaksi
         : 0.0;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 150),
       children: [
         KeuntunganHero(
           value: d.pendapatanBersih,
@@ -625,22 +623,21 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 label: 'Beban Operasional',
                 value: keuntunganRp.format(d.bebanOperasional),
                 color: const Color(0xFFFF8A1F),
-                onTap: () => setState(() => _bebanOpen = !_bebanOpen),
-                trailing: const Icon(
-                  Icons.chevron_left_rounded,
-                  size: 20,
-                  color: AppPalette.muted,
-                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 10),
         KeuntunganMiniTile(
-          label: 'Total Pembatalan Transaksi',
-          value: keuntunganRp.format(d.pembatalan),
-          color: AppPalette.danger,
+          label: d.pendapatanBersih < 0
+              ? 'Kerugian Bersih'
+              : 'Pendapatan Bersih',
+          value: keuntunganRp.format(d.pendapatanBersih),
+          color: d.pendapatanBersih < 0
+              ? AppPalette.danger
+              : AppPalette.success,
           wide: true,
+          valueRight: true,
         ),
         const SizedBox(height: 18),
         KeuntunganSection(
@@ -691,44 +688,40 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                     KeuntunganRow(m.nama, keuntunganRp.format(m.total)),
                 ],
         ),
-        if (_bebanOpen)
-          KeuntunganSection(
-            title: 'Detail Pengeluaran',
-            subtitle: 'Per kategori pengeluaran',
-            icon: Icons.receipt_long_rounded,
-            color: AppPalette.primary,
-            rows: d.kategoriPengeluaran.isEmpty
-                ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
-                : [
-                    for (final k in d.kategoriPengeluaran)
-                      KeuntunganRow(
-                        k.nama,
-                        keuntunganRp.format(k.total),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => KeuntunganKategoriDetailScreen(
-                              token: widget.token,
-                              start: keuntunganYmd.format(_start),
-                              end: keuntunganYmd.format(_end),
-                              kategoriId: k.id,
-                              kategoriNama: k.nama,
-                            ),
+        KeuntunganSection(
+          title: 'Detail Pengeluaran',
+          subtitle: 'Per kategori pengeluaran',
+          icon: Icons.receipt_long_rounded,
+          color: AppPalette.primary,
+          rows: d.kategoriPengeluaran.isEmpty
+              ? [const KeuntunganRow('Belum ada pengeluaran', '-')]
+              : [
+                  for (final k in d.kategoriPengeluaran)
+                    KeuntunganRow(
+                      k.nama,
+                      keuntunganRp.format(k.total),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => KeuntunganKategoriDetailScreen(
+                            token: widget.token,
+                            start: keuntunganYmd.format(_start),
+                            end: keuntunganYmd.format(_end),
+                            kategoriId: k.id,
+                            kategoriNama: k.nama,
                           ),
                         ),
                       ),
-                  ],
-          ),
+                    ),
+                ],
+        ),
         const SizedBox(height: 10),
         KeuntunganMiniTile(
-          label: d.pendapatanBersih < 0
-              ? 'Kerugian Bersih'
-              : 'Pendapatan Bersih',
-          value: keuntunganRp.format(d.pendapatanBersih),
-          color: d.pendapatanBersih < 0
-              ? AppPalette.danger
-              : AppPalette.success,
+          label: 'Total Transaksi Batal',
+          value: keuntunganRp.format(d.pembatalan),
+          color: AppPalette.danger,
           wide: true,
+          valueRight: true,
         ),
       ],
     );

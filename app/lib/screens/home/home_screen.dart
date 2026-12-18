@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 
 // lib/screens/home/home_screen.dart
@@ -24,6 +25,9 @@ import 'package:piposmart_pro/screens/status/widgets/qr_scanner_screen.dart';
 import 'package:piposmart_pro/screens/operational/transaction/order/order_screen.dart';
 import 'package:piposmart_pro/screens/settings/setting_screen.dart';
 import 'package:flutter/material.dart';
+import '../../core/utils/auth_storage.dart';
+import '../status/detail/detail_orderan_sereen.dart';
+
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -207,6 +211,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
   }
 
+  /// Mencari satu pesanan berdasarkan kode hasil scan. Mengembalikan null
+  /// jika tidak tepat satu hasil, sehingga tab Transaksi yang menangani.
+  Future<String?> _findOrderIdByCode(String code) async {
+    if (code.isEmpty) return null;
+    try {
+      final query = Uri(
+        queryParameters: {
+          'page': '1',
+          'limit': '2',
+          'date_type': 'created',
+          'q': code,
+        },
+      ).query;
+      final res = await ApiClient.getWithCache(
+        '/status/orders?$query',
+        token: AuthStorage.token,
+        timeout: const Duration(seconds: 5),
+      );
+      final list = jsonDecode(res.body)['data'] as List? ?? const [];
+      if (list.length != 1) return null;
+      final id = '${(list.first as Map)['tr_id'] ?? ''}';
+      return id.isEmpty ? null : id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _startNewOrder() async {
     final transactionProv = context.read<TransactionProvider>();
     transactionProv.startNewOrder();
@@ -225,6 +256,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(builder: (_) => const QrScannerScreen()),
     );
     if (result == null || result.isEmpty || !mounted) return;
+
+    // Hasil scan yang tepat satu pesanan langsung membuka detailnya, tanpa
+    // singgah di tab Transaksi.
+    final code = decodeScannedNotaCode(result);
+    final orderId = await _findOrderIdByCode(code);
+    if (!mounted) return;
+    if (orderId != null) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DetailPesananScreen(transactionId: orderId),
+        ),
+      );
+      return;
+    }
+
     setState(() => _currentIndex = 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       statusScanRequest.value = result;
@@ -568,7 +615,12 @@ class _DockedAboveBarLocation extends FloatingActionButtonLocation {
         (geometry.scaffoldSize.width -
             geometry.floatingActionButtonSize.width) /
         2;
-    final double y = barTop - geometry.floatingActionButtonSize.height / 2;
+    // Tombol sedikit diturunkan agar tidak terlalu naik di atas navbar.
+    const double dropBelowBarTop = 14;
+    final double y =
+        barTop -
+        geometry.floatingActionButtonSize.height / 2 +
+        dropBelowBarTop;
     return Offset(x, y);
   }
 }

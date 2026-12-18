@@ -160,21 +160,21 @@ class LayananSummaryCard extends StatelessWidget {
       if ((q['kg'] ?? 0) > 0)
         (
           'Quantity (Kg)',
-          '${q['kg']}',
+          _qtyText(q['kg']),
           Icons.scale_rounded,
           AppPalette.success,
         ),
       if ((q['pcs'] ?? 0) > 0)
         (
           'Quantity (Pcs)',
-          '${q['pcs']}',
+          _qtyText(q['pcs']),
           Icons.inventory_2_rounded,
           const Color(0xFFFF8A1F),
         ),
       if ((q['m'] ?? 0) > 0)
         (
           'Quantity (m²)',
-          '${q['m']}',
+          _qtyText(q['m']),
           Icons.square_foot_rounded,
           const Color(0xFF8B5CF6),
         ),
@@ -274,4 +274,11 @@ class LayananSummaryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bilangan bulat tampil tanpa desimal; pecahan dibatasi 2 angka di belakang koma.
+String _qtyText(num? value) {
+  final v = (value ?? 0).toDouble();
+  if (v == v.roundToDouble()) return v.toInt().toString();
+  return v.toStringAsFixed(2).replaceAll('.', ',');
 }

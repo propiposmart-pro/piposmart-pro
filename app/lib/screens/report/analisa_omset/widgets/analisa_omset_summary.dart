@@ -74,8 +74,9 @@ class _StatTile extends StatelessWidget {
 class _SectionTitle extends StatelessWidget {
   final String title;
   final String? hint;
+  final VoidCallback? onInfo;
 
-  const _SectionTitle({required this.title, this.hint});
+  const _SectionTitle({required this.title, this.hint, this.onInfo});
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +95,19 @@ class _SectionTitle extends StatelessWidget {
           Text(
             hint!,
             style: const TextStyle(color: AppPalette.muted, fontSize: 11),
+          ),
+        if (onInfo != null)
+          InkWell(
+            onTap: onInfo,
+            borderRadius: BorderRadius.circular(16),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppPalette.muted,
+              ),
+            ),
           ),
       ],
     );
@@ -195,4 +209,27 @@ class _MetricTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Penjelasan semua baris detail Analisa Omset, memakai dialog info yang sama
+/// dengan Ringkasan Penjualan.
+void showAnalisaOmsetDetailInfo(BuildContext context) {
+  showInfoDialog(
+    context,
+    title: 'Penjelasan',
+    message:
+        '1. Per transaksi\n'
+        '   Rata-rata nilai satu transaksi di bulan ini, yaitu total omset '
+        'dibagi jumlah transaksi.\n\n'
+        '2. Kontribusi\n'
+        '   Persentase omset bulan ini dibandingkan total omset semua bulan '
+        'yang ditampilkan.\n\n'
+        '3. Rata-rata omset/bulan\n'
+        '   Rata-rata omset per bulan dari semua bulan yang ditampilkan, '
+        'yaitu total omset dibagi jumlah bulan.\n\n'
+        '4. Vs bulan lalu\n'
+        '   Selisih omset bulan ini dengan bulan sebelumnya dalam rupiah. '
+        'Tanda + berarti naik, tanda - berarti turun. Tidak tampil untuk '
+        'bulan paling awal.',
+  );
 }

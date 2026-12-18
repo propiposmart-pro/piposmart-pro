@@ -269,7 +269,7 @@ class _SettingScreenState extends State<SettingScreen> {
                     _buildMenuItem(
                       'assets/asset_piposmartPro/icons/ic3d_support.webp',
                       "WhatsApp Customer Support",
-                      "Pusat bantuan Teman Cuci",
+                      "Pusat bantuan Piposmart",
                       onTap: _openCustomerSupport,
                     ),
                     _buildMenuItem(

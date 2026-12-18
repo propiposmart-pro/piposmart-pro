@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/assets_utils.dart';
@@ -63,7 +64,6 @@ class SalesHistoryCard extends StatelessWidget {
     final hasName =
         item.namaPelanggan.isNotEmpty && item.namaPelanggan != 'Tanpa Nama';
     final name = hasName ? item.namaPelanggan : 'Tanpa Nama';
-    final initial = hasName ? item.namaPelanggan.trim()[0].toUpperCase() : '?';
 
     final paid = item.statusPembayaran.toLowerCase() == 'lunas';
     final showDp = !paid && item.dpAmount > 0;
@@ -128,16 +128,12 @@ class SalesHistoryCard extends StatelessWidget {
             // Baris 2: avatar dan nama pelanggan, kasir di bawahnya.
             Row(
               children: [
-                CircleAvatar(
-                  radius: 23,
-                  backgroundColor: _blueBg,
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      color: _blue,
-                      fontSize: 17,
-                      fontWeight: AppFont.w800,
-                    ),
+                ClipOval(
+                  child: Image.asset(
+                    customerAvatarAsset(item.pelangganGender),
+                    width: 46,
+                    height: 46,
+                    fit: BoxFit.cover,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -184,14 +180,17 @@ class SalesHistoryCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          _fmt(item.tanggal),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w700,
-                            color: _ink,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _fmt(item.tanggal),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: AppFont.w700,
+                              color: _ink,
+                            ),
                           ),
                         ),
                       ],
@@ -215,14 +214,25 @@ class SalesHistoryCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          _money.format(item.totalHarga),
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: AppFont.w800,
-                            color: _red,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.receipt_long_rounded,
+                              size: 16,
+                              color: _red,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              _money.format(item.totalHarga),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: AppFont.w800,
+                                color: _red,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

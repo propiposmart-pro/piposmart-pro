@@ -167,7 +167,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
                 ? () {
                     if (!_sending) returnToSummary();
                   }
-                : null,
+                : () => Navigator.maybePop(context),
           ),
           shadowColor: const Color(0x14000000),
           scrolledUnderElevation: 0,
