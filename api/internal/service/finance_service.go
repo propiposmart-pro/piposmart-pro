@@ -296,6 +296,7 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, endDate st
             COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) as dp_amount,
             t.tr_total - COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0) as sisa_bayar,
             p.pl_nama as pelanggan_nama,
+            COALESCE(p.pl_jenis_kelamin, '') as pelanggan_gender,
             COALESCE(t.tr_estimate, DATE_ADD(t.tr_created, INTERVAL 2 DAY)) as tr_estimate,
             (
                 SELECT CASE dp2.dptr_metode_pembayaran
@@ -542,6 +543,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		SELECT DATE(dp.dptr_tanggal_dp) as tanggal,
 			COALESCE(mp.mp_nama_metode, dp.dptr_metode_pembayaran) as metode_nama,
 			COALESCE(mp.mp_kategori, 'Pembayaran') as metode_kategori,
+			0 as is_info,
 			SUM(dp.dptr_jumlah_dp) as total_harian_per_metode
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
@@ -559,6 +561,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		SELECT DATE(cdt.cdt_created) as tanggal,
 			COALESCE(mp2.mp_nama_metode, 'Top Up Deposit') as metode_nama,
 			COALESCE(mp2.mp_kategori, 'Deposit') as metode_kategori,
+			0 as is_info,
 			SUM(cdt.cdt_total_paid) as total_harian_per_metode
 		FROM ac_customer_deposit_cash_events cdt
 		LEFT JOIN ac_metode_pembayaran mp2 ON cdt.cdt_payment_method = mp2.mp_id
@@ -570,7 +573,24 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		params = append(params, metodeID, metodeID)
 	}
 	unionSQL += " GROUP BY DATE(cdt.cdt_created), mp2.mp_id, cdt.cdt_payment_method, metode_nama, metode_kategori"
-	if err := s.db.Raw("SELECT COALESCE(SUM(total_harian_per_metode),0) total_income FROM ("+unionSQL+") income_total", params...).Scan(&header).Error; err != nil {
+	// Pemakaian deposit untuk bayar pesanan ditampilkan sebagai info saja (is_info = 1).
+	// Uangnya sudah dihitung saat top up tunai, jadi tidak dijumlahkan ke total.
+	if metodeID == "" {
+		unionSQL += ` UNION ALL
+		SELECT DATE(dp.dptr_tanggal_dp) as tanggal,
+			CASE WHEN dp.dptr_metode_pembayaran = 'DEPOSIT_KG' THEN 'Pemakaian Deposit Kg' ELSE 'Pemakaian Deposit Rupiah' END as metode_nama,
+			'Info' as metode_kategori,
+			1 as is_info,
+			SUM(dp.dptr_jumlah_dp) as total_harian_per_metode
+		FROM ac_dp_transaksi dp
+		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
+		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+			AND dp.dptr_tanggal_dp BETWEEN ? AND ?
+			AND dp.dptr_metode_pembayaran IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
+		GROUP BY DATE(dp.dptr_tanggal_dp), dp.dptr_metode_pembayaran`
+		params = append(params, outletID, start, end)
+	}
+	if err := s.db.Raw("SELECT COALESCE(SUM(total_harian_per_metode),0) total_income FROM ("+unionSQL+") income_total WHERE is_info = 0", params...).Scan(&header).Error; err != nil {
 		return nil, err
 	}
 	var totalDays int64
@@ -592,6 +612,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		Tanggal      string  `gorm:"column:tanggal"`
 		MetodeNama   string  `gorm:"column:metode_nama"`
 		MetodeKat    string  `gorm:"column:metode_kategori"`
+		IsInfo       int     `gorm:"column:is_info"`
 		TotalNominal float64 `gorm:"column:total_harian_per_metode"`
 	}
 	var rows []rawIncome
@@ -603,6 +624,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 	type DailyBreakdown struct {
 		Nama    string  `json:"nama"`
 		Nominal float64 `json:"nominal"`
+		Info    bool    `json:"info"`
 	}
 	type DailyIncome struct {
 		Tanggal     string           `json:"tanggal"`
@@ -615,8 +637,10 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		if _, ok := dailyMap[r.Tanggal]; !ok {
 			dailyMap[r.Tanggal] = &DailyIncome{Tanggal: r.Tanggal, TotalHarian: 0, Breakdown: []DailyBreakdown{}}
 		}
-		dailyMap[r.Tanggal].TotalHarian += r.TotalNominal
-		dailyMap[r.Tanggal].Breakdown = append(dailyMap[r.Tanggal].Breakdown, DailyBreakdown{Nama: r.MetodeNama, Nominal: r.TotalNominal})
+		if r.IsInfo == 0 {
+			dailyMap[r.Tanggal].TotalHarian += r.TotalNominal
+		}
+		dailyMap[r.Tanggal].Breakdown = append(dailyMap[r.Tanggal].Breakdown, DailyBreakdown{Nama: r.MetodeNama, Nominal: r.TotalNominal, Info: r.IsInfo == 1})
 	}
 	processedDates := make(map[string]bool)
 	for _, r := range rows {
