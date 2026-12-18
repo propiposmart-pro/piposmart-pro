@@ -442,7 +442,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

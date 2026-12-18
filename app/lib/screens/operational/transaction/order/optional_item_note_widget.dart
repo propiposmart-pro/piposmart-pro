@@ -317,7 +317,7 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
                         ),
                       ),
                       TextSpan(
-                        text: '(optional)',
+                        text: '(opsional)',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: AppFont.w400,
@@ -571,7 +571,7 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
                 ),
               ),
               TextSpan(
-                text: '(optional)',
+                text: '(opsional)',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: AppFont.w400,

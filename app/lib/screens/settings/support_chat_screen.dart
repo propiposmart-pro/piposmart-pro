@@ -160,7 +160,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           centerTitle: false,
           titleSpacing: 0,
           leading: IconButton(
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Icons.chevron_left, size: 30),
             onPressed: _showHistory
                 ? () => _select(null)
                 : canReturnToSummary

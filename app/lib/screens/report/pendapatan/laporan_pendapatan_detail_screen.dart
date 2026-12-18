@@ -167,7 +167,7 @@ class _LaporanPendapatanDetailScreenState
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(

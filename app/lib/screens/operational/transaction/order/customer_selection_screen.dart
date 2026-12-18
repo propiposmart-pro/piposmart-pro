@@ -51,7 +51,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
           style: TextStyle(color: Colors.black, fontSize: 16),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         backgroundColor: Colors.white,

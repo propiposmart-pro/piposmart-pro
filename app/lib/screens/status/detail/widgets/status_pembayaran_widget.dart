@@ -118,7 +118,7 @@ class StatusPembayaranWidget extends StatelessWidget {
                   label: 'Total Tagihan',
                   value: 'Rp ${AppHelpers.formatNumber(totalAkhir.round())}',
                   labelBold: true,
-                  valueFontSize: 16,
+                  valueFontSize: 19,
                   valueColor: AppColors.primary,
                 ),
 
@@ -137,7 +137,7 @@ class StatusPembayaranWidget extends StatelessWidget {
                           'Rp ${AppHelpers.formatNumber(sisaBayar.abs().round())}',
                       valueColor: isLunas ? Colors.blue : AppColors.primary,
                       labelBold: true,
-                      valueFontSize: 14,
+                      valueFontSize: 15.5,
                       highlight: !isLunas,
                     ),
                   ],
@@ -149,7 +149,7 @@ class StatusPembayaranWidget extends StatelessWidget {
                     value: 'Rp ${AppHelpers.formatNumber(totalAkhir.round())}',
                     valueColor: AppColors.primary,
                     labelBold: true,
-                    valueFontSize: 14,
+                    valueFontSize: 15.5,
                     highlight: true,
                   ),
                 ],
@@ -179,7 +179,7 @@ class _StatusBadge extends StatelessWidget {
       child: Text(
         status.toUpperCase(),
         style: TextStyle(
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: AppFont.w800,
           color: isLunas ? AppColors.green : AppColors.primary,
           letterSpacing: 0.5,
@@ -202,7 +202,7 @@ class _SummaryRow extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.labelBold = false,
-    this.valueFontSize = 13,
+    this.valueFontSize = 15.5,
     this.highlight = false,
   });
 
@@ -220,15 +220,19 @@ class _SummaryRow extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 14,
                 fontWeight: labelBold ? AppFont.w700 : AppFont.w500,
                 color: labelBold ? Colors.black87 : Colors.grey.shade600,
               ),
             ),
           ),
           Expanded(
-            flex: 4,
-            child: Text(
+            flex: 5,
+            // Angka besar agar mudah dibaca; mengecil sendiri bila tidak muat.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
               value,
               textAlign: TextAlign.end,
               style: TextStyle(
@@ -237,6 +241,7 @@ class _SummaryRow extends StatelessWidget {
                 color:
                     valueColor ?? (labelBold ? Colors.black : Colors.black87),
               ),
+            ),
             ),
           ),
         ],

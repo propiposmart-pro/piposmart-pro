@@ -641,7 +641,7 @@ class _OrderScreenState extends State<OrderScreen> {
         ),
       ),
       leading: IconButton(
-        icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
+        icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
         onPressed: () {
           if (_step > 0) {
             _goToStep(_step - 1);

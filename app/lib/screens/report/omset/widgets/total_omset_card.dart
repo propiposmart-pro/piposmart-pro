@@ -48,18 +48,6 @@ class TotalOmsetCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Positioned(
-                right: -15,
-                bottom: -15,
-                child: Opacity(
-                  opacity: 0.1,
-                  child: Icon(
-                    Icons.wallet_rounded,
-                    size: 140,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(

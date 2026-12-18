@@ -854,7 +854,6 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           bottom: false,
           child: Column(
             children: [
-              const SizedBox(height: 4),
               header,
               search,
               ?birthdayChip,

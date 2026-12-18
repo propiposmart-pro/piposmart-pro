@@ -212,7 +212,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                 icon: const Icon(
                   Icons.chevron_left,
                   color: Colors.black,
-                  size: 28,
+                  size: 30,
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -828,7 +828,7 @@ class _BackButton extends StatelessWidget {
           border: Border.all(color: Colors.grey.shade200),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Icon(Icons.chevron_left, size: 28),
+        child: const Icon(Icons.chevron_left, size: 30),
       ),
     );
   }

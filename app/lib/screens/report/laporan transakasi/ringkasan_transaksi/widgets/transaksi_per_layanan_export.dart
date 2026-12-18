@@ -145,6 +145,7 @@ extension _LayananExport on _TransaksiPerLayananScreenState {
         fileName:
             'transaksi_per_layanan_${ReportExportBuilder.formatFileDate(_startDate)}_sd_${ReportExportBuilder.formatFileDate(_endDate)}.xlsx',
         shareTitle: 'Transaksi Per Layanan $_dateLabel',
+        compact: true,
       );
     } catch (e) {
       if (!mounted) return;

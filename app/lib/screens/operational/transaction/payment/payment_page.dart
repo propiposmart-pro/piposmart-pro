@@ -118,7 +118,7 @@ class _PaymentPageState extends State<PaymentPage> {
                   icon: const Icon(
                     Icons.chevron_left,
                     color: Colors.black,
-                    size: 20,
+                    size: 30,
                   ),
                   onPressed: provider.isLoading
                       ? null

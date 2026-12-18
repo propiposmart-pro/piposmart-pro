@@ -106,7 +106,7 @@ class _NobuQrisPaymentScreenState extends State<NobuQrisPaymentScreen> {
           surfaceTintColor: Colors.white,
           elevation: 0.5,
           leading: IconButton(
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Icons.chevron_left, size: 30),
             onPressed: _handleBack,
           ),
           title: const Text('Pembayaran QRIS'),

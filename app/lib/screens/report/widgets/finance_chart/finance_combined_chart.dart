@@ -29,6 +29,9 @@ class CombinedChart extends StatefulWidget {
 }
 
 class _CombinedChartState extends State<CombinedChart> {
+  /// Titik yang sedang menampilkan nominal (tap sekali, tetap tampil).
+  int? _tipIndex;
+
   double _niceInterval(double range) {
     if (range <= 0) return 1;
     final rough = range / 4;
@@ -106,15 +109,138 @@ class _CombinedChartState extends State<CombinedChart> {
         .where(widget.selectedSeries.contains)
         .toList();
 
+    final bars =
+        <LineChartBarData>[
+              // 1. PROFIT LINE (Primary)
+              LineChartBarData(
+                spots: widget.data
+                    .asMap()
+                    .entries
+                    .map(
+                      (e) => FlSpot(
+                        e.key.toDouble(),
+                        e.value.income - e.value.expense,
+                      ),
+                    )
+                    .toList(),
+                isCurved: true,
+                curveSmoothness: 0.4,
+                color: profitLineColor,
+                barWidth: 3.5,
+                isStrokeCapRound: true,
+                dotData: FlDotData(
+                  show: widget.data.length <= 15,
+                  getDotPainter: (spot, percent, barData, index) =>
+                      FlDotCirclePainter(
+                        radius: 3.5,
+                        color: profitLineColor,
+                        strokeWidth: 1.5,
+                        strokeColor: Colors.white,
+                      ),
+                ),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    colors: [
+                      profitLineColor.withValues(alpha: 0.15),
+                      profitLineColor.withValues(alpha: 0),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+              // 2. INCOME LINE (Secondary)
+              LineChartBarData(
+                spots: widget.data
+                    .asMap()
+                    .entries
+                    .map((e) => FlSpot(e.key.toDouble(), e.value.income))
+                    .toList(),
+                isCurved: true,
+                curveSmoothness: 0.4,
+                color: FinanceChartCard.colorIncome.withValues(alpha: 0.8),
+                barWidth: 2,
+                dotData: const FlDotData(show: false),
+              ),
+              // 2. OMSET LINE (Secondary)
+              LineChartBarData(
+                spots: widget.data
+                    .asMap()
+                    .entries
+                    .map((e) => FlSpot(e.key.toDouble(), e.value.omset))
+                    .toList(),
+                isCurved: true,
+                curveSmoothness: 0.4,
+                color: FinanceChartCard.colorOmset.withValues(alpha: 0.65),
+                barWidth: 2,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    colors: [
+                      FinanceChartCard.colorOmset.withValues(alpha: 0.12),
+                      FinanceChartCard.colorOmset.withValues(alpha: 0),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+              // 3. EXPENSE LINE (Dashed)
+              LineChartBarData(
+                spots: widget.data
+                    .asMap()
+                    .entries
+                    .map((e) => FlSpot(e.key.toDouble(), e.value.expense))
+                    .toList(),
+                isCurved: true,
+                color: FinanceChartCard.colorExpense.withValues(alpha: 0.55),
+                barWidth: 1.5,
+                dashArray: [5, 5],
+                dotData: const FlDotData(show: false),
+              ),
+            ]
+            .asMap()
+            .entries
+            .where(
+              (entry) => widget.selectedSeries.contains(
+                FinanceChartSeries.values[entry.key],
+              ),
+            )
+            .map((entry) => entry.value)
+            .toList();
+
+    final tipSpot = _tipIndex == null || bars.isEmpty
+        ? null
+        : bars.first.spots[_tipIndex!.clamp(0, bars.first.spots.length - 1)];
     return LineChart(
       LineChartData(
+        showingTooltipIndicators: tipSpot == null
+            ? const []
+            : [
+                ShowingTooltipIndicators([LineBarSpot(bars.first, 0, tipSpot)]),
+              ],
         maxY: maxY,
         minY: minY,
         lineTouchData: LineTouchData(
-          handleBuiltInTouches: true,
+          // Tooltip dikendalikan manual: tap sekali menampilkan nominal dan
+          // tetap tampil (tidak perlu tahan jari yang menutupi grafik).
+          handleBuiltInTouches: false,
+          // Tap tidak perlu tepat di titik: titik terdekat langsung dipilih.
+          touchSpotThreshold: 1000,
           touchCallback: (event, response) {
-            if (event is FlPanStartEvent || event is FlTapDownEvent) {
+            if (event is FlTapUpEvent) {
+              final spots = response?.lineBarSpots;
+              final tapped = (spots != null && spots.isNotEmpty)
+                  ? spots.first.spotIndex
+                  : null;
               HapticFeedback.selectionClick();
+              setState(() {
+                _tipIndex = (tapped == null || tapped == _tipIndex)
+                    ? null
+                    : tapped;
+              });
             }
           },
           getTouchedSpotIndicator: (barData, spotIndexes) {
@@ -266,98 +392,7 @@ class _CombinedChartState extends State<CombinedChart> {
           ),
         ),
         borderData: FlBorderData(show: false),
-        lineBarsData:
-            [
-                  // 1. PROFIT LINE (Primary)
-                  LineChartBarData(
-                    spots: widget.data
-                        .asMap()
-                        .entries
-                        .map(
-                          (e) => FlSpot(
-                            e.key.toDouble(),
-                            e.value.income - e.value.expense,
-                          ),
-                        )
-                        .toList(),
-                    isCurved: true,
-                    curveSmoothness: 0.4,
-                    color: profitLineColor,
-                    barWidth: 3.5,
-                    isStrokeCapRound: true,
-                    dotData: FlDotData(
-                      show: widget.data.length <= 15,
-                      getDotPainter: (spot, percent, barData, index) =>
-                          FlDotCirclePainter(
-                            radius: 3.5,
-                            color: profitLineColor,
-                            strokeWidth: 1.5,
-                            strokeColor: Colors.white,
-                          ),
-                    ),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        colors: [
-                          profitLineColor.withValues(alpha: 0.15),
-                          profitLineColor.withValues(alpha: 0),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                  ),
-                  // 2. INCOME LINE (Secondary)
-                  LineChartBarData(
-                    spots: widget.data
-                        .asMap()
-                        .entries
-                        .map((e) => FlSpot(e.key.toDouble(), e.value.income))
-                        .toList(),
-                    isCurved: true,
-                    curveSmoothness: 0.4,
-                    color: FinanceChartCard.colorIncome.withValues(alpha: 0.8),
-                    barWidth: 2,
-                    dotData: const FlDotData(show: false),
-                  ),
-                  // 2. OMSET LINE (Secondary)
-                  LineChartBarData(
-                    spots: widget.data
-                        .asMap()
-                        .entries
-                        .map((e) => FlSpot(e.key.toDouble(), e.value.omset))
-                        .toList(),
-                    isCurved: true,
-                    curveSmoothness: 0.4,
-                    color: FinanceChartCard.colorOmset.withValues(alpha: 0.65),
-                    barWidth: 2,
-                    dotData: const FlDotData(show: false),
-                  ),
-                  // 3. EXPENSE LINE (Dashed)
-                  LineChartBarData(
-                    spots: widget.data
-                        .asMap()
-                        .entries
-                        .map((e) => FlSpot(e.key.toDouble(), e.value.expense))
-                        .toList(),
-                    isCurved: true,
-                    color: FinanceChartCard.colorExpense.withValues(
-                      alpha: 0.55,
-                    ),
-                    barWidth: 1.5,
-                    dashArray: [5, 5],
-                    dotData: const FlDotData(show: false),
-                  ),
-                ]
-                .asMap()
-                .entries
-                .where(
-                  (entry) => widget.selectedSeries.contains(
-                    FinanceChartSeries.values[entry.key],
-                  ),
-                )
-                .map((entry) => entry.value)
-                .toList(),
+        lineBarsData: bars,
       ),
     );
   }

@@ -55,7 +55,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: darkColor, size: 18),
+          icon: const Icon(Icons.chevron_left, color: darkColor, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

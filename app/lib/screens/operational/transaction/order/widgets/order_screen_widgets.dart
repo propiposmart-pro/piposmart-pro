@@ -319,7 +319,12 @@ extension _OrderScreenWidgets on _OrderScreenState {
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _handleQuickAdd(trxProvider, category, product),
+        onTap: selected
+            ? () => CustomToast.show(
+                context,
+                message: '${product.name} sudah dipilih',
+              )
+            : () => _handleQuickAdd(trxProvider, category, product),
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -395,6 +400,15 @@ extension _OrderScreenWidgets on _OrderScreenState {
     ServiceCategory category,
     ServiceProduct product,
   ) async {
+    // Satu layanan cepat hanya boleh ditambahkan sekali; klik berikutnya
+    // tidak menambah jumlah cucian.
+    final alreadyInCart = trxProvider.cartItems.any(
+      (i) => i.productId == product.id,
+    );
+    if (alreadyInCart) {
+      CustomToast.show(context, message: '${product.name} sudah dipilih');
+      return;
+    }
     HapticFeedback.selectionClick();
     final defaultQty =
         (product.minimalOrder != null && product.minimalOrder! > 0)
@@ -754,7 +768,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
                     ),
                   ),
                   TextSpan(
-                    text: '(optional)',
+                    text: '(opsional)',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: AppFont.w400,

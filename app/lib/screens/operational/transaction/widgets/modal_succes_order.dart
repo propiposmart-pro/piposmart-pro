@@ -506,6 +506,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
           _buildDetailRow(
             'Nama Customer',
             '#${widget.customerId.padLeft(3, '0')} | ${widget.customerName}',
+            wrapValue: true,
           ),
           _buildOrderItems(),
           _buildDetailRow('Parfume', widget.perfume),
@@ -631,7 +632,12 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, {Color? valueColor}) {
+  Widget _buildDetailRow(
+    String label,
+    String value, {
+    Color? valueColor,
+    bool wrapValue = false,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -650,19 +656,28 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         const SizedBox(width: 16),
         Expanded(
           flex: 5,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Text(
-              value,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: 13,
-                color: valueColor ?? Colors.black87,
-              ),
-            ),
-          ),
+          child: wrapValue
+              ? Text(
+                  value,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: valueColor ?? Colors.black87,
+                  ),
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: valueColor ?? Colors.black87,
+                    ),
+                  ),
+                ),
         ),
       ],
     );

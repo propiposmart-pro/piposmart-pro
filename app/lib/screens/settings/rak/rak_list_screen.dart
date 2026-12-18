@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,7 +8,6 @@ import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/auth_storage.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
-import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/management_ui.dart';
@@ -90,7 +90,11 @@ class _RakListScreenState extends State<RakListScreen> {
             if (_isLoading)
               const ManagementListSkeleton(showSearch: false, itemCount: 4)
             else if (_items.isEmpty)
-              _RakEmpty(message: _error ?? 'Belum ada data rak')
+              EmptyStateWidget(
+                imagePath: MascotAssets.emptyRak,
+                imageWidth: 200,
+                message: _error ?? 'Belum ada data rak',
+              )
             else
               for (final item in _items)
                 ManagementCard(
@@ -288,34 +292,3 @@ class _RakFormDialogState extends State<_RakFormDialog> {
 }
 
 /// Tampilan kosong untuk daftar rak, memakai maskot rak kosong.
-class _RakEmpty extends StatelessWidget {
-  final String message;
-  const _RakEmpty({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 40),
-      child: Center(
-        child: Column(
-          children: [
-            AppAssetImage(
-              MascotAssets.emptyRak,
-              width: 160,
-              height: 160,
-              fit: BoxFit.contain,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              message,
-              style: const TextStyle(
-                color: AppPalette.muted,
-                fontWeight: AppFont.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

@@ -382,7 +382,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
         ),
         title: const Text(
           'Laporan Pendapatan',

@@ -93,7 +93,7 @@ class _RakSelectorState extends State<RakSelector> {
                   style: TextStyle(fontSize: 14, fontWeight: AppFont.w800),
                 ),
                 TextSpan(
-                  text: ' (optional)',
+                  text: ' (opsional)',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: AppFont.w400,

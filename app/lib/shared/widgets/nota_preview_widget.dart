@@ -196,8 +196,9 @@ class NotaPreviewWidget extends StatelessWidget {
         orderStatus == 'finished';
 
     // ── Status banner (prioritas selesai > status bayar) ──
+    final lunasDate = isLunas ? NotaTextBuilder.lunasDateText(snapshot) : null;
     final statusBayarLabel = isLunas
-        ? 'LUNAS'
+        ? (lunasDate == null ? 'LUNAS' : 'LUNAS $lunasDate')
         : isBelumLunasWithoutDP
         ? 'BELUM LUNAS'
         : 'DP / BELUM LUNAS';
@@ -538,7 +539,7 @@ class NotaPreviewWidget extends StatelessWidget {
                   ),
                 ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               const Divider(height: 1),
               const SizedBox(height: 8),
 
@@ -562,7 +563,7 @@ class NotaPreviewWidget extends StatelessWidget {
 
               // Ruang aman agar footer tidak menempel/terpotong di batas bawah
               // preview maupun hasil gambar nota.
-              const SizedBox(height: 24),
+              const SizedBox(height: 44),
             ],
           ),
         ),

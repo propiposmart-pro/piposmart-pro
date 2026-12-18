@@ -376,7 +376,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.maybePop(context),
         ),
         title: const Text(
@@ -509,20 +509,6 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -15,
-            bottom: -15,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.1,
-                child: Icon(
-                  Icons.payments_rounded,
-                  size: 140,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
           Column(
             children: [
               Padding(

@@ -271,7 +271,7 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
               icon: const Icon(
                 Icons.chevron_left,
                 color: Colors.black87,
-                size: 28,
+                size: 30,
               ),
               onPressed: () => Navigator.pop(context),
             ),

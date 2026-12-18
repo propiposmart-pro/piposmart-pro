@@ -66,8 +66,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _selectedUnit = _displayUnitLabel(p.unit);
     if (_selectedUnit == _lainnyaUnit) _customUnitController.text = p.unit;
     _selectedDurationUnit = p.durationUnit;
-    _selectedIcon =
-        resolveLayananIconFileName(p.iconPath) ?? defaultLayananAssetFileName;
+    _selectedIcon = resolveLayananIconFileName(p.iconPath) ?? '';
 
     // Set selected priority label based on integer value
     _selectedPriorityLabel = _priorityOptions.entries
@@ -561,9 +560,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
       minimalOrder: minimalOrder,
       duration: int.tryParse(_durationController.text) ?? 1,
       durationUnit: _selectedDurationUnit,
-      iconPath: resolveLayananIconPath(
-        _selectedIcon.isEmpty ? defaultLayananAssetFileName : _selectedIcon,
-      ),
+      // Tanpa icon yang dipilih: simpan kosong, jangan diisi icon bawaan.
+      iconPath: _selectedIcon.isEmpty
+          ? ''
+          : resolveLayananIconPath(_selectedIcon),
       priority: _priorityOptions[_selectedPriorityLabel] ?? 0,
     );
 

@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/setting_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/update/app_update_service.dart';
 
 class TentangKamiPage extends StatelessWidget {
   // Kontak bawaan (dari Piposmart lama), dipakai jika pengaturan server kosong.
@@ -17,7 +18,7 @@ class TentangKamiPage extends StatelessWidget {
   static const _defaultInstagram = '@piposmart';
   static const _defaultFacebook = 'Piposmart Indonesia';
   static const _defaultEmail = 'support@piposmartlaundry.com';
-  static const _defaultWebsite = 'www.piposmartlaundry.com';
+  static const _defaultWebsite = 'https://www.piposmart.com';
   static final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
 
   static String _pick(String? value, String fallback) =>
@@ -114,7 +115,7 @@ class TentangKamiPage extends StatelessWidget {
                               icon: const Icon(
                                 Icons.chevron_left,
                                 color: Colors.white,
-                                size: 28,
+                                size: 30,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -197,7 +198,7 @@ class TentangKamiPage extends StatelessWidget {
                         if (whatsapp != null && whatsapp.isNotEmpty) ...[
                           _contactItem(
                             iconWidget: _brandIcon(FontAwesomeIcons.whatsapp),
-                            text: whatsapp,
+                            text: 'Customer Service · $whatsapp',
                             onTap: () => _launchWhatsApp(whatsapp),
                           ),
                           const SizedBox(height: 12),
@@ -342,9 +343,9 @@ class TentangKamiPage extends StatelessWidget {
                           const SizedBox(height: 12),
                           InkWell(
                             onTap: () {
-                              if (playstore != null && playstore.isNotEmpty) {
-                                _launchUrl(playstore);
-                              }
+                              // Pakai pengaturan server bila ada; jika kosong,
+                              // otomatis ke halaman aplikasi di Play Store.
+                              AppUpdateService.launchStore(playstore);
                             },
                             borderRadius: BorderRadius.circular(24),
                             child: Container(

@@ -310,7 +310,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
           elevation: 0,
           centerTitle: true,
           leading: IconButton(
-            icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
+            icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
@@ -398,8 +398,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        centerTitle: false,
-        titleSpacing: 0,
+        centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.maybePop(context),
           icon: const Icon(Icons.chevron_left_rounded, size: 30),

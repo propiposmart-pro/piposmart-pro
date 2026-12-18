@@ -30,7 +30,7 @@ abstract final class MascotAssets {
   static const emptySearch = 'assets/no-data/empty_search_mascot.webp';
   static const emptyNotifikasi = 'assets/no-data/empty_notifikasi.webp';
   static const emptyPegawai = 'assets/no-data/empty_pegawai.webp';
-  static const emptyPayroll = 'assets/no-data/empty_payroll_mascot.png';
+  static const emptyPayroll = 'assets/no-data/empty_payroll_mascot.webp';
   static const emptyParfum = 'assets/no-data/empty_parfum_mascot.webp';
   static const emptyDiskon = 'assets/no-data/empty_diskon_mascot.webp';
   static const emptyKategori = 'assets/no-data/empty_kategori_mascot.webp';

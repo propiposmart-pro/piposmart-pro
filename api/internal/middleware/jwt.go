@@ -4,6 +4,7 @@ package middleware
 import (
 	"errors"
 	"fmt"
+	"gorm.io/gorm"
 	"log"
 	"net/http"
 	"piposmart/internal/config"
@@ -176,6 +177,15 @@ func JWTAuth() gin.HandlerFunc {
 
 		if claims.ActorType == "pegawai" && PegawaiSessionStateChecker != nil {
 			state, err := PegawaiSessionStateChecker(claims.ActorID)
+			// Gangguan baca database bukan alasan memutus sesi pegawai.
+			if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+				log.Printf("auth:jwt pegawai state lookup failed actor=%s err=%v", claims.ActorID, err)
+				c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
+					"status":  false,
+					"message": "Server sedang sibuk. Silakan coba lagi.",
+				})
+				return
+			}
 			if err != nil || state.Status != 1 || state.Deleted {
 				log.Printf(
 					"auth:jwt unauthorized reason=employee_inactive_or_deleted method=%s path=%s ip=%s actor=%s status=%d deleted=%t err=%v",

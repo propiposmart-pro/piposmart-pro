@@ -145,7 +145,7 @@ class _NotaLogoCropScreenState extends State<_NotaLogoCropScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
           onPressed: _isCropping ? null : () => Navigator.pop(context),
         ),
         title: const Text(

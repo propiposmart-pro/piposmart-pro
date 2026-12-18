@@ -4,7 +4,7 @@ import 'package:piposmart_pro/providers/permission_provider.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/screens/settings/printer/kelolah_permission.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
-import 'package:piposmart_pro/shared/widgets/send_nota_bottom_sheet.dart';
+import 'package:piposmart_pro/shared/widgets/send_nota_image.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -94,18 +94,14 @@ class DetailBottomNavWidget extends StatelessWidget {
 
     onExternalNavigation?.call();
 
-    await showModalBottomSheet(
+    // Selalu kirim Struk Digital (gambar invoice + pesan), bukan teks.
+    await SendNotaImage.share(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => SendNotaBottomSheet(
-        hostContext: context,
-        snapshot: trx.toJson(),
-        customer: trx.customer,
-        nota: nota,
-        isBusiness: isBusiness,
-      ),
+      snapshot: trx.toJson(),
+      customer: trx.customer,
+      nota: nota,
+      isBusiness: isBusiness,
+      directToWhatsApp: true,
     );
 
     if (!context.mounted) return;

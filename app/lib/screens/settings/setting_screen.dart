@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
+import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/subscription_provider.dart';
@@ -132,21 +134,9 @@ class _SettingScreenState extends State<SettingScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
-        titleSpacing: 25,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 184,
-              height: 52,
-              child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-                fit: BoxFit.contain,
-                alignment: Alignment.centerLeft,
-              ),
-            ),
-          ],
-        ),
+        titleSpacing: HeaderBrandLogo.leftInset,
+        toolbarHeight: HeaderBrandLogo.rowHeight,
+        title: const HeaderBrandLogo(),
       ),
       // Pertahankan konten saat refresh background agar halaman tidak
       // berkedip dari skeleton ke layout utama setiap kali provider refresh.
@@ -324,7 +314,8 @@ class _SettingScreenState extends State<SettingScreen> {
                     ),
                     const SizedBox(height: 20),
                     _buildLogoutButton(context),
-                    const SizedBox(height: 20),
+                    // Ruang aman: navbar + tombol Scan QR yang menjorok ke atas.
+                    SizedBox(height: navBarHeight(context) + 64),
                   ],
                 ),
               ),
@@ -404,16 +395,38 @@ class _SettingScreenState extends State<SettingScreen> {
         decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 26,
-              backgroundColor: AppPalette.primary.withValues(alpha: 0.12),
-              child: Text(
-                initial,
-                style: const TextStyle(
-                  color: AppPalette.primary,
-                  fontSize: 20,
-                  fontWeight: AppFont.w900,
+            // Logo default: logo Piposmart Pro (inisial nama jika gagal muat).
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              clipBehavior: Clip.antiAlias,
+              // File logo punya banyak ruang putih; diperbesar agar penuh.
+              // Badge PRO di pojok kanan atas harus tetap masuk lingkaran,
+              // jadi diperbesar sedikit dan digeser ke kiri agar seimbang.
+              child: Transform.translate(
+                offset: const Offset(-2.5, 0),
+                child: Transform.scale(
+                scale: 1.15,
+                child: Image.asset(
+                'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
+                fit: BoxFit.cover,
+                cacheWidth: 160,
+                errorBuilder: (_, _, _) => Center(
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      color: AppPalette.primary,
+                      fontSize: 20,
+                      fontWeight: AppFont.w900,
+                    ),
+                  ),
                 ),
+              ),
+              ),
               ),
             ),
             const SizedBox(width: 14),
@@ -612,7 +625,11 @@ class _SettingScreenState extends State<SettingScreen> {
             vertical: 4,
           ),
           leading: leadingIcon ?? _buildLeadingIcon(iconPath),
-          title: Text(title, style: _menuTitleStyle(context)),
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(title, maxLines: 1, style: _menuTitleStyle(context)),
+          ),
           subtitle: Text(sub, style: _menuSubtitleStyle(context)),
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,

@@ -82,6 +82,9 @@ class NotaTextBuilder {
   }
 
   /// Tanggal pembayaran terakhir (format dd/MM/yyyy HH:mm) untuk keterangan LUNAS.
+  /// Tanggal pelunasan (dd/MM/yyyy HH:mm) untuk ditampilkan di samping LUNAS.
+  static String? lunasDateText(Map snapshot) => _lunasDateText(snapshot);
+
   static String? _lunasDateText(Map snapshot) {
     final history =
         snapshot['payment_history_full'] as List? ??
@@ -418,7 +421,7 @@ class NotaTextBuilder {
       final satuan = (d['dtr_satuan'] ?? d['satuan'] ?? '').toString();
       final subtotal = _toDouble(d['dtr_subtotal'] ?? d['subtotal']);
       final unit = qty == 0 ? 0.0 : subtotal / qty;
-      final qtyStr = qty % 1 == 0 ? qty.toStringAsFixed(1) : qty.toString();
+      final qtyStr = qty % 1 == 0 ? qty.toInt().toString() : qty.toString().replaceAll('.', ',');
       out.writeln(name);
       final durasi = d['duration'] ?? d['durasi'] ?? d['dtr_durasi'];
       final durasiSatuan =

@@ -182,6 +182,15 @@ class PaymentBottomButton extends StatelessWidget {
 
   Future<void> _handlePayment(BuildContext context) async {
     final trxProvider = context.read<TransactionProvider>();
+    // Validasi data pesanan (termasuk alamat jemput/antar) dulu, sebelum
+    // dialog kembalian atau proses pembuatan pesanan dijalankan.
+    if (!trxProvider.isLunasMode) {
+      final orderError = trxProvider.validateOrderData();
+      if (orderError != null) {
+        CustomToast.show(context, message: orderError, isError: true);
+        return;
+      }
+    }
     final isPaymentFeatureActive =
         context.read<AppProvider>().outlet?.isMetodePembayaran == 1;
     final selectedMethod = trxProvider.selectedPaymentMethod;

@@ -224,7 +224,13 @@ class ReportExportBuilder {
     return null;
   }
 
-  static Uint8List buildExcel(ReportPdfDocument documentData) {
+  /// [compact]: sheet rapat untuk tabel sederhana (mis. Ringkasan Per Layanan).
+  /// Jumlah kolom mengikuti tabel (tidak dipaksa minimal 6), lebar kolom
+  /// khusus, dan isi tabel rata tengah.
+  static Uint8List buildExcel(
+    ReportPdfDocument documentData, {
+    bool compact = false,
+  }) {
     final excel = Excel.createExcel();
     const defaultSheetName = 'Sheet1';
     final sheetName = _sanitizeSheetName(documentData.title);
@@ -237,13 +243,15 @@ class ReportExportBuilder {
       0,
       (max, table) => table.headers.length > max ? table.headers.length : max,
     );
-    final totalColumns = maxTableColumns >= 6 ? maxTableColumns : 6;
+    final totalColumns = compact
+        ? (maxTableColumns > 0 ? maxTableColumns : 1)
+        : (maxTableColumns >= 6 ? maxTableColumns : 6);
     final lastColumnIndex = totalColumns - 1;
 
     for (var i = 0; i < totalColumns; i++) {
       sheet.setColumnWidth(
         i,
-        _columnWidthFor(i, documentData.tables, totalColumns),
+        _columnWidthFor(i, documentData.tables, totalColumns, compact: compact),
       );
     }
 
@@ -301,7 +309,7 @@ class ReportExportBuilder {
     final bodyStyle = CellStyle(
       fontSize: 10,
       fontColorHex: ExcelColor.fromHexString('FF2A211F'),
-      horizontalAlign: HorizontalAlign.Left,
+      horizontalAlign: compact ? HorizontalAlign.Center : HorizontalAlign.Left,
       verticalAlign: VerticalAlign.Center,
       textWrapping: TextWrapping.WrapText,
       leftBorder: _thinBorder('FFEFE6E8'),
@@ -1212,8 +1220,14 @@ class ReportExportBuilder {
   static double _columnWidthFor(
     int index,
     List<ReportPdfTable> tables,
-    int totalColumns,
-  ) {
+    int totalColumns, {
+    bool compact = false,
+  }) {
+    if (compact) {
+      // Layanan | Kategori | Pesanan | Qty | Harga
+      const compactWidths = [30.0, 20.0, 14.0, 14.0, 20.0];
+      return index < compactWidths.length ? compactWidths[index] : 16;
+    }
     final hasWideTransactionTable = tables.any(
       (table) =>
           table.headers.length >= 8 ||

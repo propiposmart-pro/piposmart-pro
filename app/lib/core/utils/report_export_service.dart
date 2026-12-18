@@ -131,9 +131,11 @@ class ReportExportService {
     required ReportPdfDocument document,
     required String fileName,
     required String shareTitle,
+    bool compact = false,
   }) async {
     final bytes = ReportExportBuilder.buildExcel(
       _withOutlet(context, document),
+      compact: compact,
     );
     final directory = await _resolveExportDirectory();
     final file = File('${directory.path}/$fileName');

@@ -418,7 +418,7 @@ class _TutorialScreenState extends State<TutorialScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, size: 22, color: Colors.black),
+          icon: const Icon(Icons.chevron_left, size: 30, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -602,7 +602,12 @@ class _TutorialScreenState extends State<TutorialScreen>
     if (videos.isEmpty) return _buildEmptyState('Video tidak ditemukan');
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: videos.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) => _buildVideoCard(videos[index]),
@@ -744,7 +749,12 @@ class _TutorialScreenState extends State<TutorialScreen>
     if (guides.isEmpty) return _buildEmptyState('Panduan tidak ditemukan');
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: guides.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) => _buildGuideCard(guides[index]),
@@ -861,7 +871,12 @@ class _TutorialScreenState extends State<TutorialScreen>
     if (faqs.isEmpty) return _buildEmptyState('FAQ tidak ditemukan');
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        28 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: faqs.length,
       separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) => _buildFaqCard(faqs[index]),

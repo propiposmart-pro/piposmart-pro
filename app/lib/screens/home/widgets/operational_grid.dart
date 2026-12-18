@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'dart:math' as math;
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
@@ -211,6 +212,13 @@ class MenuLainnyaController {
   static final GlobalKey sheetKey = GlobalKey();
 
   static OverlayEntry? _dismissEntry;
+  static OverlayState? _overlay;
+
+  /// Lepas lapisan ketuk-untuk-tutup saat pindah halaman, supaya tidak
+  /// menutupi (dan menelan ketukan di) halaman baru.
+  static void _detachDismiss() {
+    if (_dismissEntry?.mounted ?? false) _dismissEntry!.remove();
+  }
 
   /// Menyiapkan isi sheet sebelum dibuka, supaya ikon sudah termuat.
   static void _prepare(List<_HomeMenu> menus, VoidCallback? onNavigate) {
@@ -233,15 +241,22 @@ class MenuLainnyaController {
           right: 0,
           top: 0,
           height: top ?? MediaQuery.sizeOf(context).height,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: close,
+          // Hanya aktif saat beranda yang tampil, supaya tidak pernah
+          // menelan ketukan di halaman lain (mis. Inventory, Pusat Bantuan).
+          child: _HomeOnlyHitTest(
+            isActive: () =>
+                context.mounted && (ModalRoute.of(context)?.isCurrent ?? false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: close,
+            ),
           ),
         ),
       ),
     );
     _dismissEntry = entry;
-    Overlay.of(context).insert(entry);
+    _overlay = Overlay.of(context);
+    _overlay!.insert(entry);
   }
 
   static void close() => isOpen.value = false;
@@ -249,7 +264,13 @@ class MenuLainnyaController {
   /// Dipanggil saat halaman menu ditutup (back). Sheet yang masih terbuka
   /// langsung ditampilkan penuh lagi, tanpa animasi.
   static final ValueNotifier<int> returnTick = ValueNotifier<int>(0);
-  static void restoreAfterReturn() => returnTick.value++;
+  static void restoreAfterReturn() {
+    final entry = _dismissEntry;
+    if (isOpen.value && entry != null && !entry.mounted) {
+      _overlay?.insert(entry);
+    }
+    returnTick.value++;
+  }
 
   /// Tutup tanpa animasi, dipakai saat menu dipilih. Animasi tutup tidak
   /// berjalan saat halaman baru menutupi beranda, sehingga sheet bisa tetap
@@ -263,7 +284,7 @@ class MenuLainnyaController {
   /// Dipanggil layer setelah animasi tutup selesai.
   static void _finishClose() {
     sheetTop.value = null;
-    _dismissEntry?.remove();
+    _detachDismiss();
     _dismissEntry = null;
   }
 
@@ -432,8 +453,9 @@ class _MenuLainnyaLayerState extends State<MenuLainnyaLayer>
                                         padding: EdgeInsets.zero,
                                         physics:
                                             const NeverScrollableScrollPhysics(),
-                                        crossAxisCount: 3,
-                                        mainAxisSpacing: 8,
+                                        // Sama dengan grid Menu Utama (4 kolom).
+                                        crossAxisCount: 4,
+                                        mainAxisSpacing: 6,
                                         crossAxisSpacing: 12,
                                         mainAxisExtent: _menuTileExtent(
                                           context,
@@ -482,6 +504,7 @@ class _MenuTile extends StatelessWidget {
     if (menu.onTap != null) {
       menu.onTap!();
     } else if (menu.route != null) {
+      MenuLainnyaController._detachDismiss();
       Navigator.pushNamed(
         context,
         menu.route!,
@@ -613,4 +636,31 @@ double _menuIconScale(String icon) {
   };
   final name = icon.split('/').last;
   return scales[name] ?? 1.0;
+}
+
+/// Meneruskan ketukan ke [child] hanya bila [isActive] bernilai true.
+class _HomeOnlyHitTest extends SingleChildRenderObjectWidget {
+  final bool Function() isActive;
+  const _HomeOnlyHitTest({required this.isActive, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHomeOnlyHitTest(isActive);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHomeOnlyHitTest renderObject,
+  ) {
+    renderObject.isActive = isActive;
+  }
+}
+
+class _RenderHomeOnlyHitTest extends RenderProxyBox {
+  _RenderHomeOnlyHitTest(this.isActive);
+  bool Function() isActive;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      isActive() && super.hitTest(result, position: position);
 }

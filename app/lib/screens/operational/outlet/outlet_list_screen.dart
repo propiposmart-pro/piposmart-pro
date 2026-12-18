@@ -66,7 +66,7 @@ class _OutletListScreenState extends State<OutletListScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
       ),

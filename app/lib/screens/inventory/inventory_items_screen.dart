@@ -162,7 +162,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.chevron_left, size: 20),
+            icon: const Icon(Icons.chevron_left, size: 30),
             color: AppPalette.ink,
           ),
           Expanded(

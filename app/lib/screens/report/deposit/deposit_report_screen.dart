@@ -260,7 +260,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.maybePop(context),
         ),
         title: const Text(

@@ -111,7 +111,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
             icon: const Icon(
               Icons.chevron_left,
               color: AppPalette.ink,
-              size: 20,
+              size: 30,
             ),
             onPressed: () {
               if (workLog.selectedStage != null) {

@@ -39,11 +39,20 @@ class _AddOutletScreenState extends State<AddOutletScreen>
   String? _selectedDistrict;
 
   // Data tambahan dari pendaftaran
-  static const _businessLocationOptions = ['Ruko', 'Rumah', 'Kios'];
+  static const _businessLocationOptions = [
+    'Ruko',
+    'Rumah',
+    'Kios',
+    'Apartemen',
+    'Industrial',
+    'Pabrik',
+  ];
   static const _businessCapitalOptions = [
     'Rp20 juta - Rp50 juta',
     'Rp50 juta - Rp80 juta',
-    'Di atas Rp100 juta',
+    'Rp100 juta - Rp200 juta',
+    'Rp250 juta - Rp500 juta',
+    'Di atas Rp500 juta',
   ];
   static const _employeeCountOptions = [
     '1 orang',
@@ -327,7 +336,11 @@ class _AddOutletScreenState extends State<AddOutletScreen>
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Color(0xFF111827)),
+          icon: const Icon(
+            Icons.chevron_left,
+            color: Color(0xFF111827),
+            size: 30,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

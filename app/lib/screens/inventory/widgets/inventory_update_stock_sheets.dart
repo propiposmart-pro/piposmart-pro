@@ -174,7 +174,7 @@ extension _InventoryUpdateStockScreenSheets
                   style: IconButton.styleFrom(
                     backgroundColor: const Color(0xFFF5F6F8),
                   ),
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(Icons.chevron_left, size: 30),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(

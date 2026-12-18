@@ -159,7 +159,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 20),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(

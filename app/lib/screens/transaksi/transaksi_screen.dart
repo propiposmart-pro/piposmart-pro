@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/providers/auth_provider.dart';
+import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -16,6 +18,7 @@ import '../../providers/app_provider.dart';
 import '../../shared/widgets/currency_formatter.dart';
 import '../../shared/widgets/custom_toast.dart';
 import '../../shared/widgets/app_shimmer.dart';
+import '../home/widgets/custom_buttom_nav.dart' show navBarHeight;
 import '../status/detail/detail_orderan_sereen.dart';
 import '../status/status_pesanan_screen.dart' show statusScanRequest;
 import '../status/widgets/qr_scanner_screen.dart' show decodeScannedNotaCode;
@@ -454,8 +457,19 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
     _reload();
   }
 
+  bool get _canUpdateStatus =>
+      context.read<AuthProvider>().canAccess('transaksi', 'update_status');
+
   Future<void> _changeStatus(List<_Order> orders) async {
     if (orders.isEmpty) return;
+    if (!_canUpdateStatus) {
+      CustomToast.show(
+        context,
+        message: 'Akun ini tidak punya akses Ubah status transaksi.',
+        isError: true,
+      );
+      return;
+    }
     final statuses = orders.map((o) => o.status).toSet();
     if (statuses.length > 1) {
       CustomToast.show(
@@ -466,22 +480,35 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       return;
     }
     final current = statuses.first;
-    final result = await showModalBottomSheet<(String, String)>(
+    await showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _ChangeStatusSheet(
-        count: orders.length,
-        current: current,
-        allowed: _allowedNext(current, _skipProses),
-        anyPaid: orders.any((o) => o.dibayar > 0),
-        statuses: _skipProses
-            ? const ['Diterima', 'Selesai', 'Batal']
-            : const ['Diproses', 'Siap Diambil', 'Selesai', 'Batal'],
+      builder: (dctx) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        child: _ChangeStatusSheet(
+          count: orders.length,
+          current: current,
+          allowed: _allowedNext(current, _skipProses),
+          anyPaid: orders.any((o) => o.dibayar > 0),
+          statuses: _skipProses
+              ? const ['Diterima', 'Selesai', 'Batal']
+              : const ['Diproses', 'Siap Diambil', 'Selesai', 'Batal'],
+          onClose: () => Navigator.pop(dctx),
+          onConfirm: (next, alasan) {
+            Navigator.pop(dctx);
+            _applyStatus(orders, next, alasan);
+          },
+        ),
       ),
     );
-    if (result == null || !mounted) return;
-    final (next, alasan) = result;
+  }
+
+  Future<void> _applyStatus(
+    List<_Order> orders,
+    String next,
+    String alasan,
+  ) async {
     try {
       final res = await ApiClient.patch(
         '/status/update',
@@ -531,7 +558,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       centerTitle: false,
       titleSpacing: 0,
       leading: IconButton(
-        icon: const Icon(Icons.chevron_left, color: AppPalette.ink),
+        icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
         onPressed: () {
           if (_searching) {
             setState(() => _searching = false);
@@ -609,7 +636,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
           Container(
             padding: EdgeInsets.fromLTRB(
               16,
-              MediaQuery.paddingOf(context).top + 12,
+              MediaQuery.paddingOf(context).top,
               16,
               12,
             ),
@@ -621,16 +648,19 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
-                  SizedBox(
-                    width: 160,
-                    height: 40,
-                    child: Image.asset(
-                      'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-                      fit: BoxFit.contain,
-                      alignment: Alignment.centerLeft,
+                  // Baris logo setinggi AppBar & sejajar kiri 20, sama dengan
+                  // tab Status dan Akun supaya logo tidak loncat.
+                  Transform.translate(
+                    offset: const Offset(HeaderBrandLogo.leftInset - 16, 0),
+                    child: const SizedBox(
+                      height: HeaderBrandLogo.rowHeight,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: HeaderBrandLogo(),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                 ],
                 Padding(
                   padding: EdgeInsets.zero,
@@ -747,7 +777,20 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
           Expanded(child: _buildList()),
         ],
       ),
-      bottomNavigationBar: _selecting ? _buildSelectBar() : null,
+      // Bar melayang di atas daftar (tanpa latar abu-abu di bawahnya).
+      bottomSheet: _selecting
+          ? TweenAnimationBuilder<double>(
+              key: const ValueKey('select-bar'),
+              tween: Tween(begin: 1, end: 0),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, child) => FractionalTranslation(
+                translation: Offset(0, v),
+                child: child,
+              ),
+              child: _buildSelectBar(),
+            )
+          : null,
     );
   }
 
@@ -833,7 +876,12 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                   order: o,
                   selecting: _selecting,
                   selected: _selected.contains(o.id),
-                  canChange: _allowedNext(o.status, _skipProses).isNotEmpty,
+                  canChange:
+                      context.watch<AuthProvider>().canAccess(
+                        'transaksi',
+                        'update_status',
+                      ) &&
+                      _allowedNext(o.status, _skipProses).isNotEmpty,
                   onTap: () => _selecting ? _toggle(o) : _openDetail(o),
                   onChange: () => _changeStatus([o]),
                   onDetail: () => _openDetail(o),
@@ -856,89 +904,99 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
   Widget _buildSelectBar() {
     final selectable = _selectable;
     final all = selectable.isNotEmpty && _selected.length == selectable.length;
+    final hasSelection = _selected.isNotEmpty;
+    // Naik di atas navbar bawah (yang digambar oleh layar utama).
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 12,
-            offset: Offset(0, -2),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          // Ruang bawah supaya tombol tidak tertutup tombol Scan QR navbar.
-          padding: const EdgeInsets.fromLTRB(8, 8, 16, 44),
-          child: Row(
-            children: [
-              Checkbox(
-                value: all,
-                activeColor: AppPalette.primary,
-                onChanged: (_) => setState(() {
-                  if (all) {
-                    _selected.clear();
-                  } else {
-                    _selected
-                      ..clear()
-                      ..addAll(selectable.map((o) => o.id));
-                  }
-                }),
+      color: Colors.white,
+      padding: EdgeInsets.only(bottom: navBarHeight(context) - 8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          border: Border(top: BorderSide(color: Color(0xFFEEF0F4))),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x14000000),
+              blurRadius: 12,
+              offset: Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Tutup',
+              visualDensity: VisualDensity.compact,
+              onPressed: _toggleSelecting,
+              icon: const Icon(Icons.close_rounded, color: AppPalette.ink),
+            ),
+            Expanded(
+              child: Text(
+                hasSelection ? '${_selected.length} dipilih' : 'Pilih',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w700,
+                  color: AppPalette.ink,
+                ),
               ),
-              Flexible(
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: selectable.isEmpty
+                  ? null
+                  : () => setState(() {
+                      if (all) {
+                        _selected.clear();
+                      } else {
+                        _selected
+                          ..clear()
+                          ..addAll(selectable.map((o) => o.id));
+                      }
+                    }),
+              child: Text(
+                all ? 'Lepas' : 'Semua',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: AppFont.w600,
+                  color: AppPalette.muted,
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppPalette.primary,
+                disabledBackgroundColor: const Color(0xFFEDEFF3),
+                disabledForegroundColor: AppPalette.muted,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: hasSelection
+                  ? () => _changeStatus(
+                      _orders.where((o) => _selected.contains(o.id)).toList(),
+                    )
+                  : null,
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Text(
-                  _selected.isEmpty ? 'Semua' : '${_selected.length} dipilih',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: AppFont.w600,
-                    color: AppPalette.ink,
-                  ),
+                  'Ganti Status',
+                  style: TextStyle(fontSize: 12.5, fontWeight: AppFont.w700),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppPalette.ink,
-                    side: const BorderSide(color: Color(0xFFDDE2E8)),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: AppFont.w700,
-                    ),
-                  ),
-                  onPressed: _toggleSelecting,
-                  child: const Text('BATAL'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.primary,
-                    disabledBackgroundColor: const Color(0xFFE5E8EC),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: AppFont.w700,
-                    ),
-                  ),
-                  onPressed: _selected.isEmpty
-                      ? null
-                      : () => _changeStatus(
-                          _orders
-                              .where((o) => _selected.contains(o.id))
-                              .toList(),
-                        ),
-                  child: const Text('GANTI STATUS'),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

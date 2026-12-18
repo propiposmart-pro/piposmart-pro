@@ -17,10 +17,17 @@ type RegisterController struct {
 }
 
 var (
-	allowedBusinessLocations = []string{"Ruko", "Rumah", "Kios"}
-	allowedBusinessCapitals  = []string{"Rp20 juta - Rp50 juta", "Rp50 juta - Rp80 juta", "Di atas Rp100 juta"}
-	allowedEmployeeCounts    = []string{"1 orang", "2 orang", "Lebih dari 3 orang"}
-	allowedMachineCounts     = []string{"2 unit", "4 unit", "6 unit", "Lebih dari 6 unit"}
+	allowedBusinessLocations = []string{"Ruko", "Rumah", "Kios", "Apartemen", "Industrial", "Pabrik"}
+	allowedBusinessCapitals  = []string{
+		"Rp20 juta - Rp50 juta",
+		"Rp50 juta - Rp80 juta",
+		"Rp100 juta - Rp200 juta",
+		"Rp250 juta - Rp500 juta",
+		"Di atas Rp500 juta",
+		"Di atas Rp100 juta", // nilai lama, tetap diterima untuk aplikasi versi lama
+	}
+	allowedEmployeeCounts = []string{"1 orang", "2 orang", "Lebih dari 3 orang"}
+	allowedMachineCounts  = []string{"2 unit", "4 unit", "6 unit", "Lebih dari 6 unit"}
 )
 
 func isOneOf(value string, allowed []string) bool {

@@ -213,10 +213,16 @@ func (s *PegawaiService) updatePartialRaw(id string, outletID string, updates ma
 		if statusOk && (newStatus == 0 || newStatus == "0") && existing.Status == 1 {
 			updates["pg_token_version"] = gorm.Expr("pg_token_version + 1")
 		}
+		// Sesi pegawai hanya diputus bila akses semua-outlet BENAR-BENAR
+		// berubah. Form edit pegawai selalu mengirim nilai ini; tanpa
+		// pengecekan ini setiap simpan (mis. ganti role/izin) membuat pegawai
+		// ter-logout dari perangkatnya.
 		if access, ok := updates["pg_all_outlet_access"]; ok {
-			updates["pg_token_version"] = gorm.Expr("pg_token_version + 1")
-			if enabled, isBool := access.(bool); isBool && !enabled {
-				updates["pg_last_outlet"] = nil
+			if enabled, isBool := access.(bool); isBool && enabled != existing.AllOutletAccess {
+				updates["pg_token_version"] = gorm.Expr("pg_token_version + 1")
+				if !enabled {
+					updates["pg_last_outlet"] = nil
+				}
 			}
 		}
 

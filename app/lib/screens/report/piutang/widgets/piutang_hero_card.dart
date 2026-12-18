@@ -34,16 +34,20 @@ class PiutangHeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          // Ikon hiasan di kanan, sejajar tengah tinggi kartu.
           const Positioned(
             right: -15,
-            bottom: -15,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.1,
-                child: Icon(
-                  Icons.receipt_long_rounded,
-                  size: 140,
-                  color: Colors.white,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.1,
+                  child: Icon(
+                    Icons.receipt_long_rounded,
+                    size: 140,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

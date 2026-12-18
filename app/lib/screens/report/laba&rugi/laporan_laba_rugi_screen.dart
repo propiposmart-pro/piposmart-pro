@@ -335,7 +335,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
               icon: const Icon(
                 Icons.chevron_left,
                 color: Colors.black87,
-                size: 28,
+                size: 30,
               ),
               onPressed: () => Navigator.pop(context),
             ),

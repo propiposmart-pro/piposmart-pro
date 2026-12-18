@@ -95,31 +95,44 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
     bool custom = false,
   }) {
     final selected = _selected == keyName;
-    return InkWell(
-      onTap: custom ? _pickCustom : () => _pick(keyName, amount),
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppPalette.primary : Colors.grey.shade300,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w700,
-              color: selected ? AppPalette.primary : Colors.grey.shade800,
+    final fg = selected ? AppPalette.primary : Colors.grey.shade800;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: custom ? _pickCustom : () => _pick(keyName, amount),
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 54,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppPalette.primary.withValues(alpha: 0.07)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? AppPalette.primary : Colors.grey.shade300,
+              width: selected ? 1.6 : 1,
             ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: AppFont.w800,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -226,24 +239,43 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
           ),
         ),
         const SizedBox(height: 14),
-        Text(
-          'Pilihan cepat',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: AppFont.w600,
-            color: Colors.grey.shade600,
-          ),
+        Row(
+          children: [
+            const Icon(
+              Icons.flash_on_rounded,
+              size: 18,
+              color: AppPalette.primary,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              'Pilihan cepat',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: AppFont.w700,
+                color: Colors.grey.shade800,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         _chipGrid([
-          _chip(keyName: _keyPas, label: 'Uang Pas', amount: widget.grandTotal),
+          _chip(
+            keyName: _keyPas,
+            label: 'Uang Pas',
+            amount: widget.grandTotal,
+          ),
           for (final value in _suggestions())
             _chip(
               keyName: 'amt:${value.toInt()}',
               label: CurrencyFormatter.formatToRupiah(value),
               amount: value,
             ),
-          _chip(keyName: _keyCustom, label: 'Lainnya', amount: 0, custom: true),
+          _chip(
+            keyName: _keyCustom,
+            label: 'Lainnya',
+            amount: 0,
+            custom: true,
+          ),
         ]),
       ],
     );
@@ -253,12 +285,12 @@ class _CashCalculatorWidgetState extends State<CashCalculatorWidget> {
   Widget _chipGrid(List<Widget> chips) {
     final rows = <Widget>[];
     for (var i = 0; i < chips.length; i += 2) {
-      if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 10));
       rows.add(
         Row(
           children: [
             Expanded(child: chips[i]),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: i + 1 < chips.length ? chips[i + 1] : const SizedBox(),
             ),

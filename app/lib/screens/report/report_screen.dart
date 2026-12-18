@@ -264,7 +264,7 @@ class _ReportScreenState extends State<ReportScreen> {
             padding: const EdgeInsets.only(left: 16),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Icon(Icons.chevron_left, color: Colors.black87, size: 28),
+              child: Icon(Icons.chevron_left, color: Colors.black87, size: 30),
             ),
           ),
         ),

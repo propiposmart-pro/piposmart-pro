@@ -28,11 +28,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => AppBar(
     leading: IconButton(
-      icon: Icon(
-        backIcon,
-        color: Colors.black87,
-        size: backIcon == Icons.chevron_left ? 20 : 28,
-      ),
+      icon: Icon(backIcon, color: Colors.black87, size: 30),
       onPressed: onBack ?? () => Navigator.maybePop(context),
     ),
     title: Text(

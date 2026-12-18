@@ -1,5 +1,4 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:piposmart_pro/shared/widgets/management_ui.dart';
 // lib/screens/operational/services/service_list_screen.dart
 
 import 'package:piposmart_pro/providers/transaction_provider.dart';
@@ -18,6 +17,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../data/models/service_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/shared/widgets/layanan_icon_image.dart';
 
 class ServiceListScreen extends StatefulWidget {
   const ServiceListScreen({super.key});
@@ -186,7 +186,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                 icon: const Icon(
                   Icons.chevron_left,
                   color: Colors.black,
-                  size: 20,
+                  size: 30,
                 ),
                 onPressed: () => Navigator.maybePop(context),
               ),
@@ -350,10 +350,10 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                         color: AppPalette.info.withValues(alpha: 0.35),
                       ),
                     ),
-                    child: Image.asset(
-                      displayProducts.first.iconPath,
-                      errorBuilder: (_, _, _) =>
-                          Icon(Icons.category_outlined, color: AppPalette.info),
+                    child: LayananIconImage(
+                      path: displayProducts.first.iconPath,
+                      size: 30,
+                      placeholderColor: AppPalette.info,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -493,14 +493,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Image.asset(
-              product.iconPath,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.local_laundry_service_outlined,
-                size: 18,
-                color: AppPalette.primary,
-              ),
-            ),
+            child: LayananIconImage(path: product.iconPath, size: 18),
           ),
           const SizedBox(width: 10),
           Expanded(

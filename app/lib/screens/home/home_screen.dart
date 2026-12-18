@@ -337,6 +337,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               CustomBottomNav(
                 currentIndex: _currentIndex,
                 onTap: (index) {
+                  // Menu Lainnya ikut turun saat tab navbar ditekan.
+                  MenuLainnyaController.close();
                   // Beranda, Transaksi, Status, dan Akun tetap bisa dibuka
                   // saat trial atau paket langganan sudah habis.
                   if (index != _homeTabIndex &&
@@ -618,9 +620,7 @@ class _DockedAboveBarLocation extends FloatingActionButtonLocation {
     // Tombol sedikit diturunkan agar tidak terlalu naik di atas navbar.
     const double dropBelowBarTop = 14;
     final double y =
-        barTop -
-        geometry.floatingActionButtonSize.height / 2 +
-        dropBelowBarTop;
+        barTop - geometry.floatingActionButtonSize.height / 2 + dropBelowBarTop;
     return Offset(x, y);
   }
 }

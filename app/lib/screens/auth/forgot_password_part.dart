@@ -250,7 +250,7 @@ extension ForgotPasswordUi on _ForgotPasswordScreenState {
                         child: Icon(
                           Icons.chevron_left,
                           color: Colors.white,
-                          size: 21,
+                          size: 30,
                         ),
                       ),
                     ),
