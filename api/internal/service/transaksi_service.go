@@ -1113,7 +1113,10 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 		deliveryFeeChanged := math.Abs(targetJemputBiaya-oldJemputBiaya) > 0.01 ||
 			math.Abs(targetAntarBiaya-oldAntarBiaya) > 0.01
 
-		if deliveryFeeChanged && !canUpdateDeliveryFee {
+		// Biaya yang sudah ada dikunci untuk role tanpa izin; menambah biaya
+		// baru (dari 0) tetap diizinkan.
+		oldDeliveryFee := oldJemputBiaya + oldAntarBiaya
+		if deliveryFeeChanged && oldDeliveryFee > 0.01 && !canUpdateDeliveryFee {
 			return errors.New("Anda tidak memiliki izin untuk mengubah biaya antar/jemput")
 		}
 

@@ -10,6 +10,8 @@ import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../shared/widgets/app_asset_image.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 
 const _monogram = 'assets/asset_piposmartPro/logos/logo_apk_pro_master.png';
@@ -33,16 +35,34 @@ class HomeHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 60,
             height: 60,
-            child: AppAssetImage(
-              _monogram,
-              fit: BoxFit.contain,
-              alignment: Alignment.center,
-              cacheWidth: 192,
-              cacheHeight: 192,
-            ),
+            child: (auth.userPhoto ?? '').isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: ClipOval(
+                      child: AppCachedNetworkImage(
+                        imageUrl: ApiClient.resolveUploadUrl(auth.userPhoto),
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                        memCacheWidth: 120,
+                        memCacheHeight: 120,
+                        errorWidget: const AppAssetImage(
+                          _monogram,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  )
+                : const AppAssetImage(
+                    _monogram,
+                    fit: BoxFit.contain,
+                    alignment: Alignment.center,
+                    cacheWidth: 192,
+                    cacheHeight: 192,
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(

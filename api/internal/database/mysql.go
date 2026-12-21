@@ -610,7 +610,7 @@ func permissionsWithoutDelete(raw json.RawMessage) (map[string][]string, bool) {
 func safeActionsForModule(module string) []string {
 	switch module {
 	case "transaksi":
-		return []string{"create", "read", "update", "update_status", "update_delivery_fee"}
+		return []string{"create", "read", "update", "update_status"}
 	case "laporan":
 		return []string{
 			"read_home_summary", "read_daily_summary", "read_sales_summary", "read_omset",

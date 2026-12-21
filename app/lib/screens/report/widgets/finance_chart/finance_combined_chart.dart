@@ -123,18 +123,20 @@ class _CombinedChartState extends State<CombinedChart> {
                       ),
                     )
                     .toList(),
-                isCurved: true,
-                curveSmoothness: 0.4,
+                isCurved: false,
                 color: profitLineColor,
-                barWidth: 3.5,
+                barWidth: 2.4,
                 isStrokeCapRound: true,
                 dotData: FlDotData(
-                  show: widget.data.length <= 15,
+                  show: true,
+                  // Seperti grafik saham: hanya harga terakhir yang diberi titik.
+                  checkToShowDot: (spot, barData) =>
+                      spot.x == widget.data.length - 1,
                   getDotPainter: (spot, percent, barData, index) =>
                       FlDotCirclePainter(
-                        radius: 3.5,
+                        radius: 4.5,
                         color: profitLineColor,
-                        strokeWidth: 1.5,
+                        strokeWidth: 2,
                         strokeColor: Colors.white,
                       ),
                 ),
@@ -142,7 +144,7 @@ class _CombinedChartState extends State<CombinedChart> {
                   show: true,
                   gradient: LinearGradient(
                     colors: [
-                      profitLineColor.withValues(alpha: 0.15),
+                      profitLineColor.withValues(alpha: 0.22),
                       profitLineColor.withValues(alpha: 0),
                     ],
                     begin: Alignment.topCenter,
@@ -157,10 +159,9 @@ class _CombinedChartState extends State<CombinedChart> {
                     .entries
                     .map((e) => FlSpot(e.key.toDouble(), e.value.income))
                     .toList(),
-                isCurved: true,
-                curveSmoothness: 0.4,
+                isCurved: false,
                 color: FinanceChartCard.colorIncome.withValues(alpha: 0.8),
-                barWidth: 2,
+                barWidth: 1.6,
                 dotData: const FlDotData(show: false),
               ),
               // 2. OMSET LINE (Secondary)
@@ -170,8 +171,7 @@ class _CombinedChartState extends State<CombinedChart> {
                     .entries
                     .map((e) => FlSpot(e.key.toDouble(), e.value.omset))
                     .toList(),
-                isCurved: true,
-                curveSmoothness: 0.4,
+                isCurved: false,
                 color: FinanceChartCard.colorOmset.withValues(alpha: 0.65),
                 barWidth: 2,
                 dotData: const FlDotData(show: false),
@@ -194,7 +194,7 @@ class _CombinedChartState extends State<CombinedChart> {
                     .entries
                     .map((e) => FlSpot(e.key.toDouble(), e.value.expense))
                     .toList(),
-                isCurved: true,
+                isCurved: false,
                 color: FinanceChartCard.colorExpense.withValues(alpha: 0.55),
                 barWidth: 1.5,
                 dashArray: [5, 5],
@@ -351,8 +351,8 @@ class _CombinedChartState extends State<CombinedChart> {
                     DateFormat('d MMM', 'id_ID').format(date),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFFBDBDBD),
-                      fontSize: 9,
+                      color: Color(0xFF6B7280),
+                      fontSize: 10,
                       fontWeight: AppFont.w700,
                     ),
                   ),
@@ -360,26 +360,29 @@ class _CombinedChartState extends State<CombinedChart> {
               },
             ),
           ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 46,
-              interval: yInterval,
-              getTitlesWidget: (value, meta) => Text(
-                FinanceChartCard.formatCompactMoney(value, prefix: ''),
-                style: const TextStyle(
-                  color: Color(0xFFD0D0D0),
-                  fontWeight: AppFont.w700,
-                  fontSize: 9,
-                ),
-              ),
-            ),
+          leftTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
           ),
           topTitles: const AxisTitles(
             sideTitles: SideTitles(showTitles: false),
           ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
+          rightTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 52,
+              interval: yInterval,
+              getTitlesWidget: (value, meta) => Padding(
+                padding: const EdgeInsets.only(left: 6),
+                child: Text(
+                  FinanceChartCard.formatCompactMoney(value, prefix: ''),
+                  style: const TextStyle(
+                    color: Color(0xFF6B7280),
+                    fontWeight: AppFont.w600,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
         gridData: FlGridData(
@@ -387,8 +390,9 @@ class _CombinedChartState extends State<CombinedChart> {
           drawVerticalLine: false,
           horizontalInterval: yInterval,
           getDrawingHorizontalLine: (value) => FlLine(
-            color: Colors.black.withValues(alpha: 0.03),
-            strokeWidth: 1,
+            color: const Color(0xFFE5E7EB),
+            strokeWidth: 0.8,
+            dashArray: [4, 4],
           ),
         ),
         borderData: FlBorderData(show: false),

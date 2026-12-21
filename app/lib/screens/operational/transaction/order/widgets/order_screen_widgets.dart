@@ -265,7 +265,24 @@ extension _OrderScreenWidgets on _OrderScreenState {
       return b.value.priority.compareTo(a.value.priority);
     });
 
-    final top = pairs.take(8).toList();
+    // Maksimal 3 chip, masing-masing dari kategori berbeda. Prioritas: layanan
+    // yang terakhir dipakai (paling baru dulu). Jika belum cukup, dilengkapi
+    // dari ranking popularitas, tetap dengan kategori yang belum dipakai.
+    final byId = {for (final p in pairs) p.value.id: p};
+    final top = <MapEntry<ServiceCategory, ServiceProduct>>[];
+    final usedCategories = <String>{};
+    void pick(MapEntry<ServiceCategory, ServiceProduct> entry) {
+      if (top.length >= 3) return;
+      if (usedCategories.add(entry.key.id)) top.add(entry);
+    }
+
+    for (final id in _recentServiceIds) {
+      final entry = byId[id];
+      if (entry != null) pick(entry);
+    }
+    for (final entry in pairs) {
+      pick(entry);
+    }
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
@@ -314,84 +331,124 @@ extension _OrderScreenWidgets on _OrderScreenState {
         .where((i) => i.productId == product.id)
         .fold<double>(0, (sum, i) => sum + i.qty);
     final selected = inCart > 0;
+    final minOrder = product.minimalOrder;
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: selected
-            ? () => CustomToast.show(
-                context,
-                message: '${product.name} sudah dipilih',
-              )
+            ? () => _handleQuickRemove(trxProvider, product)
             : () => _handleQuickAdd(trxProvider, category, product),
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: selected
-                  ? AppPalette.primary.withValues(alpha: 0.5)
-                  : const Color(0xFFE9ECF1),
-              width: selected ? 1.3 : 1,
+              color: selected ? AppPalette.primary : const Color(0xFFD9DEE7),
+              width: selected ? 1.5 : 1.2,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF1F2A44).withValues(alpha: 0.08),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
-                padding: const EdgeInsets.all(8),
+                width: 60,
+                height: 60,
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppPalette.primarySoft,
-                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFFF5F6F8),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFEEF0F4)),
                 ),
                 child: Image.asset(
                   product.iconPath,
+                  fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const Icon(
                     Icons.local_laundry_service_rounded,
-                    size: 20,
                     color: AppPalette.primary,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F3F6),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        category.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       product.name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 14,
-                        fontWeight: AppFont.w700,
+                        fontWeight: AppFont.w800,
                         color: AppPalette.ink,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 13,
+                          color: AppPalette.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${product.duration} ${product.durationUnit}'
+                            '${minOrder != null && minOrder > 0 ? '  ·  Min ${TransactionProvider.formatServiceQty(minOrder)} $unit' : ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppPalette.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
                     Text(
                       '${_currencyFormatter.format(product.price)} / $unit',
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: AppPalette.muted,
+                        fontSize: 14,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.primary,
                       ),
                     ),
-                    if (product.minimalOrder != null &&
-                        product.minimalOrder! > 0) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Min. order ${TransactionProvider.formatServiceQty(product.minimalOrder!)} $unit',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Icon(
                 selected
                     ? Icons.check_circle_rounded
@@ -404,6 +461,22 @@ extension _OrderScreenWidgets on _OrderScreenState {
         ),
       ),
     );
+  }
+
+  void _handleQuickRemove(
+    TransactionProvider trxProvider,
+    ServiceProduct product,
+  ) {
+    // Ketuk layanan yang sudah tercentang untuk membatalkan pilihan.
+    HapticFeedback.selectionClick();
+    final indexes = <int>[
+      for (var i = 0; i < trxProvider.cartItems.length; i++)
+        if (trxProvider.cartItems[i].productId == product.id) i,
+    ];
+    // Hapus dari index terbesar agar index yang lebih kecil tidak bergeser.
+    for (final index in indexes.reversed) {
+      trxProvider.removeCartItem(index);
+    }
   }
 
   Future<void> _handleQuickAdd(
@@ -448,6 +521,10 @@ extension _OrderScreenWidgets on _OrderScreenState {
     if (!mounted) return;
     setState(() {
       _usageCounts[product.id] = (_usageCounts[product.id] ?? 0) + 1;
+      _recentServiceIds = [
+        product.id,
+        ..._recentServiceIds.where((id) => id != product.id),
+      ];
     });
     CustomToast.show(context, message: '${product.name} ditambahkan');
   }
@@ -1061,237 +1138,252 @@ extension _OrderScreenWidgets on _OrderScreenState {
       barrierLabel: 'Edit Qty',
       barrierColor: Colors.black54,
       transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (dialogContext, _, _) => MediaQuery.removeViewInsets(
-        removeBottom: true,
-        context: dialogContext,
-        child: StatefulBuilder(
-          builder: (context, setModalState) {
-            void syncQty(double value) {
-              final steppedDelta = isWholeNumberUnit ? value.sign : value;
-              final maxQty = isWholeNumberUnit
-                  ? _OrderScreenState._maxQty.floorToDouble()
-                  : _OrderScreenState._maxQty;
-              final rawNewVal = (currentQty + steppedDelta)
-                  .clamp(0, maxQty)
-                  .toDouble();
-              currentQty = isWholeNumberUnit
-                  ? rawNewVal.roundToDouble()
-                  : rawNewVal;
-              controller.text = _formatQtyValue(currentQty, isWholeNumberUnit);
-              controller.selection = TextSelection.fromPosition(
-                TextPosition(offset: controller.text.length),
-              );
-              setModalState(() {});
-            }
+      pageBuilder: (dialogContext, _, _) => AnimatedPadding(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        // Dialog ikut naik saat keyboard muncul supaya tombol SIMPAN tidak tertutup.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(dialogContext).bottom,
+        ),
+        child: MediaQuery.removeViewInsets(
+          removeBottom: true,
+          context: dialogContext,
+          child: StatefulBuilder(
+            builder: (context, setModalState) {
+              void syncQty(double value) {
+                final steppedDelta = isWholeNumberUnit ? value.sign : value;
+                final maxQty = isWholeNumberUnit
+                    ? _OrderScreenState._maxQty.floorToDouble()
+                    : _OrderScreenState._maxQty;
+                final rawNewVal = (currentQty + steppedDelta)
+                    .clamp(0, maxQty)
+                    .toDouble();
+                currentQty = isWholeNumberUnit
+                    ? rawNewVal.roundToDouble()
+                    : rawNewVal;
+                controller.text = _formatQtyValue(
+                  currentQty,
+                  isWholeNumberUnit,
+                );
+                controller.selection = TextSelection.fromPosition(
+                  TextPosition(offset: controller.text.length),
+                );
+                setModalState(() {});
+              }
 
-            return Material(
-              color: Colors.transparent,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.serviceName,
-                                    style: const TextStyle(
-                                      fontSize: 18,
+              return Material(
+                color: Colors.transparent,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.serviceName,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: AppFont.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Atur qty layanan dalam satuan ${TransactionProvider.displayUnit(item.unit)}',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              InkWell(
+                                onTap: () => Navigator.pop(dialogContext),
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade100,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              _buildQtyActionButton(
+                                icon: Icons.remove,
+                                onTap: currentQty > 0
+                                    ? () => syncQty(-1)
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextField(
+                                  controller: controller,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  inputFormatters: [
+                                    TextInputFormatter.withFunction((
+                                      oldValue,
+                                      newValue,
+                                    ) {
+                                      final normalized = _normalizeDecimalInput(
+                                        newValue.text,
+                                      );
+                                      if (!_isValidQtyText(
+                                        normalized,
+                                        isWholeNumberUnit,
+                                      )) {
+                                        return oldValue;
+                                      }
+                                      if (normalized == newValue.text) {
+                                        return newValue;
+                                      }
+                                      return TextEditingValue(
+                                        text: normalized,
+                                        selection: TextSelection.collapsed(
+                                          offset: normalized.length,
+                                        ),
+                                      );
+                                    }),
+                                  ],
+                                  textAlign: TextAlign.center,
+                                  decoration: InputDecoration(
+                                    labelText: 'Qty',
+                                    suffixText: TransactionProvider.displayUnit(
+                                      item.unit,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onChanged: (value) {
+                                    final normalized = _normalizeDecimalInput(
+                                      value,
+                                    );
+                                    final parsed = double.tryParse(normalized);
+                                    if (parsed != null && parsed > 0) {
+                                      currentQty = isWholeNumberUnit
+                                          ? parsed.roundToDouble()
+                                          : parsed;
+                                    }
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              _buildQtyActionButton(
+                                icon: Icons.add,
+                                onTap: () => syncQty(1),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: _isPaidEditMode
+                                      ? null
+                                      : () {
+                                          Navigator.pop(dialogContext);
+                                          _showDeleteDialog(
+                                            item,
+                                            index,
+                                            provider,
+                                          );
+                                        },
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(56),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    side: BorderSide(
+                                      color: Colors.red.shade200,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    tapTargetSize: MaterialTapTargetSize.padded,
+                                  ),
+                                  child: const Text(
+                                    'HAPUS',
+                                    style: TextStyle(
+                                      color: Colors.red,
+                                      fontSize: 15,
                                       fontWeight: AppFont.w700,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Atur qty layanan dalam satuan ${TransactionProvider.displayUnit(item.unit)}',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            InkWell(
-                              onTap: () => Navigator.pop(dialogContext),
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  size: 20,
-                                  color: Colors.black87,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            _buildQtyActionButton(
-                              icon: Icons.remove,
-                              onTap: currentQty > 0 ? () => syncQty(-1) : null,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextField(
-                                controller: controller,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                inputFormatters: [
-                                  TextInputFormatter.withFunction((
-                                    oldValue,
-                                    newValue,
-                                  ) {
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: ElevatedButton(
+                                  onPressed: () {
                                     final normalized = _normalizeDecimalInput(
-                                      newValue.text,
+                                      controller.text.trim(),
                                     );
-                                    if (!_isValidQtyText(
-                                      normalized,
-                                      isWholeNumberUnit,
-                                    )) {
-                                      return oldValue;
-                                    }
-                                    if (normalized == newValue.text) {
-                                      return newValue;
-                                    }
-                                    return TextEditingValue(
-                                      text: normalized,
-                                      selection: TextSelection.collapsed(
-                                        offset: normalized.length,
-                                      ),
-                                    );
-                                  }),
-                                ],
-                                textAlign: TextAlign.center,
-                                decoration: InputDecoration(
-                                  labelText: 'Qty',
-                                  suffixText: TransactionProvider.displayUnit(
-                                    item.unit,
+                                    final parsed = double.tryParse(normalized);
+                                    Navigator.pop(dialogContext, parsed);
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppPalette.primary,
+                                    minimumSize: const Size.fromHeight(56),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    tapTargetSize: MaterialTapTargetSize.padded,
+                                    elevation: 0,
                                   ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                onChanged: (value) {
-                                  final normalized = _normalizeDecimalInput(
-                                    value,
-                                  );
-                                  final parsed = double.tryParse(normalized);
-                                  if (parsed != null && parsed > 0) {
-                                    currentQty = isWholeNumberUnit
-                                        ? parsed.roundToDouble()
-                                        : parsed;
-                                  }
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            _buildQtyActionButton(
-                              icon: Icons.add,
-                              onTap: () => syncQty(1),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: _isPaidEditMode
-                                    ? null
-                                    : () {
-                                        Navigator.pop(dialogContext);
-                                        _showDeleteDialog(
-                                          item,
-                                          index,
-                                          provider,
-                                        );
-                                      },
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(56),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 16,
-                                  ),
-                                  side: BorderSide(color: Colors.red.shade200),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  tapTargetSize: MaterialTapTargetSize.padded,
-                                ),
-                                child: const Text(
-                                  'HAPUS',
-                                  style: TextStyle(
-                                    color: Colors.red,
-                                    fontSize: 15,
-                                    fontWeight: AppFont.w700,
+                                  child: const Text(
+                                    'SIMPAN',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: AppFont.w700,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  final normalized = _normalizeDecimalInput(
-                                    controller.text.trim(),
-                                  );
-                                  final parsed = double.tryParse(normalized);
-                                  Navigator.pop(dialogContext, parsed);
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppPalette.primary,
-                                  minimumSize: const Size.fromHeight(56),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 16,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  tapTargetSize: MaterialTapTargetSize.padded,
-                                  elevation: 0,
-                                ),
-                                child: const Text(
-                                  'SIMPAN',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: AppFont.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
       transitionBuilder: (context, animation, secondaryAnimation, child) {

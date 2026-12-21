@@ -11,9 +11,10 @@ class FinanceDonutChart extends StatelessWidget {
 
   const FinanceDonutChart({super.key, required this.data});
 
-  static const _incomeColor = Color(0xFF16A34A);
+  // Pendapatan Bersih hijau, Pendapatan Kotor kuning (sesuai permintaan).
+  static const _incomeColor = Color(0xFFF59E0B);
   static const _salesColor = Color(0xFF3B82F6);
-  static const _profitColor = Color(0xFFF59E0B);
+  static const _profitColor = Color(0xFF16A34A);
   static const _expenseColor = AppPalette.danger;
 
   @override

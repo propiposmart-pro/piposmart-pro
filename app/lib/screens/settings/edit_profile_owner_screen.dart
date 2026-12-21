@@ -15,6 +15,7 @@ import '../../../providers/setting_provider.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
+import '../../../shared/widgets/app_cached_network_image.dart';
 import 'change_password_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'widgets/owner_profile_skeleton.dart';
@@ -41,6 +42,9 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _isInitialLoading = true;
+  String _initialNama = '';
+  String _initialEmail = '';
+  String _initialPhone = '';
   bool _uploadingPhoto = false;
   String? _photoPath;
   File? _pendingPhotoFile;
@@ -151,6 +155,9 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
         _emailController.text = data['usr_email'] ?? '';
         _phoneController.text = data['usr_nohp'] ?? '';
         _photoPath = data['usr_foto']?.toString();
+        _initialNama = _namaController.text;
+        _initialEmail = _emailController.text;
+        _initialPhone = _phoneController.text;
         _isInitialLoading = false;
       });
     }
@@ -183,136 +190,164 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
           style: TextStyle(color: Colors.black, fontSize: 16),
         ),
       ),
-      body: _isInitialLoading
-          ? OwnerProfileSkeleton(isEditMode: isEditMode, bottomSafe: bottomSafe)
-          : SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(25, 25, 25, scrollBottomPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (isEditMode) ...[
-                    Center(
-                      child: InkWell(
-                        onTap: _uploadingPhoto ? null : _pickOwnerPhoto,
-                        borderRadius: BorderRadius.circular(52),
-                        child: Container(
-                          width: 104,
-                          height: 104,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFD9DEE7),
-                              width: 1.5,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x14000000),
-                                blurRadius: 10,
-                                offset: Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          alignment: Alignment.center,
-                          child: _uploadingPhoto
-                              ? const CircularProgressIndicator()
-                              : _pendingPhotoFile != null
-                              ? ClipOval(
-                                  child: Image.file(
-                                    _pendingPhotoFile!,
-                                    width: 104,
-                                    height: 104,
-                                    fit: BoxFit.cover,
+      body: Stack(
+        children: [
+          _isInitialLoading
+              ? OwnerProfileSkeleton(
+                  isEditMode: isEditMode,
+                  bottomSafe: bottomSafe,
+                )
+              : SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(25, 25, 25, scrollBottomPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ...[
+                        Center(
+                          child: InkWell(
+                            onTap: (!isEditMode || _uploadingPhoto)
+                                ? null
+                                : _pickOwnerPhoto,
+                            borderRadius: BorderRadius.circular(52),
+                            child: Container(
+                              width: 104,
+                              height: 104,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFD9DEE7),
+                                  width: 1.5,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x14000000),
+                                    blurRadius: 10,
+                                    offset: Offset(0, 4),
                                   ),
-                                )
-                              : _photoPath != null && _photoPath!.isNotEmpty
-                              ? ClipOval(
-                                  child: Image.network(
-                                    ApiClient.resolveUploadUrl(_photoPath),
-                                    width: 104,
-                                    height: 104,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => const Icon(
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: _pendingPhotoFile != null
+                                  ? ClipOval(
+                                      child: Image.file(
+                                        _pendingPhotoFile!,
+                                        width: 104,
+                                        height: 104,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    )
+                                  : _photoPath != null && _photoPath!.isNotEmpty
+                                  ? ClipOval(
+                                      child: AppCachedNetworkImage(
+                                        imageUrl: ApiClient.resolveUploadUrl(
+                                          _photoPath,
+                                        ),
+                                        width: 104,
+                                        height: 104,
+                                        fit: BoxFit.cover,
+                                        memCacheWidth: 208,
+                                        memCacheHeight: 208,
+                                        maxWidthDiskCache: 208,
+                                        maxHeightDiskCache: 208,
+                                        errorWidget: const Icon(
+                                          Icons.camera_alt_rounded,
+                                          size: 34,
+                                          color: AppPalette.primary,
+                                        ),
+                                      ),
+                                    )
+                                  : const Icon(
                                       Icons.camera_alt_rounded,
                                       size: 34,
                                       color: AppPalette.primary,
                                     ),
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.camera_alt_rounded,
-                                  size: 34,
-                                  color: AppPalette.primary,
-                                ),
+                            ),
+                          ),
                         ),
+                        const SizedBox(height: 22),
+                      ],
+                      const Text(
+                        "Informasi Pribadi",
+                        style: TextStyle(fontSize: 14, color: Colors.blueGrey),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                  ],
-                  const Text(
-                    "Informasi Pribadi",
-                    style: TextStyle(fontSize: 14, color: Colors.blueGrey),
-                  ),
-                  const SizedBox(height: 20),
-                  CustomTextField(
-                    controller: _namaController,
-                    labelText: "Nama Lengkap",
-                    prefixIcon: const Icon(Icons.person_outline),
-                    hintText: "Masukkan nama lengkap Anda",
-                    readOnly: !isEditMode,
-                    fillColor: isEditMode ? null : Colors.grey[50],
-                  ),
-                  const SizedBox(height: 16),
-                  CustomTextField(
-                    controller: _emailController,
-                    labelText: "Email",
-                    keyboardType: TextInputType.emailAddress,
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    hintText: "Masukkan alamat email Anda",
-                    readOnly: !isEditMode,
-                    fillColor: isEditMode ? null : Colors.grey[50],
-                  ),
-                  const SizedBox(height: 16),
-                  CustomTextField(
-                    controller: _phoneController,
-                    labelText: "Nomor WhatsApp",
-                    keyboardType: TextInputType.phone,
-                    prefixIcon: const Icon(Icons.phone_android_outlined),
-                    hintText: "Masukkan nomor WhatsApp Anda",
-                    readOnly: !isEditMode,
-                    fillColor: isEditMode ? null : Colors.grey[50],
-                  ),
-                  if (isEditMode) ...[
-                    const SizedBox(height: 30),
-                    const Divider(),
-                    ListTile(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const ChangePasswordScreen(),
+                      const SizedBox(height: 20),
+                      CustomTextField(
+                        controller: _namaController,
+                        labelText: "Nama Lengkap",
+                        prefixIcon: const Icon(Icons.person_outline),
+                        hintText: "Masukkan nama lengkap Anda",
+                        readOnly: !isEditMode,
+                        fillColor: isEditMode ? null : Colors.grey[50],
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _emailController,
+                        labelText: "Email",
+                        keyboardType: TextInputType.emailAddress,
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        hintText: "Masukkan alamat email Anda",
+                        readOnly: !isEditMode,
+                        fillColor: isEditMode ? null : Colors.grey[50],
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _phoneController,
+                        labelText: "Nomor WhatsApp",
+                        keyboardType: TextInputType.phone,
+                        prefixIcon: const Icon(Icons.phone_android_outlined),
+                        hintText: "Masukkan nomor WhatsApp Anda",
+                        readOnly: !isEditMode,
+                        fillColor: isEditMode ? null : Colors.grey[50],
+                      ),
+                      if (isEditMode) ...[
+                        const SizedBox(height: 30),
+                        const Divider(),
+                        ListTile(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const ChangePasswordScreen(),
+                            ),
+                          ),
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.lock_reset_rounded,
+                            color: AppPalette.primary,
+                          ),
+                          title: const Text(
+                            "Ganti Kata Sandi",
+                            style: TextStyle(fontSize: 14),
+                          ),
+                          subtitle: const Text("Keamanan akun Anda"),
+                          trailing: const Icon(
+                            Icons.arrow_forward_ios,
+                            size: 14,
+                          ),
                         ),
-                      ),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
-                        Icons.lock_reset_rounded,
-                        color: AppPalette.primary,
-                      ),
-                      title: const Text(
-                        "Ganti Kata Sandi",
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      subtitle: const Text("Keamanan akun Anda"),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                    ),
-                    const Divider(),
-                    const SizedBox(height: 12),
-                    _buildDangerZoneCard(auth),
-                  ] else ...[
-                    const SizedBox(height: 12),
-                  ],
-                ],
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        _buildDangerZoneCard(auth),
+                      ] else ...[
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                  ),
+                ),
+          if (_uploadingPhoto || (isEditMode && auth.isLoading))
+            Positioned.fill(
+              child: ColoredBox(
+                color: Colors.black26,
+                child: const Center(
+                  child: AppCircularLoader(
+                    color: AppPalette.primary,
+                    strokeWidth: 3,
+                  ),
+                ),
               ),
             ),
+        ],
+      ),
       bottomNavigationBar: _isInitialLoading
           ? null
           : AnimatedPadding(
@@ -349,11 +384,17 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
                                         ?.toString();
                                     _pendingPhotoFile = null;
                                   }
-                                  final res = await auth.updateOwnerProfile(
-                                    nama: _namaController.text,
-                                    email: _emailController.text,
-                                    noHp: _phoneController.text,
-                                  );
+                                  final dataChanged =
+                                      _namaController.text != _initialNama ||
+                                      _emailController.text != _initialEmail ||
+                                      _phoneController.text != _initialPhone;
+                                  final res = dataChanged
+                                      ? await auth.updateOwnerProfile(
+                                          nama: _namaController.text,
+                                          email: _emailController.text,
+                                          noHp: _phoneController.text,
+                                        )
+                                      : {'success': true};
                                   if (!mounted) return;
                                   if (res['success']) {
                                     CustomToast.show(

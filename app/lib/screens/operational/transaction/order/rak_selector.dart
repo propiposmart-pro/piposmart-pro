@@ -66,109 +66,227 @@ class _RakSelectorState extends State<RakSelector> {
     final selectedId = context.select<TransactionProvider, String?>(
       (p) => p.selectedRakId,
     );
+    final selectedLabel = selectedId == null
+        ? 'Tanpa rak'
+        : _raks
+              .firstWhere(
+                (r) => r.id == selectedId,
+                orElse: () => const _RakOption('', 'Tanpa rak'),
+              )
+              .nama;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      margin: const EdgeInsets.only(bottom: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1B2A41).withValues(alpha: 0.06),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: 'Rak Penyimpanan',
-                  style: TextStyle(fontSize: 14, fontWeight: AppFont.w800),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Rak Penyimpanan ',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
                 ),
-                TextSpan(
-                  text: ' (opsional)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: AppFont.w400,
-                    color: AppPalette.muted,
-                  ),
+              ),
+              TextSpan(
+                text: '(opsional)',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: AppFont.w400,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () => _showRakSheet(provider, selectedId),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF1B2A41).withValues(alpha: 0.06),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    selectedLabel,
+                    style: TextStyle(
+                      color: selectedId == null ? Colors.grey : AppPalette.ink,
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          const Text(
-            'Pilih lokasi rak tempat cucian disimpan.',
-            style: TextStyle(fontSize: 12, color: AppPalette.muted),
-          ),
-          const SizedBox(height: 12),
-          _buildRakGrid(provider, selectedId),
-        ],
-      ),
-    );
-  }
-
-  /// Rak ditata mengalir (Wrap) dengan jarak rapat, chip menyesuaikan lebar isinya.
-  Widget _buildRakGrid(TransactionProvider provider, String? selectedId) {
-    final options = <({String? id, String label, bool disabled, bool terisi})>[
-      (id: null, label: 'Tanpa rak', disabled: false, terisi: false),
-      for (final rak in _raks)
-        (
-          id: rak.id,
-          label: rak.nama,
-          // Satu rak boleh dipakai beberapa cucian aktif sekaligus.
-          disabled: false,
-          terisi: rak.terisi,
         ),
-    ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final option in options) _rakChip(provider, option, selectedId),
       ],
     );
   }
 
-  Widget _rakChip(
-    TransactionProvider provider,
-    ({String? id, String label, bool disabled, bool terisi}) option,
-    String? selectedId,
-  ) {
-    final selected = selectedId == option.id;
-    return ChoiceChip(
-      // Area sentuh dibuat lebih besar agar mudah diklik.
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      // Nama panjang turun ke baris kedua, tidak dipotong.
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(option.label, textAlign: TextAlign.center, maxLines: 2),
+  /// Pilihan rak dibuka di bottom sheet, seperti Pilih Parfum, supaya
+  /// daftar rak yang banyak tidak memakan tempat di halaman pesanan.
+  void _showRakSheet(TransactionProvider provider, String? selectedId) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final options = <({String? id, String label, bool terisi})>[
+          (id: null, label: 'Tanpa rak', terisi: false),
+          for (final rak in _raks)
+            (id: rak.id, label: rak.nama, terisi: rak.terisi),
+        ];
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
           ),
-        ],
+          decoration: const BoxDecoration(
+            color: Color(0xFFF8F9FA),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          padding: const EdgeInsets.only(top: 12, bottom: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2.5),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.inventory_2_rounded,
+                      color: AppPalette.primary,
+                      size: 24,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Pilih Rak Penyimpanan',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: AppFont.w800,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final option in options)
+                      _buildRakOptionRow(
+                        sheetContext,
+                        provider,
+                        option.id,
+                        option.label,
+                        option.terisi,
+                        selectedId == option.id,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRakOptionRow(
+    BuildContext sheetContext,
+    TransactionProvider provider,
+    String? id,
+    String label,
+    bool terisi,
+    bool isSelected,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () {
+          provider.setRakId(id);
+          Navigator.pop(sheetContext);
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? AppPalette.ink : Colors.grey.shade400,
+              width: isSelected ? 2 : 1.2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: isSelected ? AppPalette.ink : const Color(0xFFE3E7ED),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  id == null ? Icons.block_rounded : Icons.inventory_2_rounded,
+                  color: isSelected ? Colors.white : AppPalette.ink,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                    if (terisi)
+                      const Text(
+                        'Sedang terisi',
+                        style: TextStyle(fontSize: 12, color: AppPalette.muted),
+                      ),
+                  ],
+                ),
+              ),
+              if (isSelected)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppPalette.ink,
+                  size: 20,
+                ),
+            ],
+          ),
+        ),
       ),
-      selected: selected,
-      showCheckmark: false,
-      backgroundColor: const Color(0xFFF5F6F9),
-      selectedColor: AppPalette.primary,
-      side: BorderSide.none,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      labelStyle: TextStyle(
-        fontSize: 13,
-        fontWeight: AppFont.w700,
-        color: selected ? Colors.white : AppPalette.ink,
-      ),
-      onSelected: (_) => provider.setRakId(option.id),
     );
   }
 }

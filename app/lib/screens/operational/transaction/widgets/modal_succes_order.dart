@@ -1,3 +1,4 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
@@ -233,14 +234,46 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
         Widget tile({
           required String title,
           required String subtitle,
-          required IconData icon,
           required bool available,
           required bool isBusiness,
         }) {
+          final brandColor = available ? const Color(0xFF25D366) : Colors.grey;
+          // Logo asli WhatsApp (sama dengan di Pusat Bantuan). Versi Business
+          // diberi lencana toko kecil di pojok kanan bawah.
+          final logo = FaIcon(
+            FontAwesomeIcons.whatsapp,
+            color: brandColor,
+            size: 30,
+          );
           return ListTile(
-            leading: Icon(
-              icon,
-              color: available ? const Color(0xFF25D366) : Colors.grey,
+            leading: SizedBox(
+              width: 34,
+              height: 34,
+              child: isBusiness
+                  ? Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(child: Center(child: logo)),
+                        Positioned(
+                          right: -4,
+                          bottom: -4,
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: brandColor, width: 1),
+                            ),
+                            child: Icon(
+                              Icons.storefront_rounded,
+                              size: 10,
+                              color: brandColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Center(child: logo),
             ),
             title: Text(
               title,
@@ -285,14 +318,12 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
                 tile(
                   title: 'WhatsApp',
                   subtitle: 'Akun WhatsApp biasa',
-                  icon: Icons.chat_rounded,
                   available: installed.hasPersonal,
                   isBusiness: false,
                 ),
                 tile(
                   title: 'WhatsApp Business',
                   subtitle: 'Akun bisnis',
-                  icon: Icons.storefront_rounded,
                   available: installed.hasBusiness,
                   isBusiness: true,
                 ),

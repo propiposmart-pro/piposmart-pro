@@ -33,7 +33,7 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		trx.GET("/qris/nobu", middleware.AuthPermission("transaksi", "read"), controller.NewNobuController(service.NewNobuPaymentService(db)).QRStatus)
 		trx.PUT("/update", middleware.AuthPermission("transaksi", "update"), ctrl.Update)
 		trx.PATCH("/status/update", middleware.AuthPermission("transaksi", "update_status"), ctrl.UpdateStatus)
-		trx.POST("/photo", middleware.AuthPermission("transaksi", "update"), middleware.RateLimit("transaction-photo-upload", 30, time.Minute), ctrl.UploadPhoto)
+		trx.POST("/photo", middleware.AuthAnyPermission("transaksi", "create", "update"), middleware.RateLimit("transaction-photo-upload", 30, time.Minute), ctrl.UploadPhoto)
 		trx.DELETE("/photo", middleware.AuthPermission("transaksi", "update"), ctrl.DeletePhoto)
 		// Catatan:  bisa ditambahkan jika Service Update tersedia
 	}

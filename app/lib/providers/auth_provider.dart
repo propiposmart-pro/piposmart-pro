@@ -180,6 +180,7 @@ class AuthProvider extends ChangeNotifier {
               ? Map<String, dynamic>.from(userData['role'])
               : <String, dynamic>{};
           _userName = userData['nama'] ?? userData['usr_nama'];
+          _userPhoto = userData['usr_foto']?.toString();
           await _setAllOutletAccess(userData);
           final roleName =
               userData['role_name'] ??
@@ -325,6 +326,7 @@ class AuthProvider extends ChangeNotifier {
             user['role_name'] ?? (type == 'user' ? 'Owner' : 'Pegawai');
 
         _userName = user['usr_nama'] ?? user['nama'] ?? 'User';
+        _userPhoto = user['usr_foto']?.toString();
         _userRole = roleName;
         await _setAllOutletAccess(user);
 
@@ -377,6 +379,7 @@ class AuthProvider extends ChangeNotifier {
         final String type = data['actor_type'] ?? 'user';
         final String roleName = user['role_name'] ?? 'Owner';
         _userName = user['usr_nama'] ?? user['nama'] ?? 'User';
+        _userPhoto = user['usr_foto']?.toString();
         _userRole = roleName;
 
         await _setSessionData(data['permissions'], type, roleName);
@@ -480,6 +483,7 @@ class AuthProvider extends ChangeNotifier {
         final String roleName = userData['role_name'] ?? 'Owner';
 
         _userName = userData['usr_nama'] ?? userData['nama'] ?? 'User';
+        _userPhoto = userData['usr_foto']?.toString();
         _userRole = roleName;
 
         await _setSessionData(data['permissions'], type, roleName);
@@ -578,6 +582,7 @@ class AuthProvider extends ChangeNotifier {
         final String roleName = userData['role_name'] ?? 'Owner';
 
         _userName = userData['usr_nama'] ?? userData['nama'] ?? 'User';
+        _userPhoto = userData['usr_foto']?.toString();
         _userRole = roleName;
 
         await _setSessionData(data['permissions'], type, roleName);
@@ -1117,7 +1122,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final compressed = await UploadImageHelper.compressImage(
         file,
-        maxWidth: 720,
+        maxWidth: 512,
         quality: 78,
         prefix: 'owner_profile',
       );

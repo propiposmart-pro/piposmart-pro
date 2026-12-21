@@ -134,6 +134,7 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
                                   label: 'Pembulatan',
                                   value:
                                       '${displayedRoundingAmount > 0 ? '+ ' : '- '}${currencyFormatter.format(displayedRoundingAmount.abs())}',
+                                  accent: _PayColors.grey,
                                 ),
                               ],
 
@@ -148,12 +149,12 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
                                     Container(
                                       padding: const EdgeInsets.all(6),
                                       decoration: BoxDecoration(
-                                        color: AppPalette.primarySoft,
+                                        color: _PayColors.blueSoft,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Icon(
                                         Icons.local_shipping_rounded,
-                                        color: AppPalette.primary,
+                                        color: _PayColors.blue,
                                         size: 14,
                                       ),
                                     ),
@@ -176,6 +177,7 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
                                       jemputBiaya,
                                     ),
                                     isIndented: true,
+                                    accent: _PayColors.blue,
                                   ),
                                 ],
                                 if (antarBiaya > 0) ...[
@@ -184,6 +186,7 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
                                     label: 'Biaya Antar',
                                     value: currencyFormatter.format(antarBiaya),
                                     isIndented: true,
+                                    accent: _PayColors.blue,
                                   ),
                                 ],
                               ],
@@ -206,6 +209,7 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
                                   label: totalLabel,
                                   value: currencyFormatter.format(grandTotal),
                                   isBold: true,
+                                  accent: _PayColors.red,
                                 ),
                                 if (dpAmount > 0) ...[
                                   const SizedBox(height: 14),
@@ -215,7 +219,7 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
                                     label: 'DP Dibayar',
                                     value:
                                         '- ${currencyFormatter.format(dpAmount)}',
-                                    isOrange: true,
+                                    isGreen: true,
                                   ),
                                   const SizedBox(height: 10),
                                   _PaymentRow(
@@ -242,6 +246,17 @@ class _PaymentInfoSectionState extends State<PaymentInfoSection> {
   }
 }
 
+/// Palet warna rincian pembayaran.
+class _PayColors {
+  static const ink = Color(0xFF1F2A44);
+  static const green = Color(0xFF16A34A);
+  static const amber = Color(0xFFD97706);
+  static const blue = Color(0xFF2563EB);
+  static const blueSoft = Color(0xFFEAF2FF);
+  static const red = Color(0xFFC8102E);
+  static const grey = Color(0xFF64748B);
+}
+
 class _PaymentRow extends StatelessWidget {
   final String label;
   final String value;
@@ -251,6 +266,9 @@ class _PaymentRow extends StatelessWidget {
   final bool isOrange;
   final bool isIndented;
 
+  /// Warna aksen nilai (mis. biru untuk jemput & antar). Null = warna default.
+  final Color? accent;
+
   const _PaymentRow({
     required this.label,
     required this.value,
@@ -259,13 +277,18 @@ class _PaymentRow extends StatelessWidget {
     this.isRed = false,
     this.isOrange = false,
     this.isIndented = false,
+    this.accent,
   });
 
   @override
   Widget build(BuildContext context) {
-    Color valueColor = AppPalette.primary;
-    if (isGreen) valueColor = Colors.green.shade600;
-    if (isRed || isOrange) valueColor = AppPalette.primary;
+    // Palet: subtotal/pembulatan/total netral, diskon hijau, DP kuning,
+    // jemput & antar biru, sisa pembayaran merah sebagai satu aksen utama.
+    Color valueColor = _PayColors.ink;
+    if (isGreen) valueColor = _PayColors.green;
+    if (isOrange) valueColor = _PayColors.amber;
+    if (isRed) valueColor = _PayColors.red;
+    if (accent != null) valueColor = accent!;
 
     return Padding(
       padding: EdgeInsets.only(left: isIndented ? 30.0 : 0.0),
@@ -285,9 +308,7 @@ class _PaymentRow extends StatelessWidget {
             style: TextStyle(
               fontSize: isIndented ? 13 : 14,
               fontWeight: isBold ? AppFont.w600 : AppFont.w500,
-              color: value.contains('Rp')
-                  ? AppPalette.primary
-                  : (isIndented ? Colors.grey.shade700 : valueColor),
+              color: valueColor,
             ),
           ),
         ],

@@ -18,7 +18,7 @@ func TestPermissionsWithoutDeleteExpandsAllSafely(t *testing.T) {
 		t.Fatal("expected legacy all permission to be migrated")
 	}
 
-	wantTransaction := []string{"create", "read", "update", "update_status", "update_delivery_fee"}
+	wantTransaction := []string{"create", "read", "update", "update_status"}
 	if !reflect.DeepEqual(got["transaksi"], wantTransaction) {
 		t.Fatalf("unexpected transaction permissions: %#v", got["transaksi"])
 	}

@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/notaprint_provider.dart';
 import 'package:piposmart_pro/providers/permission_provider.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
@@ -25,6 +26,11 @@ class DetailBottomNavWidget extends StatelessWidget {
     this.isLunas = false,
     this.onExternalNavigation,
   });
+
+  /// Ubah pesanan (harga, layanan, jumlah) hanya untuk yang punya izin
+  /// transaksi:update. Default role karyawan tidak punya izin ini.
+  bool _canEditOrder(BuildContext context) =>
+      context.read<AuthProvider>().canAccess('transaksi', 'update');
 
   bool get _canEdit {
     final status = orderStatus?.toLowerCase() ?? '';
@@ -157,8 +163,8 @@ class DetailBottomNavWidget extends StatelessWidget {
                 asset: _kNavIcon('nav_edit'),
                 label: 'Edit Pesan',
                 color: const Color(0xFF2563EB),
-                enabled: _canEdit,
-                onTap: _canEdit ? onEdit : null,
+                enabled: _canEdit && _canEditOrder(context),
+                onTap: _canEdit && _canEditOrder(context) ? onEdit : null,
               ),
               _NavButton(
                 asset: _kNavIcon('nav_send'),
