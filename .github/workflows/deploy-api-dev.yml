@@ -190,6 +190,31 @@ jobs:
               sleep $((attempt * 10))
             done
           fi
+          # Satu koneksi master dipakai ulang oleh semua ssh/scp berikutnya, jadi
+          # koneksi yang kadang dibuang di jaringan cukup ditembus sekali.
+          cat >> ~/.ssh/config <<'CFG'
+          Host *
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%C
+            ControlPersist 30m
+          CFG
+          chmod 600 ~/.ssh/config
+          for attempt in 1 2 3 4 5 6; do
+            if ssh root@"$SSH_HOST" true; then
+              echo "Koneksi SSH siap (percobaan $attempt)"
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "Tidak bisa terhubung ke server setelah $attempt percobaan" >&2
+              exit 1
+            fi
+            echo "Koneksi SSH gagal (percobaan $attempt), coba lagi dalam $((attempt * 10)) detik"
+            sleep $((attempt * 10))
+          done
 
       - name: Deploy
         env:
