@@ -24,13 +24,14 @@ func (ctrl *PegawaiController) Create(c *gin.Context) {
 	outletID, _ := c.Get("outlet_id")
 
 	var req struct {
-		Nama            string `json:"nama" binding:"required"`
-		Email           string `json:"email" binding:"required,email"`
-		Password        string `json:"password" binding:"required,min=8"`
-		RoleID          string `json:"role_id" binding:"required"`
-		NoHP            string `json:"nohp"`
-		TanggalLahir    string `json:"tanggal_lahir"`
-		AllOutletAccess bool   `json:"all_outlet_access"`
+		Nama            string   `json:"nama" binding:"required"`
+		Email           string   `json:"email" binding:"required,email"`
+		Password        string   `json:"password" binding:"required,min=8"`
+		RoleID          string   `json:"role_id" binding:"required"`
+		NoHP            string   `json:"nohp"`
+		TanggalLahir    string   `json:"tanggal_lahir"`
+		AllOutletAccess bool     `json:"all_outlet_access"`
+		OutletAccessIDs []string `json:"outlet_access_ids"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -39,6 +40,10 @@ func (ctrl *PegawaiController) Create(c *gin.Context) {
 	}
 	if req.AllOutletAccess && c.GetString("actor_type") != "user" {
 		utils.ErrorResponse(c, http.StatusForbidden, "Hanya owner yang dapat memberi akses semua outlet")
+		return
+	}
+	if len(req.OutletAccessIDs) > 0 && c.GetString("actor_type") != "user" {
+		utils.ErrorResponse(c, http.StatusForbidden, "Hanya owner yang dapat memberi akses ke cabang lain")
 		return
 	}
 
@@ -51,6 +56,7 @@ func (ctrl *PegawaiController) Create(c *gin.Context) {
 		NoHP:            req.NoHP,
 		Status:          1,
 		AllOutletAccess: req.AllOutletAccess,
+		OutletAccessIDs: req.OutletAccessIDs,
 	}
 
 	if req.TanggalLahir != "" {
@@ -108,14 +114,15 @@ func (ctrl *PegawaiController) Update(c *gin.Context) {
 
 	// Menggunakan pointer agar bisa mendeteksi field mana yang ada di JSON payload
 	var req struct {
-		Nama            *string `json:"nama"`
-		RoleID          *string `json:"role_id"`
-		Email           *string `json:"email"`
-		NoHP            *string `json:"nohp"`
-		TanggalLahir    *string `json:"tanggal_lahir"`
-		Password        *string `json:"password"`
-		Status          *int    `json:"status"`
-		AllOutletAccess *bool   `json:"all_outlet_access"`
+		Nama            *string   `json:"nama"`
+		RoleID          *string   `json:"role_id"`
+		Email           *string   `json:"email"`
+		NoHP            *string   `json:"nohp"`
+		TanggalLahir    *string   `json:"tanggal_lahir"`
+		Password        *string   `json:"password"`
+		Status          *int      `json:"status"`
+		AllOutletAccess *bool     `json:"all_outlet_access"`
+		OutletAccessIDs *[]string `json:"outlet_access_ids"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -124,6 +131,10 @@ func (ctrl *PegawaiController) Update(c *gin.Context) {
 	}
 	if req.AllOutletAccess != nil && c.GetString("actor_type") != "user" {
 		utils.ErrorResponse(c, http.StatusForbidden, "Hanya owner yang dapat mengubah akses semua outlet")
+		return
+	}
+	if req.OutletAccessIDs != nil && c.GetString("actor_type") != "user" {
+		utils.ErrorResponse(c, http.StatusForbidden, "Hanya owner yang dapat mengubah akses ke cabang lain")
 		return
 	}
 
@@ -154,6 +165,9 @@ func (ctrl *PegawaiController) Update(c *gin.Context) {
 	}
 	if req.AllOutletAccess != nil {
 		updates["pg_all_outlet_access"] = *req.AllOutletAccess
+	}
+	if req.OutletAccessIDs != nil {
+		updates["outlet_access_ids"] = *req.OutletAccessIDs
 	}
 
 	// Khusus password, kita kirim raw string dulu untuk di-hash di service

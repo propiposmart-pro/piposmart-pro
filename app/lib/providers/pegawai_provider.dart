@@ -139,6 +139,7 @@ class PegawaiProvider extends ChangeNotifier {
     String? password,
     int? status,
     bool? allOutletAccess,
+    List<String>? outletAccessIds,
   }) async {
     _isLoading = true;
     notifyListeners();
@@ -155,6 +156,7 @@ class PegawaiProvider extends ChangeNotifier {
         if (password?.isNotEmpty ?? false) "password": password,
         if (id != null && status != null) "status": status,
         "all_outlet_access": ?allOutletAccess,
+        "outlet_access_ids": ?outletAccessIds,
       };
 
       final response = id == null

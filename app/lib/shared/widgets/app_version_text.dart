@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class AppVersionText extends StatelessWidget {
-  const AppVersionText({super.key, this.style, this.showBuildNumber = false});
+  const AppVersionText({
+    super.key,
+    this.style,
+    this.showBuildNumber = false,
+    this.prefix = 'v.',
+  });
 
   final TextStyle? style;
   final bool showBuildNumber;
+  final String prefix;
 
   @override
   Widget build(BuildContext context) {
@@ -16,10 +22,10 @@ class AppVersionText extends StatelessWidget {
         final version = info?.version;
         final buildNumber = info?.buildNumber;
         final text = version == null || version.isEmpty
-            ? 'v.-'
+            ? '$prefix-'
             : showBuildNumber && buildNumber != null && buildNumber.isNotEmpty
-            ? 'v.$version ($buildNumber)'
-            : 'v.$version';
+            ? '$prefix$version ($buildNumber)'
+            : '$prefix$version';
 
         return Text(text, style: style);
       },

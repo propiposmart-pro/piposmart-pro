@@ -13,6 +13,7 @@ import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/app_image_cache.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/subscription_guard.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/screens/home/widgets/home_header.dart';
 import 'package:piposmart_pro/screens/home/widgets/membership_expiry_banner.dart';
@@ -460,13 +461,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   child: KeyedSubtree(
                                     key: _incomeKey,
                                     child: SummaryCard(
-                                      onOpenSummary: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              const RingkasanScreen(),
-                                        ),
-                                      ),
+                                      onOpenSummary: () {
+                                        if (!context
+                                            .read<AuthProvider>()
+                                            .canReadSalesSummary) {
+                                          CustomToast.show(
+                                            context,
+                                            message:
+                                                "Otorisasi Ringkasan Penjualan tidak diberikan.",
+                                            isError: true,
+                                          );
+                                          return;
+                                        }
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const RingkasanScreen(),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
                                 ),

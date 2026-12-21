@@ -180,8 +180,8 @@ class _SettingScreenState extends State<SettingScreen> {
                         ),
                       ],
                     ),
-                    // Membership = OWNER-ONLY (billing).
-                    if (authProv.isOwnerOrAdmin) ...[
+                    // Membership: owner, atau role dengan izin membership.
+                    if (authProv.canReadMembership) ...[
                       const SizedBox(height: 16),
                       _buildMembershipCard(),
                     ],
@@ -304,16 +304,19 @@ class _SettingScreenState extends State<SettingScreen> {
                         fontWeight: AppFont.w500,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    const AppVersionText(
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 13,
-                        fontWeight: AppFont.w500,
-                      ),
-                    ),
                     const SizedBox(height: 20),
                     _buildLogoutButton(context),
+                    const SizedBox(height: 14),
+                    const Center(
+                      child: AppVersionText(
+                        prefix: 'Version ',
+                        style: TextStyle(
+                          color: Colors.grey,
+                          fontSize: 13,
+                          fontWeight: AppFont.w500,
+                        ),
+                      ),
+                    ),
                     // Ruang aman: navbar + tombol Scan QR yang menjorok ke atas.
                     SizedBox(height: navBarHeight(context) + 64),
                   ],

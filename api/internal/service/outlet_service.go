@@ -155,8 +155,13 @@ func (s *OutletService) GetEmployeeOutlets(employeeID string) ([]model.Outlet, e
 		return nil, errors.New("pegawai tidak ditemukan atau tidak aktif")
 	}
 	if !employee.AllOutletAccess {
+		var ids []string
+		if err := s.db.Model(&model.PegawaiOutletAccess{}).Where("pa_pegawai = ?", employee.ID).Pluck("pa_outlet", &ids).Error; err != nil {
+			return nil, err
+		}
+		ids = append([]string{employee.OutletID}, ids...)
 		var outlets []model.Outlet
-		err := s.db.Where("ot_id = ? AND ot_status = 1", employee.OutletID).Find(&outlets).Error
+		err := s.db.Where("ot_id IN ? AND ot_status = 1", ids).Find(&outlets).Error
 		return outlets, err
 	}
 	var primary model.Outlet
@@ -173,18 +178,8 @@ func (s *OutletService) VerifyEmployeeAccess(employeeID, outletID string) (model
 	if err := s.db.Where("pg_id = ? AND pg_status = 1 AND pg_deleted_at IS NULL", employeeID).First(&employee).Error; err != nil {
 		return employee, false, err
 	}
-	if outletID == employee.OutletID {
-		return employee, true, nil
-	}
-	if !employee.AllOutletAccess {
-		return employee, false, nil
-	}
-	var count int64
-	err := s.db.Table("ac_outlet target").
-		Joins("JOIN ac_outlet primary_outlet ON primary_outlet.ot_id = ?", employee.OutletID).
-		Where("target.ot_id = ? AND target.ot_user = primary_outlet.ot_user AND target.ot_status = 1", outletID).
-		Count(&count).Error
-	return employee, count > 0, err
+	allowed, err := employeeCanAccessOutlet(s.db, employee, outletID)
+	return employee, allowed, err
 }
 
 func (s *OutletService) UpdateEmployeeLastOutlet(employeeID, outletID string) error {

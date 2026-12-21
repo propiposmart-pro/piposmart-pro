@@ -438,13 +438,8 @@ func (s *AuthService) Login(email, password string, attempts ...MasterLoginAttem
 		}
 
 		outletID = pegawai.OutletID
-		if pegawai.AllOutletAccess && pegawai.LastOutletID != nil && *pegawai.LastOutletID != "" {
-			var allowedCount int64
-			errAccess := s.db.Table("ac_outlet target").
-				Joins("JOIN ac_outlet primary_outlet ON primary_outlet.ot_id = ?", pegawai.OutletID).
-				Where("target.ot_id = ? AND target.ot_user = primary_outlet.ot_user AND target.ot_status = 1", *pegawai.LastOutletID).
-				Count(&allowedCount).Error
-			if errAccess == nil && allowedCount > 0 {
+		if pegawai.LastOutletID != nil && *pegawai.LastOutletID != "" {
+			if ok, errAccess := employeeCanAccessOutlet(s.db, pegawai, *pegawai.LastOutletID); errAccess == nil && ok {
 				outletID = *pegawai.LastOutletID
 			}
 		}
@@ -724,13 +719,8 @@ func (s *AuthService) RefreshToken(actorID string, actorType string, sessions ..
 			return "", err
 		}
 		outletID = pegawai.OutletID
-		if pegawai.AllOutletAccess && pegawai.LastOutletID != nil && *pegawai.LastOutletID != "" {
-			var allowedCount int64
-			err := s.db.Table("ac_outlet target").
-				Joins("JOIN ac_outlet primary_outlet ON primary_outlet.ot_id = ?", pegawai.OutletID).
-				Where("target.ot_id = ? AND target.ot_user = primary_outlet.ot_user AND target.ot_status = 1", *pegawai.LastOutletID).
-				Count(&allowedCount).Error
-			if err == nil && allowedCount > 0 {
+		if pegawai.LastOutletID != nil && *pegawai.LastOutletID != "" {
+			if ok, errAccess := employeeCanAccessOutlet(s.db, pegawai, *pegawai.LastOutletID); errAccess == nil && ok {
 				outletID = *pegawai.LastOutletID
 			}
 		}

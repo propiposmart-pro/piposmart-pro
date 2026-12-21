@@ -16,6 +16,8 @@ type Pegawai struct {
 	DeletedAt       *time.Time `gorm:"column:pg_deleted_at;index;index:idx_employee_outlet_deleted,priority:2" json:"deleted_at,omitempty"`
 	AllOutletAccess bool       `gorm:"column:pg_all_outlet_access;default:false" json:"all_outlet_access"`
 	LastOutletID    *string    `gorm:"column:pg_last_outlet;size:20" json:"last_outlet_id,omitempty"`
+	// Cabang tambahan (mode pilih cabang). Diisi dari ac_pegawai_outlet_access.
+	OutletAccessIDs []string `gorm:"-" json:"outlet_access_ids"`
 
 	// --- KONTROL ADDON INDEPENDEN (NEW) ---
 	// Type: 'base' (untuk 2 pegawai gratis pertama), 'addon' (untuk pegawai berbayar)

@@ -24,6 +24,8 @@ func RegisterLayananRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 
 		// Create, Update, dan Delete tetap diproteksi dengan AuthPermission (RBAC).
 		layanan.POST("", middleware.AuthPermission("layanan", "create"), ctrl.Create)
+		// Upload icon kustom untuk produk (izin sama dengan membuat/mengubah layanan).
+		layanan.POST("/icon", middleware.AuthAnyPermission("layanan", "create", "update"), ctrl.UploadIcon)
 		layanan.PUT("/:id", middleware.AuthPermission("layanan", "update"), ctrl.Update)
 		layanan.DELETE("/:id", middleware.AuthPermission("layanan", "delete"), ctrl.Delete)
 	}

@@ -177,7 +177,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
   @override
   Widget build(BuildContext context) {
     final sub = context.watch<SubscriptionProvider>();
-    final isOwner = context.watch<AuthProvider>().actorType == 'user';
+    final canManage = context.watch<AuthProvider>().canManageMembership;
     final plans = sub.plans.toList();
     final access = sub.access;
 
@@ -201,8 +201,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
         .toList();
 
     final String ctaLabel;
-    if (!isOwner) {
-      ctaLabel = 'Hanya owner yang dapat membeli';
+    if (!canManage) {
+      ctaLabel = 'Tidak punya izin membeli paket';
     } else if (!sub.storeAvailable) {
       ctaLabel = 'Pembayaran store belum aktif';
     } else if (selected == null) {
@@ -217,7 +217,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
       ctaLabel = 'Berlangganan ${selected.nama}';
     }
     final canBuy =
-        isOwner &&
+        canManage &&
         selected != null &&
         selectedProduct != null &&
         selectedStore != null &&

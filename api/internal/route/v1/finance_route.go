@@ -44,6 +44,7 @@ func RegisterFinanceRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			"/ringkasan",
 			middleware.AuthAnyPermission(
 				"laporan",
+				"read_sales_summary",
 				"read_daily_summary",
 				"read_omset",
 				"read_pengeluaran",

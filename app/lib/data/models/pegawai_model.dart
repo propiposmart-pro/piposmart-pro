@@ -16,6 +16,8 @@ class Pegawai {
   final DateTime createdAt;
   final Role? role;
   final bool allOutletAccess;
+  // Cabang tambahan (mode pilih cabang), tidak termasuk cabang utama.
+  final List<String> outletAccessIds;
 
   Pegawai({
     required this.id,
@@ -31,6 +33,7 @@ class Pegawai {
     required this.createdAt,
     this.role,
     this.allOutletAccess = false,
+    this.outletAccessIds = const [],
   });
 
   // ✅ Getter Status Logic Terpusat
@@ -66,6 +69,9 @@ class Pegawai {
           : DateTime.now(),
       role: json['role'] != null ? Role.fromJson(json['role']) : null,
       allOutletAccess: json['all_outlet_access'] == true,
+      outletAccessIds: (json['outlet_access_ids'] as List? ?? [])
+          .map((e) => e.toString())
+          .toList(),
     );
   }
 }

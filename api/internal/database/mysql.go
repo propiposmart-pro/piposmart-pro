@@ -81,6 +81,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.Role{},
 		&model.DataMigration{},
 		&model.Pegawai{},
+		&model.PegawaiOutletAccess{},
 		&model.PegawaiHistory{},
 		&model.SalaryConfig{},
 		&model.AttendanceConfiguration{},
@@ -612,7 +613,7 @@ func safeActionsForModule(module string) []string {
 		return []string{"create", "read", "update", "update_status", "update_delivery_fee"}
 	case "laporan":
 		return []string{
-			"read_home_summary", "read_daily_summary", "read_omset",
+			"read_home_summary", "read_daily_summary", "read_sales_summary", "read_omset",
 			"read_pengeluaran", "read_pendapatan", "read_profit_loss",
 			"read_transaction", "read_service_summary", "read_customer", "read_debt",
 			"read_analisa_omset",
