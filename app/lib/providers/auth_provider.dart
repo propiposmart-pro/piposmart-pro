@@ -1079,7 +1079,22 @@ class AuthProvider extends ChangeNotifier {
       final response = await ApiClient.get('/auth/me', token: _token);
       final body = jsonDecode(response.body);
       if (response.statusCode == 200 && body['status'] == true) {
-        return {'success': true, 'data': body['data']};
+        final data = body['data'];
+        if (data is Map) {
+          // Sinkronkan foto saat request profil pertama selesai agar Beranda
+          // dan menu Akun langsung memakai data terbaru, bukan menunggu
+          // halaman profil dibuka ulang.
+          final photo = data['usr_foto']?.toString();
+          if (photo != null && photo.isNotEmpty) {
+            _userPhoto = photo;
+            await _storage.write(key: 'user_photo', value: photo);
+          } else {
+            _userPhoto = null;
+            await _storage.delete(key: 'user_photo');
+          }
+          notifyListeners();
+        }
+        return {'success': true, 'data': data};
       }
       return {'success': false, 'message': body['message']};
     } catch (e) {

@@ -38,6 +38,9 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 
 	startDB := startLocal.In(dbLoc).Format("2006-01-02 15:04:05")
 	endDB := endLocal.In(dbLoc).Format("2006-01-02 15:04:05")
+	yesterday := now.AddDate(0, 0, -1)
+	yesterdayStart := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 0, 0, 0, 0, loc).In(dbLoc).Format("2006-01-02 15:04:05")
+	yesterdayEnd := time.Date(yesterday.Year(), yesterday.Month(), yesterday.Day(), 23, 59, 59, 0, loc).In(dbLoc).Format("2006-01-02 15:04:05")
 
 	// 1. PENDAPATAN HARI INI: pembayaran langsung + uang top up deposit.
 	// Pemakaian deposit dikeluarkan karena uangnya sudah diterima saat top up.
@@ -54,6 +57,12 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Select("COALESCE(SUM(cdt_total_paid), 0)").
 		Scan(&topUpIncome)
 	summary.PendapatanHariIni += topUpIncome
+	var yesterdayGross, yesterdayExpense float64
+	s.db.Table("ac_dp_transaksi dp").Joins("JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id").Where("t.tr_outlet = ? AND t.tr_status_order != ? AND dp.dptr_tanggal_dp BETWEEN ? AND ? AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')", outletID, "Batal", yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(dp.dptr_jumlah_dp), 0)").Scan(&yesterdayGross)
+	s.db.Table("ac_customer_deposit_cash_events").Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(cdt_total_paid), 0)").Scan(&topUpIncome)
+	yesterdayGross += topUpIncome
+	s.db.Table("ac_pengeluaran").Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(pg_total), 0)").Scan(&yesterdayExpense)
+	summary.PendapatanBersihKemarin = yesterdayGross - yesterdayExpense
 
 	// 2. PENJUALAN (Omzet Nota Hari Ini - Non Batal)
 	s.db.Table("ac_transaksi").
@@ -71,6 +80,10 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, startDB, endDB).
 		Select("COALESCE(SUM(pg_total), 0)").
 		Scan(&summary.Pengeluaran)
+	if summary.PendapatanBersihKemarin != 0 {
+		todayNet := summary.PendapatanHariIni - summary.Pengeluaran
+		summary.PerubahanPendapatanBersih = ((todayNet - summary.PendapatanBersihKemarin) / summary.PendapatanBersihKemarin) * 100
+	}
 
 	// 5. PEMBATALAN: uang yang sudah dibayar pada nota yang dibatalkan hari ini
 	// dianggap dikembalikan ke pelanggan (sama dengan laporan keuangan).

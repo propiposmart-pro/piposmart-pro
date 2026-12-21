@@ -4,6 +4,7 @@ import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:piposmart_pro/shared/widgets/nota_digital_invoice.dart';
+import 'package:piposmart_pro/shared/widgets/nota_preview_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -22,6 +23,7 @@ class SendNotaImage {
     NotaSettings? nota,
     bool? isBusiness,
     bool directToWhatsApp = false,
+    bool physicalReceipt = false,
   }) async {
     final navigator = Navigator.of(context, rootNavigator: true);
     final renderBox = context.findRenderObject();
@@ -50,7 +52,18 @@ class SendNotaImage {
 
       final imageBytes = await controller.captureFromLongWidget(
         // Struk Digital model invoice (seperti Piposmart lama).
-        NotaDigitalInvoice(snapshot: snapshot, customer: customer, nota: nota),
+        physicalReceipt
+            ? NotaPreviewWidget(
+                snapshot: snapshot,
+                customer: customer,
+                nota: nota,
+                digital: false,
+              )
+            : NotaDigitalInvoice(
+                snapshot: snapshot,
+                customer: customer,
+                nota: nota,
+              ),
         pixelRatio: 2.0,
         context: context,
       );

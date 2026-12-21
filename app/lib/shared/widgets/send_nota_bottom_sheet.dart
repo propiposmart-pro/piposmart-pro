@@ -1,14 +1,9 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:android_intent_plus/android_intent.dart';
-import 'package:android_intent_plus/flag.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
-import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:piposmart_pro/shared/widgets/send_nota_image.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SendNotaBottomSheet extends StatelessWidget {
   final BuildContext hostContext;
@@ -80,12 +75,12 @@ class SendNotaBottomSheet extends StatelessWidget {
                     icon: Icons.receipt_long_rounded,
                     iconBg: const Color(0xFFFFF1EB),
                     iconColor: AppPalette.primary,
-                    title: 'Kirim sebagai Teks',
+                    title: 'Struk Digital',
                     subtitle:
-                        'Pesan invoice rapi yang langsung terbuka di chat customer.',
+                        'Kirim nota digital sebagai gambar invoice ke chat customer.',
                     onTap: () {
                       Navigator.pop(context);
-                      _sendAsText();
+                      _sendReceipt(physicalReceipt: false);
                     },
                   ),
                   const SizedBox(height: 12),
@@ -93,8 +88,9 @@ class SendNotaBottomSheet extends StatelessWidget {
                     icon: Icons.image_outlined,
                     iconBg: const Color(0xFFEEF7FF),
                     iconColor: const Color(0xFF2F80ED),
-                    title: 'Kirim Gambar + Pesan',
-                    subtitle: 'Bagikan gambar invoice beserta pesan WhatsApp.',
+                    title: 'Struk Fisik',
+                    subtitle:
+                        'Kirim gambar nota dengan tampilan seperti struk cetak.',
                     onTap: () {
                       Navigator.pop(context);
                       SendNotaImage.share(
@@ -104,6 +100,7 @@ class SendNotaBottomSheet extends StatelessWidget {
                         nota: nota,
                         isBusiness: isBusiness,
                         directToWhatsApp: true,
+                        physicalReceipt: true,
                       );
                     },
                   ),
@@ -117,29 +114,16 @@ class SendNotaBottomSheet extends StatelessWidget {
     );
   }
 
-  void _sendAsText() {
-    final phone = _cleanPhone(customer?.phone ?? '');
-
-    final message = NotaTextBuilder.buildWhatsAppMessage(
+  void _sendReceipt({required bool physicalReceipt}) {
+    SendNotaImage.share(
+      context: hostContext,
       snapshot: snapshot,
       customer: customer,
       nota: nota,
+      isBusiness: isBusiness,
+      directToWhatsApp: true,
+      physicalReceipt: physicalReceipt,
     );
-    final encoded = Uri.encodeComponent(message);
-    final data = phone.isEmpty
-        ? 'whatsapp://send?text=$encoded'
-        : 'whatsapp://send?phone=$phone&text=$encoded';
-
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      AndroidIntent(
-        action: 'android.intent.action.VIEW',
-        package: isBusiness ? 'com.whatsapp.w4b' : 'com.whatsapp',
-        data: data,
-        flags: <int>[Flag.FLAG_ACTIVITY_NEW_TASK],
-      ).launch();
-    } else {
-      launchUrl(Uri.parse(data), mode: LaunchMode.externalApplication);
-    }
   }
 
   String _cleanPhone(String phone) {

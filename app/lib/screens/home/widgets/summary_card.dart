@@ -66,6 +66,7 @@ class _SummaryCardState extends State<SummaryCard> {
     // Nota yang dibatalkan sudah tidak ikut pendapatan kotor di server,
     // jadi pembatalan tidak dikurangkan lagi dari pendapatan bersih.
     final net = gross - expenses;
+    final netChange = _num(summary?['perubahan_pendapatan_bersih']);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,6 +181,7 @@ class _SummaryCardState extends State<SummaryCard> {
                 iconColor: const Color(0xFF16A34A),
                 hidden: _hidden,
                 canRead: canRead,
+                comparison: netChange,
               ),
             ),
             const SizedBox(width: 10),
@@ -211,6 +213,7 @@ class _MetricTile extends StatelessWidget {
   final Color iconColor;
   final bool hidden;
   final bool canRead;
+  final num? comparison;
 
   const _MetricTile({
     required this.label,
@@ -221,6 +224,7 @@ class _MetricTile extends StatelessWidget {
     required this.iconColor,
     required this.hidden,
     required this.canRead,
+    this.comparison,
   });
 
   @override
@@ -290,6 +294,19 @@ class _MetricTile extends StatelessWidget {
             color: color,
             fontSize: 19,
           ),
+          if (comparison != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${comparison! >= 0 ? '↑' : '↓'} ${comparison!.abs().toStringAsFixed(1)}% dari kemarin',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: AppFont.w700,
+                color: comparison! >= 0
+                    ? const Color(0xFF15803D)
+                    : AppPalette.danger,
+              ),
+            ),
+          ],
         ],
       ),
     );
