@@ -324,6 +324,7 @@ class _EditProfileOutletScreenState extends State<EditProfileOutletScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   _buildHeroButton(
                     icon: Icons.chevron_left,

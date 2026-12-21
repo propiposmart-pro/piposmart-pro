@@ -30,6 +30,7 @@ class _DetailWeekSelector extends StatelessWidget {
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _navButton(Icons.chevron_left_rounded, onPrev),
               Expanded(

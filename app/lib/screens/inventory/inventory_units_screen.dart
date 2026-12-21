@@ -238,6 +238,7 @@ class _UnitDialogState extends State<_UnitDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Text(

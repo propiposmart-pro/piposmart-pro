@@ -24,6 +24,9 @@ class _AddOutletScreenState extends State<AddOutletScreen>
   final _namaController = TextEditingController();
   final _phoneController = TextEditingController();
   final _alamatController = TextEditingController();
+  final _instagramController = TextEditingController();
+  final _facebookController = TextEditingController();
+  final _tiktokController = TextEditingController();
 
   bool _isLoading = false;
   bool _isProvinceLoading = false;
@@ -57,13 +60,18 @@ class _AddOutletScreenState extends State<AddOutletScreen>
   static const _employeeCountOptions = [
     '1 orang',
     '2 orang',
-    'Lebih dari 3 orang',
+    '3 orang',
+    '4 orang',
+    '5 orang',
+    'Lebih dari 5 orang',
   ];
   static const _machineCountOptions = [
     '2 unit',
     '4 unit',
     '6 unit',
-    'Lebih dari 6 unit',
+    '8 unit',
+    '10 unit',
+    'Lebih dari 10 unit',
   ];
 
   String? _selectedBusinessLocation;
@@ -98,6 +106,9 @@ class _AddOutletScreenState extends State<AddOutletScreen>
     _namaController.dispose();
     _phoneController.dispose();
     _alamatController.dispose();
+    _instagramController.dispose();
+    _facebookController.dispose();
+    _tiktokController.dispose();
     super.dispose();
   }
 
@@ -205,6 +216,9 @@ class _AddOutletScreenState extends State<AddOutletScreen>
       tanggalBerjalan: _selectedBusinessStartDate != null
           ? '${_selectedBusinessStartDate!.year}-${_selectedBusinessStartDate!.month.toString().padLeft(2, '0')}-01'
           : null,
+      instagram: _instagramController.text.trim(),
+      facebook: _facebookController.text.trim(),
+      tiktok: _tiktokController.text.trim(),
     );
 
     if (mounted) {
@@ -444,6 +458,24 @@ class _AddOutletScreenState extends State<AddOutletScreen>
                         label: 'Alamat lengkap',
                         hint: 'Jl. Ahmad Yani No. 123...',
                         maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+                      modernField(
+                        controller: _instagramController,
+                        label: 'Instagram (opsional)',
+                        hint: '@piposmartpro',
+                      ),
+                      const SizedBox(height: 16),
+                      modernField(
+                        controller: _facebookController,
+                        label: 'Facebook (opsional)',
+                        hint: 'piposmartpro',
+                      ),
+                      const SizedBox(height: 16),
+                      modernField(
+                        controller: _tiktokController,
+                        label: 'TikTok (opsional)',
+                        hint: '@piposmartpro',
                       ),
                     ],
                   ),

@@ -159,6 +159,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
       color: Colors.white,
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           IconButton(
             onPressed: () => Navigator.pop(context),

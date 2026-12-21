@@ -234,6 +234,7 @@ extension ForgotPasswordUi on _ForgotPasswordScreenState {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Semantics(
                   button: true,

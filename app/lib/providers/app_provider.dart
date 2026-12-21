@@ -512,6 +512,9 @@ class AppProvider extends ChangeNotifier {
     String? jumlahKaryawan,
     String? jumlahMesin,
     String? tanggalBerjalan,
+    String? instagram,
+    String? facebook,
+    String? tiktok,
   }) async {
     _isLoading = true;
     notifyListeners();
@@ -533,6 +536,9 @@ class AppProvider extends ChangeNotifier {
           'jumlah_karyawan': jumlahKaryawan,
           'jumlah_mesin': jumlahMesin,
           'tanggal_berjalan': tanggalBerjalan,
+          'instagram': instagram,
+          'facebook': facebook,
+          'tiktok': tiktok,
         },
       );
       final body = jsonDecode(response.body);

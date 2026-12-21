@@ -156,6 +156,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 ),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Expanded(
                     child: Text(

@@ -467,6 +467,7 @@ class _OptionalItemsNotesWidgetState extends State<OptionalItemsNotesWidget> {
     return SizedBox(
       height: 68,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 36,

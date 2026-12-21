@@ -55,6 +55,7 @@ class _ChangeStatusSheetState extends State<_ChangeStatusSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const Expanded(
                       child: Text(

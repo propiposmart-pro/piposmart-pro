@@ -941,6 +941,7 @@ extension SupportChatUi on _SupportChatScreenState {
         color: Colors.white,
         padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             IconButton(
               tooltip: 'Batalkan',

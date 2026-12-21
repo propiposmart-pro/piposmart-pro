@@ -711,6 +711,7 @@ class _CustomerPickerState extends State<DepositHistoryCustomerPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 0, 12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Expanded(
                   child: Text(

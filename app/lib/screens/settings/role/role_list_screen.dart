@@ -97,6 +97,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   _circleIconButton(
                     icon: Icons.chevron_left,

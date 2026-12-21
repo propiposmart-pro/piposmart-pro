@@ -120,6 +120,7 @@ class _KategoriPengeluaranListScreenState
         border: Border.all(color: const Color(0xFFF2F2F2)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.all(10),

@@ -38,13 +38,18 @@ class _StepOutletState extends State<StepOutlet> {
   static const _employeeCountOptions = [
     '1 orang',
     '2 orang',
-    'Lebih dari 3 orang',
+    '3 orang',
+    '4 orang',
+    '5 orang',
+    'Lebih dari 5 orang',
   ];
   static const _machineCountOptions = [
     '2 unit',
     '4 unit',
     '6 unit',
-    'Lebih dari 6 unit',
+    '8 unit',
+    '10 unit',
+    'Lebih dari 10 unit',
   ];
 
   // Bulan dalam bahasa Indonesia
@@ -509,6 +514,27 @@ class _StepOutletState extends State<StepOutlet> {
                     hintText: 'Jl. Ahmad Yani No. 123...',
                     isRequired: true,
                     maxLines: 3,
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    accentColor: AppPalette.primary,
+                    controller: regProv.outletInstagramController,
+                    labelText: 'Instagram (opsional)',
+                    hintText: '@piposmartpro',
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    accentColor: AppPalette.primary,
+                    controller: regProv.outletFacebookController,
+                    labelText: 'Facebook (opsional)',
+                    hintText: 'piposmartpro',
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    accentColor: AppPalette.primary,
+                    controller: regProv.outletTiktokController,
+                    labelText: 'TikTok (opsional)',
+                    hintText: '@piposmartpro',
                   ),
                   const SizedBox(height: 22),
                   _buildOptionGroup(

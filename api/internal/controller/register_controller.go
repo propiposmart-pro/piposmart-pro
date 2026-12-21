@@ -26,9 +26,24 @@ var (
 		"Di atas Rp500 juta",
 		"Di atas Rp100 juta", // nilai lama, tetap diterima untuk aplikasi versi lama
 	}
-	allowedEmployeeCounts = []string{"1 orang", "2 orang", "Lebih dari 3 orang"}
-	allowedMachineCounts  = []string{"2 unit", "4 unit", "6 unit", "Lebih dari 6 unit"}
+	allowedEmployeeCounts = []string{
+		"1 orang", "2 orang", "3 orang", "4 orang", "5 orang", "Lebih dari 5 orang",
+		"Lebih dari 3 orang", // nilai lama, tetap diterima untuk aplikasi versi lama
+	}
+	allowedMachineCounts = []string{
+		"2 unit", "4 unit", "6 unit", "8 unit", "10 unit", "Lebih dari 10 unit",
+		"Lebih dari 6 unit", // nilai lama, tetap diterima untuk aplikasi versi lama
+	}
 )
+
+// optionalTrimmed mengembalikan nil jika nilai kosong setelah di-trim.
+func optionalTrimmed(value string) *string {
+	v := strings.TrimSpace(value)
+	if v == "" {
+		return nil
+	}
+	return &v
+}
 
 func isOneOf(value string, allowed []string) bool {
 	for _, item := range allowed {
@@ -239,6 +254,9 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 			JumlahKaryawan  string `json:"jumlah_karyawan" binding:"required"`
 			JumlahMesin     string `json:"jumlah_mesin" binding:"required"`
 			TanggalBerjalan string `json:"tanggal_berjalan"`
+			Instagram       string `json:"instagram"`
+			Facebook        string `json:"facebook"`
+			Tiktok          string `json:"tiktok"`
 		} `json:"outlet"`
 	}
 
@@ -388,6 +406,9 @@ func (ctrl *RegisterController) FinalRegister(c *gin.Context) {
 			s := req.Outlet.TanggalBerjalan
 			return &s
 		}(),
+		Instagram: optionalTrimmed(req.Outlet.Instagram),
+		Facebook:  optionalTrimmed(req.Outlet.Facebook),
+		Tiktok:    optionalTrimmed(req.Outlet.Tiktok),
 	}
 
 	result, err := ctrl.regService.FinalRegister(user, outlet)

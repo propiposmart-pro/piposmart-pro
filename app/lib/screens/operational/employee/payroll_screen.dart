@@ -432,6 +432,7 @@ class _HistoryDateFilter extends StatelessWidget {
         ? 'Semua tanggal pembayaran'
         : '${formatter.format(from!)} – ${formatter.format(to!)}';
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: OutlinedButton.icon(

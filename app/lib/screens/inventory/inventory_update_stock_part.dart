@@ -116,6 +116,7 @@ extension InventoryUpdateStockUi on _InventoryUpdateStockScreenState {
             SizedBox(
               height: 46,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: SingleChildScrollView(

@@ -319,6 +319,7 @@ class _LabaRugiFilterSheetState extends State<LabaRugiFilterSheet> {
       );
 
   Widget _yearStepper() => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       IconButton(
         onPressed: _tahun <= DateTime.now().year - 2

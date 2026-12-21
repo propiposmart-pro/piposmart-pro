@@ -118,6 +118,7 @@ class _InventoryGlobalHistoryScreenState
               color: Colors.white,
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
@@ -349,6 +350,7 @@ class _InventoryGlobalHistoryScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         const Expanded(
                           child: Text(

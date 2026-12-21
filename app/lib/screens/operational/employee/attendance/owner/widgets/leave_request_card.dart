@@ -124,6 +124,7 @@ class _LeaveRequestCard extends StatelessWidget {
     }
     if (status == 'PENDING') {
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: OutlinedButton.icon(
