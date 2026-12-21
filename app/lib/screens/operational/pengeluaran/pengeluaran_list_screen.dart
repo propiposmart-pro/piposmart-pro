@@ -74,6 +74,7 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Expanded(
                         child: Text(

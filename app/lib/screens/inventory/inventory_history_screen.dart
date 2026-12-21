@@ -80,6 +80,7 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   _back(context),
                   const SizedBox(width: 10),
@@ -142,6 +143,7 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
                     border: Border.all(color: AppPalette.primaryBorder),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Icon(
                         Icons.date_range_outlined,

@@ -748,6 +748,7 @@ class _HistoryState extends State<CustomerDepositHistoryScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),

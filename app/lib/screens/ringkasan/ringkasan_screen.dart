@@ -253,6 +253,7 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
                       ),
                       const SizedBox(height: 12),
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(child: _Legend(series: _series)),
                           IconButton(

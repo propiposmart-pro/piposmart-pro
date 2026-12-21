@@ -105,6 +105,7 @@ class CustomerHeroCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.all(9),
@@ -144,6 +145,7 @@ class CustomerHeroCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(

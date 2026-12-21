@@ -665,6 +665,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                 Padding(
                   padding: EdgeInsets.zero,
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: TextField(
@@ -924,6 +925,7 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
           ],
         ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             IconButton(
               tooltip: 'Tutup',

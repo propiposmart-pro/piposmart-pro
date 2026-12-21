@@ -253,6 +253,7 @@ class _ExpenseCategoryDialogState extends State<_ExpenseCategoryDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Text(

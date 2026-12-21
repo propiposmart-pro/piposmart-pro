@@ -349,6 +349,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Material(
                     color: Colors.white.withValues(alpha: 0.14),

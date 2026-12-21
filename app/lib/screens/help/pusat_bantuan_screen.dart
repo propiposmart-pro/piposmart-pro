@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -42,8 +43,14 @@ class PusatBantuanScreen extends StatelessWidget {
   Future<void> _chatWa(BuildContext context) async {
     // Urutan: aplikasi WhatsApp → WhatsApp Business → wa.me (browser).
     final kandidat = <(Uri, LaunchMode)>[
-      (Uri.parse('whatsapp://send?phone=$_nomorWa'), LaunchMode.externalApplication),
-      (Uri.parse('whatsapp-business://send?phone=$_nomorWa'), LaunchMode.externalApplication),
+      (
+        Uri.parse('whatsapp://send?phone=$_nomorWa'),
+        LaunchMode.externalApplication,
+      ),
+      (
+        Uri.parse('whatsapp-business://send?phone=$_nomorWa'),
+        LaunchMode.externalApplication,
+      ),
       (Uri.parse('https://wa.me/$_nomorWa'), LaunchMode.externalApplication),
       (Uri.parse('https://wa.me/$_nomorWa'), LaunchMode.platformDefault),
     ];
@@ -97,11 +104,19 @@ class PusatBantuanScreen extends StatelessWidget {
                 ),
                 const Divider(height: 1, indent: 76, color: Color(0xFFEEF0F4)),
                 _actionRow(
-                  leading: Image.asset(
-                    'assets/icons/wa_icon_kecil.webp',
-                    width: 26,
-                    height: 26,
-                    fit: BoxFit.contain,
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF25D366),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const FaIcon(
+                      FontAwesomeIcons.whatsapp,
+                      color: Colors.white,
+                      size: 26,
+                    ),
                   ),
                   color: const Color(0xFF25D366),
                   title: 'Chat WhatsApp',

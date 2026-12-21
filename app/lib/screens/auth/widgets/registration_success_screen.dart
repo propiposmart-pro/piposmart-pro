@@ -42,7 +42,7 @@ class RegistrationSuccessScreen extends StatelessWidget {
                           alignment: Alignment.center,
                           child: Image.asset(
                             'assets/asset_piposmartPro/logos/logo_piposmart_pro_splash.webp',
-                            width: 156,
+                            width: 230,
                             semanticLabel: 'Piposmart Pro',
                           ),
                         ),

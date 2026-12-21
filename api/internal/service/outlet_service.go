@@ -65,8 +65,8 @@ func (s *OutletService) Create(p model.Outlet) (model.Outlet, error) {
 			p.TrialExpiresAt = now
 			p.ActivatedAt = nil
 		} else {
-			p.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays+1) // Masa trial 14 hari (+1 hari toleransi)
-			p.ActivatedAt = nil                                     // Status permanent: Belum (Null)
+			p.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays) // Masa trial 14 hari
+			p.ActivatedAt = nil                                   // Status permanent: Belum (Null)
 		}
 
 		// 3. Simpan entitas Outlet
@@ -118,7 +118,7 @@ func (s *OutletService) createOutletWelcomeNotification(tx *gorm.DB, outletID st
 
 	if !isAdditionalOutlet {
 		pesanNotif = utils.CleanNotificationText(
-			"Outlet kamu sudah aktif dengan akses trial 30 hari. Lengkapi layanan, metode pembayaran, dan data pelanggan untuk mulai bertransaksi.",
+			"Outlet kamu sudah aktif dengan akses trial 14 hari. Lengkapi layanan, metode pembayaran, dan data pelanggan untuk mulai bertransaksi.",
 			"Outlet kamu sudah aktif. Lengkapi data outlet untuk mulai bertransaksi.",
 		)
 	} else {

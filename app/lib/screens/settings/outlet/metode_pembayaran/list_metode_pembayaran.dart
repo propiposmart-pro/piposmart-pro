@@ -175,6 +175,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Material(
                     color: Colors.white.withValues(alpha: 0.14),
@@ -533,6 +534,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Text(

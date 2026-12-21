@@ -173,6 +173,7 @@ class _DepositPeriodFilterSheetState extends State<DepositPeriodFilterSheet> {
             ),
             const SizedBox(height: 16),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Expanded(
                   child: Text(

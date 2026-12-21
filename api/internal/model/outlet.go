@@ -20,8 +20,12 @@ type Outlet struct {
 	JumlahKaryawan  *string  `gorm:"column:ot_jumlah_karyawan;size:30" json:"ot_jumlah_karyawan"`
 	JumlahMesin     *string  `gorm:"column:ot_jumlah_mesin;size:30" json:"ot_jumlah_mesin"`
 	TanggalBerjalan *string  `gorm:"column:ot_tanggal_berjalan" json:"ot_tanggal_berjalan"`
-	Timezone        string   `gorm:"column:ot_timezone;size:20;default:'WIB'" json:"ot_timezone"` // WIB, WITA, WIT
-	Status          int      `gorm:"column:ot_status;default:1;index:idx_outlet_owner_status_created,priority:2" json:"ot_status"`
+	// Media sosial outlet (opsional)
+	Instagram *string `gorm:"column:ot_instagram;size:100" json:"ot_instagram"`
+	Facebook  *string `gorm:"column:ot_facebook;size:100" json:"ot_facebook"`
+	Tiktok    *string `gorm:"column:ot_tiktok;size:100" json:"ot_tiktok"`
+	Timezone  string  `gorm:"column:ot_timezone;size:20;default:'WIB'" json:"ot_timezone"` // WIB, WITA, WIT
+	Status    int     `gorm:"column:ot_status;default:1;index:idx_outlet_owner_status_created,priority:2" json:"ot_status"`
 
 	// --- SISTEM AKTIVASI & TRIAL ---
 	ActivatedAt    *time.Time `gorm:"column:ot_activated_at" json:"ot_activated_at"` // Null = Belum Aktivasi One-time
