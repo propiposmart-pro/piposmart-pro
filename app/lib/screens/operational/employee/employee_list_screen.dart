@@ -414,7 +414,51 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                               : null,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        alignment: WrapAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: themeColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              badgeText,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: AppFont.w800,
+                                color: themeColor,
+                                letterSpacing: .3,
+                              ),
+                            ),
+                          ),
+                          if (isManuallyInactive)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                "NON-AKTIF",
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: AppFont.w800,
+                                  color: Colors.red.shade600,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 6),
                       Text(
                         "${emp.role?.nama ?? "Staff"} · $footerText",
@@ -429,56 +473,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Wrap(
-                      spacing: 6,
-                      alignment: WrapAlignment.end,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: themeColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            badgeText,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: AppFont.w800,
-                              color: themeColor,
-                              letterSpacing: .3,
-                            ),
-                          ),
-                        ),
-                        if (isManuallyInactive)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              "NON-AKTIF",
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: AppFont.w800,
-                                color: Colors.red.shade600,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    _buildActionButtons(emp),
-                  ],
-                ),
+                _buildActionButtons(emp),
               ],
             ),
           ),

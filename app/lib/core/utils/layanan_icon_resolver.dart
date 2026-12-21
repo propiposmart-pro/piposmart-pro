@@ -1,3 +1,5 @@
+import 'package:piposmart_pro/core/utils/api_client.dart';
+
 const String layananAssetBasePath = 'assets/images/layanan/';
 const String defaultLayananAssetFileName = 'kaos.webp';
 const String defaultLayananAssetPath =
@@ -160,12 +162,24 @@ String? resolveLayananIconFileName(String? raw) {
       _layananAssetIndex[_stripExtension(normalized)];
 }
 
+/// Icon kustom hasil upload: berupa URL atau path upload di server.
+bool isCustomLayananIcon(String? raw) {
+  final value = raw?.trim() ?? '';
+  return value.startsWith('http://') ||
+      value.startsWith('https://') ||
+      value.startsWith('/uploads/') ||
+      value.startsWith('uploads/');
+}
+
 String? tryResolveLayananIconPath(String? raw) {
   if (raw == null) return null;
   final candidate = raw.trim();
   if (candidate.isEmpty) return null;
   if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
     return candidate;
+  }
+  if (isCustomLayananIcon(candidate)) {
+    return ApiClient.resolveUploadUrl(candidate);
   }
 
   final fileName = resolveLayananIconFileName(candidate);

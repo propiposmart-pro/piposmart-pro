@@ -26,6 +26,7 @@ class RoleProvider extends ChangeNotifier {
     'pembayaran': 'Pembayaran',
     'pegawai': 'Karyawan',
     'laporan': 'Laporan',
+    'membership': 'Membership',
     'outlet': 'Outlet',
   };
 
@@ -38,16 +39,17 @@ class RoleProvider extends ChangeNotifier {
     'update_status': 'Ubah Status',
     'read_home_summary': 'Ringkasan Beranda',
     'read_daily_summary': 'Ringkasan Harian',
-    'read_omset': 'Lihat Penjualan',
-    'read_pengeluaran': 'Lihat Pengeluaran',
-    'read_pendapatan': 'Lihat Pendapatan',
-    'read_profit_loss': 'Lihat Laba Rugi',
-    'read_keuntungan': 'Lihat Keuntungan',
-    'read_transaction': 'Lihat Transaksi',
-    'read_service_summary': 'Lihat Ringkasan Layanan',
-    'read_customer': 'Lihat Pelanggan',
-    'read_debt': 'Lihat Piutang',
-    'read_analisa_omset': 'Lihat Analisa Omset',
+    'read_sales_summary': 'Ringkasan Penjualan',
+    'read_omset': 'Laporan Penjualan',
+    'read_pengeluaran': 'Laporan Pengeluaran',
+    'read_pendapatan': 'Laporan Pendapatan',
+    'read_profit_loss': 'Laporan Laba Rugi',
+    'read_keuntungan': 'Laporan Keuntungan',
+    'read_transaction': 'Laporan Transaksi',
+    'read_service_summary': 'Laporan Ringkasan Layanan',
+    'read_customer': 'Laporan Pelanggan',
+    'read_debt': 'Laporan Piutang',
+    'read_analisa_omset': 'Laporan Analisa Omset',
   };
 
   static String moduleLabel(String key) =>

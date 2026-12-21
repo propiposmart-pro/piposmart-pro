@@ -46,6 +46,29 @@ class AppAssetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        color: color,
+        colorBlendMode: colorBlendMode,
+        filterQuality: filterQuality,
+        isAntiAlias: isAntiAlias,
+        alignment: alignment,
+        gaplessPlayback: true,
+        cacheWidth: _effectiveCacheWidth(context),
+        cacheHeight: _effectiveCacheHeight(context),
+        errorBuilder: (context, error, stackTrace) {
+          return errorWidget ??
+              const Icon(
+                Icons.image_not_supported_outlined,
+                color: Colors.grey,
+              );
+        },
+      );
+    }
     return Image.asset(
       path,
       width: width,

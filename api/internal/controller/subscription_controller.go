@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"net/http"
+	"piposmart/internal/middleware"
 	"strconv"
 
 	"piposmart/internal/service"
@@ -47,7 +48,7 @@ func (ctrl *SubscriptionController) Status(c *gin.Context) {
 	}
 	utils.JSONResponse(c, http.StatusOK, "Success", gin.H{
 		"access":          acc,
-		"revenuecat_user": ownerAppUserID(c),
+		"revenuecat_user": ctrl.revenuecatUserFor(c, outletID),
 	})
 }
 
@@ -72,12 +73,6 @@ func (ctrl *SubscriptionController) History(c *gin.Context) {
 // POST /subscriptions/claim — dipanggil app setelah pembelian RevenueCat
 // sukses. Aman dipanggil ulang (idempoten per transaction_id).
 func (ctrl *SubscriptionController) Claim(c *gin.Context) {
-	if c.GetString("actor_type") != "user" {
-		utils.ErrorResponse(c, http.StatusForbidden, "Hanya owner yang dapat membeli langganan")
-		return
-	}
-	ownerID, _ := strconv.ParseUint(c.GetString("actor_id"), 10, 64)
-
 	var req struct {
 		OutletID      string `json:"outlet_id" binding:"required"`
 		ProductID     string `json:"product_id" binding:"required"`
@@ -87,9 +82,28 @@ func (ctrl *SubscriptionController) Claim(c *gin.Context) {
 		utils.ErrorResponse(c, http.StatusBadRequest, "outlet_id, product_id dan transaction_id wajib diisi")
 		return
 	}
+	if !ctrl.canAccessOutlet(c, req.OutletID) {
+		utils.ErrorResponse(c, http.StatusForbidden, "Tidak punya akses ke outlet ini")
+		return
+	}
+
+	// Pembelian selalu diklaim atas nama owner outlet. Pegawai hanya lolos
+	// bila punya izin membership:update (dicek di route).
+	var ownerID uint
+	if c.GetString("actor_type") == "user" {
+		id, _ := strconv.ParseUint(c.GetString("actor_id"), 10, 64)
+		ownerID = uint(id)
+	} else {
+		owner, err := ctrl.svc.OutletOwnerID(req.OutletID)
+		if err != nil || owner == 0 {
+			utils.ErrorResponse(c, http.StatusBadRequest, "Owner outlet tidak ditemukan")
+			return
+		}
+		ownerID = owner
+	}
 
 	res, err := ctrl.svc.ClaimPurchase(service.ClaimPurchaseInput{
-		OwnerUserID:   uint(ownerID),
+		OwnerUserID:   ownerID,
 		OutletID:      req.OutletID,
 		ProductID:     req.ProductID,
 		TransactionID: req.TransactionID,
@@ -149,6 +163,38 @@ func (ctrl *SubscriptionController) canAccessOutlet(c *gin.Context, outletID str
 	default:
 		return outletID == c.GetString("outlet_id")
 	}
+}
+
+// Pembelian store selalu dicatat ke akun owner outlet. Pegawai (role
+// membership) menerima identitas RevenueCat owner outlet-nya.
+func (ctrl *SubscriptionController) revenuecatUserFor(c *gin.Context, outletID string) string {
+	if c.GetString("actor_type") == "user" {
+		return ownerAppUserID(c)
+	}
+	if !pegawaiHasMembershipAction(c, "read") && !pegawaiHasMembershipAction(c, "update") {
+		return ""
+	}
+	ownerID, err := ctrl.svc.OutletOwnerID(outletID)
+	if err != nil || ownerID == 0 {
+		return ""
+	}
+	return revenuecat.AppUserIDForOwner(ownerID)
+}
+
+// pegawaiHasMembershipAction memeriksa izin membership pada JWT pegawai.
+func pegawaiHasMembershipAction(c *gin.Context, action string) bool {
+	raw, ok := c.Get("role_permissions")
+	if !ok || raw == nil {
+		return false
+	}
+	var permString string
+	switch v := raw.(type) {
+	case string:
+		permString = v
+	case []byte:
+		permString = string(v)
+	}
+	return middleware.HasPermission(permString, "membership", action)
 }
 
 func ownerAppUserID(c *gin.Context) string {
