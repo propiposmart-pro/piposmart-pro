@@ -226,6 +226,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
               "Pilih Icon Produk",
               style: TextStyle(fontSize: 18, color: Colors.black),
             ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                _uploadCustomIcon();
+              },
+              icon: const Icon(Icons.file_upload_outlined, size: 18),
+              label: const Text("Upload icon"),
+            ),
             const SizedBox(height: 25),
             GridView.builder(
               shrinkWrap: true,

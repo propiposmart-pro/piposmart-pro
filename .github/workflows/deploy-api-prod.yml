@@ -129,6 +129,8 @@ jobs:
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
           FIREBASE_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 }}
           REVENUECAT_SECRET_API_KEY: ${{ secrets.REVENUECAT_SECRET_API_KEY }}
+          DUITKU_MERCHANT_CODE: ${{ secrets.PROD_DUITKU_MERCHANT_CODE }}
+          DUITKU_API_KEY: ${{ secrets.PROD_DUITKU_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.PROD_GEMINI_API_KEY }}
           OSS_ACCESS_KEY_ID: ${{ secrets.PROD_OSS_ACCESS_KEY_ID }}
           OSS_ACCESS_KEY_SECRET: ${{ secrets.PROD_OSS_ACCESS_KEY_SECRET }}
@@ -162,6 +164,10 @@ jobs:
           w RESEND_FROM_NAME "Piposmart Pro"
           w FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 "$FIREBASE_SERVICE_ACCOUNT_JSON_BASE64"
           w REVENUECAT_SECRET_API_KEY "$REVENUECAT_SECRET_API_KEY"
+          w DUITKU_MERCHANT_CODE "$DUITKU_MERCHANT_CODE"
+          w DUITKU_API_KEY "$DUITKU_API_KEY"
+          w DUITKU_IS_PRODUCTION true
+          w DUITKU_CALLBACK_URL https://api.piposmart.com/api/v1/callback/duitku/membership
           w GEMINI_API_KEY "$GEMINI_API_KEY"
           w NOBU_QRIS_ENABLED false
           w STORAGE_DRIVER "${STORAGE_DRIVER:-local}"
