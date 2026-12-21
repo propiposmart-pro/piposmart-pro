@@ -1182,27 +1182,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> deleteOwnerPhoto() async {
-    try {
-      final response = await ApiClient.delete(
-        '/auth/profile/photo',
-        token: _token,
-      );
-      final body = jsonDecode(response.body);
-      if (response.statusCode == 200 && body['status'] == true) {
-        _userPhoto = null;
-        notifyListeners();
-        return {'success': true, 'message': body['message']};
-      }
-      return {
-        'success': false,
-        'message': body['message'] ?? 'Gagal menghapus foto',
-      };
-    } catch (_) {
-      return {'success': false, 'message': 'Gagal menghapus foto profil'};
-    }
-  }
-
   Future<Map<String, dynamic>> changePassword({
     required String oldPassword,
     required String newPassword,
