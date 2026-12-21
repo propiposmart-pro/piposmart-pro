@@ -445,6 +445,17 @@ extension _OrderScreenWidgets on _OrderScreenState {
                         color: AppPalette.primary,
                       ),
                     ),
+                    if (product.minimalOrder != null &&
+                        product.minimalOrder! > 0) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Min. order ${TransactionProvider.formatServiceQty(product.minimalOrder!)} $unit',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
