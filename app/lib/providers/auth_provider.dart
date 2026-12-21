@@ -1095,7 +1095,11 @@ class AuthProvider extends ChangeNotifier {
         _userName = nama;
         await _storage.write(key: 'user_name', value: nama);
         notifyListeners();
-        return {'success': true, 'message': body['message']};
+        return {
+          'success': true,
+          'message': body['message'],
+          'foto': _userPhoto,
+        };
       }
       return {
         'success': false,
@@ -1131,7 +1135,11 @@ class AuthProvider extends ChangeNotifier {
       if (response.statusCode == 200 && body['status'] == true) {
         _userPhoto = body['data']?['foto']?.toString();
         notifyListeners();
-        return {'success': true, 'message': body['message']};
+        return {
+          'success': true,
+          'message': body['message'],
+          'foto': _userPhoto,
+        };
       }
       return {
         'success': false,
@@ -1139,6 +1147,27 @@ class AuthProvider extends ChangeNotifier {
       };
     } catch (_) {
       return {'success': false, 'message': 'Gagal upload foto profil'};
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteOwnerPhoto() async {
+    try {
+      final response = await ApiClient.delete(
+        '/auth/profile/photo',
+        token: _token,
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['status'] == true) {
+        _userPhoto = null;
+        notifyListeners();
+        return {'success': true, 'message': body['message']};
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Gagal menghapus foto',
+      };
+    } catch (_) {
+      return {'success': false, 'message': 'Gagal menghapus foto profil'};
     }
   }
 
