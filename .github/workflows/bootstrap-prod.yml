@@ -16,25 +16,32 @@ jobs:
         env:
           SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
           SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$SSH_HOST" || { echo "Secret PROD_SSH_HOST belum diisi"; exit 1; }
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          # Server kadang tidak membalas sesaat; coba ulang sebelum gagal.
-          for attempt in 1 2 3 4 5; do
-            if keys=$(ssh-keyscan -T 15 -H "$SSH_HOST" 2>/dev/null) && [ -n "$keys" ]; then
-              printf '%s\n' "$keys" >> ~/.ssh/known_hosts
-              break
-            fi
-            if [ "$attempt" -eq 5 ]; then
-              echo "ssh-keyscan gagal setelah $attempt percobaan" >&2
-              exit 1
-            fi
-            echo "ssh-keyscan gagal (percobaan $attempt), coba lagi dalam $((attempt * 10)) detik"
-            sleep $((attempt * 10))
-          done
+          # Host key tetap dari secret PROD_SSH_KNOWN_HOSTS: tidak bergantung pada
+          # ssh-keyscan (yang bisa diblokir server) dan menolak host key palsu.
+          if [ -n "${KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          else
+            echo "::warning::Secret PROD_SSH_KNOWN_HOSTS belum diisi; memakai ssh-keyscan"
+            for attempt in 1 2 3 4 5; do
+              if keys=$(ssh-keyscan -T 15 -H "$SSH_HOST" 2>/dev/null) && [ -n "$keys" ]; then
+                printf '%s\n' "$keys" >> ~/.ssh/known_hosts
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "ssh-keyscan gagal setelah $attempt percobaan" >&2
+                exit 1
+              fi
+              echo "ssh-keyscan gagal (percobaan $attempt), coba lagi dalam $((attempt * 10)) detik"
+              sleep $((attempt * 10))
+            done
+          fi
 
       - name: Install Docker & start infra
         env:
