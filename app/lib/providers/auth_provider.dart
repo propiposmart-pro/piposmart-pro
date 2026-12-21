@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 
 import '../core/service/device_activity_service.dart';
 
@@ -14,6 +15,8 @@ import '../core/events/app_events.dart';
 import '../core/service/fcm_service.dart';
 import '../core/utils/api_client.dart';
 import '../core/utils/auth_storage.dart';
+import '../core/utils/upload_image_helper.dart';
+import 'package:http/http.dart' as http;
 
 class AuthProvider extends ChangeNotifier {
   final _storage = const FlutterSecureStorage();
@@ -32,6 +35,8 @@ class AuthProvider extends ChangeNotifier {
   String? get actorId => _actorId;
 
   String? _userName;
+  String? _userPhoto;
+  String? get userPhoto => _userPhoto;
   String? _userRole;
   bool _allOutletAccess = false;
   String? get userName => _userName;
@@ -1101,6 +1106,39 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>> uploadOwnerPhoto(File file) async {
+    try {
+      final compressed = await UploadImageHelper.compressImage(
+        file,
+        maxWidth: 720,
+        quality: 78,
+        prefix: 'owner_profile',
+      );
+      final request =
+          http.MultipartRequest(
+              'POST',
+              ApiClient.buildUri('/auth/profile/photo'),
+            )
+            ..headers['Authorization'] = 'Bearer $_token'
+            ..files.add(
+              await http.MultipartFile.fromPath('foto', compressed.path),
+            );
+      final response = await request.send();
+      final body = jsonDecode(await response.stream.bytesToString());
+      if (response.statusCode == 200 && body['status'] == true) {
+        _userPhoto = body['data']?['foto']?.toString();
+        notifyListeners();
+        return {'success': true, 'message': body['message']};
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Gagal upload foto',
+      };
+    } catch (_) {
+      return {'success': false, 'message': 'Gagal upload foto profil'};
     }
   }
 

@@ -3,10 +3,12 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:math' as math;
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/setting_provider.dart';
@@ -37,6 +39,43 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _isInitialLoading = true;
+  bool _uploadingPhoto = false;
+
+  Future<void> _pickOwnerPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Ambil foto dengan kamera'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Pilih dari galeri'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(source: source);
+    if (picked == null || !mounted) return;
+    setState(() => _uploadingPhoto = true);
+    final result = await context.read<AuthProvider>().uploadOwnerPhoto(
+      File(picked.path),
+    );
+    if (!mounted) return;
+    setState(() => _uploadingPhoto = false);
+    CustomToast.show(
+      context,
+      message: result['message'],
+      isError: result['success'] != true,
+    );
+  }
 
   @override
   void initState() {
@@ -108,6 +147,30 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isEditMode) ...[
+                    Center(
+                      child: InkWell(
+                        onTap: _uploadingPhoto ? null : _pickOwnerPhoto,
+                        borderRadius: BorderRadius.circular(52),
+                        child: CircleAvatar(
+                          radius: 52,
+                          backgroundColor: AppPalette.primarySoft,
+                          child: _uploadingPhoto
+                              ? const CircularProgressIndicator()
+                              : const Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 34,
+                                  color: AppPalette.primary,
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Center(
+                      child: Text('Tambah foto profil (kamera atau galeri)'),
+                    ),
+                    const SizedBox(height: 22),
+                  ],
                   const Text(
                     "Informasi Pribadi",
                     style: TextStyle(fontSize: 14, color: Colors.blueGrey),

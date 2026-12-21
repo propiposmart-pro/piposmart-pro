@@ -504,7 +504,6 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                     // Input nama
                     TextField(
                       controller: nameController,
-                      textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
                         labelText: "Nama Item",
                         hintText: "Contoh: JAS",
