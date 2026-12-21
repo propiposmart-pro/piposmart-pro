@@ -17,22 +17,23 @@ const Color _kInk = Color(0xFF17181C);
 const Color _kMuted = Color(0xFF6B6F76);
 const Color _kGreen = Color(0xFF16A34A);
 
-/// Warna utama per urutan paket: Basic oranye, Business kuning, Pro merah.
+/// Warna utama per urutan paket, semuanya maroon Piposmart: Basic paling
+/// terang, Pro paling gelap.
 Color _toneAccent(int tone) => switch (tone % 3) {
-  0 => const Color(0xFFE8801F),
-  1 => const Color(0xFFF5C518),
-  _ => const Color(0xFFD7263D),
+  0 => AppPalette.primary,
+  1 => AppPalette.primaryDeep,
+  _ => const Color(0xFF5E0C1F),
 };
 
-/// Teks di atas warna aksen: gelap untuk emas, putih untuk yang lain.
-Color _onAccent(int tone) => tone % 3 == 1 ? _kInk : Colors.white;
+/// Teks di atas warna aksen selalu putih.
+Color _onAccent(int tone) => Colors.white;
 
 /// Gradasi kartu paket.
 LinearGradient _toneGradient(int tone) {
   final colors = switch (tone % 3) {
-    0 => const [Color(0xFFF59E3B), Color(0xFFD9641A)],
-    1 => const [Color(0xFFFFD84D), Color(0xFFE0A800)],
-    _ => const [Color(0xFFE8464F), Color(0xFFB3202A)],
+    0 => const [AppPalette.primaryAccent, AppPalette.primary],
+    1 => const [AppPalette.primary, AppPalette.primaryDeep],
+    _ => const [AppPalette.primaryDeep, Color(0xFF4A0918)],
   };
   return LinearGradient(
     begin: Alignment.topLeft,
