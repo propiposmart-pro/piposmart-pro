@@ -36,6 +36,7 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
       plans: "Paket Membership",
       memberships: "Membership Outlet",
       "payment-orders": "Verifikasi Pembayaran",
+      "bank-accounts": "Rekening Transfer",
       "feature-requests": "Request Fitur",
     };
 

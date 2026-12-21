@@ -190,6 +190,71 @@ func (ctrl *SubscriptionController) AdminRejectOrder(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Bukti transfer ditolak", order)
 }
 
+// ── Admin: rekening transfer manual ──
+
+func (ctrl *SubscriptionController) AdminListBankAccounts(c *gin.Context) {
+	rows, err := ctrl.svc.AdminListBankAccounts()
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal memuat rekening")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", rows)
+}
+
+func (ctrl *SubscriptionController) AdminCreateBankAccount(c *gin.Context) {
+	var req service.BankAccountInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data rekening tidak valid")
+		return
+	}
+	row, err := ctrl.svc.AdminCreateBankAccount(req)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusCreated, "Rekening ditambahkan", row)
+}
+
+func (ctrl *SubscriptionController) AdminUpdateBankAccount(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "ID rekening tidak valid")
+		return
+	}
+	var req service.BankAccountInput
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data rekening tidak valid")
+		return
+	}
+	row, err := ctrl.svc.AdminUpdateBankAccount(uint(id), req)
+	if err != nil {
+		status := http.StatusBadRequest
+		if errors.Is(err, service.ErrBankAccountNotFound) {
+			status = http.StatusNotFound
+		}
+		utils.ErrorResponse(c, status, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Rekening diperbarui", row)
+}
+
+func (ctrl *SubscriptionController) AdminDeleteBankAccount(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "ID rekening tidak valid")
+		return
+	}
+	if err := ctrl.svc.AdminDeleteBankAccount(uint(id)); err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, service.ErrBankAccountNotFound) {
+			status = http.StatusNotFound
+		}
+		utils.ErrorResponse(c, status, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Rekening dihapus", nil)
+}
+
 // ownerForPurchase: pembelian selalu atas nama owner outlet. Pegawai hanya
 // lolos bila punya izin membership:update (dicek di route).
 func (ctrl *SubscriptionController) ownerForPurchase(c *gin.Context, outletID string) (uint, bool) {

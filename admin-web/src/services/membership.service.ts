@@ -1,6 +1,23 @@
 import api from "@/lib/api-client";
 import { ApiResponse } from "@/types/api";
 
+export interface BankAccount {
+  id: number;
+  bank: string;
+  number: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface BankAccountInput {
+  bank: string;
+  number: string;
+  name: string;
+  is_active?: boolean;
+  sort_order?: number;
+}
+
 export type MembershipStatus = "TRIAL" | "ACTIVE" | "EXPIRED";
 
 export interface SubscriberRow {
@@ -181,6 +198,22 @@ export const membershipService = {
       `/subscriptions/orders/${encodeURIComponent(id)}/reject`,
       { reason },
     );
+    return res.data;
+  },
+  listBankAccounts: async () => {
+    const res = await api.get<ApiResponse<BankAccount[]>>("/subscriptions/bank-accounts");
+    return res.data;
+  },
+  createBankAccount: async (input: BankAccountInput) => {
+    const res = await api.post<ApiResponse<BankAccount>>("/subscriptions/bank-accounts", input);
+    return res.data;
+  },
+  updateBankAccount: async (id: number, input: BankAccountInput) => {
+    const res = await api.put<ApiResponse<BankAccount>>(`/subscriptions/bank-accounts/${id}`, input);
+    return res.data;
+  },
+  deleteBankAccount: async (id: number) => {
+    const res = await api.delete<ApiResponse<null>>(`/subscriptions/bank-accounts/${id}`);
     return res.data;
   },
   setProductActive: async (productId: string, isActive: boolean) => {

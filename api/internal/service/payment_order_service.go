@@ -44,16 +44,97 @@ type BankAccount struct {
 	Name   string `json:"name"`
 }
 
-func manualBankAccounts() []BankAccount {
-	var out []BankAccount
-	raw := strings.TrimSpace(config.GetEnv("MANUAL_TRANSFER_ACCOUNTS", ""))
-	if raw != "" {
-		_ = json.Unmarshal([]byte(raw), &out)
-	}
-	if out == nil {
-		out = []BankAccount{}
+// manualBankAccounts: rekening aktif untuk transfer manual, diatur dari admin-web.
+func (s *SubscriptionService) manualBankAccounts() []BankAccount {
+	var rows []model.PaymentBankAccount
+	s.db.Where("pba_is_active = ?", true).Order("pba_sort ASC, pba_id ASC").Find(&rows)
+	out := make([]BankAccount, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, BankAccount{Bank: r.Bank, Number: r.Number, Name: r.Name})
 	}
 	return out
+}
+
+// ── Admin: kelola rekening transfer manual ──
+
+type BankAccountInput struct {
+	Bank      string `json:"bank"`
+	Number    string `json:"number"`
+	Name      string `json:"name"`
+	IsActive  *bool  `json:"is_active"`
+	SortOrder *int   `json:"sort_order"`
+}
+
+var ErrBankAccountNotFound = errors.New("rekening tidak ditemukan")
+
+func (in BankAccountInput) clean() (BankAccountInput, error) {
+	in.Bank = strings.TrimSpace(in.Bank)
+	in.Number = strings.TrimSpace(in.Number)
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Bank == "" || in.Number == "" || in.Name == "" {
+		return in, errors.New("bank, nomor rekening, dan nama pemilik wajib diisi")
+	}
+	if len(in.Bank) > 50 || len(in.Number) > 50 || len(in.Name) > 100 {
+		return in, errors.New("isian rekening terlalu panjang")
+	}
+	return in, nil
+}
+
+func (s *SubscriptionService) AdminListBankAccounts() ([]model.PaymentBankAccount, error) {
+	var rows []model.PaymentBankAccount
+	err := s.db.Order("pba_sort ASC, pba_id ASC").Find(&rows).Error
+	return rows, err
+}
+
+func (s *SubscriptionService) AdminCreateBankAccount(in BankAccountInput) (*model.PaymentBankAccount, error) {
+	in, err := in.clean()
+	if err != nil {
+		return nil, err
+	}
+	row := model.PaymentBankAccount{Bank: in.Bank, Number: in.Number, Name: in.Name, IsActive: true}
+	if in.IsActive != nil {
+		row.IsActive = *in.IsActive
+	}
+	if in.SortOrder != nil {
+		row.SortOrder = *in.SortOrder
+	}
+	if err := s.db.Create(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (s *SubscriptionService) AdminUpdateBankAccount(id uint, in BankAccountInput) (*model.PaymentBankAccount, error) {
+	var row model.PaymentBankAccount
+	if err := s.db.First(&row, id).Error; err != nil {
+		return nil, ErrBankAccountNotFound
+	}
+	in, err := in.clean()
+	if err != nil {
+		return nil, err
+	}
+	row.Bank, row.Number, row.Name = in.Bank, in.Number, in.Name
+	if in.IsActive != nil {
+		row.IsActive = *in.IsActive
+	}
+	if in.SortOrder != nil {
+		row.SortOrder = *in.SortOrder
+	}
+	if err := s.db.Save(&row).Error; err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (s *SubscriptionService) AdminDeleteBankAccount(id uint) error {
+	res := s.db.Delete(&model.PaymentBankAccount{}, id)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrBankAccountNotFound
+	}
+	return nil
 }
 
 type PaymentOptions struct {
@@ -66,7 +147,7 @@ type PaymentOptions struct {
 // PaymentOptionsInfo: metode pembayaran langsung yang aktif di server.
 // App tetap menyembunyikan metode non-IAP di iOS (aturan App Store).
 func (s *SubscriptionService) PaymentOptionsInfo() PaymentOptions {
-	accounts := manualBankAccounts()
+	accounts := s.manualBankAccounts()
 	return PaymentOptions{
 		MidtransEnabled:    s.midtrans.Configured(),
 		MidtransProduction: strings.EqualFold(config.GetEnv("MIDTRANS_IS_PRODUCTION", "false"), "true"),
@@ -100,7 +181,7 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 	if in.Method == model.PaymentMethodMidtrans && !s.midtrans.Configured() {
 		return PaymentOrderResult{}, midtrans.ErrNotConfigured
 	}
-	accounts := manualBankAccounts()
+	accounts := s.manualBankAccounts()
 	if in.Method == model.PaymentMethodManual && len(accounts) == 0 {
 		return PaymentOrderResult{}, errors.New("transfer manual belum tersedia")
 	}

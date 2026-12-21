@@ -9,7 +9,12 @@ import (
 
 func TestManualTransferOrderLifecycle(t *testing.T) {
 	db := openSubscriptionTestDB(t)
-	t.Setenv("MANUAL_TRANSFER_ACCOUNTS", `[{"bank":"BCA","number":"1","name":"PT Test"}]`)
+	if err := db.Create(&model.PaymentBankAccount{Bank: "BCA", Number: "1", Name: "PT Test", IsActive: true}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&model.PaymentBankAccount{Bank: "BRI", Number: "2", Name: "Nonaktif", IsActive: false}).Error; err != nil {
+		t.Fatal(err)
+	}
 	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.Local)
 	if err := db.Create(&model.Outlet{ID: "SUBT9", UserID: 9009, Nama: "Test", TrialExpiresAt: now}).Error; err != nil {
 		t.Fatal(err)

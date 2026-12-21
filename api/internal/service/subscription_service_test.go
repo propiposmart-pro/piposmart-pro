@@ -49,10 +49,10 @@ func openSubscriptionTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.User{}, &model.Outlet{}, &model.Plan{}, &model.PlanProduct{}, &model.SubscriptionPurchase{}, &model.PaymentOrder{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Outlet{}, &model.Plan{}, &model.PlanProduct{}, &model.SubscriptionPurchase{}, &model.PaymentOrder{}, &model.PaymentBankAccount{}); err != nil {
 		t.Fatal(err)
 	}
-	for _, tbl := range []string{"pp_payment_orders", "pp_subscription_purchases", "pp_plan_products", "pp_plans"} {
+	for _, tbl := range []string{"pp_bank_accounts", "pp_payment_orders", "pp_subscription_purchases", "pp_plan_products", "pp_plans"} {
 		db.Exec("DELETE FROM " + tbl)
 	}
 	db.Exec("DELETE FROM ac_outlet WHERE ot_id LIKE 'SUBT%'")

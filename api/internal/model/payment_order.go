@@ -50,3 +50,18 @@ type PaymentOrder struct {
 }
 
 func (PaymentOrder) TableName() string { return "pp_payment_orders" }
+
+// PaymentBankAccount: rekening tujuan transfer manual membership, dikelola
+// dari admin-web. Hanya yang aktif ditampilkan ke pembeli.
+type PaymentBankAccount struct {
+	ID        uint      `gorm:"column:pba_id;primaryKey;autoIncrement" json:"id"`
+	Bank      string    `gorm:"column:pba_bank;size:50;not null" json:"bank"`
+	Number    string    `gorm:"column:pba_number;size:50;not null" json:"number"`
+	Name      string    `gorm:"column:pba_name;size:100;not null" json:"name"`
+	IsActive  bool      `gorm:"column:pba_is_active;not null;default:true" json:"is_active"`
+	SortOrder int       `gorm:"column:pba_sort;not null;default:0" json:"sort_order"`
+	CreatedAt time.Time `gorm:"column:created" json:"created_at"`
+	UpdatedAt time.Time `gorm:"column:updated" json:"updated_at"`
+}
+
+func (PaymentBankAccount) TableName() string { return "pp_bank_accounts" }
