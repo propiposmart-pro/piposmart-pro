@@ -48,45 +48,52 @@ class _ItemListScreenState extends State<ItemListScreen> {
       light: true,
       actionLabel: canCreate ? 'Tambah Item' : null,
       onAction: canCreate ? () => _showModalForm() : null,
-      body: RefreshIndicator(
-        onRefresh: () => provider.fetchItems(),
-        color: AppPalette.primary,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-          children: [
-            if (provider.isLoading && items.isEmpty)
-              const ManagementListSkeleton(showSearch: false, itemCount: 5)
-            else if (items.isEmpty)
-              const ManagementEmpty(
-                icon: Icons.checkroom_rounded,
-                message: 'Belum ada data item',
-              )
-            else
-              ManagementCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (int i = 0; i < items.length; i++) ...[
-                      if (i > 0)
-                        const Divider(
-                          height: 1,
-                          indent: 68,
-                          color: managementBorder,
+      body: LayoutBuilder(
+        builder: (context, constraints) => RefreshIndicator(
+          onRefresh: () => provider.fetchItems(),
+          color: AppPalette.primary,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+            children: [
+              if (provider.isLoading && items.isEmpty)
+                const ManagementListSkeleton(showSearch: false, itemCount: 5)
+              else if (items.isEmpty)
+                SizedBox(
+                  height: constraints.maxHeight - 30,
+                  child: const Center(
+                    child: ManagementEmpty(
+                      icon: Icons.checkroom_rounded,
+                      message: 'Belum ada data item',
+                    ),
+                  ),
+                )
+              else
+                ManagementCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < items.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                            height: 1,
+                            indent: 68,
+                            color: managementBorder,
+                          ),
+                        _buildItemCard(
+                          items[i],
+                          imagePath: itemPaths[items[i].id],
+                          canUpdate: canUpdate,
+                          canDelete: canDelete,
                         ),
-                      _buildItemCard(
-                        items[i],
-                        imagePath: itemPaths[items[i].id],
-                        canUpdate: canUpdate,
-                        canDelete: canDelete,
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

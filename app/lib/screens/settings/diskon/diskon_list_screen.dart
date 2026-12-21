@@ -81,31 +81,56 @@ class _DiskonListScreenState extends State<DiskonListScreen> {
       body: RefreshIndicator(
         onRefresh: () => provider.fetchDiscounts(),
         color: AppPalette.primary,
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-          children: [
-            _buildGlobalToggle(isFeatureActive, canUpdate),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: _buildGlobalToggle(isFeatureActive, canUpdate),
+              ),
+            ),
             if (provider.isLoading && items.isEmpty)
-              const ManagementListSkeleton(showSearch: false, itemCount: 4)
-            else if (items.isEmpty)
-              const EmptyStateWidget(
-                imagePath: MascotAssets.emptyDiskon,
-                imageWidth: 200,
-                message: 'Belum ada data diskon',
-              )
-            else
-              for (final item in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _buildDiskonCard(
-                    item,
-                    canUpdate: canUpdate,
-                    canDelete: canDelete,
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 12),
+                sliver: SliverToBoxAdapter(
+                  child: ManagementListSkeleton(
+                    showSearch: false,
+                    itemCount: 4,
                   ),
                 ),
+              )
+            else if (items.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: const Center(
+                  child: EmptyStateWidget(
+                    imagePath: MascotAssets.emptyDiskon,
+                    imageWidth: 200,
+                    message: 'Belum ada data diskon',
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                sliver: SliverList.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _buildDiskonCard(
+                        item,
+                        canUpdate: canUpdate,
+                        canDelete: canDelete,
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),

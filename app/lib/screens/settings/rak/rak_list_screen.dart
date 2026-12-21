@@ -80,68 +80,77 @@ class _RakListScreenState extends State<RakListScreen> {
       subtitle: '${_items.length} rak terdaftar',
       actionLabel: canCreate ? 'Tambah Rak' : null,
       onAction: canCreate ? () => _openForm() : null,
-      body: RefreshIndicator(
-        onRefresh: _fetch,
-        color: AppPalette.primary,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
-          children: [
-            if (_isLoading)
-              const ManagementListSkeleton(showSearch: false, itemCount: 4)
-            else if (_items.isEmpty)
-              EmptyStateWidget(
-                imagePath: MascotAssets.emptyRak,
-                imageWidth: 200,
-                message: _error ?? 'Belum ada data rak',
-              )
-            else
-              for (final item in _items)
-                ManagementCard(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
-                  child: Row(
-                    children: [
-                      ManagementIconTile(
-                        icon: Icons.shelves,
-                        active: item.aktif,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.nama,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: AppFont.w800,
-                                color: AppPalette.ink,
-                              ),
-                            ),
-                            if (item.keterangan.isNotEmpty)
+      body: LayoutBuilder(
+        builder: (context, constraints) => RefreshIndicator(
+          onRefresh: _fetch,
+          color: AppPalette.primary,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+            children: [
+              if (_isLoading)
+                const ManagementListSkeleton(showSearch: false, itemCount: 4)
+              else if (_items.isEmpty)
+                SizedBox(
+                  height: constraints.maxHeight - 30,
+                  child: Center(
+                    child: EmptyStateWidget(
+                      imagePath: MascotAssets.emptyRak,
+                      imageWidth: 200,
+                      message: _error ?? 'Belum ada data rak',
+                    ),
+                  ),
+                )
+              else
+                for (final item in _items)
+                  ManagementCard(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+                    child: Row(
+                      children: [
+                        ManagementIconTile(
+                          icon: Icons.shelves,
+                          active: item.aktif,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                item.keterangan,
+                                item.nama,
                                 style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppPalette.muted,
+                                  fontSize: 15,
+                                  fontWeight: AppFont.w800,
+                                  color: AppPalette.ink,
                                 ),
                               ),
-                          ],
+                              if (item.keterangan.isNotEmpty)
+                                Text(
+                                  item.keterangan,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppPalette.muted,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      if (!item.aktif)
-                        const ManagementStatusPill(
-                          label: 'Nonaktif',
-                          active: false,
+                        if (!item.aktif)
+                          const ManagementStatusPill(
+                            label: 'Nonaktif',
+                            active: false,
+                          ),
+                        ManagementActionMenu(
+                          onEdit: canUpdate ? () => _openForm(item) : null,
+                          onDelete: canDelete
+                              ? () => _confirmDelete(item)
+                              : null,
                         ),
-                      ManagementActionMenu(
-                        onEdit: canUpdate ? () => _openForm(item) : null,
-                        onDelete: canDelete ? () => _confirmDelete(item) : null,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-          ],
+            ],
+          ),
         ),
       ),
     );

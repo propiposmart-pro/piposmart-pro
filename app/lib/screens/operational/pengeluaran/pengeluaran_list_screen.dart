@@ -325,48 +325,50 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
               ),
             )
           : null,
-      body: RefreshIndicator(
-        onRefresh: _load,
-        color: AppPalette.primary,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-          children: [
-            if (provider.isLoading && provider.expenses.isEmpty)
-              const ManagementListSkeleton(
-                showSearch: false,
-                grouped: true,
-                itemCount: 4,
-              )
-            else if (expenses.isEmpty)
-              SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.6,
-                child: const Center(
-                  child: EmptyStateWidget.pengeluaran(
-                    imagePath: 'assets/laporan/ic_pengeluaran.webp',
-                    imageWidth: 150,
-                    title: 'Belum ada pengeluaran',
-                    message: 'Tidak ada pengeluaran pada periode ini.',
-                  ),
-                ),
-              )
-            else
-              for (final entry in grouped.entries) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8, top: 2),
-                  child: Text(
-                    entry.key,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: AppFont.w700,
-                      color: AppPalette.ink,
+      body: LayoutBuilder(
+        builder: (context, constraints) => RefreshIndicator(
+          onRefresh: _load,
+          color: AppPalette.primary,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            children: [
+              if (provider.isLoading && provider.expenses.isEmpty)
+                const ManagementListSkeleton(
+                  showSearch: false,
+                  grouped: true,
+                  itemCount: 4,
+                )
+              else if (expenses.isEmpty)
+                SizedBox(
+                  height: constraints.maxHeight - 38,
+                  child: const Center(
+                    child: EmptyStateWidget.pengeluaran(
+                      imagePath: 'assets/laporan/ic_pengeluaran.webp',
+                      imageWidth: 150,
+                      title: 'Belum ada pengeluaran',
+                      message: 'Tidak ada pengeluaran pada periode ini.',
                     ),
                   ),
-                ),
-                for (final e in entry.value) _expenseCard(e, auth),
-                const SizedBox(height: 8),
-              ],
-          ],
+                )
+              else
+                for (final entry in grouped.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8, top: 2),
+                    child: Text(
+                      entry.key,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: AppFont.w700,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                  ),
+                  for (final e in entry.value) _expenseCard(e, auth),
+                  const SizedBox(height: 8),
+                ],
+            ],
+          ),
         ),
       ),
     );
