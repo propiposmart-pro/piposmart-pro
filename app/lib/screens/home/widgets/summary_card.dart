@@ -129,7 +129,7 @@ class _SummaryCardState extends State<SummaryCard> {
                           hidden: _hidden,
                           canRead: canRead,
                           color: AppPalette.ink,
-                          fontSize: 22,
+                          fontSize: 19,
                         ),
                       ),
                     ],
@@ -166,7 +166,7 @@ class _SummaryCardState extends State<SummaryCard> {
               ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -174,7 +174,10 @@ class _SummaryCardState extends State<SummaryCard> {
                 label: 'Pendapatan Bersih',
                 value: net,
                 // Minus = rugi (merah), untung = hijau.
-                color: net < 0 ? AppPalette.danger : AppPalette.success,
+                color: net < 0 ? AppPalette.danger : const Color(0xFF15803D),
+                icon: Icons.savings_rounded,
+                tint: const [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
+                iconColor: const Color(0xFF16A34A),
                 hidden: _hidden,
                 canRead: canRead,
               ),
@@ -184,7 +187,10 @@ class _SummaryCardState extends State<SummaryCard> {
               child: _MetricTile(
                 label: 'Pendapatan Kotor',
                 value: gross,
-                color: const Color(0xFF2F6FE4),
+                color: const Color(0xFF1D4ED8),
+                icon: Icons.shopping_cart_rounded,
+                tint: const [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
+                iconColor: const Color(0xFF2563EB),
                 hidden: _hidden,
                 canRead: canRead,
               ),
@@ -200,6 +206,9 @@ class _MetricTile extends StatelessWidget {
   final String label;
   final num value;
   final Color color;
+  final IconData icon;
+  final List<Color> tint;
+  final Color iconColor;
   final bool hidden;
   final bool canRead;
 
@@ -207,6 +216,9 @@ class _MetricTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.color,
+    required this.icon,
+    required this.tint,
+    required this.iconColor,
     required this.hidden,
     required this.canRead,
   });
@@ -214,17 +226,46 @@ class _MetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
       decoration: BoxDecoration(
-        color: AppPalette.surface,
-        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(
+          colors: tint,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+        boxShadow: [
+          BoxShadow(
+            color: iconColor.withValues(alpha: 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Flexible(
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: iconColor.withValues(alpha: 0.18),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 18, color: iconColor),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -233,7 +274,7 @@ class _MetricTile extends StatelessWidget {
                     maxLines: 1,
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: AppFont.w500,
+                      fontWeight: AppFont.w700,
                       color: AppPalette.ink,
                     ),
                   ),
@@ -241,13 +282,13 @@ class _MetricTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           _Amount(
             value: value,
             hidden: hidden,
             canRead: canRead,
             color: color,
-            fontSize: 17,
+            fontSize: 19,
           ),
         ],
       ),

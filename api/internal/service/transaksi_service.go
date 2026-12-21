@@ -1075,7 +1075,7 @@ func (s *TransaksiService) createLog(tx *gorm.DB, trxID, scope, field string, ol
 	tx.Create(&log)
 }
 
-func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetails []model.DetailTransaksi, newItems []model.ItemTransaksi, actorID, actorType string, canUpdateDeliveryFee bool) (model.Transaksi, error) {
+func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetails []model.DetailTransaksi, newItems []model.ItemTransaksi, actorID, actorType string, canUpdateDeliveryFee, canUpdateDetail bool) (model.Transaksi, error) {
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var oldTrx model.Transaksi
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("tr_id = ? AND tr_outlet = ?", trxID, input.OutletID).First(&oldTrx).Error; err != nil {
@@ -1083,6 +1083,16 @@ func (s *TransaksiService) Update(trxID string, input model.Transaksi, newDetail
 		}
 		if oldTrx.StatusOrder == "Selesai" || oldTrx.StatusOrder == "Batal" {
 			return fmt.Errorf("status %s tidak bisa diedit", oldTrx.StatusOrder)
+		}
+
+		// Layanan, jumlah, dan harga cucian hanya boleh diubah bila punya izin
+		// khusus. Karyawan default hanya boleh mengubah item, parfum, catatan, dan rak.
+		if !canUpdateDetail && len(newDetails) > 0 {
+			var currentDetails []model.DetailTransaksi
+			tx.Where("dtr_transaksi = ?", trxID).Find(&currentDetails)
+			if detailLinesChanged(currentDetails, newDetails) {
+				return errors.New("Anda tidak punya izin mengubah layanan, jumlah, atau harga cucian")
+			}
 		}
 
 		kasirNama := s.resolveActorName(tx, actorID, actorType)
@@ -1320,6 +1330,27 @@ func (s *TransaksiService) invalidateCache(outletID string) {
 
 // sameServiceSet membandingkan daftar layanan lama dan baru (per product id,
 // dengan jumlah baris yang sama). Qty boleh berubah, layanan tidak.
+// detailLinesChanged membandingkan layanan dan jumlahnya (tanpa urutan).
+func detailLinesChanged(oldDetails, newDetails []model.DetailTransaksi) bool {
+	if len(oldDetails) != len(newDetails) {
+		return true
+	}
+	count := map[string]int{}
+	key := func(d model.DetailTransaksi) string {
+		return fmt.Sprintf("%s|%.4f", d.ProductID, d.Qty)
+	}
+	for _, d := range oldDetails {
+		count[key(d)]++
+	}
+	for _, d := range newDetails {
+		count[key(d)]--
+		if count[key(d)] < 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func sameServiceSet(oldDetails []model.DetailTransaksi, newDetails []model.DetailTransaksi) bool {
 	if len(oldDetails) != len(newDetails) {
 		return false

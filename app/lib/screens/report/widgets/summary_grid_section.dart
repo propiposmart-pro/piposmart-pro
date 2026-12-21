@@ -563,7 +563,20 @@ class _BalanceHero extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!isLocked)
+              if (!isLocked) ...[
+                Text(
+                  formatTrendLabel(trend),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: AppFont.w800,
+                    color: trend < 0
+                        ? AppPalette.danger
+                        : trend > 0
+                        ? const Color(0xFF16A34A)
+                        : SummaryGridSection._muted,
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Icon(
                   trend < 0
                       ? Icons.trending_down_rounded
@@ -573,8 +586,21 @@ class _BalanceHero extends StatelessWidget {
                       ? AppPalette.danger
                       : const Color(0xFF16A34A),
                 ),
+              ],
             ],
           ),
+          if (!isLocked)
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Text(
+                'dibandingkan kemarin',
+                style: TextStyle(
+                  color: SummaryGridSection._muted,
+                  fontSize: 11,
+                  fontWeight: AppFont.w500,
+                ),
+              ),
+            ),
           const SizedBox(height: 6),
           Text(
             profitText,

@@ -100,6 +100,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'delete': 'Hapus',
     'update_status': 'Ubah status',
     'update_delivery_fee': 'Ubah biaya antar/jemput',
+    'update_detail': 'Ubah layanan, jumlah & harga',
 
     'read_home_summary': 'Ringkasan beranda',
     'read_daily_summary': 'Ringkasan harian',
@@ -195,7 +196,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     }
     final actions = ['all', ..._commonActions];
     if (moduleName == 'transaksi') {
-      actions.addAll(['update_status', 'update_delivery_fee']);
+      actions.addAll(['update_status', 'update_delivery_fee', 'update_detail']);
     }
     return actions;
   }

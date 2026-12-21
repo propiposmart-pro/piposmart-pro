@@ -85,6 +85,11 @@ class AuthProvider extends ChangeNotifier {
     return isOwnerOrAdmin || hasAccess('transaksi', 'update_delivery_fee');
   }
 
+  /// Layanan, jumlah, dan harga cucian pada pesanan yang sudah ada.
+  bool get canUpdateTransactionDetail {
+    return isOwnerOrAdmin || hasAccess('transaksi', 'update_detail');
+  }
+
   bool canReadReportAction(String action) {
     return isOwnerOrAdmin || hasAccess('laporan', action);
   }

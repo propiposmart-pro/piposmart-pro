@@ -586,7 +586,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
                 ),
               ],
               const Spacer(),
-              if (canAdd)
+              if (canAdd && _canEditDetail)
                 InkWell(
                   borderRadius: BorderRadius.circular(999),
                   onTap: () => Navigator.push(
@@ -679,7 +679,9 @@ extension _OrderScreenWidgets on _OrderScreenState {
     final qtyText =
         '${TransactionProvider.formatServiceQty(item.qty)} ${TransactionProvider.displayUnit(item.unit)}';
     return InkWell(
-      onTap: () => _showEditQtyBottomSheet(item, index, provider),
+      onTap: _canEditDetail
+          ? () => _showEditQtyBottomSheet(item, index, provider)
+          : null,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
