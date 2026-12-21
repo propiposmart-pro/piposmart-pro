@@ -2,24 +2,22 @@ package service
 
 import (
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
-	"strconv"
 	"strings"
 	"time"
 
 	"piposmart/internal/config"
 	"piposmart/internal/model"
 	"piposmart/internal/notifier"
-	"piposmart/internal/thirdparty/midtrans"
+	"piposmart/internal/thirdparty/duitku"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
-// Batas waktu order sebelum dianggap kedaluwarsa (bayar Midtrans / upload bukti).
+// Batas waktu order sebelum dianggap kedaluwarsa (bayar Duitku / upload bukti).
 const paymentOrderTTL = 24 * time.Hour
 
 var (
@@ -138,10 +136,10 @@ func (s *SubscriptionService) AdminDeleteBankAccount(id uint) error {
 }
 
 type PaymentOptions struct {
-	MidtransEnabled    bool          `json:"midtrans_enabled"`
-	MidtransProduction bool          `json:"midtrans_production"`
-	ManualEnabled      bool          `json:"manual_enabled"`
-	BankAccounts       []BankAccount `json:"bank_accounts"`
+	DuitkuEnabled    bool          `json:"duitku_enabled"`
+	DuitkuProduction bool          `json:"duitku_production"`
+	ManualEnabled    bool          `json:"manual_enabled"`
+	BankAccounts     []BankAccount `json:"bank_accounts"`
 }
 
 // PaymentOptionsInfo: metode pembayaran langsung yang aktif di server.
@@ -149,10 +147,10 @@ type PaymentOptions struct {
 func (s *SubscriptionService) PaymentOptionsInfo() PaymentOptions {
 	accounts := s.manualBankAccounts()
 	return PaymentOptions{
-		MidtransEnabled:    s.midtrans.Configured(),
-		MidtransProduction: strings.EqualFold(config.GetEnv("MIDTRANS_IS_PRODUCTION", "false"), "true"),
-		ManualEnabled:      len(accounts) > 0,
-		BankAccounts:       accounts,
+		DuitkuEnabled:    s.duitku.Configured(),
+		DuitkuProduction: s.duitku.IsProduction(),
+		ManualEnabled:    len(accounts) > 0,
+		BankAccounts:     accounts,
 	}
 }
 
@@ -169,17 +167,17 @@ type PaymentOrderResult struct {
 	BankAccounts []BankAccount      `json:"bank_accounts,omitempty"`
 }
 
-// CreatePaymentOrder membuat order Midtrans (dengan Snap token) atau order
+// CreatePaymentOrder membuat order Duitku (dengan Snap token) atau order
 // transfer manual (dengan kode unik di nominal). Order pending lain untuk
 // outlet & metode yang sama dibatalkan agar tidak menumpuk.
 func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (PaymentOrderResult, error) {
 	in.Method = strings.ToUpper(strings.TrimSpace(in.Method))
 	in.ProductID = strings.TrimSpace(in.ProductID)
-	if in.Method != model.PaymentMethodMidtrans && in.Method != model.PaymentMethodManual {
+	if in.Method != model.PaymentMethodDuitku && in.Method != model.PaymentMethodManual {
 		return PaymentOrderResult{}, errors.New("metode pembayaran tidak dikenal")
 	}
-	if in.Method == model.PaymentMethodMidtrans && !s.midtrans.Configured() {
-		return PaymentOrderResult{}, midtrans.ErrNotConfigured
+	if in.Method == model.PaymentMethodDuitku && !s.duitku.Configured() {
+		return PaymentOrderResult{}, duitku.ErrNotConfigured
 	}
 	accounts := s.manualBankAccounts()
 	if in.Method == model.PaymentMethodManual && len(accounts) == 0 {
@@ -232,29 +230,26 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 		return PaymentOrderResult{}, err
 	}
 
-	if in.Method == model.PaymentMethodMidtrans {
+	if in.Method == model.PaymentMethodDuitku {
 		var owner model.User
 		_ = s.db.Select("usr_email").First(&owner, in.OwnerUserID).Error
-		snap, err := s.midtrans.CreateSnap(midtrans.SnapRequest{
-			OrderID:     order.ID,
-			GrossAmount: order.Amount,
-			Items: []midtrans.Item{{
-				ID:       product.ProductID,
-				Price:    order.Amount,
-				Quantity: 1,
-				Name:     truncateRunes(fmt.Sprintf("Membership %s %d bulan", plan.Nama, order.DurationMonths), 50),
-			}},
-			Customer:    midtrans.Customer{FirstName: truncateRunes(outlet.Nama, 50), Email: owner.Email},
-			ExpiryHours: int(paymentOrderTTL.Hours()),
-			FinishURL:   strings.TrimSpace(config.GetEnv("MIDTRANS_FINISH_URL", "")),
+		name := fmt.Sprintf("Membership %s %d bulan", plan.Nama, order.DurationMonths)
+		inv, err := s.duitku.CreateInvoice(duitku.InvoiceRequest{
+			OrderID:       order.ID,
+			Amount:        order.Amount,
+			ProductDetail: truncateRunes("Piposmart "+name+" - "+outlet.Nama, 255),
+			Email:         owner.Email,
+			CustomerName:  truncateRunes(outlet.Nama, 20),
+			Items:         []duitku.Item{{Name: truncateRunes(name, 50), Price: order.Amount, Quantity: 1}},
+			ExpiryMinutes: int(paymentOrderTTL.Minutes()),
 		})
 		if err != nil {
 			s.db.Model(&order).Update("po_status", model.PaymentStatusExpired)
 			return PaymentOrderResult{}, err
 		}
-		order.SnapToken, order.RedirectURL = snap.Token, snap.RedirectURL
+		order.RedirectURL, order.GatewayRef = inv.PaymentURL, inv.Reference
 		if err := s.db.Model(&order).Updates(map[string]interface{}{
-			"po_snap_token": snap.Token, "po_redirect_url": snap.RedirectURL,
+			"po_redirect_url": inv.PaymentURL, "po_gateway_ref": inv.Reference,
 		}).Error; err != nil {
 			return PaymentOrderResult{}, err
 		}
@@ -263,16 +258,16 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 	return PaymentOrderResult{Order: order, BankAccounts: accounts}, nil
 }
 
-// GetPaymentOrder mengambil order milik outlet. Order Midtrans yang masih
-// pending disinkronkan ke Midtrans (dipakai app setelah kembali dari Snap).
+// GetPaymentOrder mengambil order milik outlet. Order Duitku yang masih
+// pending disinkronkan ke Duitku (dipakai app setelah kembali dari Snap).
 func (s *SubscriptionService) GetPaymentOrder(orderID, outletID string) (model.PaymentOrder, error) {
 	order, err := s.findOrder(orderID, outletID)
 	if err != nil {
 		return order, err
 	}
-	if order.Method == model.PaymentMethodMidtrans && order.Status == model.PaymentStatusPending && s.midtrans.Configured() {
-		if st, raw, err := s.midtrans.GetStatus(order.ID); err == nil {
-			_ = s.applyMidtransStatus(order.ID, st, raw)
+	if order.Method == model.PaymentMethodDuitku && order.Status == model.PaymentStatusPending && s.duitku.Configured() {
+		if st, raw, err := s.duitku.GetStatus(order.ID); err == nil {
+			_ = s.applyDuitkuStatus(order.ID, st, raw)
 			order, _ = s.findOrder(orderID, outletID)
 		}
 	}
@@ -326,41 +321,40 @@ func (s *SubscriptionService) CancelPaymentOrder(orderID, outletID string) (mode
 	return order, err
 }
 
-// HandleMidtransNotification memproses webhook Midtrans. Signature wajib
-// valid; status final diambil ulang dari API Midtrans.
-func (s *SubscriptionService) HandleMidtransNotification(body []byte) error {
-	var n midtrans.Status
-	if err := json.Unmarshal(body, &n); err != nil || n.OrderID == "" {
-		return errors.New("notifikasi tidak valid")
+// HandleDuitkuCallback memproses callback Duitku. Signature wajib valid;
+// status final diambil ulang dari API cek status Duitku.
+func (s *SubscriptionService) HandleDuitkuCallback(cb duitku.Callback) error {
+	if cb.MerchantOrderID == "" {
+		return errors.New("callback tidak valid")
 	}
-	if !s.midtrans.VerifySignature(n) {
+	if !s.duitku.VerifyCallback(cb) {
 		return errors.New("signature tidak valid")
 	}
-	st, raw, err := s.midtrans.GetStatus(n.OrderID)
+	st, raw, err := s.duitku.GetStatus(cb.MerchantOrderID)
 	if err != nil {
 		return err
 	}
-	return s.applyMidtransStatus(n.OrderID, st, raw)
+	return s.applyDuitkuStatus(cb.MerchantOrderID, st, raw)
 }
 
-func (s *SubscriptionService) applyMidtransStatus(orderID string, st midtrans.Status, raw string) error {
-	if st.OrderID != orderID {
-		return errors.New("order id status Midtrans tidak cocok")
+func (s *SubscriptionService) applyDuitkuStatus(orderID string, st duitku.Status, raw string) error {
+	if st.MerchantOrderID != "" && st.MerchantOrderID != orderID {
+		return errors.New("order id status Duitku tidak cocok")
 	}
 	switch {
 	case st.IsPaid():
 		var order model.PaymentOrder
-		if err := s.db.Where("po_id = ? AND po_method = ?", orderID, model.PaymentMethodMidtrans).First(&order).Error; err != nil {
+		if err := s.db.Where("po_id = ? AND po_method = ?", orderID, model.PaymentMethodDuitku).First(&order).Error; err != nil {
 			return ErrPaymentOrderNotFound
 		}
-		paid, err := strconv.ParseFloat(st.GrossAmount, 64)
-		if err != nil || int64(paid) != order.Amount {
-			return fmt.Errorf("nominal Midtrans %s tidak sesuai order %d", st.GrossAmount, order.Amount)
+		paid, ok := st.AmountInt()
+		if !ok || paid != order.Amount {
+			return fmt.Errorf("nominal Duitku %s tidak sesuai order %d", st.Amount, order.Amount)
 		}
-		return s.markPaid(orderID, "midtrans", st.TransactionID, raw)
+		return s.markPaid(orderID, "duitku", st.Reference, raw)
 	case st.IsFailed():
 		return s.db.Model(&model.PaymentOrder{}).
-			Where("po_id = ? AND po_method = ? AND po_status = ?", orderID, model.PaymentMethodMidtrans, model.PaymentStatusPending).
+			Where("po_id = ? AND po_method = ? AND po_status = ?", orderID, model.PaymentMethodDuitku, model.PaymentStatusPending).
 			Updates(map[string]interface{}{"po_status": model.PaymentStatusExpired, "po_raw": raw}).Error
 	}
 	return nil

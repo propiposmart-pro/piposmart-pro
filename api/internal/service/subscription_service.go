@@ -10,7 +10,7 @@ import (
 
 	"piposmart/internal/database"
 	"piposmart/internal/model"
-	"piposmart/internal/thirdparty/midtrans"
+	"piposmart/internal/thirdparty/duitku"
 	"piposmart/internal/thirdparty/revenuecat"
 	"piposmart/internal/utils"
 
@@ -27,12 +27,12 @@ type PurchaseVerifier interface {
 type SubscriptionService struct {
 	db       *gorm.DB
 	verifier PurchaseVerifier
-	midtrans *midtrans.Client
+	duitku   *duitku.Client
 	now      func() time.Time
 }
 
 func NewSubscriptionService(db *gorm.DB) *SubscriptionService {
-	return &SubscriptionService{db: db, verifier: revenuecat.NewFromEnv(), midtrans: midtrans.NewFromEnv(), now: time.Now}
+	return &SubscriptionService{db: db, verifier: revenuecat.NewFromEnv(), duitku: duitku.NewFromEnv(), now: time.Now}
 }
 
 func NewSubscriptionServiceWith(db *gorm.DB, v PurchaseVerifier, now func() time.Time) *SubscriptionService {

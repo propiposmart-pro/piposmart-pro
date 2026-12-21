@@ -4,8 +4,8 @@ import "time"
 
 // Metode pembayaran membership langsung (di luar in-app purchase store).
 const (
-	PaymentMethodMidtrans = "MIDTRANS"
-	PaymentMethodManual   = "MANUAL"
+	PaymentMethodDuitku = "DUITKU"
+	PaymentMethodManual = "MANUAL"
 )
 
 // Status order pembayaran membership.
@@ -14,11 +14,11 @@ const (
 	PaymentStatusWaitingReview = "WAITING_REVIEW" // bukti transfer diunggah, menunggu admin
 	PaymentStatusPaid          = "PAID"           // lunas, masa aktif sudah diberikan
 	PaymentStatusRejected      = "REJECTED"       // bukti ditolak admin
-	PaymentStatusExpired       = "EXPIRED"        // lewat batas waktu / gagal di Midtrans
+	PaymentStatusExpired       = "EXPIRED"        // lewat batas waktu / gagal di Duitku
 	PaymentStatusCancelled     = "CANCELLED"      // dibatalkan pembeli
 )
 
-// PaymentOrder adalah order pembelian membership lewat Midtrans atau transfer
+// PaymentOrder adalah order pembelian membership lewat Duitku atau transfer
 // manual. Pembelian via App Store / Play Store tetap lewat /subscriptions/claim.
 // Saat lunas, masa aktif dicatat ke SubscriptionPurchase dengan TransactionID
 // "<METHOD>-<order id>" sehingga satu order tidak bisa diberikan dua kali.
@@ -34,7 +34,6 @@ type PaymentOrder struct {
 	Amount         int64      `gorm:"column:po_amount;not null" json:"amount"`
 	Method         string     `gorm:"column:po_method;size:20;not null;index" json:"method"`
 	Status         string     `gorm:"column:po_status;size:20;not null;index" json:"status"`
-	SnapToken      string     `gorm:"column:po_snap_token;size:100" json:"snap_token,omitempty"`
 	RedirectURL    string     `gorm:"column:po_redirect_url;size:255" json:"redirect_url,omitempty"`
 	ProofURL       string     `gorm:"column:po_proof_url;size:500" json:"proof_url,omitempty"`
 	ProofNote      string     `gorm:"column:po_proof_note;size:255" json:"proof_note,omitempty"`

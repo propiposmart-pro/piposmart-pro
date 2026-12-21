@@ -75,7 +75,7 @@ class SubscriptionProvider with ChangeNotifier {
   bool get storeAvailable => _platformKey != null;
 
   // ---------------------------------------------------------------------
-  // Pembayaran langsung (Midtrans & transfer manual).
+  // Pembayaran langsung (Duitku & transfer manual).
   // Hanya di Android: aturan App Store 3.1.1 mewajibkan IAP di iOS.
   // ---------------------------------------------------------------------
 
@@ -88,11 +88,11 @@ class SubscriptionProvider with ChangeNotifier {
 
   static bool get directPaymentPlatform => !kIsWeb && Platform.isAndroid;
 
-  bool get midtransAvailable =>
-      directPaymentPlatform && _paymentOptions.midtransEnabled;
+  bool get duitkuAvailable =>
+      directPaymentPlatform && _paymentOptions.duitkuEnabled;
   bool get manualAvailable =>
       directPaymentPlatform && _paymentOptions.manualEnabled;
-  bool get directAvailable => midtransAvailable || manualAvailable;
+  bool get directAvailable => duitkuAvailable || manualAvailable;
 
   Future<void> _loadPaymentOptions() async {
     if (!directPaymentPlatform) return;
@@ -126,7 +126,7 @@ class SubscriptionProvider with ChangeNotifier {
     }
   }
 
-  /// Buat order `MIDTRANS` atau `MANUAL`. Mengembalikan order atau pesan error.
+  /// Buat order `DUITKU` atau `MANUAL`. Mengembalikan order atau pesan error.
   Future<(PaymentOrder?, String)> createOrder({
     required String outletId,
     required String productId,
@@ -162,7 +162,7 @@ class SubscriptionProvider with ChangeNotifier {
     }
   }
 
-  /// Ambil status terbaru order (server juga menyinkronkan Midtrans).
+  /// Ambil status terbaru order (server juga menyinkronkan Duitku).
   Future<PaymentOrder?> refreshOrder(String orderId, String outletId) async {
     final res = await ApiClient.get(
       '/subscriptions/orders/$orderId?outlet_id=$outletId',

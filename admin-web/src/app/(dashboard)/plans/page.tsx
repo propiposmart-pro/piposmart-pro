@@ -224,7 +224,7 @@ function PlansContent() {
                           min={0}
                           className="h-7 w-28 text-xs"
                           placeholder="Harga IDR"
-                          title="Harga Midtrans / transfer manual (0 = tidak dijual langsung)"
+                          title="Harga Duitku / transfer manual (0 = tidak dijual langsung)"
                           defaultValue={pr.price_idr || ""}
                           disabled={!canEdit}
                           onBlur={(e) => savePrice(pr.product_id, pr.price_idr ?? 0, e.target.value)}

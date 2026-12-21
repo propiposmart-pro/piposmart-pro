@@ -53,7 +53,7 @@ class PlanProduct {
   final int durationMonths;
   final int bonusMonths;
 
-  /// Harga pembayaran langsung (Midtrans / transfer). 0 = tidak dijual langsung.
+  /// Harga pembayaran langsung (Duitku / transfer). 0 = tidak dijual langsung.
   final int priceIdr;
 
   const PlanProduct({
@@ -176,18 +176,18 @@ class BankAccount {
 
 /// Metode pembayaran langsung yang aktif di server.
 class PaymentOptions {
-  final bool midtransEnabled;
+  final bool duitkuEnabled;
   final bool manualEnabled;
   final List<BankAccount> bankAccounts;
 
   const PaymentOptions({
-    this.midtransEnabled = false,
+    this.duitkuEnabled = false,
     this.manualEnabled = false,
     this.bankAccounts = const [],
   });
 
   factory PaymentOptions.fromJson(Map<String, dynamic> json) => PaymentOptions(
-    midtransEnabled: json['midtrans_enabled'] == true,
+    duitkuEnabled: json['duitku_enabled'] == true,
     manualEnabled: json['manual_enabled'] == true,
     bankAccounts: (json['bank_accounts'] as List? ?? const [])
         .whereType<Map>()
@@ -196,7 +196,7 @@ class PaymentOptions {
   );
 }
 
-/// Order pembayaran membership lewat Midtrans atau transfer manual.
+/// Order pembayaran membership lewat Duitku atau transfer manual.
 class PaymentOrder {
   final String id;
   final String outletId;
@@ -206,7 +206,7 @@ class PaymentOrder {
   final int baseAmount;
   final int uniqueCode;
   final int amount;
-  final String method; // MIDTRANS, MANUAL
+  final String method; // DUITKU, MANUAL
   final String
   status; // PENDING, WAITING_REVIEW, PAID, REJECTED, EXPIRED, CANCELLED
   final String redirectUrl;
@@ -255,7 +255,7 @@ class PaymentOrder {
     _ => status,
   };
 
-  String get methodLabel => isManual ? 'Transfer bank' : 'Midtrans';
+  String get methodLabel => isManual ? 'Transfer bank' : 'Duitku';
 
   factory PaymentOrder.fromJson(Map<String, dynamic> json) => PaymentOrder(
     id: json['id']?.toString() ?? '',

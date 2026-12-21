@@ -140,7 +140,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final (order, message) = await sub.createOrder(
       outletId: outletId,
       productId: product.productId,
-      method: method == _PayMethod.midtrans ? 'MIDTRANS' : 'MANUAL',
+      method: method == _PayMethod.duitku ? 'DUITKU' : 'MANUAL',
     );
     if (!mounted) return;
     if (order == null) {
@@ -150,7 +150,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
     await _openOrder(
       order,
       plan.nama,
-      launchMidtrans: method == _PayMethod.midtrans,
+      launchDuitku: method == _PayMethod.duitku,
     );
   }
 
@@ -198,7 +198,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 
   /// Pilih metode bayar. iOS selalu IAP (aturan App Store); Android boleh
-  /// Google Play, Midtrans, atau transfer manual bila tersedia.
+  /// Google Play, Duitku, atau transfer manual bila tersedia.
   Future<_PayMethod?> _pickMethod(
     SubscriptionProvider sub,
     PlanProduct product,
@@ -207,7 +207,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final direct = product.priceIdr > 0;
     final options = <_PayMethod>[
       if (storeProduct != null) _PayMethod.store,
-      if (direct && sub.midtransAvailable) _PayMethod.midtrans,
+      if (direct && sub.duitkuAvailable) _PayMethod.duitku,
       if (direct && sub.manualAvailable) _PayMethod.manual,
     ];
     if (options.isEmpty) return null;
@@ -233,18 +233,18 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ListTile(
                 leading: Icon(switch (m) {
                   _PayMethod.store => Icons.shop_rounded,
-                  _PayMethod.midtrans => Icons.account_balance_wallet_rounded,
+                  _PayMethod.duitku => Icons.account_balance_wallet_rounded,
                   _PayMethod.manual => Icons.account_balance_rounded,
                 }),
                 title: Text(switch (m) {
                   _PayMethod.store => 'Google Play',
-                  _PayMethod.midtrans => 'QRIS / VA / e-wallet (Midtrans)',
+                  _PayMethod.duitku => 'QRIS / VA / e-wallet (Duitku)',
                   _PayMethod.manual => 'Transfer bank manual',
                 }),
                 subtitle: Text(switch (m) {
                   _PayMethod.store =>
                     '${_rupiah(storeProduct!)} · aktif instan',
-                  _PayMethod.midtrans =>
+                  _PayMethod.duitku =>
                     '$directPrice · aktif otomatis setelah bayar',
                   _PayMethod.manual =>
                     '$directPrice + kode unik · diverifikasi admin',
@@ -261,9 +261,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
   Future<void> _openOrder(
     PaymentOrder order,
     String planName, {
-    bool launchMidtrans = false,
+    bool launchDuitku = false,
   }) async {
-    if (launchMidtrans && order.redirectUrl.isNotEmpty) {
+    if (launchDuitku && order.redirectUrl.isNotEmpty) {
       await launchUrl(
         Uri.parse(order.redirectUrl),
         mode: LaunchMode.externalApplication,
@@ -533,4 +533,4 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 }
 
-enum _PayMethod { store, midtrans, manual }
+enum _PayMethod { store, duitku, manual }

@@ -12,7 +12,7 @@ import '../../../shared/widgets/custom_toast.dart';
 
 /// Detail order pembayaran membership langsung (Android):
 /// - MANUAL: rekening tujuan, nominal + kode unik, upload bukti transfer.
-/// - MIDTRANS: buka halaman bayar Midtrans, status disinkron saat app aktif lagi.
+/// - DUITKU: buka halaman bayar Duitku, status disinkron saat app aktif lagi.
 class PaymentOrderScreen extends StatefulWidget {
   final PaymentOrder order;
   final String planName;
@@ -50,7 +50,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
     super.dispose();
   }
 
-  // Kembali dari browser Midtrans → cek status pembayaran.
+  // Kembali dari browser Duitku → cek status pembayaran.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -81,7 +81,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
     }
   }
 
-  Future<void> _openMidtrans() async {
+  Future<void> _openDuitku() async {
     final uri = Uri.tryParse(_order.redirectUrl);
     if (uri == null || _order.redirectUrl.isEmpty) {
       CustomToast.show(
@@ -162,7 +162,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
     final o = _order;
     return Scaffold(
       appBar: AppBar(
-        title: Text(o.isManual ? 'Transfer Bank' : 'Pembayaran Midtrans'),
+        title: Text(o.isManual ? 'Transfer Bank' : 'Pembayaran Duitku'),
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -271,7 +271,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
               ),
             if (!o.isManual && o.isPending) ...[
               FilledButton.icon(
-                onPressed: _busy ? null : _openMidtrans,
+                onPressed: _busy ? null : _openDuitku,
                 icon: const Icon(Icons.open_in_new_rounded),
                 label: const Text('Bayar sekarang'),
               ),
@@ -334,7 +334,7 @@ class _StatusBanner extends StatelessWidget {
         Icons.info_rounded,
         order.isManual
             ? 'Transfer sesuai nominal, lalu unggah bukti transfer.'
-            : 'Selesaikan pembayaran di halaman Midtrans.',
+            : 'Selesaikan pembayaran di halaman Duitku.',
       ),
     };
     return Container(

@@ -3,12 +3,11 @@ package controller
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 
 	"piposmart/internal/service"
-	"piposmart/internal/thirdparty/midtrans"
+	"piposmart/internal/thirdparty/duitku"
 	"piposmart/internal/utils"
 
 	"github.com/gin-gonic/gin"
@@ -19,7 +18,7 @@ func (ctrl *SubscriptionController) PaymentOptions(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", ctrl.svc.PaymentOptionsInfo())
 }
 
-// POST /subscriptions/orders — buat order Midtrans atau transfer manual.
+// POST /subscriptions/orders — buat order Duitku atau transfer manual.
 func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 	var req struct {
 		OutletID  string `json:"outlet_id" binding:"required"`
@@ -43,7 +42,7 @@ func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 	})
 	if err != nil {
 		status := http.StatusBadRequest
-		if errors.Is(err, midtrans.ErrNotConfigured) {
+		if errors.Is(err, duitku.ErrNotConfigured) {
 			status = http.StatusServiceUnavailable
 		}
 		utils.ErrorResponse(c, status, err.Error())
@@ -67,7 +66,7 @@ func (ctrl *SubscriptionController) ListOrders(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", gin.H{"orders": list, "bank_accounts": ctrl.svc.PaymentOptionsInfo().BankAccounts})
 }
 
-// GET /subscriptions/orders/:id?outlet_id= — juga sinkron status Midtrans.
+// GET /subscriptions/orders/:id?outlet_id= — juga sinkron status Duitku.
 func (ctrl *SubscriptionController) GetOrder(c *gin.Context) {
 	outletID := ctrl.outletFromQuery(c)
 	if !ctrl.canAccessOutlet(c, outletID) {
@@ -135,15 +134,26 @@ func (ctrl *SubscriptionController) CancelOrder(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Order dibatalkan", order)
 }
 
-// POST /callback/midtrans/membership — webhook Midtrans (tanpa JWT,
-// diamankan signature_key + cek ulang status ke API Midtrans).
-func (ctrl *SubscriptionController) MidtransNotification(c *gin.Context) {
-	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
-	if err != nil {
+// POST /callback/duitku/membership — callback Duitku (tanpa JWT,
+// x-www-form-urlencoded; diamankan signature HMAC + cek ulang status ke Duitku).
+func (ctrl *SubscriptionController) DuitkuCallback(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+	if err := c.Request.ParseForm(); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "body tidak valid")
 		return
 	}
-	if err := ctrl.svc.HandleMidtransNotification(body); err != nil {
+	f := c.Request.PostForm
+	cb := duitku.Callback{
+		MerchantCode:     f.Get("merchantCode"),
+		Amount:           f.Get("amount"),
+		MerchantOrderID:  f.Get("merchantOrderId"),
+		PaymentCode:      f.Get("paymentCode"),
+		ResultCode:       f.Get("resultCode"),
+		Reference:        f.Get("reference"),
+		PublisherOrderID: f.Get("publisherOrderId"),
+		Signature:        f.Get("signature"),
+	}
+	if err := ctrl.svc.HandleDuitkuCallback(cb); err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, service.ErrPaymentOrderNotFound) {
 			status = http.StatusNotFound
@@ -151,7 +161,7 @@ func (ctrl *SubscriptionController) MidtransNotification(c *gin.Context) {
 		utils.ErrorResponse(c, status, err.Error())
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"status": true})
+	c.String(http.StatusOK, "OK")
 }
 
 // GET /admin/subscriptions/orders?status=&method=&page=&limit=

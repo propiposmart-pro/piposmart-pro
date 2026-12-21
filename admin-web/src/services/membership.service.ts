@@ -105,7 +105,7 @@ export interface PaymentOrderRow {
   base_amount: number;
   unique_code: number;
   amount: number;
-  method: "MIDTRANS" | "MANUAL";
+  method: "DUITKU" | "MANUAL";
   status: PaymentOrderStatus;
   proof_url?: string;
   proof_note?: string;

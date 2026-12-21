@@ -21,7 +21,7 @@ func RegisterSubscriptionRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		sub.GET("/history", middleware.AuthPermission("membership", "read"), ctrl.History)
 		sub.POST("/claim", middleware.AuthPermission("membership", "update"), ctrl.Claim)
 
-		// Pembayaran langsung: Midtrans & transfer manual (Android / web).
+		// Pembayaran langsung: Duitku & transfer manual (Android / web).
 		sub.GET("/payment-options", ctrl.PaymentOptions)
 		sub.GET("/orders", middleware.AuthPermission("membership", "read"), ctrl.ListOrders)
 		sub.GET("/orders/:id", middleware.AuthPermission("membership", "read"), ctrl.GetOrder)
@@ -30,6 +30,6 @@ func RegisterSubscriptionRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		sub.POST("/orders/:id/cancel", middleware.AuthPermission("membership", "update"), ctrl.CancelOrder)
 	}
 
-	// Webhook Midtrans: tanpa JWT, diverifikasi signature + cek status ulang.
-	rg.POST("/callback/midtrans/membership", ctrl.MidtransNotification)
+	// Webhook Duitku: tanpa JWT, diverifikasi signature + cek status ulang.
+	rg.POST("/callback/duitku/membership", ctrl.DuitkuCallback)
 }

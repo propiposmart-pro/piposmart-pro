@@ -153,7 +153,7 @@ function PaymentOrdersContent() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold text-slate-900">Verifikasi Pembayaran</h1>
         <p className="text-sm text-slate-500">
-          Order membership lewat Midtrans dan transfer manual. Transfer manual aktif setelah disetujui di sini;
+          Order membership lewat Duitku dan transfer manual. Transfer manual aktif setelah disetujui di sini;
           cocokkan nominal (termasuk kode unik) dengan mutasi rekening.
         </p>
       </div>
@@ -174,7 +174,7 @@ function PaymentOrdersContent() {
             <SelectContent>
               <SelectItem value="ALL">Semua metode</SelectItem>
               <SelectItem value="MANUAL">Transfer manual</SelectItem>
-              <SelectItem value="MIDTRANS">Midtrans</SelectItem>
+              <SelectItem value="DUITKU">Duitku</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" onClick={load} className="ml-auto">
@@ -208,7 +208,7 @@ function PaymentOrdersContent() {
                       <div className="font-mono text-xs text-slate-400">{r.outlet_id}</div>
                     </TableCell>
                     <TableCell>{r.plan_code} · {r.duration_months} bln</TableCell>
-                    <TableCell>{r.method === "MANUAL" ? "Transfer" : "Midtrans"}</TableCell>
+                    <TableCell>{r.method === "MANUAL" ? "Transfer" : "Duitku"}</TableCell>
                     <TableCell className="text-right font-mono">{rupiah(r.amount)}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={STATUS_STYLE[r.status]?.className}>
