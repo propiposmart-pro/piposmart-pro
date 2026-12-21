@@ -7,12 +7,12 @@ import 'package:piposmart_pro/core/constants/api_endpoints.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/core/utils/layanan_icon_resolver.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/omset/sales_export_actions.dart';
 import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
-import 'package:piposmart_pro/providers/service_provider.dart';
 import 'package:piposmart_pro/shared/widgets/layanan_icon_image.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_skeleton.dart';
@@ -938,16 +938,10 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   // Icon layanan asli (sama dengan Kelola Layanan) bila kategorinya ditemukan.
   String? _serviceIconPath(String name) {
-    final services = context.read<ServiceProvider>().categories;
-    for (final category in services) {
-      if (category.name.trim().toLowerCase() != name.trim().toLowerCase()) {
-        continue;
-      }
-      for (final product in category.products) {
-        if (product.iconPath.isNotEmpty) return product.iconPath;
-      }
-    }
-    return null;
+    // Gunakan ikon standar berdasarkan nama kategori terlebih dahulu agar
+    // laporan konsisten dengan menu Layanan, meskipun API mengirim ikon
+    // generik dari data lama.
+    return resolveLayananIconPath('', serviceName: name);
   }
 
   Widget _section(

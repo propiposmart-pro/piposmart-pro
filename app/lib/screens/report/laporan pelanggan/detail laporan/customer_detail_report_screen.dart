@@ -35,6 +35,106 @@ class CustomerDetailReportScreen extends StatefulWidget {
       _CustomerDetailReportScreenState();
 }
 
+class _CustomerMonthlyActivityCard extends StatelessWidget {
+  final int active;
+  final int inactive;
+
+  const _CustomerMonthlyActivityCard({
+    required this.active,
+    required this.inactive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Aktivitas Pelanggan Bulan Ini',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: AppFont.w800,
+              color: crInk,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Perbandingan pelanggan yang sudah dan belum bertransaksi.',
+            style: TextStyle(fontSize: 12, color: crMuted),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _activityItem(
+                  'Sudah transaksi',
+                  active,
+                  const Color(0xFF16A34A),
+                  const Color(0xFFDCFCE7),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _activityItem(
+                  'Belum transaksi',
+                  inactive,
+                  const Color(0xFFDC2626),
+                  const Color(0xFFFEE2E2),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activityItem(String label, int count, Color color, Color background) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$count orang',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: AppFont.w800,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: AppFont.w600,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CustomerDetailReportScreenState
     extends State<CustomerDetailReportScreen> {
   late DateTime _startDate;
@@ -457,6 +557,16 @@ class _CustomerDetailReportScreenState
                   female: summary?.totalWanita ?? 0,
                   loading: loading,
                 ),
+                if (!loading && summary != null) ...[
+                  const SizedBox(height: 16),
+                  _CustomerMonthlyActivityCard(
+                    active: summary.totalTransactingCustomers,
+                    inactive:
+                        (summary.totalPelanggan -
+                                summary.totalTransactingCustomers)
+                            .clamp(0, summary.totalPelanggan),
+                  ),
+                ],
                 if (!loading && _customer == null) ...[
                   const SizedBox(height: 16),
                   CustomerNewListCard(
