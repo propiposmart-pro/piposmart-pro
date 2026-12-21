@@ -675,12 +675,7 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     final orderDetail = trx.items
         .map((e) {
-          final qty = e.qty % 1 == 0
-              ? e.qty.toInt().toString()
-              : e.qty
-                    .toStringAsFixed(2)
-                    .replaceAll(RegExp(r'0+$'), '')
-                    .replaceAll(RegExp(r'\.$'), '');
+          final qty = TransactionProvider.formatServiceQty(e.qty);
           String name = e.categoryName;
           if (e.duration > 0) {
             name += ' (${e.duration} ${e.durationUnit})';

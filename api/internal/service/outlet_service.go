@@ -211,6 +211,16 @@ func (s *OutletService) UpdateProfile(outletID string, updates map[string]interf
 		return outlet, err
 	}
 
+	// Nama outlet di nota disimpan terpisah (ac_config_nota). Samakan agar
+	// struk memakai nama terbaru dari profil owner, di akun mana pun.
+	if hasNewName && newName != "" && newName != oldName {
+		if err := s.db.Model(&model.NotaSetting{}).
+			Where("cn_outlet = ?", outletID).
+			Update("cn_nama_outlet", newName).Error; err != nil {
+			return outlet, err
+		}
+	}
+
 	// Jika update berhasil dan nama benar-benar berubah, catat ke history
 	if hasNewName && newName != oldName && newName != "" {
 		changedBy, _ := updates["ot_userupdate"].(string)

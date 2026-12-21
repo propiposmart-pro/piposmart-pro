@@ -25,6 +25,9 @@ class ModalInputQty extends StatefulWidget {
   final String unit;
   final double? minimalOrder;
   final bool hasExistingService;
+
+  /// Jumlah awal yang ditampilkan (mis. total qty yang sudah ada di keranjang).
+  final double? initialQty;
   final Function(double, List<SelectedItemEntry>, bool) onConfirm;
 
   const ModalInputQty({
@@ -34,6 +37,7 @@ class ModalInputQty extends StatefulWidget {
     required this.unit,
     this.minimalOrder,
     this.hasExistingService = false,
+    this.initialQty,
     required this.onConfirm,
   });
 
@@ -86,9 +90,11 @@ class _ModalInputQtyState extends State<ModalInputQty> {
   @override
   void initState() {
     super.initState();
-    final initialQty = widget.minimalOrder != null && widget.minimalOrder! > 1
-        ? widget.minimalOrder!
-        : 1.0;
+    final initialQty =
+        widget.initialQty ??
+        (widget.minimalOrder != null && widget.minimalOrder! > 1
+            ? widget.minimalOrder!
+            : 1.0);
     final normalizedInitialQty = _isWholeNumberUnit
         ? initialQty.roundToDouble()
         : initialQty;
@@ -419,7 +425,10 @@ class _ModalInputQtyState extends State<ModalInputQty> {
     final minimum = widget.minimalOrder!;
     final formatted = minimum % 1 == 0
         ? minimum.toStringAsFixed(0)
-        : minimum.toStringAsFixed(1);
+        : minimum
+              .toStringAsFixed(4)
+              .replaceAll(RegExp(r'0+$'), '')
+              .replaceAll(RegExp(r'\.$'), '');
 
     return Container(
       width: double.infinity,

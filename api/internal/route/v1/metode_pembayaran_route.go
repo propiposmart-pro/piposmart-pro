@@ -1,13 +1,29 @@
 package v1
 
 import (
+	"net/http"
+
 	"piposmart/internal/controller"
 	"piposmart/internal/middleware"
 	"piposmart/internal/service"
+	"piposmart/internal/utils"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
+
+// ownerOnly membatasi perubahan rekening bank & QRIS hanya untuk Owner.
+// Izin role "pembayaran" tidak cukup, karena role lama bisa sudah memilikinya.
+func ownerOnly() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if actorType, _ := c.Get("actor_type"); actorType != "user" {
+			utils.ErrorResponse(c, http.StatusForbidden, "Hanya Owner yang dapat mengubah metode pembayaran")
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}
 
 func RegisterMetodePembayaranRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 	ctrl := controller.NewMetodePembayaranController(service.NewMetodePembayaranService(db))
@@ -20,12 +36,12 @@ func RegisterMetodePembayaranRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		mp.GET("", ctrl.List)
 
 		// Create, Update, dan Delete diproteksi agar hanya Owner/staf berwenang yang bisa mengubah akun keuangan.
-		mp.POST("", middleware.AuthPermission("pembayaran", "create"), ctrl.Create)
-		mp.PUT("/:id", middleware.AuthPermission("pembayaran", "update"), ctrl.Update)
-		mp.DELETE("/:id", middleware.AuthPermission("pembayaran", "delete"), ctrl.Delete)
+		mp.POST("", ownerOnly(), middleware.AuthPermission("pembayaran", "create"), ctrl.Create)
+		mp.PUT("/:id", ownerOnly(), middleware.AuthPermission("pembayaran", "update"), ctrl.Update)
+		mp.DELETE("/:id", ownerOnly(), middleware.AuthPermission("pembayaran", "delete"), ctrl.Delete)
 
 		// Foto QRIS outlet: diunggah dan dihapus langsung dari aplikasi.
-		mp.POST("/:id/qris", middleware.AuthPermission("pembayaran", "update"), ctrl.UploadQris)
-		mp.DELETE("/:id/qris", middleware.AuthPermission("pembayaran", "update"), ctrl.DeleteQris)
+		mp.POST("/:id/qris", ownerOnly(), middleware.AuthPermission("pembayaran", "update"), ctrl.UploadQris)
+		mp.DELETE("/:id/qris", ownerOnly(), middleware.AuthPermission("pembayaran", "update"), ctrl.DeleteQris)
 	}
 }

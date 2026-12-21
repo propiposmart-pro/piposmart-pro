@@ -42,14 +42,14 @@ func (s *RoleService) CreateDefaultRoles(tx *gorm.DB, outletID string, ownerID s
 		{
 			Nama: "Admin",
 			Perms: map[string][]string{
-				"transaksi":   {"create", "read", "update", "update_status", "update_delivery_fee"},
+				"transaksi":   {"create", "read", "update_status"},
 				"pelanggan":   {"create", "read", "update"},
 				"pengeluaran": {"create", "read", "update"},
 				"item":        {"create", "read", "update"},
 				"parfum":      {"create", "read", "update"},
 				"layanan":     {"create", "read", "update"},
 				"diskon":      {"create", "read", "update"},
-				"pembayaran":  {"create", "read", "update"},
+				"pembayaran":  {"read"},
 				"pegawai":     {"create", "read", "update"},
 				"laporan":     defaultReportPermissions(),
 			},

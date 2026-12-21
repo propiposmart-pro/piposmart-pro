@@ -203,6 +203,21 @@ jobs:
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
           REDIS_PASSWORD="$(grep '^REDIS_PASSWORD=' .env | cut -d= -f2- | sed "s/^'//;s/'$//")"
           export API_IMAGE API_HOST REDIS_PASSWORD
+          # Compose API memakai network eksternal yang dibuat oleh bootstrap
+          # production. Jika VPS baru/restart dan network belum ada, hidupkan
+          # infra lebih dahulu agar deploy tidak gagal di tahap compose up.
+          if ! docker network inspect traefik-network >/dev/null 2>&1 || \
+             ! docker network inspect piposmart-mysql >/dev/null 2>&1; then
+            test -f /opt/piposmart/infra/compose.yml || {
+              echo "Infra production belum di-bootstrap: /opt/piposmart/infra/compose.yml tidak ditemukan" >&2
+              exit 1
+            }
+            test -f /opt/piposmart/infra/.env || {
+              echo "Infra production belum dikonfigurasi: /opt/piposmart/infra/.env tidak ditemukan" >&2
+              exit 1
+            }
+            docker compose -f /opt/piposmart/infra/compose.yml up -d mysql traefik
+          fi
           # Versi yang sedang berjalan, untuk dikembalikan kalau yang baru gagal.
           current="$(docker compose -f compose.yml ps -q api | head -n1 || true)"
           PREVIOUS_IMAGE=""

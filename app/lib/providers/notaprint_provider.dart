@@ -77,6 +77,7 @@ class NotaPrintProvider extends ChangeNotifier {
     if ((snapshot['nota_token']?.toString() ?? '').isNotEmpty) return snapshot;
     final trxId =
         snapshot['tr_id']?.toString() ??
+        snapshot['transaction_id']?.toString() ??
         snapshot['tr_code']?.toString() ??
         snapshot['transaction_code']?.toString();
     if (trxId == null || trxId.isEmpty || trxId == '-') return snapshot;

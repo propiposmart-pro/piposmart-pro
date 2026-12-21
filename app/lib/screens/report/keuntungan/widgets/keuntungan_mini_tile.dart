@@ -14,6 +14,9 @@ class KeuntunganMiniTile extends StatelessWidget {
   final bool valueRight;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Warna nominal; default ink.
+  final Color valueColor;
   const KeuntunganMiniTile({
     required this.label,
     required this.value,
@@ -23,6 +26,7 @@ class KeuntunganMiniTile extends StatelessWidget {
     this.valueRight = false,
     this.trailing,
     this.onTap,
+    this.valueColor = AppPalette.ink,
   });
 
   @override
@@ -52,10 +56,10 @@ class KeuntunganMiniTile extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               fontWeight: AppFont.w800,
-              color: AppPalette.ink,
+              color: valueColor,
             ),
           ),
         ),
@@ -79,10 +83,10 @@ class KeuntunganMiniTile extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: AppFont.w800,
-                    color: AppPalette.ink,
+                    color: valueColor,
                   ),
                 ),
               ),

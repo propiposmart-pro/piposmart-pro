@@ -12,6 +12,8 @@ import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/omset/sales_export_actions.dart';
 import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
+import 'package:piposmart_pro/providers/service_provider.dart';
+import 'package:piposmart_pro/shared/widgets/layanan_icon_image.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_day_skeleton.dart';
 import 'package:piposmart_pro/screens/report/omset/widgets/omset_detail_widget.dart';
@@ -56,6 +58,8 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   static final _qty = NumberFormat('#,##0.##', 'id_ID');
 
   Map<String, dynamic>? _data;
+  Map<String, dynamic>? _antarJemput;
+  Map<String, dynamic>? _diskonUsage;
   String? _error;
   int? _errorStatus;
   bool _isLoading = false;
@@ -191,6 +195,34 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         : '${fmt.format(start)} - ${fmt.format(end)}';
   }
 
+  // Pendapatan antar jemput dan pemakaian diskon per nasabah. Gagal dimuat
+  // tidak menggagalkan ringkasan utama; kartunya cukup disembunyikan.
+  Future<void> _loadReportCards(String start, String end, String token) async {
+    Future<Map<String, dynamic>?> fetch(String path) async {
+      try {
+        final url = Uri(
+          path: path,
+          queryParameters: {'start_date': start, 'end_date': end},
+        ).toString();
+        final response = await ApiClient.get(url, token: token);
+        if (response.statusCode != 200) return null;
+        return jsonDecode(response.body)['data'] as Map<String, dynamic>;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final results = await Future.wait([
+      fetch(ApiEndpoints.reportAntarJemput),
+      fetch(ApiEndpoints.reportDiskonUsage),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _antarJemput = results[0];
+      _diskonUsage = results[1];
+    });
+  }
+
   Future<void> _load() async {
     setState(() {
       _error = null;
@@ -224,6 +256,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       }
       final data = jsonDecode(response.body)['data'] as Map<String, dynamic>;
       if (mounted) setState(() => _data = data);
+      await _loadReportCards(query['date']!, query['end_date']!, widget.token);
     } catch (_) {
       if (mounted) setState(() => _error = 'Ringkasan gagal dimuat');
     } finally {
@@ -680,11 +713,31 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         icon: Icons.south_west_rounded,
         color: AppPalette.success,
         rows: [
-          omsetDayRow('Total Penjualan', money('total_penjualan')),
-          omsetDayRow('Total Deposit', money('total_deposit')),
-          omsetDayRow('Total DP', money('total_dp')),
-          omsetDayRow('Total Pelunasan', money('total_lunas')),
-          omsetDayRow('Total Pendapatan Kotor', money('pendapatan_kotor')),
+          omsetDayRow(
+            'Total Penjualan',
+            money('total_penjualan'),
+            valueColor: const Color(0xFF2563EB),
+          ),
+          omsetDayRow(
+            'Total Deposit',
+            money('total_deposit'),
+            valueColor: const Color(0xFF7C3AED),
+          ),
+          omsetDayRow(
+            'Total DP',
+            money('total_dp'),
+            valueColor: const Color(0xFFF97316),
+          ),
+          omsetDayRow(
+            'Total Pelunasan',
+            money('total_lunas'),
+            valueColor: const Color(0xFF0891B2),
+          ),
+          omsetDayRow(
+            'Total Pendapatan Kotor',
+            money('pendapatan_kotor'),
+            valueColor: const Color(0xFF16A34A),
+          ),
         ],
       ),
       omsetDaySection(
@@ -692,13 +745,30 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
         icon: Icons.block_rounded,
         color: AppPalette.danger,
         rows: [
-          omsetDayRow('Total Diskon', money('total_diskon')),
-          omsetDayRow('Total Pembulatan', money('total_pembulatan')),
-          omsetDayRow('Total Batal', money('total_batal')),
-          omsetDayRow('Total Batal Lunas (Refund)', money('total_batal_lunas')),
+          omsetDayRow(
+            'Total Diskon',
+            money('total_diskon'),
+            valueColor: const Color(0xFFD97706),
+          ),
+          omsetDayRow(
+            'Total Pembulatan',
+            money('total_pembulatan'),
+            valueColor: const Color(0xFF0EA5E9),
+          ),
+          omsetDayRow(
+            'Total Batal',
+            money('total_batal'),
+            valueColor: AppPalette.danger,
+          ),
+          omsetDayRow(
+            'Total Batal Lunas (Refund)',
+            money('total_batal_lunas'),
+            valueColor: const Color(0xFFDB2777),
+          ),
           omsetDayRow(
             'Total Batal Belum Lunas',
             money('total_batal_belum_lunas'),
+            valueColor: const Color(0xFFEA580C),
           ),
         ],
       ),
@@ -803,24 +873,90 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                 '${_qty.format(row['qty'])} ${row['satuan']}',
               ),
           ],
+          iconPath: _serviceIconPath(group.key),
+        ),
+      if (_antarJemput != null)
+        _section(
+          'Pendapatan Antar Jemput',
+          Icons.directions_bike_rounded,
+          const Color(0xFF0891B2),
+          [
+            _row(
+              'Total antar jemput',
+              _money.format(_num2(_antarJemput, 'total')),
+            ),
+            _row('Jemput', _money.format(_num2(_antarJemput, 'jemput'))),
+            _row('Antar', _money.format(_num2(_antarJemput, 'antar'))),
+            if (_listOf(_antarJemput).isEmpty)
+              _row('Nasabah', 'Belum ada antar jemput'),
+            for (final r in _listOf(_antarJemput))
+              _row(
+                '${r['nama']} · ${r['tanggal']}',
+                _money.format(_num2(r, 'total')),
+              ),
+          ],
+        ),
+      if (_diskonUsage != null)
+        _section(
+          'Pemakaian Diskon',
+          Icons.percent_rounded,
+          const Color(0xFFE11D48),
+          [
+            _row(
+              'Nota berdiskon',
+              '${_num2(_diskonUsage, 'nota_berdiskon').toInt()} dari '
+                  '${_num2(_diskonUsage, 'total_nota').toInt()} nota',
+            ),
+            _row(
+              'Nasabah berdiskon',
+              '${_num2(_diskonUsage, 'nasabah_berdiskon').toInt()} nasabah',
+            ),
+            _row(
+              'Total potongan',
+              _money.format(_num2(_diskonUsage, 'total_potongan')),
+            ),
+            if (_listOf(_diskonUsage).isEmpty)
+              _row('Nota berdiskon', 'Belum ada diskon dipakai'),
+            for (final r in _listOf(_diskonUsage))
+              _row(
+                '${r['nama']} · ${r['diskon_nama']}',
+                '- ${_money.format(_num2(r, 'potongan'))}',
+              ),
+          ],
         ),
       if (totals.isNotEmpty)
         _section('Total Layanan', Icons.scale_rounded, AppPalette.primary, [
-          for (final total in totals.entries)
+          // Urutan tetap: Pcs, Kg, M; satuan lain menyusul di belakang.
+          for (final unit in _orderedUnits(totals.keys))
             _row(
-              'Total ${total.key}',
-              '${_qty.format(total.value)} ${total.key}',
+              'Total ${_unitLabel(unit)}',
+              '${_qty.format(totals[unit])} $unit',
             ),
         ]),
     ];
+  }
+
+  // Icon layanan asli (sama dengan Kelola Layanan) bila kategorinya ditemukan.
+  String? _serviceIconPath(String name) {
+    final services = context.read<ServiceProvider>().categories;
+    for (final category in services) {
+      if (category.name.trim().toLowerCase() != name.trim().toLowerCase()) {
+        continue;
+      }
+      for (final product in category.products) {
+        if (product.iconPath.isNotEmpty) return product.iconPath;
+      }
+    }
+    return null;
   }
 
   Widget _section(
     String title,
     IconData icon,
     Color color,
-    List<Widget> rows,
-  ) => Container(
+    List<Widget> rows, {
+    String? iconPath,
+  }) => Container(
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -836,7 +972,13 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
                 color: color.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 18, color: color),
+              child: iconPath != null
+                  ? LayananIconImage(
+                      path: iconPath,
+                      size: 22,
+                      placeholderColor: color,
+                    )
+                  : Icon(icon, size: 18, color: color),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -859,6 +1001,39 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
       ],
     ),
   );
+
+  static const _unitOrder = ['pcs', 'kg', 'm'];
+
+  List<String> _orderedUnits(Iterable<String> units) {
+    final list = units.toList();
+    list.sort((a, b) {
+      final ia = _unitOrder.indexOf(a.toLowerCase());
+      final ib = _unitOrder.indexOf(b.toLowerCase());
+      final ra = ia == -1 ? _unitOrder.length : ia;
+      final rb = ib == -1 ? _unitOrder.length : ib;
+      return ra != rb ? ra.compareTo(rb) : a.compareTo(b);
+    });
+    return list;
+  }
+
+  String _unitLabel(String unit) {
+    final lower = unit.toLowerCase();
+    return lower == 'pcs'
+        ? 'Pcs'
+        : lower == 'kg'
+        ? 'Kg'
+        : lower == 'm'
+        ? 'M'
+        : unit;
+  }
+
+  double _num2(Map<String, dynamic>? m, String key) =>
+      ((m?[key] as num?) ?? 0).toDouble();
+
+  List<Map<String, dynamic>> _listOf(Map<String, dynamic>? m) =>
+      ((m?['rows'] as List?) ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
 
   Widget _row(String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 11),

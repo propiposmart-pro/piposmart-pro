@@ -767,9 +767,14 @@ class _InventoryGlobalHistoryScreenState
       return '${formatCompactQuantity(quantity, maxDecimalDigits: 3)} ${row['item_unit'] ?? ''}';
     }
 
+    // Harga pembelian hanya ada pada stok masuk. Kolom ini disembunyikan
+    // bila tidak ada satu pun baris masuk dalam hasil export.
+    final showPurchase = rows.any(
+      (row) => row['type'] == 'in' || row['type'] == 'initial',
+    );
     final tableRows = rows.map((row) {
       final date = _parseDate(row['created_at']);
-      return [
+      final cells = [
         date == null
             ? '-'
             : DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(date),
@@ -790,6 +795,8 @@ class _InventoryGlobalHistoryScreenState
         ReportExportBuilder.sanitizeText(_actorName(row)),
         ReportExportBuilder.sanitizeText(row['note']?.toString() ?? '-'),
       ];
+      if (showPurchase) return cells;
+      return [...cells.sublist(0, 7), ...cells.sublist(8)];
     }).toList();
 
     final incoming = rows
@@ -829,7 +836,7 @@ class _InventoryGlobalHistoryScreenState
         ReportPdfTable(
           title: 'Aktivitas Stok',
           subtitle: '${rows.length} aktivitas diexport',
-          headers: const [
+          headers: [
             'Tanggal',
             'Barang',
             'Kategori',
@@ -837,7 +844,7 @@ class _InventoryGlobalHistoryScreenState
             'Stok Sebelum',
             'Perubahan',
             'Stok Sesudah',
-            'Harga Pembelian',
+            if (showPurchase) 'Harga Pembelian',
             'Petugas',
             'Catatan',
           ],

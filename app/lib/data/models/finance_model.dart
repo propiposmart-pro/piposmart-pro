@@ -913,7 +913,7 @@ class TransaksiPerLayananHeader {
       if (val is int) return val.toDouble();
       if (val is String) {
         final parsed = double.tryParse(val) ?? 0.0;
-        return double.parse(parsed.toStringAsFixed(2));
+        return parsed;
       }
       return 0.0;
     }

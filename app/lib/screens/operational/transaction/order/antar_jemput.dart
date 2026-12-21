@@ -95,6 +95,9 @@ class _JemputAntarWidgetState extends State<JemputAntarWidget> {
 
   bool _isProtectedFeeChange(JemputAntarData nextData) {
     if (!widget.lockDeliveryFee) return false;
+    // Biaya baru (awalnya 0) boleh diisi; yang sudah ada yang dikunci.
+    final initialFee = _initialData.jemputBiaya + _initialData.antarBiaya;
+    if (initialFee <= 0.01) return false;
     return (nextData.jemputBiaya - _initialData.jemputBiaya).abs() > 0.01 ||
         (nextData.antarBiaya - _initialData.antarBiaya).abs() > 0.01;
   }

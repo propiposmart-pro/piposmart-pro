@@ -299,6 +299,9 @@ func (s *resetDataService) performReset(tx *gorm.DB, outlet *model.Outlet, reset
 		if err := tx.Where("rl_outlet = ?", outlet.ID).Delete(&model.Role{}).Error; err != nil {
 			return fmt.Errorf("failed to delete role: %w", err)
 		}
+		if err := tx.Where("rk_outlet = ?", outlet.ID).Delete(&model.Rak{}).Error; err != nil {
+			return fmt.Errorf("failed to delete rak: %w", err)
+		}
 
 		return s.resetOutletStateAndSeed(tx, outlet, actorID)
 	default:

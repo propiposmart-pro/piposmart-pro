@@ -288,9 +288,9 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
     }
 
     return {
-      'kg': double.parse(totalKg.toStringAsFixed(2)),
+      'kg': totalKg,
       'pcs': double.parse(totalPcs.toStringAsFixed(0)),
-      'm': double.parse(totalM.toStringAsFixed(2)),
+      'm': totalM,
       'koin': double.parse(totalKoin.toStringAsFixed(0)),
     };
   }

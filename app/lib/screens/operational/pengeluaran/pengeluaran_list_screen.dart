@@ -386,77 +386,85 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
           onTap: () => _openDetail(e),
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Padding(
-                  padding: EdgeInsets.zero,
-                  child: Row(
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEC),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    e.isPayrollSource
+                        ? Icons.payments_rounded
+                        : Icons.receipt_long_rounded,
+                    color: AppPalette.danger,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              e.nama,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: AppFont.w700,
-                                color: AppPalette.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              DateFormat(
-                                'd MMM yyyy, HH:mm',
-                                'id',
-                              ).format(e.tanggal.toLocal()),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: AppPalette.muted,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        e.nama,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.ink,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '-${CurrencyFormatter.formatToRupiah(e.total)}',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: AppFont.w700,
-                              color: AppPalette.danger,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppPalette.primarySoft,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              category,
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: AppFont.w600,
-                                color: AppPalette.primary,
-                              ),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 4),
+                      Text(
+                        DateFormat(
+                          'd MMM yyyy, HH:mm',
+                          'id',
+                        ).format(e.tanggal.toLocal()),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppPalette.muted,
+                        ),
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '-${CurrencyFormatter.formatToRupiah(e.total)}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.danger,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppPalette.primarySoft,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        category,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: AppFont.w700,
+                          color: AppPalette.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

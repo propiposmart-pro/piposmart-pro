@@ -40,5 +40,19 @@ func RegisterCustomerReportRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 			middleware.AuthPermission("laporan", "read_customer"),
 			ctrl.GetTopCustomers,
 		)
+
+		// 4. Pelanggan belum datang dalam periode (untuk follow-up owner)
+		report.GET(
+			"/inactive",
+			middleware.AuthPermission("laporan", "read_customer"),
+			ctrl.GetInactiveCustomers,
+		)
+
+		// 5. Sudah vs belum bertransaksi pada periode (tampilan utama)
+		report.GET(
+			"/coverage",
+			middleware.AuthPermission("laporan", "read_customer"),
+			ctrl.GetCustomerCoverage,
+		)
 	}
 }

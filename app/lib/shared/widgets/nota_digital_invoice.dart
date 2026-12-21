@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
+import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -61,7 +63,9 @@ class NotaDigitalInvoice extends StatelessWidget {
                 snapshot['transaction_code'] ??
                 '-')
             .toString();
-    final details = (snapshot['details'] as List? ?? []).whereType<Map>().toList();
+    final details = (snapshot['details'] as List? ?? [])
+        .whereType<Map>()
+        .toList();
 
     final customerName =
         customer?.name ??
@@ -94,7 +98,9 @@ class NotaDigitalInvoice extends StatelessWidget {
         : _date(details.first['ready_at'] ?? details.first['dtr_ready_at'], f);
 
     final grandTotal = _d(
-      snapshot['tr_total'] ?? snapshot['grand_total'] ?? snapshot['total_akhir'],
+      snapshot['tr_total'] ??
+          snapshot['grand_total'] ??
+          snapshot['total_akhir'],
     );
     final discount = _d(
       snapshot['tr_diskon'] ??
@@ -125,9 +131,11 @@ class NotaDigitalInvoice extends StatelessWidget {
         : dibayar > 0
         ? 'DP / BELUM LUNAS'
         : 'BELUM LUNAS';
-    final statusBayarColor = isLunas
-        ? const Color(0xFF15803D)
-        : _red;
+    final statusBayarColor = isLunas ? const Color(0xFF15803D) : _red;
+
+    final logoUrl = (nota?.cnLogo.isNotEmpty ?? false)
+        ? ApiClient.resolveImageVariantUrl(nota!.cnLogo, width: 240)
+        : null;
 
     final syarat = (nota?.cnFooterNota ?? '').trim();
     final showQr = (nota?.cnSettQr ?? true) && trxCode != '-';
@@ -146,6 +154,21 @@ class NotaDigitalInvoice extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (logoUrl != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: AppCachedNetworkImage(
+                          imageUrl: logoUrl,
+                          fit: BoxFit.cover,
+                          errorWidget: const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,10 +218,10 @@ class NotaDigitalInvoice extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        _kv('Tanggal Transaksi', created),
-                        _kv('Tanggal Estimasi Selesai', ready),
-                        _kv('Status Transaksi', orderStatus),
-                        _kv('Status Pembayaran', statusBayarLabel),
+                        _kv('Tgl Transaksi', created, labelW: 84),
+                        _kv('Tgl Est. Selesai', ready, labelW: 84),
+                        _kv('Status Order', orderStatus, labelW: 84),
+                        _kv('Status Bayar', statusBayarLabel, labelW: 84),
                       ],
                     ),
                   ),
@@ -223,9 +246,9 @@ class NotaDigitalInvoice extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          _kv('Nama Pelanggan', customerName, labelW: 62),
-                          _kv('No Handphone', customerPhone, labelW: 62),
-                          _kv('Alamat', customerAddress, labelW: 62),
+                          _kv('Pelanggan', customerName, labelW: 64),
+                          _kv('Handphone', customerPhone, labelW: 64),
+                          _kv('Alamat', customerAddress, labelW: 64),
                         ],
                       ),
                     ),
@@ -241,10 +264,14 @@ class NotaDigitalInvoice extends StatelessWidget {
                   color: _grey,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
                 ),
-                child: _tableRow(
-                  ['No', 'Layanan', 'Varian', 'Qty', 'Harga', 'Subtotal'],
-                  header: true,
-                ),
+                child: _tableRow([
+                  'No',
+                  'Layanan',
+                  'Varian',
+                  'Qty',
+                  'Harga',
+                  'Subtotal',
+                ], header: true),
               ),
               for (var i = 0; i < details.length; i++)
                 Container(
@@ -391,7 +418,10 @@ class NotaDigitalInvoice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: labelW, child: Text(k, style: _small)),
+        SizedBox(
+          width: labelW,
+          child: Text(k, style: _small),
+        ),
         Text(': ', style: _small),
         Expanded(
           child: Text(

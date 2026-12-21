@@ -2,6 +2,7 @@ import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:provider/provider.dart';
@@ -147,7 +148,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                     child: _buildInfoNote(),
                   ),
-                  _buildAddButton(),
+                  if (_isOwner(context)) _buildAddButton(),
                 ],
               ),
             ),
@@ -336,6 +337,10 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
     );
   }
 
+  /// Rekening bank & QRIS hanya boleh diubah Owner (API juga membatasi).
+  bool _isOwner(BuildContext context) =>
+      context.watch<AuthProvider>().actorType == 'user';
+
   Widget _buildPaymentItem(PaymentMethod item) {
     final category = item.category.toLowerCase();
     final bool isCash = category == 'cash';
@@ -490,7 +495,8 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             Wrap(
               runSpacing: 8,
               children: [
-                if (item.category.toLowerCase() == 'qris') ...[
+                if (item.category.toLowerCase() == 'qris' &&
+                    _isOwner(context)) ...[
                   _pillButton(
                     icon: item.qrisImage == null
                         ? Icons.add_photo_alternate_outlined
@@ -500,18 +506,20 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                   ),
                   const SizedBox(width: 8),
                 ],
-                _pillButton(
-                  icon: Icons.edit_outlined,
-                  label: "Ubah",
-                  onTap: () => _showModalForm(existing: item),
-                ),
-                const SizedBox(width: 8),
-                _pillButton(
-                  icon: Icons.delete_outline_rounded,
-                  label: null,
-                  color: AppPalette.primary,
-                  onTap: () => _confirmDelete(item.id),
-                ),
+                if (_isOwner(context)) ...[
+                  _pillButton(
+                    icon: Icons.edit_outlined,
+                    label: "Ubah",
+                    onTap: () => _showModalForm(existing: item),
+                  ),
+                  const SizedBox(width: 8),
+                  _pillButton(
+                    icon: Icons.delete_outline_rounded,
+                    label: null,
+                    color: AppPalette.primary,
+                    onTap: () => _confirmDelete(item.id),
+                  ),
+                ],
               ],
             ),
           ],

@@ -105,34 +105,31 @@ class DiskonTicket extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    nilai,
-                                    style: TextStyle(
-                                      fontSize: 34,
-                                      height: 1,
-                                      fontWeight: AppFont.w900,
-                                      color: accent,
-                                    ),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  nilai,
+                                  style: TextStyle(
+                                    fontSize: 34,
+                                    height: 1,
+                                    fontWeight: AppFont.w900,
+                                    color: accent,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  keterangan,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    height: 1.35,
-                                    color: _muted,
-                                  ),
+                              const SizedBox(height: 4),
+                              Text(
+                                keterangan,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  height: 1.3,
+                                  color: _muted,
                                 ),
                               ),
                             ],

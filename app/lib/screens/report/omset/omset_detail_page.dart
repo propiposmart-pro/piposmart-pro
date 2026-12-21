@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
@@ -186,7 +187,11 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       widget.token,
       date: range.start,
       endDate: range.end,
-      statusPembayaran: _currentStatus,
+      // Chip "Belum Lunas" juga memuat nota yang sudah ada DP-nya, karena
+      // statusnya tetap Belum Lunas. Chip "DP" tetap hanya nota ber-DP.
+      statusPembayaran: _currentStatus == 'Belum Lunas'
+          ? 'Belum Lunas dan DP'
+          : _currentStatus,
       search: _query,
       statusPesanan: _statusPesanan,
       metode: _metode,
@@ -294,6 +299,10 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF6F7FB),
         foregroundColor: AppPalette.ink,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.chevron_left, color: Colors.black87, size: 30),
+        ),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -574,8 +583,13 @@ class _EmptyHistory extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.receipt_long_outlined, size: 44, color: AppPalette.muted),
-          SizedBox(height: 10),
+          Image(
+            image: AssetImage(MascotAssets.emptyTransaksi),
+            width: 200,
+            height: 200,
+            fit: BoxFit.contain,
+          ),
+          SizedBox(height: 12),
           Text(
             'Belum ada transaksi',
             style: TextStyle(color: AppPalette.muted, fontSize: 13),

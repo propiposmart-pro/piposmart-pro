@@ -434,3 +434,29 @@ func (ctrl *FinanceController) GetOmsetGrowth(c *gin.Context) {
 	}
 	utils.JSONResponse(c, http.StatusOK, "Success", gin.H{"items": items})
 }
+
+// GetAntarJemputReport: pendapatan antar jemput per nasabah dalam rentang tanggal.
+func (ctrl *FinanceController) GetAntarJemputReport(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	start := c.Query("start_date")
+	end := c.DefaultQuery("end_date", start)
+	report, err := ctrl.svc.GetAntarJemputSummary(outletID, start, end)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}
+
+// GetDiskonUsageReport: pemakaian diskon per nasabah dalam rentang tanggal.
+func (ctrl *FinanceController) GetDiskonUsageReport(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	start := c.Query("start_date")
+	end := c.DefaultQuery("end_date", start)
+	report, err := ctrl.svc.GetDiskonUsageSummary(outletID, start, end)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}

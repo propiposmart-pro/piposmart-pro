@@ -350,7 +350,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _isUploadingIcon ? null : _uploadCustomIcon,
-                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppPalette.primary,
+                          side: BorderSide(
+                            color: AppPalette.primary.withValues(alpha: 0.35),
+                          ),
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_a_photo_outlined, size: 16),
                         label: const Text("Upload foto"),
                       ),
                     ),
@@ -358,7 +373,22 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _showIconPicker,
-                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppPalette.primary,
+                          side: BorderSide(
+                            color: AppPalette.primary.withValues(alpha: 0.35),
+                          ),
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        icon: const Icon(Icons.category_outlined, size: 16),
                         label: const Text("Upload icon"),
                       ),
                     ),

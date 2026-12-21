@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
@@ -186,7 +187,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
 
     if (items.isEmpty) {
       return const EmptyStateWidget(
-        icon: Icons.design_services_outlined,
+        imagePath: MascotAssets.emptySearch,
         message: 'Tidak ada layanan yang sesuai',
       );
     }
@@ -550,8 +551,9 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
   }
 
   String _fmtQty(num value) {
-    final d = value.toDouble();
-    return d % 1 == 0 ? d.toStringAsFixed(0) : d.toStringAsFixed(1);
+    // Pakai formatter yang sama dengan layar order agar desimal (sampai 4 digit)
+    // tidak dibulatkan menjadi 1 digit.
+    return TransactionProvider.formatServiceQty(value.toDouble());
   }
 
   void _showQtyModal(String categoryName, ServiceProduct product) {
@@ -563,6 +565,12 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
           item.productId == product.id,
     );
 
+    // Qty yang sudah ada di keranjang ditampilkan apa adanya (mis. 11.0 kg),
+    // bukan dimulai dari 1 lagi.
+    final existingQty = provider.cartItems
+        .where((i) => i.productId == product.id)
+        .fold<double>(0, (sum, i) => sum + i.qty);
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -573,8 +581,17 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
         unit: product.unit,
         minimalOrder: product.minimalOrder,
         hasExistingService: hasExistingService,
+        initialQty: existingQty > 0 ? existingQty : null,
         onConfirm: (qty, selectedItems, mergeDuplicate) {
           try {
+            if (existingQty > 0) {
+              // Mode ubah jumlah: ganti baris lama dengan jumlah baru.
+              for (var i = provider.cartItems.length - 1; i >= 0; i--) {
+                if (provider.cartItems[i].productId == product.id) {
+                  provider.removeCartItem(i);
+                }
+              }
+            }
             final groupKey = provider.addServiceToCart(
               categoryName: categoryName,
               serviceName: product.name,

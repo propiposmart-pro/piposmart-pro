@@ -116,7 +116,8 @@ class _PendapatanDayTileState extends State<PendapatanDayTile> {
                           isToday
                               ? 'Hari ini · $count metode'
                               : '$count metode',
-                          maxLines: 1,
+                          // Boleh turun ke baris kedua agar tidak terpotong.
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,

@@ -53,6 +53,7 @@ class _OrderScreenState extends State<OrderScreen> {
   );
 
   Map<String, int> _usageCounts = {};
+  List<String> _recentServiceIds = [];
   bool _isRepeating = false;
   int _step = 0;
   final _scroll = ScrollController();
@@ -94,8 +95,12 @@ class _OrderScreenState extends State<OrderScreen> {
     // Ranking global se-outlet (dari backend) untuk urutan chip "Tambah Cepat".
     serviceProvider.fetchPopularServices();
     final counts = await ServiceUsageTracker.getCounts();
+    final recentIds = await ServiceUsageTracker.getRecentIds();
     if (!mounted) return;
-    setState(() => _usageCounts = counts);
+    setState(() {
+      _usageCounts = counts;
+      _recentServiceIds = recentIds;
+    });
 
     if (_isEditMode) {
       if (trxProvider.currentDetail == null ||
@@ -125,28 +130,41 @@ class _OrderScreenState extends State<OrderScreen> {
     final authProvider = context.watch<AuthProvider>();
     final customer = trxProvider.selectedCustomer;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: _buildAppBar(trxProvider),
-      body: Column(
-        children: [
-          Expanded(
-            child: ResponsiveCenter(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                child: _isEditMode
-                    ? _buildEditContent(
-                        trxProvider,
-                        parfumProvider,
-                        authProvider,
-                        customer,
-                      )
-                    : _buildStepContent(trxProvider, parfumProvider, customer),
+    // Tombol back HP mengikuti tombol panah di app bar: di langkah 2/3 kembali
+    // ke langkah sebelumnya dengan data pesanan tetap utuh, bukan keluar ke Beranda.
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_step > 0) _goToStep(_step - 1);
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: _buildAppBar(trxProvider),
+        body: Column(
+          children: [
+            Expanded(
+              child: ResponsiveCenter(
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  child: _isEditMode
+                      ? _buildEditContent(
+                          trxProvider,
+                          parfumProvider,
+                          authProvider,
+                          customer,
+                        )
+                      : _buildStepContent(
+                          trxProvider,
+                          parfumProvider,
+                          customer,
+                        ),
+                ),
               ),
             ),
-          ),
-          ResponsiveCenter(child: _buildBottomAction(trxProvider)),
-        ],
+            ResponsiveCenter(child: _buildBottomAction(trxProvider)),
+          ],
+        ),
       ),
     );
   }

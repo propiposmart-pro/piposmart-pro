@@ -19,7 +19,7 @@ class CustomerTabSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tabWidth = constraints.maxWidth / 2;
+        final tabWidth = constraints.maxWidth / 3;
 
         return Container(
           height: 50,
@@ -67,6 +67,11 @@ class CustomerTabSelector extends StatelessWidget {
                     label: 'Top Pelanggan',
                     isSelected: selectedIndex == 1,
                     onTap: () => onTabChanged(1),
+                  ),
+                  _TabText(
+                    label: 'Belum Datang',
+                    isSelected: selectedIndex == 2,
+                    onTap: () => onTabChanged(2),
                   ),
                 ],
               ),

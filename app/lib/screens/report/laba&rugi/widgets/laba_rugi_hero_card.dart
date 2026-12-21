@@ -46,14 +46,14 @@ class LabaRugiHeroCard extends StatelessWidget {
       child: Stack(
         children: [
           const Positioned(
-            right: 0,
-            top: 0,
+            right: 8,
+            top: 8,
             child: IgnorePointer(
               child: Opacity(
                 opacity: 0.1,
                 child: Icon(
                   Icons.insights_rounded,
-                  size: 140,
+                  size: 72,
                   color: Colors.white,
                 ),
               ),

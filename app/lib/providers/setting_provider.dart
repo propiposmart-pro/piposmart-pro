@@ -124,7 +124,30 @@ class SettingProvider extends ChangeNotifier {
   }
 
   /// Load profil utama dan data pelengkap halaman Akun.
+  bool _settingsFetching = false;
+  DateTime? _settingsFetchedAt;
+
+  /// Pembungkus agar refresh berurutan tidak menembak /outlet/profile berkali-kali:
+  /// satu request berjalan dalam satu waktu, dan refresh silent yang datang
+  /// dalam 3 detik setelah refresh sebelumnya dilewati.
   Future<void> fetchSettingsData({bool silent = false}) async {
+    if (_settingsFetching) return;
+    final last = _settingsFetchedAt;
+    if (silent &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 3)) {
+      return;
+    }
+    _settingsFetching = true;
+    _settingsFetchedAt = DateTime.now();
+    try {
+      await _fetchSettingsDataImpl(silent: silent);
+    } finally {
+      _settingsFetching = false;
+    }
+  }
+
+  Future<void> _fetchSettingsDataImpl({bool silent = false}) async {
     if (_isLoading) return;
     // Baca outlet ID terbaru jika sudah ada. Pada first login nilainya bisa
     // belum tertulis, jadi profile response tetap dipakai sebagai source of truth.

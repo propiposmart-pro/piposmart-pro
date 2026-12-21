@@ -23,6 +23,7 @@ class CustomerDepositReceiptShare {
     String adjustmentNote = '',
   }) async {
     final outletName = context.read<AppProvider>().outlet?.nama.trim() ?? '';
+    final isTopUp = title.toUpperCase().contains('TOP UP');
     final lines = <String>[
       if (outletName.isNotEmpty) '*$outletName*',
       '*BUKTI $title*',
@@ -31,9 +32,12 @@ class CustomerDepositReceiptShare {
       if (createdBy.trim().isNotEmpty) 'Dibuat oleh: $createdBy',
       'Jenis saldo: $depositType',
       'Waktu: $createdAt',
-      'Nilai: $amount',
+      isTopUp ? 'Nilai Top Up: $amount' : 'Nilai: $amount',
       if (cashAmount.isNotEmpty) 'Uang diterima saat top up: $cashAmount',
-      if (discountAmount.isNotEmpty) 'Diskon program deposit: $discountAmount',
+      if (discountAmount.isNotEmpty)
+        isTopUp
+            ? 'Bonus program deposit: $discountAmount'
+            : 'Diskon program deposit: $discountAmount',
       if (cashAmount.isNotEmpty)
         'Metode penerimaan: ${paymentMethod.trim().isEmpty ? 'Manual' : paymentMethod.trim()}',
       'Saldo saat transaksi: $balanceAfter',

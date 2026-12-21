@@ -180,6 +180,7 @@ class AuthProvider extends ChangeNotifier {
               ? Map<String, dynamic>.from(userData['role'])
               : <String, dynamic>{};
           _userName = userData['nama'] ?? userData['usr_nama'];
+          _userPhoto = userData['usr_foto']?.toString();
           await _setAllOutletAccess(userData);
           final roleName =
               userData['role_name'] ??
@@ -325,6 +326,7 @@ class AuthProvider extends ChangeNotifier {
             user['role_name'] ?? (type == 'user' ? 'Owner' : 'Pegawai');
 
         _userName = user['usr_nama'] ?? user['nama'] ?? 'User';
+        _userPhoto = user['usr_foto']?.toString();
         _userRole = roleName;
         await _setAllOutletAccess(user);
 
@@ -377,6 +379,7 @@ class AuthProvider extends ChangeNotifier {
         final String type = data['actor_type'] ?? 'user';
         final String roleName = user['role_name'] ?? 'Owner';
         _userName = user['usr_nama'] ?? user['nama'] ?? 'User';
+        _userPhoto = user['usr_foto']?.toString();
         _userRole = roleName;
 
         await _setSessionData(data['permissions'], type, roleName);
@@ -480,6 +483,7 @@ class AuthProvider extends ChangeNotifier {
         final String roleName = userData['role_name'] ?? 'Owner';
 
         _userName = userData['usr_nama'] ?? userData['nama'] ?? 'User';
+        _userPhoto = userData['usr_foto']?.toString();
         _userRole = roleName;
 
         await _setSessionData(data['permissions'], type, roleName);
@@ -578,6 +582,7 @@ class AuthProvider extends ChangeNotifier {
         final String roleName = userData['role_name'] ?? 'Owner';
 
         _userName = userData['usr_nama'] ?? userData['nama'] ?? 'User';
+        _userPhoto = userData['usr_foto']?.toString();
         _userRole = roleName;
 
         await _setSessionData(data['permissions'], type, roleName);
@@ -1095,7 +1100,11 @@ class AuthProvider extends ChangeNotifier {
         _userName = nama;
         await _storage.write(key: 'user_name', value: nama);
         notifyListeners();
-        return {'success': true, 'message': body['message']};
+        return {
+          'success': true,
+          'message': body['message'],
+          'foto': _userPhoto,
+        };
       }
       return {
         'success': false,
@@ -1113,7 +1122,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final compressed = await UploadImageHelper.compressImage(
         file,
-        maxWidth: 720,
+        maxWidth: 512,
         quality: 78,
         prefix: 'owner_profile',
       );
@@ -1131,14 +1140,40 @@ class AuthProvider extends ChangeNotifier {
       if (response.statusCode == 200 && body['status'] == true) {
         _userPhoto = body['data']?['foto']?.toString();
         notifyListeners();
-        return {'success': true, 'message': body['message']};
+        return {
+          'success': true,
+          'message': body['message'],
+          'foto': _userPhoto,
+        };
       }
       return {
         'success': false,
         'message': body['message'] ?? 'Gagal upload foto',
       };
+    } catch (e) {
+      debugPrint('Upload foto profil gagal: $e');
+      return {'success': false, 'message': 'Gagal upload foto profil: $e'};
+    }
+  }
+
+  Future<Map<String, dynamic>> deleteOwnerPhoto() async {
+    try {
+      final response = await ApiClient.delete(
+        '/auth/profile/photo',
+        token: _token,
+      );
+      final body = jsonDecode(response.body);
+      if (response.statusCode == 200 && body['status'] == true) {
+        _userPhoto = null;
+        notifyListeners();
+        return {'success': true, 'message': body['message']};
+      }
+      return {
+        'success': false,
+        'message': body['message'] ?? 'Gagal menghapus foto',
+      };
     } catch (_) {
-      return {'success': false, 'message': 'Gagal upload foto profil'};
+      return {'success': false, 'message': 'Gagal menghapus foto profil'};
     }
   }
 

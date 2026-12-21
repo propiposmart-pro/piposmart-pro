@@ -24,6 +24,7 @@ class RingkasanKeuanganDetailWidget extends StatelessWidget {
           'Total Pendapatan Kotor',
           _money(keuangan.pendapatanKotor),
           bold: true,
+          color: const Color(0xFF2563EB),
         ),
       ]),
       _section('Piutang Penjualan', [
@@ -39,6 +40,7 @@ class RingkasanKeuanganDetailWidget extends StatelessWidget {
           'Pendapatan yang akan didapat',
           _money(keuangan.akanDidapat),
           bold: true,
+          color: const Color(0xFFF97316),
         ),
       ]),
       _section('Pengeluaran', [
@@ -48,11 +50,17 @@ class RingkasanKeuanganDetailWidget extends StatelessWidget {
           _money(keuangan.pembatalan),
           note: '*Uang yang sudah dibayar pada transaksi yang dibatalkan',
         ),
-        _row('Total Pengeluaran', _money(keuangan.totalPengeluaran)),
+        _row(
+          'Total Pengeluaran',
+          _money(keuangan.totalPengeluaran),
+          bold: true,
+          color: AppPalette.danger,
+        ),
         _row(
           'Pendapatan Bersih',
           _money(keuangan.pendapatanBersih),
           bold: true,
+          color: const Color(0xFF16A34A),
         ),
       ]),
     ],
@@ -84,43 +92,49 @@ class RingkasanKeuanganDetailWidget extends StatelessWidget {
     ),
   );
 
-  Widget _row(String label, String value, {String? note, bool bold = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _row(
+    String label,
+    String value, {
+    String? note,
+    bool bold = false,
+    Color? color,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      color: AppPalette.muted,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                Text(
-                  value,
-                  style: TextStyle(
-                    color: AppPalette.ink,
-                    fontSize: 13,
-                    fontWeight: bold ? AppFont.w800 : AppFont.w600,
-                  ),
-                ),
-              ],
-            ),
-            if (note != null)
-              Text(
-                note,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontStyle: FontStyle.italic,
-                  color: AppPalette.muted,
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: color ?? AppPalette.muted,
+                  fontSize: 13,
+                  fontWeight: bold ? AppFont.w800 : AppFont.w400,
                 ),
               ),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                color: color ?? AppPalette.ink,
+                fontSize: 13,
+                fontWeight: bold ? AppFont.w800 : AppFont.w600,
+              ),
+            ),
           ],
         ),
-      );
+        if (note != null)
+          Text(
+            note,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontStyle: FontStyle.italic,
+              color: AppPalette.muted,
+            ),
+          ),
+      ],
+    ),
+  );
 }

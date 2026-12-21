@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/utils/rak_color.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/assets_utils.dart';
 import 'package:piposmart_pro/providers/transaction_provider.dart';
@@ -105,6 +106,20 @@ class _RincianOrderWidgetState extends State<RincianOrderWidget> {
                   valueColor: AppColors.purple,
                 ),
               ],
+              if ((trx.rakNama ?? '').isNotEmpty) ...[
+                const Divider(height: 1, color: AppColors.border),
+                _DetailRow(
+                  imagePath: AppImages.icTanggalMasuk,
+                  label: 'Rak',
+                  value: trx.rakNama!,
+                  icon: rakIconFor(trx.rakNama!),
+                  iconColor: rakColorFor(trx.rakNama!),
+                  iconBackground: rakColorFor(
+                    trx.rakNama!,
+                  ).withValues(alpha: 0.14),
+                  valueColor: rakColorFor(trx.rakNama!),
+                ),
+              ],
               if (trx.notes.isNotEmpty) ...[
                 const Divider(height: 1, color: AppColors.border),
                 _DetailRow(
@@ -195,6 +210,7 @@ class _DetailRow extends StatelessWidget {
   final Color? valueColor;
   final IconData? icon;
   final Color? iconColor;
+  final Color? iconBackground;
 
   const _DetailRow({
     required this.imagePath,
@@ -203,6 +219,7 @@ class _DetailRow extends StatelessWidget {
     this.valueColor,
     this.icon,
     this.iconColor,
+    this.iconBackground,
   });
 
   @override
@@ -217,7 +234,19 @@ class _DetailRow extends StatelessWidget {
             child: SizedBox(
               width: 40,
               height: 40,
-              child: icon != null
+              child: iconBackground != null && icon != null
+                  ? Container(
+                      decoration: BoxDecoration(
+                        color: iconBackground,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 20,
+                        color: iconColor ?? AppColors.primary,
+                      ),
+                    )
+                  : icon != null
                   ? Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,

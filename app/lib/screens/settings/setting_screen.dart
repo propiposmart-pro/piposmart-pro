@@ -16,6 +16,8 @@ import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/setting_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
+import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'edit_profile_owner_screen.dart';
 import 'outlet/list_konfigurasi.dart';
 import 'role/role_list_screen.dart';
@@ -410,27 +412,46 @@ class _SettingScreenState extends State<SettingScreen> {
               // File logo punya banyak ruang putih; diperbesar agar penuh.
               // Badge PRO di pojok kanan atas harus tetap masuk lingkaran,
               // jadi diperbesar sedikit dan digeser ke kiri agar seimbang.
-              child: Transform.translate(
-                offset: const Offset(-2.5, 0),
-                child: Transform.scale(
-                scale: 1.15,
-                child: Image.asset(
-                'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
-                fit: BoxFit.cover,
-                cacheWidth: 160,
-                errorBuilder: (_, _, _) => Center(
-                  child: Text(
-                    initial,
-                    style: const TextStyle(
-                      color: AppPalette.primary,
-                      fontSize: 20,
-                      fontWeight: AppFont.w900,
+              child: (auth.userPhoto ?? '').isNotEmpty
+                  ? AppCachedNetworkImage(
+                      imageUrl: ApiClient.resolveUploadUrl(auth.userPhoto),
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.cover,
+                      memCacheWidth: 104,
+                      memCacheHeight: 104,
+                      errorWidget: Center(
+                        child: Text(
+                          initial,
+                          style: const TextStyle(
+                            color: AppPalette.primary,
+                            fontSize: 20,
+                            fontWeight: AppFont.w900,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Transform.translate(
+                      offset: const Offset(-2.5, 0),
+                      child: Transform.scale(
+                        scale: 1.15,
+                        child: Image.asset(
+                          'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
+                          fit: BoxFit.cover,
+                          cacheWidth: 160,
+                          errorBuilder: (_, _, _) => Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                color: AppPalette.primary,
+                                fontSize: 20,
+                                fontWeight: AppFont.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ),
-              ),
-              ),
             ),
             const SizedBox(width: 14),
             Expanded(

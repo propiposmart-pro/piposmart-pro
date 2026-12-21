@@ -97,11 +97,6 @@ class LayananHeroCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 18),
-            const Text(
-              'Total nilai transaksi',
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 4),
             if (loading)
               Container(width: 170, height: 32, color: Colors.white24)
             else
@@ -276,9 +271,13 @@ class LayananSummaryCard extends StatelessWidget {
   }
 }
 
-/// Bilangan bulat tampil tanpa desimal; pecahan dibatasi 2 angka di belakang koma.
+/// Bilangan bulat tampil tanpa desimal; pecahan sampai 4 angka di belakang koma.
 String _qtyText(num? value) {
   final v = (value ?? 0).toDouble();
   if (v == v.roundToDouble()) return v.toInt().toString();
-  return v.toStringAsFixed(2).replaceAll('.', ',');
+  return v
+      .toStringAsFixed(4)
+      .replaceAll(RegExp(r'0+$'), '')
+      .replaceAll(RegExp(r'\.$'), '')
+      .replaceAll('.', ',');
 }

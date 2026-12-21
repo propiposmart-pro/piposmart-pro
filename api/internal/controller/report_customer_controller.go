@@ -72,3 +72,37 @@ func (ctrl *CustomerReportController) GetTopCustomers(c *gin.Context) {
 
 	utils.JSONResponse(c, http.StatusOK, "Success", report)
 }
+
+// GetInactiveCustomers: pelanggan yang tidak bertransaksi dalam rentang tanggal.
+func (ctrl *CustomerReportController) GetInactiveCustomers(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+	if startDate == "" || endDate == "" {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Range tanggal harus diisi")
+		return
+	}
+	report, err := ctrl.svc.GetInactiveCustomers(outletID, startDate, endDate)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}
+
+// GetCustomerCoverage: pelanggan sudah dan belum bertransaksi pada periode.
+func (ctrl *CustomerReportController) GetCustomerCoverage(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	startDate := c.Query("start_date")
+	endDate := c.Query("end_date")
+	if startDate == "" || endDate == "" {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Range tanggal harus diisi")
+		return
+	}
+	report, err := ctrl.svc.GetCustomerCoverage(outletID, startDate, endDate)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", report)
+}

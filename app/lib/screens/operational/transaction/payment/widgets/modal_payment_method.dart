@@ -2,6 +2,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 import 'package:piposmart_pro/data/models/metode_pembayaran_model.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/providers/metode_pembayaran_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/core/utils/quantity_formatter.dart';
@@ -155,24 +156,25 @@ class PaymentMethodModal extends StatelessWidget {
                                 textAlign: TextAlign.center,
                               ),
                             ),
-                          OutlinedButton.icon(
-                            onPressed: () => _openAddMethodForm(context),
-                            icon: const Icon(Icons.add_rounded, size: 18),
-                            label: const Text('Tambah Metode'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppPalette.primary,
-                              side: const BorderSide(
-                                color: AppPalette.primaryBorder,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                          if (context.read<AuthProvider>().actorType == 'user')
+                            OutlinedButton.icon(
+                              onPressed: () => _openAddMethodForm(context),
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: const Text('Tambah Metode'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppPalette.primary,
+                                side: const BorderSide(
+                                  color: AppPalette.primaryBorder,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -935,7 +937,8 @@ class PaymentMethodModal extends StatelessWidget {
             'Pilih Metode Pembayaran',
             style: TextStyle(fontSize: 18, fontWeight: AppFont.w700),
           ),
-          if (isPaymentFeatureActive)
+          if (isPaymentFeatureActive &&
+              context.read<AuthProvider>().actorType == 'user')
             TextButton.icon(
               onPressed: onManageMethods ?? () => _openAddMethodForm(context),
               icon: const Icon(Icons.add_rounded, size: 18),
