@@ -188,3 +188,26 @@ func (ctrl *LayananController) Delete(c *gin.Context) {
 
 	utils.JSONResponse(c, http.StatusOK, "Layanan berhasil dihapus", nil)
 }
+
+// POST /layanan/icon — unggah icon kustom untuk produk/layanan. Gambar
+// dikompres di server (ukuran maks 256px, WebP) sehingga app cukup mengirim file asli.
+func (ctrl *LayananController) UploadIcon(c *gin.Context) {
+	outletID, _ := c.Get("outlet_id")
+	file, err := c.FormFile("icon")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Icon wajib diunggah")
+		return
+	}
+	url, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
+		SubFolder: "layanan/icons/" + fmt.Sprint(outletID),
+		Prefix:    "icon",
+		MaxWidth:  256,
+		Quality:   80,
+		Format:    "webp",
+	})
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Icon berhasil diunggah", gin.H{"url": url})
+}

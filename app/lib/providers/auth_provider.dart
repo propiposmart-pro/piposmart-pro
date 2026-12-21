@@ -88,6 +88,7 @@ class AuthProvider extends ChangeNotifier {
     const reportActions = [
       'read_home_summary',
       'read_daily_summary',
+      'read_sales_summary',
       'read_omset',
       'read_pengeluaran',
       'read_pendapatan',
@@ -112,6 +113,19 @@ class AuthProvider extends ChangeNotifier {
 
   bool get canReadHomeSummary {
     return canReadReportAction('read_home_summary');
+  }
+
+  // Membership: Finance/role khusus boleh melihat status dan membeli paket.
+  bool get canReadMembership {
+    return isOwnerOrAdmin || hasAccess('membership', 'read');
+  }
+
+  bool get canManageMembership {
+    return isOwnerOrAdmin || hasAccess('membership', 'update');
+  }
+
+  bool get canReadSalesSummary {
+    return canReadReportAction('read_sales_summary');
   }
 
   bool get canReadDailyReportSummary {

@@ -334,6 +334,16 @@ func isDuplicateKey(err error) bool {
 }
 
 // OwnsOutlet memastikan outlet milik owner tersebut.
+// OutletOwnerID mengembalikan user owner dari sebuah outlet. Dipakai saat
+// pegawai (role membership) membeli langganan atas nama owner outlet-nya.
+func (s *SubscriptionService) OutletOwnerID(outletID string) (uint, error) {
+	var outlet model.Outlet
+	if err := s.db.Select("ot_user").Where("ot_id = ?", outletID).First(&outlet).Error; err != nil {
+		return 0, err
+	}
+	return outlet.UserID, nil
+}
+
 func (s *SubscriptionService) OwnsOutlet(ownerUserID uint, outletID string) bool {
 	var count int64
 	s.db.Model(&model.Outlet{}).Where("ot_id = ? AND ot_user = ?", outletID, ownerUserID).Count(&count)

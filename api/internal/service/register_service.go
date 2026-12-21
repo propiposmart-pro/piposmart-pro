@@ -64,7 +64,7 @@ func (s *RegisterService) FinalRegister(userData model.User, outletData model.Ou
 		outletData.ID = utils.GenOutletID(tx, userData.ID)
 		outletData.IsMetodePembayaran = 1
 		outletData.IsFiturDiskon = 1
-		outletData.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays+1)
+		outletData.TrialExpiresAt = now.AddDate(0, 0, model.TrialDays)
 		outletData.MaxPegawaiBase = 2
 		outletData.ActivatedAt = nil
 

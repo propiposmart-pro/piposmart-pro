@@ -105,6 +105,7 @@ func defaultReportPermissions() []string {
 	return []string{
 		"read_home_summary",
 		"read_daily_summary",
+		"read_sales_summary",
 		"read_omset",
 		"read_pengeluaran",
 		"read_pendapatan",

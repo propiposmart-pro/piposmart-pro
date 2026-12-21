@@ -30,6 +30,7 @@ Future<String?> showKelolaItemSheet(BuildContext context) {
             ),
             const SizedBox(height: 14),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Expanded(
                   child: Text(

@@ -66,6 +66,9 @@ func (ctrl *OutletController) Create(c *gin.Context) {
 		JumlahMesin     string `json:"jumlah_mesin"`
 		TanggalBerjalan string `json:"tanggal_berjalan"`
 		Timezone        string `json:"timezone"`
+		Instagram       string `json:"instagram"`
+		Facebook        string `json:"facebook"`
+		Tiktok          string `json:"tiktok"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -93,6 +96,9 @@ func (ctrl *OutletController) Create(c *gin.Context) {
 			return &s
 		}(),
 		Timezone:       input.Timezone,
+		Instagram:      optionalTrimmed(input.Instagram),
+		Facebook:       optionalTrimmed(input.Facebook),
+		Tiktok:         optionalTrimmed(input.Tiktok),
 		Status:         1,
 		UserUpdate:     &userIDStr,
 		UserUpdateType: &actorType,
@@ -200,6 +206,15 @@ func (ctrl *OutletController) UpdateProfile(c *gin.Context) {
 	}
 	if mesin := c.PostForm("jumlah_mesin"); mesin != "" {
 		updates["ot_jumlah_mesin"] = mesin
+	}
+	for field, column := range map[string]string{
+		"instagram": "ot_instagram",
+		"facebook":  "ot_facebook",
+		"tiktok":    "ot_tiktok",
+	} {
+		if raw, exists := c.GetPostForm(field); exists {
+			updates[column] = optionalTrimmed(raw)
+		}
 	}
 	if tanggal := c.PostForm("tanggal_berjalan"); tanggal != "" {
 		updates["ot_tanggal_berjalan"] = tanggal

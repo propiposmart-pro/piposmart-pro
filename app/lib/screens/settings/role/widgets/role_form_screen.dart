@@ -46,11 +46,17 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'payroll': ['payroll'],
     'inventory': ['inventory'],
     'laporan': ['laporan'],
+    'membership': ['membership'],
   };
 
   // Modul yang dulu belum ada di form; selalu disimpan eksplisit (meski
   // kosong) supaya API tidak memakai aturan kompatibilitas role lama.
-  static const _explicitModules = ['absensi', 'payroll', 'inventory'];
+  static const _explicitModules = [
+    'absensi',
+    'payroll',
+    'inventory',
+    'membership',
+  ];
 
   List<String> get _uiModules => _uiModuleMapping.keys.toList();
 
@@ -70,6 +76,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'payroll': 'Payroll',
     'inventory': 'Inventory',
     'laporan': 'Laporan',
+    'membership': 'Membership',
   };
 
   static const Map<String, IconData> _moduleIcons = {
@@ -82,6 +89,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'payroll': Icons.account_balance_wallet_outlined,
     'inventory': Icons.inventory_2_outlined,
     'laporan': Icons.bar_chart_rounded,
+    'membership': Icons.workspace_premium_rounded,
   };
 
   static const Map<String, String> _actionLabels = {
@@ -92,18 +100,20 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     'delete': 'Hapus',
     'update_status': 'Ubah status',
     'update_delivery_fee': 'Ubah biaya antar/jemput',
+
     'read_home_summary': 'Ringkasan beranda',
     'read_daily_summary': 'Ringkasan harian',
-    'read_omset': 'Lihat penjualan',
-    'read_pengeluaran': 'Lihat pengeluaran',
-    'read_pendapatan': 'Lihat pendapatan',
-    'read_profit_loss': 'Lihat laba rugi',
-    'read_keuntungan': 'Lihat keuntungan',
-    'read_transaction': 'Lihat transaksi',
-    'read_service_summary': 'Lihat ringkasan layanan',
-    'read_customer': 'Lihat pelanggan',
-    'read_debt': 'Lihat piutang',
-    'read_analisa_omset': 'Lihat analisa omset',
+    'read_sales_summary': 'Ringkasan penjualan',
+    'read_omset': 'Laporan Penjualan',
+    'read_pengeluaran': 'Laporan Pengeluaran',
+    'read_pendapatan': 'Laporan Pendapatan',
+    'read_profit_loss': 'Laporan Laba Rugi',
+    'read_keuntungan': 'Laporan Keuntungan',
+    'read_transaction': 'Laporan Transaksi',
+    'read_service_summary': 'Laporan Ringkasan Layanan',
+    'read_customer': 'Laporan Pelanggan',
+    'read_debt': 'Laporan Piutang',
+    'read_analisa_omset': 'Laporan Analisa Omset',
   };
 
   @override
@@ -155,21 +165,29 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
   }
 
   List<String> _availableActions(String moduleName) {
+    if (moduleName == 'membership') {
+      // Lihat status/riwayat paket, dan beli/perpanjang paket.
+      return ['all', 'read', 'update'];
+    }
     if (moduleName == 'laporan') {
       return [
         'all',
-        'read_home_summary',
-        'read_daily_summary',
+        // Laporan: urutan tetap, prioritas utama
         'read_omset',
+        'read_analisa_omset',
         'read_pengeluaran',
         'read_pendapatan',
+        // Laporan lainnya
         'read_profit_loss',
         'read_keuntungan',
         'read_transaction',
         'read_service_summary',
         'read_customer',
         'read_debt',
-        'read_analisa_omset',
+        // Ringkasan
+        'read_sales_summary',
+        'read_daily_summary',
+        'read_home_summary',
       ];
     }
     if (moduleName == 'absensi' || moduleName == 'payroll') {
@@ -228,6 +246,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
 
   String _actionLabel(String action, String moduleName) {
     if (moduleName == 'transaksi' && action == 'delete') return 'Batal';
+    if (moduleName == 'membership' && action == 'update') return 'Beli paket';
     return _actionLabels[action] ?? action.replaceAll('_', ' ').trim();
   }
 
@@ -349,6 +368,7 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Material(
                     color: Colors.white.withValues(alpha: 0.14),

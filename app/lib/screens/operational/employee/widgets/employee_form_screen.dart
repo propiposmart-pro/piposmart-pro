@@ -48,6 +48,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
   bool _isPasswordVisible = false;
   bool _isEditingSelf = false;
   bool _allOutletAccess = false;
+  final Set<String> _selectedOutletIds = {};
   int _currentStep = 0;
   String? _savedEmployeeId;
   final _salaryFormKey = GlobalKey<SalarySettingsScreenEmbeddedState>();
@@ -66,6 +67,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
       _tanggalLahir = widget.existing!.tanggalLahir;
       _status = widget.existing!.status;
       _allOutletAccess = widget.existing!.allOutletAccess;
+      _selectedOutletIds.addAll(widget.existing!.outletAccessIds);
     }
   }
 
@@ -142,6 +144,9 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           : null,
       status: _status,
       allOutletAccess: auth.actorType == 'user' ? _allOutletAccess : null,
+      outletAccessIds: auth.actorType == 'user' && !_allOutletAccess
+          ? _selectedOutletIds.toList()
+          : null,
     );
 
     if (mounted) {
@@ -561,6 +566,10 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
             if (auth.actorType == 'user') ...[
               const SizedBox(height: 16),
               _buildAllOutletAccessToggle(),
+              if (!_allOutletAccess) ...[
+                const SizedBox(height: 14),
+                _buildBranchAccessPicker(),
+              ],
             ],
           ],
         ),
@@ -853,6 +862,79 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
               color: Colors.grey,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  // Mode "pilih cabang": owner mencentang cabang yang boleh diakses pegawai.
+  // Cabang utama pegawai selalu termasuk dan tidak bisa dihapus.
+  Widget _buildBranchAccessPicker() {
+    final appProvider = context.watch<AppProvider>();
+    final primaryOutletId =
+        widget.existing?.outletId ?? appProvider.outlet?.id ?? '';
+    String? primaryName;
+    for (final o in appProvider.outlets) {
+      if (o.id == primaryOutletId) primaryName = o.nama;
+    }
+    final otherOutlets = appProvider.outlets
+        .where((o) => o.id != primaryOutletId)
+        .toList();
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F9F9),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFFE0E0E0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Pilih cabang yang bisa diakses',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w800,
+              color: Color(0xFF2C3E50),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Cabang utama${primaryName != null ? ': $primaryName' : ''} selalu bisa diakses.',
+            style: const TextStyle(fontSize: 11, color: AppPalette.muted),
+          ),
+          if (otherOutlets.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                'Belum ada cabang lain. Tambahkan cabang dulu untuk memberi akses.',
+                style: TextStyle(fontSize: 12, color: AppPalette.muted),
+              ),
+            )
+          else
+            for (final outlet in otherOutlets)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: AppPalette.primary,
+                title: Text(
+                  outlet.nama,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF2C3E50),
+                  ),
+                ),
+                value: _selectedOutletIds.contains(outlet.id),
+                onChanged: (checked) => setState(() {
+                  if (checked == true) {
+                    _selectedOutletIds.add(outlet.id);
+                  } else {
+                    _selectedOutletIds.remove(outlet.id);
+                  }
+                }),
+              ),
         ],
       ),
     );

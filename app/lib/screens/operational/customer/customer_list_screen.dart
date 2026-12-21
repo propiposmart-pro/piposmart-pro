@@ -698,6 +698,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           roundButton(
             icon: _selectionMode ? Icons.close_rounded : Icons.chevron_left,
@@ -796,6 +797,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
         : Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Text('🎂', style: TextStyle(fontSize: 13)),
                 const SizedBox(width: 6),

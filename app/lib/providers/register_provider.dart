@@ -12,6 +12,9 @@ class RegisterProvider extends ChangeNotifier {
   final outletNameController = TextEditingController();
   final outletPhoneController = TextEditingController();
   final outletAddressController = TextEditingController();
+  final outletInstagramController = TextEditingController();
+  final outletFacebookController = TextEditingController();
+  final outletTiktokController = TextEditingController();
 
   // 3. State Lokasi & Sumber Lead
   String? selectedProvince;
@@ -47,6 +50,9 @@ class RegisterProvider extends ChangeNotifier {
     outletNameController.clear();
     outletPhoneController.clear();
     outletAddressController.clear();
+    outletInstagramController.clear();
+    outletFacebookController.clear();
+    outletTiktokController.clear();
 
     selectedProvince = null;
     selectedCity = null;
@@ -173,6 +179,9 @@ class RegisterProvider extends ChangeNotifier {
         'modal_usaha': selectedBusinessCapital,
         'jumlah_karyawan': selectedEmployeeCount,
         'jumlah_mesin': selectedMachineCount,
+        'instagram': outletInstagramController.text.trim(),
+        'facebook': outletFacebookController.text.trim(),
+        'tiktok': outletTiktokController.text.trim(),
         'tanggal_berjalan': selectedBusinessStartDate != null
             ? '${selectedBusinessStartDate!.year}-${selectedBusinessStartDate!.month.toString().padLeft(2, '0')}-01'
             : null,
@@ -188,6 +197,9 @@ class RegisterProvider extends ChangeNotifier {
     outletNameController.dispose();
     outletPhoneController.dispose();
     outletAddressController.dispose();
+    outletInstagramController.dispose();
+    outletFacebookController.dispose();
+    outletTiktokController.dispose();
     super.dispose();
   }
 }

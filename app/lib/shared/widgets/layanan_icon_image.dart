@@ -25,6 +25,19 @@ class LayananIconImage extends StatelessWidget {
         color: placeholderColor ?? Colors.grey.shade400,
       );
     }
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return Image.network(
+        path,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => Icon(
+          Icons.local_laundry_service_outlined,
+          size: size ?? 24,
+          color: AppPalette.primary,
+        ),
+      );
+    }
     return Image.asset(
       path,
       width: size,

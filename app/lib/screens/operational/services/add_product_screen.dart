@@ -2,6 +2,10 @@
 
 import 'package:piposmart_pro/data/models/service_model.dart';
 import 'package:piposmart_pro/core/utils/layanan_icon_resolver.dart';
+import 'package:piposmart_pro/core/utils/image_picker_helper.dart';
+import 'package:piposmart_pro/core/utils/layanan_icon_uploader.dart';
+import 'package:piposmart_pro/core/utils/upload_image_helper.dart';
+import 'package:piposmart_pro/shared/widgets/app_asset_image.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +35,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   String _selectedDurationUnit = "Hari";
   // Kosong = belum pilih icon ("No icon"), tidak otomatis boneka.
   String _selectedIcon = '';
+  bool _isUploadingIcon = false;
   bool _hasMinimumOrder = false;
 
   final Map<String, int> _priorityOptions = {
@@ -66,7 +71,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _selectedUnit = _displayUnitLabel(p.unit);
     if (_selectedUnit == _lainnyaUnit) _customUnitController.text = p.unit;
     _selectedDurationUnit = p.durationUnit;
-    _selectedIcon = resolveLayananIconFileName(p.iconPath) ?? '';
+    _selectedIcon = isCustomLayananIcon(p.iconPath)
+        ? p.iconPath
+        : (resolveLayananIconFileName(p.iconPath) ?? '');
 
     // Set selected priority label based on integer value
     _selectedPriorityLabel = _priorityOptions.entries
@@ -219,6 +226,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
               "Pilih Icon Produk",
               style: TextStyle(fontSize: 18, color: Colors.black),
             ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                _uploadCustomIcon();
+              },
+              icon: const Icon(Icons.file_upload_outlined, size: 18),
+              label: const Text("Upload icon"),
+            ),
             const SizedBox(height: 25),
             GridView.builder(
               shrinkWrap: true,
@@ -320,7 +336,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           color: AppPalette.primarySoft,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: _selectedIcon.isEmpty
+                        child: _isUploadingIcon
+                            ? const Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              )
+                            : _selectedIcon.isEmpty
                             ? _noIconPlaceholder(size: 26)
                             : _buildProductImage(_selectedIcon),
                       ),
@@ -475,26 +501,48 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
   Widget _buildProductImage(String fileName) {
-    return Image.asset(
+    return AppAssetImage(
       resolveLayananIconPath(fileName),
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
-      errorBuilder: (context, error, stackTrace) {
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(8),
+      errorWidget: Container(
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: Icon(
+            Icons.checkroom_rounded,
+            color: Colors.grey.shade400,
+            size: 28,
           ),
-          child: Center(
-            child: Icon(
-              Icons.checkroom_rounded,
-              color: Colors.grey.shade400,
-              size: 28,
-            ),
-          ),
-        );
-      },
+        ),
+      ),
     );
+  }
+
+  /// Pilih gambar dari galeri, kompres di belakang layar, lalu unggah sebagai icon.
+  Future<void> _uploadCustomIcon() async {
+    final picked = await ImagePickerHelper.pickImageFromGallery(context);
+    if (picked == null || !mounted) return;
+
+    setState(() => _isUploadingIcon = true);
+    try {
+      final compressed = await UploadImageHelper.compressImage(
+        picked,
+        maxWidth: 512,
+        quality: 85,
+        prefix: 'icon',
+      );
+      final url = await uploadLayananIcon(compressed);
+      if (mounted) setState(() => _selectedIcon = url);
+    } catch (e) {
+      if (mounted) {
+        _showError(e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingIcon = false);
+    }
   }
 
   Future<void> _saveProduct() async {

@@ -124,6 +124,11 @@ func (s *PegawaiService) createRaw(p model.Pegawai, actorID string) (model.Pegaw
 			return err
 		}
 		p.Status = desiredStatus
+		if !p.AllOutletAccess && p.OutletAccessIDs != nil {
+			if err := replaceEmployeeOutletAccess(tx, p.ID, p.OutletID, p.OutletAccessIDs); err != nil {
+				return err
+			}
+		}
 		_ = s.recordPegawaiHistory(tx, p, "created", actorID, "pegawai")
 		return nil
 	})
@@ -153,12 +158,21 @@ func normalizePegawaiDBError(err error) error {
 func (s *PegawaiService) List(outletID string) ([]model.Pegawai, error) {
 	var pegawai []model.Pegawai
 	err := s.db.Preload("Role").Where("pg_outlet = ? AND pg_deleted_at IS NULL", outletID).Find(&pegawai).Error
+	if err == nil {
+		err = loadEmployeeOutletAccess(s.db, pegawai)
+	}
 	return pegawai, err
 }
 
 func (s *PegawaiService) GetByID(id string) (model.Pegawai, error) {
 	var pegawai model.Pegawai
 	err := s.db.Preload("Role").Where("pg_id = ?", id).First(&pegawai).Error
+	if err == nil {
+		list := []model.Pegawai{pegawai}
+		if err = loadEmployeeOutletAccess(s.db, list); err == nil {
+			pegawai = list[0]
+		}
+	}
 	return pegawai, err
 }
 
@@ -171,6 +185,10 @@ func (s *PegawaiService) UpdatePartial(id string, outletID string, updates map[s
 }
 
 func (s *PegawaiService) updatePartialRaw(id string, outletID string, updates map[string]interface{}, rawPassword string, actorID string) error {
+	// Daftar cabang tambahan disimpan di tabel terpisah, bukan kolom pegawai.
+	requestedOutletIDs, hasOutletIDs := updates["outlet_access_ids"].([]string)
+	delete(updates, "outlet_access_ids")
+
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		var existing model.Pegawai
 		if err := tx.Where("pg_id = ? AND pg_outlet = ? AND pg_deleted_at IS NULL", id, outletID).First(&existing).Error; err != nil {
@@ -223,6 +241,25 @@ func (s *PegawaiService) updatePartialRaw(id string, outletID string, updates ma
 				if !enabled {
 					updates["pg_last_outlet"] = nil
 				}
+			}
+		}
+
+		effectiveAllAccess := existing.AllOutletAccess
+		if v, ok := updates["pg_all_outlet_access"].(bool); ok {
+			effectiveAllAccess = v
+		}
+		if hasOutletIDs && !effectiveAllAccess {
+			prev := []model.Pegawai{existing}
+			if err := loadEmployeeOutletAccess(tx, prev); err != nil {
+				return err
+			}
+			if !sameStringSet(prev[0].OutletAccessIDs, requestedOutletIDs) {
+				if err := replaceEmployeeOutletAccess(tx, existing.ID, existing.OutletID, requestedOutletIDs); err != nil {
+					return err
+				}
+				// Akses berubah: putus sesi lama dan lupakan cabang terakhir.
+				updates["pg_token_version"] = gorm.Expr("pg_token_version + 1")
+				updates["pg_last_outlet"] = nil
 			}
 		}
 
@@ -343,4 +380,25 @@ func (s *PegawaiService) recordPegawaiHistory(tx *gorm.DB, p model.Pegawai, acti
 		history.ActorType = &actorType
 	}
 	return tx.Create(&history).Error
+}
+
+// sameStringSet membandingkan dua daftar ID tanpa memperhatikan urutan dan duplikat.
+func sameStringSet(a, b []string) bool {
+	setA := map[string]bool{}
+	for _, v := range a {
+		setA[v] = true
+	}
+	setB := map[string]bool{}
+	for _, v := range b {
+		setB[v] = true
+	}
+	if len(setA) != len(setB) {
+		return false
+	}
+	for v := range setA {
+		if !setB[v] {
+			return false
+		}
+	}
+	return true
 }
