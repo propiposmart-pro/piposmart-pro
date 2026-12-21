@@ -10,6 +10,7 @@ type User struct {
 	// SessionVersion dinaikkan setiap login; token lama dengan versi berbeda ditolak.
 	SessionVersion int     `gorm:"column:usr_session_version;default:0" json:"-"`
 	NoHP           *string `gorm:"column:usr_nohp" json:"usr_nohp"`
+	Foto           *string `gorm:"column:usr_foto" json:"usr_foto"`
 	GoogleID       *string `gorm:"column:usr_google_id" json:"usr_google_id"`
 	AppleID        *string `gorm:"column:usr_apple_id" json:"usr_apple_id"`
 	LeadSource     *string `gorm:"column:usr_lead_source;size:100" json:"usr_lead_source"`

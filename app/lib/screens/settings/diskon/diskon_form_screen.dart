@@ -173,7 +173,7 @@ class _DiskonFormScreenState extends State<DiskonFormScreen> {
 
     final res = await context.read<DiskonProvider>().saveDiscount(
       id: widget.existing?.id,
-      nama: _namaController.text.trim().toUpperCase(),
+      nama: _namaController.text.trim(),
       nilai: rawNilai,
       tipe: _tipe,
       jadwalTipe: _jadwalTipe,
@@ -221,8 +221,6 @@ class _DiskonFormScreenState extends State<DiskonFormScreen> {
                     controller: _namaController,
                     label: 'Nama diskon',
                     hint: 'Contoh: JUMAT BERKAH',
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [UpperCaseTextFormatter()],
                   ),
                   const SizedBox(height: 16),
                   const ManagementFieldLabel('Jenis diskon'),
@@ -358,19 +356,6 @@ class _DiskonFormScreenState extends State<DiskonFormScreen> {
       ),
     ],
   );
-}
-
-class UpperCaseTextFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    return TextEditingValue(
-      text: newValue.text.toUpperCase(),
-      selection: newValue.selection,
-    );
-  }
 }
 
 class DecimalNumberTextInputFormatter extends TextInputFormatter {

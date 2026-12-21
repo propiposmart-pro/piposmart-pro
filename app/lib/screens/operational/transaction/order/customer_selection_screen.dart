@@ -38,9 +38,19 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
   Widget build(BuildContext context) {
     final customerProvider = context.watch<CustomerProvider>();
     final trxProvider = context.read<TransactionProvider>();
+    final query = _searchQuery.trim().toLowerCase();
+    final queryDigits = query.replaceAll(RegExp(r'\D'), '');
     final filteredCustomers = customerProvider.customers.where((c) {
-      return c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          c.phone.contains(_searchQuery);
+      final name = c.name.toLowerCase();
+      final code = c.kode.toLowerCase();
+      final phone = c.phone.toLowerCase();
+      final formattedPhone = c.formattedPhone.toLowerCase();
+      final phoneDigits = c.phone.replaceAll(RegExp(r'\D'), '');
+      return name.contains(query) ||
+          code.contains(query) ||
+          phone.contains(query) ||
+          formattedPhone.contains(query) ||
+          (queryDigits.isNotEmpty && phoneDigits.contains(queryDigits));
     }).toList();
 
     return AppScaffold(
@@ -64,7 +74,7 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
             padding: const EdgeInsets.all(20),
             child: AppSearchField(
               controller: _searchController,
-              hintText: "Cari Nama Customer",
+              hintText: "Cari nama, No. WA, atau kode",
               onChanged: (val) => setState(() => _searchQuery = val),
             ),
           ),
