@@ -105,6 +105,7 @@ func SetupAuthRoutes(r *gin.RouterGroup, db *gorm.DB) {
 			protected.PUT("/change-password", middleware.RateLimit("change-password", 5, 10*time.Minute), authCtrl.ChangePassword)
 			protected.PUT("/profile", authCtrl.UpdateProfile)
 			protected.POST("/profile/photo", authCtrl.UploadProfilePhoto)
+			protected.DELETE("/profile/photo", authCtrl.DeleteProfilePhoto)
 			protected.DELETE("/delete-account", authCtrl.DeleteAccount)
 		}
 	}

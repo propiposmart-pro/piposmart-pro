@@ -652,6 +652,20 @@ func (ctrl *AuthController) UploadProfilePhoto(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Foto profil berhasil diperbarui", gin.H{"foto": path})
 }
 
+func (ctrl *AuthController) DeleteProfilePhoto(c *gin.Context) {
+	actorID, _ := c.Get("actor_id")
+	actorType, _ := c.Get("actor_type")
+	if actorType != "user" {
+		utils.ErrorResponse(c, http.StatusForbidden, "Hanya Owner yang dapat mengubah foto profil")
+		return
+	}
+	if err := ctrl.authService.UpdateProfileOwner(actorID.(string), map[string]interface{}{"usr_foto": nil}); err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal menghapus foto profil")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Foto profil berhasil dihapus", nil)
+}
+
 // --- LOGIN ADMIN ---
 func (ctrl *AuthController) LoginAdmin(c *gin.Context) {
 	var req struct {
