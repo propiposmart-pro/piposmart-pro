@@ -16,7 +16,20 @@ Future<String> uploadLayananIcon(File file) async {
   request.files.add(await http.MultipartFile.fromPath('icon', file.path));
 
   final streamed = await request.send().timeout(const Duration(seconds: 30));
-  final body = jsonDecode(await streamed.stream.bytesToString());
+  final raw = await streamed.stream.bytesToString();
+
+  // Server yang belum memuat endpoint ini membalas teks biasa (404), bukan JSON.
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } on FormatException {
+    throw Exception(
+      streamed.statusCode == 404
+          ? 'Fitur upload icon belum tersedia di server. Hubungi admin.'
+          : 'Gagal mengunggah icon (kode ${streamed.statusCode})',
+    );
+  }
+  final body = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
   if (streamed.statusCode == 200 && body['status'] == true) {
     final url = body['data']?['url']?.toString() ?? '';
     if (url.isNotEmpty) return url;

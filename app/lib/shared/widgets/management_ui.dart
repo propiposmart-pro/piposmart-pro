@@ -24,6 +24,10 @@ class ManagementScaffold extends StatelessWidget {
   /// Header putih ringkas, tanpa gradien.
   final bool light;
 
+  /// Jarak header dari area atas (di bawah status bar). Null = 0 untuk
+  /// header putih ringkas (light), 12 untuk header gradien.
+  final double? topPadding;
+
   const ManagementScaffold({
     super.key,
     required this.title,
@@ -35,6 +39,7 @@ class ManagementScaffold extends StatelessWidget {
     this.actionIcon = Icons.add_rounded,
     this.actionLoading = false,
     this.light = false,
+    this.topPadding,
   });
 
   @override
@@ -68,7 +73,12 @@ class ManagementScaffold extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            topPadding ?? (light ? 0 : 12),
+            20,
+            22,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -113,51 +113,53 @@ class _ParfumListScreenState extends State<ParfumListScreen> {
               ),
             )
           : null,
-      body: RefreshIndicator(
-        onRefresh: () => provider.fetchParfums(),
-        color: AppPalette.primary,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
+      body: LayoutBuilder(
+        builder: (context, constraints) => RefreshIndicator(
+          onRefresh: () => provider.fetchParfums(),
+          color: AppPalette.primary,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+            children: [
+              AppSearchField(
+                controller: _searchController,
+                onChanged: (v) => setState(() => _query = v),
+                hintText: 'Cari aroma',
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _buildFilterChip('Semua', 0),
+                  _buildFilterChip('Tersedia', 1),
+                  _buildFilterChip('Nonaktif', 2),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (provider.isLoading && all.isEmpty)
+                const ManagementListSkeleton(showSearch: false, itemCount: 5)
+              else if (items.isEmpty)
+                SizedBox(
+                  height: constraints.maxHeight - 36,
+                  child: EmptyStateWidget(
+                    imagePath: MascotAssets.emptyParfum,
+                    imageWidth: 200,
+                    message: all.isEmpty
+                        ? 'Belum ada data parfum'
+                        : 'Aroma tidak ditemukan',
+                  ),
+                )
+              else
+                for (final item in items)
+                  _buildParfumRow(
+                    item,
+                    canUpdate: canUpdate,
+                    canDelete: canDelete,
+                  ),
+            ],
           ),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
-          children: [
-            AppSearchField(
-              controller: _searchController,
-              onChanged: (v) => setState(() => _query = v),
-              hintText: 'Cari aroma',
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _buildFilterChip('Semua', 0),
-                _buildFilterChip('Tersedia', 1),
-                _buildFilterChip('Nonaktif', 2),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (provider.isLoading && all.isEmpty)
-              const ManagementListSkeleton(showSearch: false, itemCount: 5)
-            else if (items.isEmpty)
-              SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.5,
-                child: EmptyStateWidget(
-                  imagePath: MascotAssets.emptyParfum,
-                  imageWidth: 200,
-                  message: all.isEmpty
-                      ? 'Belum ada data parfum'
-                      : 'Aroma tidak ditemukan',
-                ),
-              )
-            else
-              for (final item in items)
-                _buildParfumRow(
-                  item,
-                  canUpdate: canUpdate,
-                  canDelete: canDelete,
-                ),
-          ],
         ),
       ),
     );

@@ -3,17 +3,21 @@ import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'dart:math' as math;
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/setting_provider.dart';
+import '../../../core/utils/api_client.dart';
 import '../../../shared/widgets/custom_textfield.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'change_password_screen.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'widgets/owner_profile_skeleton.dart';
 
 class EditProfileOwnerScreen extends StatefulWidget {
   final bool isEditMode;
@@ -37,6 +41,86 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _isInitialLoading = true;
+  bool _uploadingPhoto = false;
+  String? _photoPath;
+  File? _pendingPhotoFile;
+
+  Future<void> _pickOwnerPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Ambil foto dengan kamera'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Pilih dari galeri'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+              if (_photoPath != null && _photoPath!.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  title: const Text('Hapus foto profil'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _removeOwnerPhoto();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(source: source);
+    if (picked == null || !mounted) return;
+    setState(() => _pendingPhotoFile = File(picked.path));
+  }
+
+  Future<void> _removeOwnerPhoto() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus foto profil?'),
+        content: const Text('Foto profil akan dihapus dari akun Owner.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await context.read<AuthProvider>().deleteOwnerPhoto();
+    if (!mounted) return;
+    if (result['success'] == true) {
+      setState(() {
+        _photoPath = null;
+        _pendingPhotoFile = null;
+      });
+    }
+    CustomToast.show(
+      context,
+      message: result['message'],
+      isError: result['success'] != true,
+    );
+  }
 
   @override
   void initState() {
@@ -66,6 +150,7 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
         _namaController.text = data['usr_nama'] ?? '';
         _emailController.text = data['usr_email'] ?? '';
         _phoneController.text = data['usr_nohp'] ?? '';
+        _photoPath = data['usr_foto']?.toString();
         _isInitialLoading = false;
       });
     }
@@ -99,15 +184,71 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
         ),
       ),
       body: _isInitialLoading
-          ? _OwnerProfileSkeleton(
-              isEditMode: isEditMode,
-              bottomSafe: bottomSafe,
-            )
+          ? OwnerProfileSkeleton(isEditMode: isEditMode, bottomSafe: bottomSafe)
           : SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(25, 25, 25, scrollBottomPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isEditMode) ...[
+                    Center(
+                      child: InkWell(
+                        onTap: _uploadingPhoto ? null : _pickOwnerPhoto,
+                        borderRadius: BorderRadius.circular(52),
+                        child: Container(
+                          width: 104,
+                          height: 104,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFD9DEE7),
+                              width: 1.5,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x14000000),
+                                blurRadius: 10,
+                                offset: Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: _uploadingPhoto
+                              ? const CircularProgressIndicator()
+                              : _pendingPhotoFile != null
+                              ? ClipOval(
+                                  child: Image.file(
+                                    _pendingPhotoFile!,
+                                    width: 104,
+                                    height: 104,
+                                    fit: BoxFit.cover,
+                                  ),
+                                )
+                              : _photoPath != null && _photoPath!.isNotEmpty
+                              ? ClipOval(
+                                  child: Image.network(
+                                    ApiClient.resolveUploadUrl(_photoPath),
+                                    width: 104,
+                                    height: 104,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => const Icon(
+                                      Icons.camera_alt_rounded,
+                                      size: 34,
+                                      color: AppPalette.primary,
+                                    ),
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 34,
+                                  color: AppPalette.primary,
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                  ],
                   const Text(
                     "Informasi Pribadi",
                     style: TextStyle(fontSize: 14, color: Colors.blueGrey),
@@ -190,6 +331,24 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
                               ? null
                               : () async {
                                   final currentContext = context;
+                                  if (_pendingPhotoFile != null) {
+                                    setState(() => _uploadingPhoto = true);
+                                    final photoResult = await auth
+                                        .uploadOwnerPhoto(_pendingPhotoFile!);
+                                    if (!mounted) return;
+                                    setState(() => _uploadingPhoto = false);
+                                    if (photoResult['success'] != true) {
+                                      CustomToast.show(
+                                        currentContext,
+                                        message: photoResult['message'],
+                                        isError: true,
+                                      );
+                                      return;
+                                    }
+                                    _photoPath = photoResult['foto']
+                                        ?.toString();
+                                    _pendingPhotoFile = null;
+                                  }
                                   final res = await auth.updateOwnerProfile(
                                     nama: _namaController.text,
                                     email: _emailController.text,
@@ -535,81 +694,6 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
           },
         );
       },
-    );
-  }
-}
-
-class _OwnerProfileSkeleton extends StatelessWidget {
-  final bool isEditMode;
-  final double bottomSafe;
-
-  const _OwnerProfileSkeleton({
-    required this.isEditMode,
-    required this.bottomSafe,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppShimmer(
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                25,
-                25,
-                25,
-                (isEditMode ? 196.0 : 146.0) + bottomSafe,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppSkeletonBox(
-                    width: isEditMode ? 120 : 92,
-                    height: 14,
-                    radius: 99,
-                  ),
-                  const SizedBox(height: 20),
-                  const AppSkeletonBox(height: 74, radius: 24),
-                  const SizedBox(height: 16),
-                  const AppSkeletonBox(height: 74, radius: 24),
-                  const SizedBox(height: 16),
-                  const AppSkeletonBox(height: 74, radius: 24),
-                  const SizedBox(height: 16),
-                  const AppSkeletonBox(height: 74, radius: 24),
-                  if (isEditMode) ...[
-                    const SizedBox(height: 30),
-                    AppSkeletonBox(
-                      width: MediaQuery.of(context).size.width,
-                      height: 1,
-                      radius: 0,
-                    ),
-                    const SizedBox(height: 20),
-                    const AppSkeletonBox(height: 68, radius: 18),
-                    const SizedBox(height: 20),
-                    AppSkeletonBox(
-                      width: MediaQuery.of(context).size.width,
-                      height: 1,
-                      radius: 0,
-                    ),
-                    const SizedBox(height: 20),
-                    const AppSkeletonBox(height: 180, radius: 24),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            minimum: EdgeInsets.fromLTRB(25, 12, 25, 20 + bottomSafe),
-            child: const AppSkeletonBox(
-              width: double.infinity,
-              height: 54,
-              radius: 12,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

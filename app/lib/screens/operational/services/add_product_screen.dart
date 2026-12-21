@@ -353,6 +353,26 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isUploadingIcon ? null : _uploadCustomIcon,
+                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                        label: const Text("Upload foto"),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _showIconPicker,
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        label: const Text("Upload icon"),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 16),
                 const ManagementFieldLabel('Satuan'),
                 _buildPickerField(

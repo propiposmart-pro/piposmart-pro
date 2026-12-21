@@ -36,7 +36,7 @@ class _ModalAddItemState extends State<ModalAddItem> {
     setState(() => _isLoading = true);
 
     final res = await context.read<ItemProvider>().saveItem(
-      nama: _namaController.text.trim().toUpperCase(),
+      nama: _namaController.text.trim(),
       id: widget.existing?.id,
       status: _isActive ? 1 : 0,
     );
@@ -64,8 +64,6 @@ class _ModalAddItemState extends State<ModalAddItem> {
             controller: _namaController,
             label: 'Nama item',
             hint: 'Contoh: BAJU / CELANA / SPREI',
-            textCapitalization: TextCapitalization.characters,
-            inputFormatters: [UpperCaseTextFormatter()],
           ),
         ),
         if (isEdit) ...[
@@ -82,19 +80,6 @@ class _ModalAddItemState extends State<ModalAddItem> {
           onPressed: _handleSave,
         ),
       ],
-    );
-  }
-}
-
-class UpperCaseTextFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    return TextEditingValue(
-      text: newValue.text.toUpperCase(),
-      selection: newValue.selection,
     );
   }
 }

@@ -116,19 +116,19 @@ jobs:
 
       - name: Write .env
         env:
-          DB_DSN: ${{ secrets.PROD_DB_DSN }}
-          JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+          DB_DSN: ${{ secrets.DB_DSN }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
           SEED_ADMIN_EMAIL: ${{ secrets.PROD_SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.PROD_SEED_ADMIN_PASSWORD }}
-          REDIS_PASSWORD: ${{ secrets.PROD_REDIS_PASSWORD }}
-          GOOGLE_CLIENT_ID: ${{ secrets.PROD_GOOGLE_CLIENT_ID }}
-          FONNTE_TOKEN: ${{ secrets.PROD_FONNTE_TOKEN }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          FONNTE_TOKEN: ${{ secrets.FONNTE_TOKEN }}
           FONNTE_TOKEN_SECONDARY: ${{ secrets.PROD_FONNTE_TOKEN_SECONDARY }}
           FONNTE_TOKENS: ${{ secrets.PROD_FONNTE_TOKENS }}
-          RESEND_API_KEY: ${{ secrets.PROD_RESEND_API_KEY }}
-          RESEND_FROM_EMAIL: ${{ secrets.PROD_RESEND_FROM_EMAIL }}
-          FIREBASE_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.PROD_FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 }}
-          REVENUECAT_SECRET_API_KEY: ${{ secrets.PROD_REVENUECAT_SECRET_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          FIREBASE_SERVICE_ACCOUNT_JSON_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON_BASE64 }}
+          REVENUECAT_SECRET_API_KEY: ${{ secrets.REVENUECAT_SECRET_API_KEY }}
           DUITKU_MERCHANT_CODE: ${{ secrets.PROD_DUITKU_MERCHANT_CODE }}
           DUITKU_API_KEY: ${{ secrets.PROD_DUITKU_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.PROD_GEMINI_API_KEY }}
