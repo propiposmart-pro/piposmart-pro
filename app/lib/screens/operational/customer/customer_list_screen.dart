@@ -829,16 +829,13 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     final body = provider.isLoading
         ? const CustomerListSkeleton()
         : filteredCustomers.isEmpty
-        ? SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.5,
-            child: Center(
-              child: EmptyStateWidget.pelanggan(
-                imagePath: MascotAssets.emptyPelanggan,
-                imageWidth: 200,
-                message: _hasBirthdayFilter
-                    ? 'Tidak ada pelanggan pada periode ulang tahun ini'
-                    : 'Tidak ada data pelanggan',
-              ),
+        ? Center(
+            child: EmptyStateWidget.pelanggan(
+              imagePath: MascotAssets.emptyPelanggan,
+              imageWidth: 200,
+              message: _hasBirthdayFilter
+                  ? 'Tidak ada pelanggan pada periode ulang tahun ini'
+                  : 'Tidak ada data pelanggan',
             ),
           )
         : _buildList(filteredCustomers, provider);
