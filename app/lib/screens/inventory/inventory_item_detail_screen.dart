@@ -257,7 +257,12 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+          padding: EdgeInsets.fromLTRB(
+            14,
+            4,
+            14,
+            24 + MediaQuery.of(context).padding.bottom,
+          ),
           children: [
             sectionTitle('Informasi Item'),
             Container(

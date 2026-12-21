@@ -228,6 +228,14 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           accent: PdfColors.red700,
         ),
       ],
+      conclusion: ReportPdfConclusion(
+        label: bersihNegatif ? 'Kerugian Bersih' : 'Pendapatan Bersih',
+        value: rp(d.pendapatanBersih),
+        marginLabel: 'Margin Keuntungan',
+        marginValue: d.pendapatanKotor > 0
+            ? '${(d.pendapatanBersih / d.pendapatanKotor * 100).round()}%'
+            : '0%',
+      ),
       disclaimers: const [
         'Laporan ini dibuat otomatis oleh sistem Piposmart berdasarkan data transaksi dan pengeluaran yang tercatat pada periode yang terkait.',
         'Pendapatan bersih dihitung dari pendapatan kotor dikurangi beban operasional. Nota yang dibatalkan sudah tidak termasuk pendapatan kotor sehingga tidak dikurangkan lagi. Belum memperhitungkan pajak atau penyesuaian akuntansi lainnya.',
@@ -321,6 +329,12 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
       KeuntunganReceiptSection('METODE PEMBAYARAN', [
         if (d.metode.isEmpty) KeuntunganReceiptRow('Belum ada pembayaran', '-'),
         for (final m in d.metode) KeuntunganReceiptRow(m.nama, rp(m.total)),
+      ]),
+      KeuntunganReceiptSection('PENGELUARAN', [
+        if (d.kategoriPengeluaran.isEmpty)
+          KeuntunganReceiptRow('Belum ada pengeluaran', '-'),
+        for (final k in d.kategoriPengeluaran)
+          KeuntunganReceiptRow(k.nama, rp(k.total)),
       ]),
       KeuntunganReceiptSection('PENDAPATAN', [
         KeuntunganReceiptRow('Total Pendapatan Kotor', rp(d.pendapatanKotor)),
@@ -615,6 +629,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 label: 'Pendapatan Kotor',
                 value: keuntunganRp.format(d.pendapatanKotor),
                 color: AppPalette.success,
+                valueColor: const Color(0xFF2563EB),
               ),
             ),
             const SizedBox(width: 10),
@@ -623,6 +638,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 label: 'Beban Operasional',
                 value: keuntunganRp.format(d.bebanOperasional),
                 color: const Color(0xFFFF8A1F),
+                valueColor: AppPalette.danger,
               ),
             ),
           ],
@@ -636,6 +652,9 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           color: d.pendapatanBersih < 0
               ? AppPalette.danger
               : AppPalette.success,
+          valueColor: d.pendapatanBersih < 0
+              ? AppPalette.danger
+              : const Color(0xFF16A34A),
           wide: true,
           valueRight: true,
         ),

@@ -137,18 +137,26 @@ class _NotificationBellState extends State<_NotificationBell>
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            IconButton(
-              onPressed: () => Navigator.pushNamed(context, '/notifications'),
-              icon: AnimatedBuilder(
-                animation: _ring,
-                builder: (context, child) => Transform.rotate(
-                  angle: _ring.isAnimating ? _swing(_ring.value) : 0,
-                  child: child,
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 26,
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => Navigator.pushNamed(context, '/notifications'),
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  child: AnimatedBuilder(
+                    animation: _ring,
+                    builder: (context, child) => Transform.rotate(
+                      angle: _ring.isAnimating ? _swing(_ring.value) : 0,
+                      child: child,
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: Colors.white,
+                      size: 35,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -8,6 +8,7 @@ import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/providers/diskon_provider.dart';
 import 'package:piposmart_pro/data/models/diskon_model.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/diskon_ticket.dart';
 
 class DiscountModal extends StatefulWidget {
@@ -64,17 +65,9 @@ class _DiscountModalState extends State<DiscountModal> {
         final discounts = diskonProvider.discounts;
         final isLoading = diskonProvider.isLoading;
 
-        // Filter hanya diskon aktif & berlaku hari ini (mendukung diskon
-        // berulang per hari, mis. "Jumat Berkah").
-        final activeDiscounts = discounts.where((d) {
-          if (d.status != 1) return false;
-          final now = DateTime.now();
-          if (d.isRecurring) {
-            return d.hari.contains(now.weekday);
-          }
-          return now.isAfter(d.tanggalMulai) &&
-              now.isBefore(d.tanggalAkhir.add(const Duration(days: 1)));
-        }).toList();
+        // Semua diskon yang aktif ditampilkan. Diskon yang belum berlaku hari
+        // ini tetap terlihat (redup) agar baru ditambahkan tidak terkesan hilang.
+        final activeDiscounts = discounts.where((d) => d.status == 1).toList();
 
         final hasContent = isLoading || activeDiscounts.isNotEmpty;
 
@@ -310,6 +303,13 @@ class _DiscountModalState extends State<DiscountModal> {
     );
   }
 
+  bool _berlakuHariIni(Diskon d) {
+    final now = DateTime.now();
+    if (d.isRecurring) return d.hari.contains(now.weekday);
+    return now.isAfter(d.tanggalMulai) &&
+        now.isBefore(d.tanggalAkhir.add(const Duration(days: 1)));
+  }
+
   Widget _buildDiscountItem(
     Diskon discount,
     bool isSelected,
@@ -328,6 +328,14 @@ class _DiscountModalState extends State<DiscountModal> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: GestureDetector(
         onTap: () {
+          if (!_berlakuHariIni(discount) && !isSelected) {
+            CustomToast.show(
+              context,
+              message: 'Diskon ini belum berlaku hari ini',
+              isError: true,
+            );
+            return;
+          }
           provider.selectDiskon(isSelected ? null : discount);
           Navigator.pop(context);
         },
@@ -336,7 +344,7 @@ class _DiscountModalState extends State<DiscountModal> {
           nama: discount.nama,
           keterangan: _getDiscountDescription(discount, formatter),
           jadwal: schedule,
-          active: true,
+          active: _berlakuHariIni(discount),
           showActions: false,
           trailing: Icon(
             isSelected

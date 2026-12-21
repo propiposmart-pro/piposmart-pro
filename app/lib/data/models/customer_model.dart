@@ -146,7 +146,10 @@ class Customer {
     if (depositKg > 0) {
       final kg = depositKg == depositKg.roundToDouble()
           ? depositKg.toStringAsFixed(0)
-          : depositKg.toStringAsFixed(2);
+          : depositKg
+                .toStringAsFixed(4)
+                .replaceAll(RegExp(r'0+$'), '')
+                .replaceAll(RegExp(r'\.$'), '');
       parts.add('$kg Kg');
     }
     return parts.join(' • ');

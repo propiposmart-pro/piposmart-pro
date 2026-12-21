@@ -34,6 +34,23 @@ class ReportPdfTable {
   });
 }
 
+/// Blok "Kesimpulan" di akhir PDF: nilai utama dan margin.
+class ReportPdfConclusion {
+  final String title;
+  final String label;
+  final String value;
+  final String? marginLabel;
+  final String? marginValue;
+
+  const ReportPdfConclusion({
+    this.title = 'Kesimpulan',
+    required this.label,
+    required this.value,
+    this.marginLabel,
+    this.marginValue,
+  });
+}
+
 class ReportPdfDocument {
   final String appName;
   final String title;
@@ -56,6 +73,9 @@ class ReportPdfDocument {
 
   /// Catatan kaki. Bila kosong dipakai [defaultDisclaimers].
   final List<String> disclaimers;
+
+  /// Kesimpulan di akhir laporan. Kosong = tidak ditampilkan.
+  final ReportPdfConclusion? conclusion;
 
   static const List<String> defaultDisclaimers = [
     'Laporan ini dibuat otomatis oleh Piposmart Pro berdasarkan data pada periode dan filter yang dipilih.',
@@ -81,6 +101,7 @@ class ReportPdfDocument {
     this.outletPhone,
     this.outletAddress,
     this.disclaimers = const [],
+    this.conclusion,
   });
 
   ReportPdfDocument withOutlet({
@@ -590,6 +611,10 @@ class ReportExportBuilder {
             if (!_isPairedSummaryTable(table)) _buildTableHeader(table),
             _buildTableBody(table),
           ],
+          if (documentData.conclusion != null) ...[
+            pw.SizedBox(height: 16),
+            _buildConclusion(documentData.conclusion!),
+          ],
           pw.SizedBox(height: 16),
           _buildDisclaimer(documentData),
         ],
@@ -721,11 +746,11 @@ class ReportExportBuilder {
           child: pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              for (var j = 0; j < 3; j++) ...[
-                pw.Expanded(
-                  child: j < chunk.length ? _heroTile(chunk[j]) : pw.SizedBox(),
-                ),
-                if (j < 2) pw.SizedBox(width: 8),
+              // Baris terakhir yang tidak penuh dibagi rata ke lebar baris,
+              // supaya kartu tidak menyisakan ruang kosong.
+              for (var j = 0; j < chunk.length; j++) ...[
+                pw.Expanded(child: _heroTile(chunk[j])),
+                if (j < chunk.length - 1) pw.SizedBox(width: 8),
               ],
             ],
           ),
@@ -872,6 +897,82 @@ class ReportExportBuilder {
       ],
     ),
   );
+
+  static pw.Widget _buildConclusion(ReportPdfConclusion c) {
+    final hasMargin = c.marginLabel != null && c.marginValue != null;
+    return pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.all(16),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.red50,
+        borderRadius: pw.BorderRadius.circular(14),
+        border: pw.Border.all(color: PdfColors.red100),
+      ),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          pw.Expanded(
+            flex: 3,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  c.title,
+                  style: pw.TextStyle(
+                    fontSize: 13,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.red700,
+                  ),
+                ),
+                pw.SizedBox(height: 10),
+                pw.Text(
+                  c.label,
+                  style: const pw.TextStyle(
+                    fontSize: 10,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                  c.value,
+                  style: pw.TextStyle(
+                    fontSize: 22,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.red700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (hasMargin)
+            pw.Expanded(
+              flex: 2,
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    c.marginLabel!,
+                    style: const pw.TextStyle(
+                      fontSize: 10,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    c.marginValue!,
+                    style: pw.TextStyle(
+                      fontSize: 22,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.green700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   static pw.Widget _buildDisclaimer(ReportPdfDocument doc) {
     final notes = doc.disclaimers.isNotEmpty

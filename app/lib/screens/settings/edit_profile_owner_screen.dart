@@ -339,9 +339,13 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
               child: ColoredBox(
                 color: Colors.black26,
                 child: const Center(
-                  child: AppCircularLoader(
-                    color: AppPalette.primary,
-                    strokeWidth: 3,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: CircularProgressIndicator(
+                      color: AppPalette.primary,
+                      strokeWidth: 3,
+                    ),
                   ),
                 ),
               ),
@@ -350,89 +354,103 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
       ),
       bottomNavigationBar: _isInitialLoading
           ? null
-          : AnimatedPadding(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              padding: EdgeInsets.only(bottom: bottomInset),
-              child: SafeArea(
-                top: false,
-                minimum: EdgeInsets.fromLTRB(25, 12, 25, 20 + bottomSafe),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: isEditMode
-                        ? auth.isLoading
-                              ? null
-                              : () async {
-                                  final currentContext = context;
-                                  if (_pendingPhotoFile != null) {
-                                    setState(() => _uploadingPhoto = true);
-                                    final photoResult = await auth
-                                        .uploadOwnerPhoto(_pendingPhotoFile!);
+          : DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 16,
+                    offset: Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: AnimatedPadding(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: EdgeInsets.only(bottom: bottomInset),
+                child: SafeArea(
+                  top: false,
+                  minimum: EdgeInsets.fromLTRB(25, 12, 25, 20 + bottomSafe),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: isEditMode
+                          ? auth.isLoading
+                                ? null
+                                : () async {
+                                    final currentContext = context;
+                                    if (_pendingPhotoFile != null) {
+                                      setState(() => _uploadingPhoto = true);
+                                      final photoResult = await auth
+                                          .uploadOwnerPhoto(_pendingPhotoFile!);
+                                      if (!mounted) return;
+                                      setState(() => _uploadingPhoto = false);
+                                      if (photoResult['success'] != true) {
+                                        CustomToast.show(
+                                          currentContext,
+                                          message: photoResult['message'],
+                                          isError: true,
+                                        );
+                                        return;
+                                      }
+                                      _photoPath = photoResult['foto']
+                                          ?.toString();
+                                      _pendingPhotoFile = null;
+                                    }
+                                    final dataChanged =
+                                        _namaController.text != _initialNama ||
+                                        _emailController.text !=
+                                            _initialEmail ||
+                                        _phoneController.text != _initialPhone;
+                                    final res = dataChanged
+                                        ? await auth.updateOwnerProfile(
+                                            nama: _namaController.text,
+                                            email: _emailController.text,
+                                            noHp: _phoneController.text,
+                                          )
+                                        : {'success': true};
                                     if (!mounted) return;
-                                    setState(() => _uploadingPhoto = false);
-                                    if (photoResult['success'] != true) {
+                                    if (res['success']) {
                                       CustomToast.show(
                                         currentContext,
-                                        message: photoResult['message'],
-                                        isError: true,
+                                        message: "Profil diperbarui",
                                       );
-                                      return;
+                                      Navigator.pop(currentContext);
                                     }
-                                    _photoPath = photoResult['foto']
-                                        ?.toString();
-                                    _pendingPhotoFile = null;
                                   }
-                                  final dataChanged =
-                                      _namaController.text != _initialNama ||
-                                      _emailController.text != _initialEmail ||
-                                      _phoneController.text != _initialPhone;
-                                  final res = dataChanged
-                                      ? await auth.updateOwnerProfile(
-                                          nama: _namaController.text,
-                                          email: _emailController.text,
-                                          noHp: _phoneController.text,
-                                        )
-                                      : {'success': true};
-                                  if (!mounted) return;
-                                  if (res['success']) {
-                                    CustomToast.show(
-                                      currentContext,
-                                      message: "Profil diperbarui",
-                                    );
-                                    Navigator.pop(currentContext);
-                                  }
-                                }
-                        : () {
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const EditProfileOwnerScreen(
-                                  isEditMode: true,
+                          : () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const EditProfileOwnerScreen(
+                                    isEditMode: true,
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppPalette.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                              );
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppPalette.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                    child: isEditMode && auth.isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: AppCircularLoader(
-                              color: Colors.white,
-                              strokeWidth: 3,
+                      child: isEditMode && auth.isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: AppCircularLoader(
+                                color: Colors.white,
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : Text(
+                              isEditMode ? "SIMPAN PROFIL" : "EDIT PROFIL",
+                              style: const TextStyle(color: Colors.white),
                             ),
-                          )
-                        : Text(
-                            isEditMode ? "SIMPAN PROFIL" : "EDIT PROFIL",
-                            style: const TextStyle(color: Colors.white),
-                          ),
+                    ),
                   ),
                 ),
               ),

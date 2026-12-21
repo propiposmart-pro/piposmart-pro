@@ -928,6 +928,7 @@ func (s *TransaksiService) ProcessPayment(
 
 func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, actorID, actorType, alasan string) error {
 	cancelledOutlets := make(map[string]struct{})
+	var selesaiTrx []model.Transaksi
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		kasirNama := s.resolveActorName(tx, actorID, actorType)
 
@@ -967,6 +968,9 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 			}
 
 			s.createLog(tx, id, "header", "status_order", &oldStatus, &status, actorID, actorType)
+			if status == "Selesai" {
+				selesaiTrx = append(selesaiTrx, trx)
+			}
 
 			fullData, _ := s.GetByID(id, trx.OutletID)
 			utils.AppHub.BroadcastToOutlet(trx.OutletID, gin.H{
@@ -997,6 +1001,12 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 	})
 	if err != nil {
 		return err
+	}
+
+	// Ucapan terima kasih ke pelanggan setelah status Selesai tersimpan.
+	// Dijalankan async: kegagalan kirim WhatsApp tidak boleh menggagalkan update.
+	for _, done := range selesaiTrx {
+		sendSelesaiThanksAsync(s.db, done.OutletID, done.PelangganID, done.ID)
 	}
 
 	// Do this after the transaction commits so a subsequent customer-list

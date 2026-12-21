@@ -425,7 +425,10 @@ class _ModalInputQtyState extends State<ModalInputQty> {
     final minimum = widget.minimalOrder!;
     final formatted = minimum % 1 == 0
         ? minimum.toStringAsFixed(0)
-        : minimum.toStringAsFixed(1);
+        : minimum
+              .toStringAsFixed(4)
+              .replaceAll(RegExp(r'0+$'), '')
+              .replaceAll(RegExp(r'\.$'), '');
 
     return Container(
       width: double.infinity,

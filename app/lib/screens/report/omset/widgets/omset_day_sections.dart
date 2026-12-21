@@ -57,7 +57,7 @@ Widget omsetDaySection({
   );
 }
 
-Widget omsetDayRow(String label, String value) => Padding(
+Widget omsetDayRow(String label, String value, {Color? valueColor}) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 11),
   child: Row(
     children: [
@@ -73,10 +73,10 @@ Widget omsetDayRow(String label, String value) => Padding(
       ),
       Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13.5,
           fontWeight: AppFont.w800,
-          color: AppPalette.ink,
+          color: valueColor ?? AppPalette.ink,
         ),
       ),
     ],

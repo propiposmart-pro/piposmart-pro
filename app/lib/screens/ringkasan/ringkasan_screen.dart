@@ -808,101 +808,138 @@ class _Chart extends StatelessWidget {
     final dateFmt = DateFormat('d MMM', 'id_ID');
     final labelEvery = math.max(1, (points.length / 4).ceil());
 
-    return LineChart(
-      LineChartData(
-        minY: 0,
-        maxY: niceMax,
-        minX: 0,
-        maxX: math.max(1, points.length - 1).toDouble(),
-        gridData: FlGridData(
-          drawVerticalLine: false,
-          horizontalInterval: niceMax / 4,
-          getDrawingHorizontalLine: (_) =>
-              const FlLine(color: Color(0xFFEDEFF3), strokeWidth: 1),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(),
-          rightTitles: const AxisTitles(),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 40,
-              interval: niceMax / 4,
-              getTitlesWidget: (v, meta) => Text(
-                _compact(v),
-                style: const TextStyle(fontSize: 10, color: AppPalette.muted),
+    // Tiap hari punya satu candle per seri aktif, berdampingan, sesuai warna
+    // legenda, dan ada jarak antarhari. Lebar candle mengikuti lebar grafik.
+    final n = active.length;
+    final slots = n + 1; // n candle + 1 slot kosong sebagai jarak antarhari
+    final candles = <CandlestickSpot>[];
+    for (var k = 0; k < n; k++) {
+      final vals = [for (final p in points) _value(p, active[k].$1)];
+      for (var i = 0; i < vals.length; i++) {
+        final open = i == 0 ? vals[0] : vals[i - 1];
+        final close = vals[i];
+        candles.add(
+          CandlestickSpot(
+            x: (i * slots + k).toDouble(),
+            open: open,
+            high: math.max(open, close),
+            low: math.min(open, close),
+            close: close,
+          ),
+        );
+      }
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final slotW = box.maxWidth / (points.length * slots);
+        final bodyW = (slotW * 0.85).clamp(6.0, 20.0).toDouble();
+        return CandlestickChart(
+          CandlestickChartData(
+            candlestickSpots: candles,
+            minX: -1,
+            maxX: (points.length * slots).toDouble(),
+            minY: 0,
+            maxY: niceMax,
+            gridData: FlGridData(
+              drawVerticalLine: false,
+              horizontalInterval: niceMax / 4,
+              getDrawingHorizontalLine: (_) => const FlLine(
+                color: Color(0xFFE5E7EB),
+                strokeWidth: 0.8,
+                dashArray: [4, 4],
               ),
             ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 24,
-              interval: 1,
-              getTitlesWidget: (v, meta) {
-                final i = v.round();
-                if (i < 0 || i >= points.length || v != i) {
-                  return const SizedBox.shrink();
-                }
-                final isLast = i == points.length - 1;
-                if (i % labelEvery != 0 && !isLast) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    dateFmt.format(points[i].date),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      color: AppPalette.muted,
+            borderData: FlBorderData(show: false),
+            titlesData: FlTitlesData(
+              topTitles: const AxisTitles(),
+              // Sumbu nilai di kiri agar tidak terpotong atau turun baris.
+              leftTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 58,
+                  interval: niceMax / 4,
+                  getTitlesWidget: (v, meta) => Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Text(
+                      _compact(v),
+                      maxLines: 1,
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: AppFont.w600,
+                        color: Color(0xFF6B7280),
+                      ),
                     ),
                   ),
+                ),
+              ),
+              rightTitles: const AxisTitles(),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 24,
+                  interval: 1,
+                  getTitlesWidget: (v, meta) {
+                    final i = v.round();
+                    if (v != i || i < 0 || i % slots != 0) {
+                      return const SizedBox.shrink();
+                    }
+                    final day = i ~/ slots;
+                    if (day >= points.length) return const SizedBox.shrink();
+                    final isLast = day == points.length - 1;
+                    if (day % labelEvery != 0 && !isLast) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        dateFmt.format(points[day].date),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            candlestickPainter: DefaultCandlestickPainter(
+              candlestickStyleProvider: (spot, _) {
+                final c = active[spot.x.round() % slots].$2;
+                final up = spot.close >= spot.open;
+                return CandlestickStyle(
+                  lineColor: c,
+                  lineWidth: 1.2,
+                  bodyStrokeColor: c,
+                  bodyStrokeWidth: 1.2,
+                  bodyFillColor: up ? c : Colors.white,
+                  bodyWidth: bodyW,
+                  bodyRadius: 1,
                 );
               },
             ),
-          ),
-        ),
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppPalette.ink,
-            tooltipBorderRadius: BorderRadius.circular(8),
-            getTooltipItems: (spots) => spots
-                .map(
-                  (s) => LineTooltipItem(
-                    _rp(s.y),
-                    TextStyle(
-                      color: s.bar.color ?? Colors.white,
+            candlestickTouchData: CandlestickTouchData(
+              touchTooltipData: CandlestickTouchTooltipData(
+                getTooltipColor: (_) => AppPalette.ink,
+                tooltipBorderRadius: BorderRadius.circular(8),
+                getTooltipItems: (painter, spot, index) {
+                  final k = spot.x.round() % slots;
+                  return CandlestickTooltipItem(
+                    '${active[k].$1}: ${_rp(spot.close)}',
+                    textStyle: TextStyle(
+                      color: active[k].$2,
                       fontSize: 11,
                       fontWeight: AppFont.w700,
                     ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-        lineBarsData: active
-            .map(
-              (s) => LineChartBarData(
-                color: s.$2,
-                barWidth: 2.4,
-                isCurved: false,
-                dotData: FlDotData(
-                  show: true,
-                  getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                    radius: 3,
-                    color: s.$2,
-                    strokeWidth: 0,
-                  ),
-                ),
-                spots: [
-                  for (var i = 0; i < points.length; i++)
-                    FlSpot(i.toDouble(), _value(points[i], s.$1)),
-                ],
+                  );
+                },
               ),
-            )
-            .toList(),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 

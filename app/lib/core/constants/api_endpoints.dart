@@ -26,6 +26,8 @@ class ApiEndpoints {
   static String get reportOmsetDetail => '/finance/report-omset/detail';
   static String get omsetGrowth => '/finance/omset-growth';
   static String get reportOmsetSummary => '/finance/report-omset/summary';
+  static String get reportAntarJemput => '/finance/antar-jemput';
+  static String get reportDiskonUsage => '/finance/diskon-usage';
   static String get reportOmsetPeriodSummary =>
       '/finance/report-omset/period-summary';
   static String get reportOmsetMetode => '/finance/report-omset/metode';
@@ -58,4 +60,6 @@ class ApiEndpoints {
   // Customer Reports
   static String get customerGrowthSummary => '/report-customer/growth';
   static String get customerTopCustomer => '/report-customer/top';
+  static String get customerInactive => '/report-customer/inactive';
+  static String get customerCoverage => '/report-customer/coverage';
 }

@@ -285,12 +285,18 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                 ],
               ];
             }
-            return report.breakdown.map(
-              (item) => [
+            // Total harian hanya ditulis sekali per tanggal (baris pertama),
+            // baris metode berikutnya dikosongkan agar tidak dihitung dua kali.
+            return report.breakdown.indexed.map(
+              (entry) => [
                 ReportExportBuilder.formatTableDate(formattedDate),
-                item.info ? '${item.nama} (info, tidak dihitung)' : item.nama,
-                ReportExportBuilder.formatRupiah(item.nominal),
-                ReportExportBuilder.formatRupiah(report.totalHarian),
+                entry.$2.info
+                    ? '${entry.$2.nama} (info, tidak dihitung)'
+                    : entry.$2.nama,
+                ReportExportBuilder.formatRupiah(entry.$2.nominal),
+                entry.$1 == 0
+                    ? ReportExportBuilder.formatRupiah(report.totalHarian)
+                    : '',
               ],
             );
           }).toList(),

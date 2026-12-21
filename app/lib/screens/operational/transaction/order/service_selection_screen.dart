@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
@@ -186,7 +187,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
 
     if (items.isEmpty) {
       return const EmptyStateWidget(
-        icon: Icons.design_services_outlined,
+        imagePath: MascotAssets.emptySearch,
         message: 'Tidak ada layanan yang sesuai',
       );
     }

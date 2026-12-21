@@ -889,7 +889,7 @@ class _TopupState extends State<CustomerDepositTopupScreen> {
               const SizedBox(height: 4),
               Text(
                 kind == 'KG'
-                    ? '${_parseAmount(amount.text, false).toStringAsFixed(0)} Kg'
+                    ? '${_parseAmount(amount.text, false).toStringAsFixed(4).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '')} Kg'
                     : _formatRupiah(value),
                 style: const TextStyle(
                   color: AppPalette.primary,

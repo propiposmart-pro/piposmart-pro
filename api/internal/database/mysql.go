@@ -258,6 +258,9 @@ const statusListIndexChecksum = "sha256:status-list-index-v1"
 const orderStatusTerminologyMigration = "20261211_order_status_terminology_v1"
 const orderStatusTerminologyChecksum = "sha256:order-status-terminology-v1"
 
+const receiptOutletNameMigration = "20261221_receipt_outlet_name_sync_v1"
+const receiptOutletNameChecksum = "sha256:receipt-outlet-name-sync-v1"
+
 type migrationResult struct {
 	RowsAffected int64
 	RollbackData string
@@ -293,7 +296,37 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2); err != nil {
 		return err
 	}
-	return applyTrackedMigration(db, orderStatusTerminologyMigration, orderStatusTerminologyChecksum, migrateOrderStatusTerminology)
+	if err := applyTrackedMigration(db, orderStatusTerminologyMigration, orderStatusTerminologyChecksum, migrateOrderStatusTerminology); err != nil {
+		return err
+	}
+	return applyTrackedMigration(db, receiptOutletNameMigration, receiptOutletNameChecksum, syncReceiptOutletNames)
+}
+
+// syncReceiptOutletNames menyamakan nama outlet di pengaturan nota dengan nama
+// di profil outlet. Sebelum perbaikan ini, nama di profil yang diganti tidak
+// ikut ke struk.
+func syncReceiptOutletNames(db *gorm.DB) (migrationResult, error) {
+	var ids []string
+	if err := db.Raw(`SELECT c.cn_outlet FROM ac_config_nota c
+		JOIN ac_outlet o ON o.ot_id = c.cn_outlet
+		WHERE o.ot_nama <> '' AND c.cn_nama_outlet <> o.ot_nama`).Scan(&ids).Error; err != nil {
+		return migrationResult{}, err
+	}
+	rollback, err := json.Marshal(ids)
+	if err != nil {
+		return migrationResult{}, err
+	}
+	if len(ids) == 0 {
+		return migrationResult{RollbackData: string(rollback)}, nil
+	}
+	result := db.Exec(`UPDATE ac_config_nota c
+		JOIN ac_outlet o ON o.ot_id = c.cn_outlet
+		SET c.cn_nama_outlet = o.ot_nama
+		WHERE o.ot_nama <> '' AND c.cn_nama_outlet <> o.ot_nama`)
+	if result.Error != nil {
+		return migrationResult{}, result.Error
+	}
+	return migrationResult{RowsAffected: result.RowsAffected, RollbackData: string(rollback)}, nil
 }
 
 // migrateOrderStatusTerminology permanently renames legacy order statuses in

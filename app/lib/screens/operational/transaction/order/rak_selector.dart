@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/utils/rak_color.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -204,6 +205,9 @@ class _RakSelectorState extends State<RakSelector> {
                         option.label,
                         option.terisi,
                         selectedId == option.id,
+                        option.id == null
+                            ? const Color(0xFF64748B)
+                            : rakColorFor(option.label),
                       ),
                   ],
                 ),
@@ -222,68 +226,87 @@ class _RakSelectorState extends State<RakSelector> {
     String label,
     bool terisi,
     bool isSelected,
+    Color color,
   ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        onTap: () {
-          provider.setRakId(id);
-          Navigator.pop(sheetContext);
-        },
+      child: Material(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSelected ? AppPalette.ink : Colors.grey.shade400,
-              width: isSelected ? 2 : 1.2,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            provider.setRakId(id);
+            Navigator.pop(sheetContext);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isSelected ? color : const Color(0xFFE2E8F0),
+                width: isSelected ? 2 : 1,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: isSelected ? AppPalette.ink : const Color(0xFFE3E7ED),
-                  shape: BoxShape.circle,
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    id == null ? Icons.block_rounded : rakIconFor(label),
+                    color: color,
+                    size: 20,
+                  ),
                 ),
-                child: Icon(
-                  id == null ? Icons.block_rounded : Icons.inventory_2_rounded,
-                  color: isSelected ? Colors.white : AppPalette.ink,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.ink,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.ink,
+                        ),
                       ),
+                      if (terisi)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Sedang terisi',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: AppFont.w600,
+                              color: Color(0xFFF59E0B),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (isSelected)
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
                     ),
-                    if (terisi)
-                      const Text(
-                        'Sedang terisi',
-                        style: TextStyle(fontSize: 12, color: AppPalette.muted),
-                      ),
-                  ],
-                ),
-              ),
-              if (isSelected)
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppPalette.ink,
-                  size: 20,
-                ),
-            ],
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

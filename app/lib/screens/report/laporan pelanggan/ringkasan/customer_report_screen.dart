@@ -7,6 +7,7 @@ import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widge
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widgets/customer_info_note.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widgets/customer_tab_selector.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widgets/growth_detail_table.dart';
+import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widgets/customer_coverage_view.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widgets/other_top_customers_list.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/ringkasan/widgets/top_customer_podium.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
@@ -370,6 +371,9 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
     final canRead = context.watch<AuthProvider>().canReadReportAction(
       'read_customer',
     );
+    final now = DateTime.now();
+    final periodStart = _filterStartDate ?? DateTime(now.year, now.month, 1);
+    final periodEnd = _filterEndDate ?? now;
     return AppScaffold(
       backgroundColor: _surfaceColor,
       appBar: AppBar(
@@ -382,7 +386,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
         ),
         centerTitle: true,
         title: const Text(
-          'Pertumbuhan Pelanggan',
+          'Laporan Pelanggan',
           style: TextStyle(
             color: Colors.black,
             fontWeight: AppFont.w800,
@@ -418,115 +422,19 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
                 ),
               ),
             )
-          : Consumer<LaporanProvider>(
-              builder: (context, provider, _) {
-                if (provider.isLoading) {
-                  return const CustomerReportSkeleton();
-                }
-
-                if (provider.errorMessage != null) {
-                  return ReportErrorView(
-                    message: provider.errorMessage!,
-                    onRetry: _fetchData,
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async => _fetchData(),
-                  child: CustomScrollView(
-                    controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
-                    slivers: [
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: _CustomerHeaderDelegate(
-                          backgroundColor: _surfaceColor,
-                          child: Column(
-                            children: [
-                              CustomerHeaderCard(
-                                totalPelanggan: provider.customerTotalPelanggan,
-                                totalOrder: provider.customerTransactionOrder,
-                                totalNominal: _formatCompactRupiah(
-                                  provider.customerTransactionNominal,
-                                ),
-                                periodLabel: _formatPeriodLabel(),
-                                onPeriodTap: _openFilter,
-                              ),
-                              const SizedBox(height: 14),
-                              CustomerTabSelector(
-                                selectedIndex: _selectedTab,
-                                onTabChanged: _changeTab,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            18,
-                            16,
-                            24 + MediaQuery.of(context).padding.bottom,
-                          ),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInCubic,
-                            layoutBuilder: (currentChild, previousChildren) {
-                              return Stack(
-                                alignment: Alignment.topCenter,
-                                children: <Widget>[
-                                  ...previousChildren,
-                                  ?currentChild,
-                                ],
-                              );
-                            },
-                            transitionBuilder: (child, animation) {
-                              final slideAnimation = Tween<Offset>(
-                                begin: const Offset(0.04, 0),
-                                end: Offset.zero,
-                              ).animate(animation);
-                              return FadeTransition(
-                                opacity: animation,
-                                child: SlideTransition(
-                                  position: slideAnimation,
-                                  child: child,
-                                ),
-                              );
-                            },
-                            child: _selectedTab == 0
-                                ? _GrowthTabContent(
-                                    key: const ValueKey('growth-tab'),
-                                    tableRows: provider.customerGrowthTableRows,
-                                    filterStartDate: _filterStartDate,
-                                    filterEndDate: _filterEndDate,
-                                  )
-                                : _TopCustomerTabContent(
-                                    key: const ValueKey('top-customer-tab'),
-                                    podium: provider.customerPodium,
-                                    others: provider.customerOthers,
-                                  ),
-                          ),
-                        ),
-                      ),
-                      if (_selectedTab == 1 &&
-                          provider.isLoadingMoreTopCustomer)
-                        const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
-                            child: Column(
-                              children: [
-                                ReportLoadMoreTileSkeleton(),
-                                ReportLoadMoreTileSkeleton(),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
+          : SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                24 + MediaQuery.of(context).padding.bottom,
+              ),
+              child: CustomerCoverageView(
+                startDate: _formatDateParam(periodStart),
+                endDate: _formatDateParam(periodEnd),
+                periodLabel: _formatPeriodLabel(),
+              ),
             ),
     );
   }

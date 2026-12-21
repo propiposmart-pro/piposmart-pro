@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/providers/transaction_provider.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/unit_label.dart';
 import 'package:piposmart_pro/data/models/transaction_model.dart';
@@ -13,12 +14,7 @@ class DetailLayananTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final qty = item.qty % 1 == 0
-        ? item.qty.toInt().toString()
-        : item.qty
-              .toStringAsFixed(2)
-              .replaceAll(RegExp(r'0+$'), '')
-              .replaceAll(RegExp(r'\.$'), '');
+    final qty = TransactionProvider.formatServiceQty(item.qty);
     final hargaRaw = CurrencyFormatter.formatToRupiah(
       item.price,
     ).replaceFirst('Rp ', '').replaceFirst('Rp', '');

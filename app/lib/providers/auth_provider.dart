@@ -1150,8 +1150,9 @@ class AuthProvider extends ChangeNotifier {
         'success': false,
         'message': body['message'] ?? 'Gagal upload foto',
       };
-    } catch (_) {
-      return {'success': false, 'message': 'Gagal upload foto profil'};
+    } catch (e) {
+      debugPrint('Upload foto profil gagal: $e');
+      return {'success': false, 'message': 'Gagal upload foto profil: $e'};
     }
   }
 

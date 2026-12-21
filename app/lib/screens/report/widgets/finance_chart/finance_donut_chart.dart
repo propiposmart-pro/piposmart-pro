@@ -24,7 +24,8 @@ class FinanceDonutChart extends StatelessWidget {
     final sales = data.fold<double>(0, (sum, d) => sum + d.omset);
     final net = income - expense;
     final entries = <_Entry>[
-      _Entry('Pendapatan Bersih', net.abs(), _profitColor),
+      // Nilai bersih tetap bertanda (bisa minus) agar sama dengan kartu utama.
+      _Entry('Pendapatan Bersih', net, net < 0 ? _expenseColor : _profitColor),
       _Entry('Pendapatan Kotor', income, _incomeColor),
       _Entry('Penjualan', sales, _salesColor),
       _Entry('Pengeluaran', expense, _expenseColor),
@@ -109,7 +110,9 @@ class FinanceDonutChart extends StatelessWidget {
               _DonutLegend(
                 color: e.color,
                 label: e.label,
-                amount: currency.format(e.value),
+                amount: e.value < 0
+                    ? '-${currency.format(e.value.abs())}'
+                    : currency.format(e.value),
                 percent: _percentText(e.value.abs(), total),
               ),
           ],
