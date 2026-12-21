@@ -226,15 +226,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
               "Pilih Icon Produk",
               style: TextStyle(fontSize: 18, color: Colors.black),
             ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                _uploadCustomIcon();
-              },
-              icon: const Icon(Icons.file_upload_outlined, size: 18),
-              label: const Text("Upload icon"),
-            ),
             const SizedBox(height: 25),
             GridView.builder(
               shrinkWrap: true,
@@ -349,6 +340,26 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             : _selectedIcon.isEmpty
                             ? _noIconPlaceholder(size: 26)
                             : _buildProductImage(_selectedIcon),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isUploadingIcon ? null : _uploadCustomIcon,
+                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                        label: const Text("Upload foto"),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _showIconPicker,
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        label: const Text("Upload icon"),
                       ),
                     ),
                   ],
