@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/foundation.dart';
@@ -151,6 +152,49 @@ class _MembershipScreenState extends State<MembershipScreen> {
       plan.nama,
       launchMidtrans: method == _PayMethod.midtrans,
     );
+  }
+
+  /// Klaim ulang pembelian store yang sudah dibayar tapi belum aktif.
+  Future<void> _restore() async {
+    final outletId = _outletId;
+    if (outletId == null) return;
+    final outletName = context.read<AppProvider>().outlet?.nama ?? 'outlet ini';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Pulihkan pembelian?'),
+        content: Text(
+          'Pembelian di akun ${Platform.isIOS ? 'App Store' : 'Google Play'} '
+          'yang sudah dibayar tapi belum aktif akan diaktifkan untuk '
+          '$outletName. Pastikan outlet yang dipilih sudah benar.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Pulihkan'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final sub = context.read<SubscriptionProvider>();
+    try {
+      final count = await sub.restoreUnclaimed(outletId);
+      if (!mounted) return;
+      CustomToast.show(
+        context,
+        message: count > 0
+            ? '$count pembelian berhasil diaktifkan'
+            : 'Tidak ada pembelian yang perlu dipulihkan',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      CustomToast.show(context, message: 'Gagal memulihkan: $e', isError: true);
+    }
   }
 
   /// Pilih metode bayar. iOS selalu IAP (aturan App Store); Android boleh
@@ -463,6 +507,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ),
               const SizedBox(height: 16),
               const _TrustRow(),
+              if (sub.storeAvailable && canManage)
+                Center(
+                  child: TextButton.icon(
+                    onPressed: sub.isPurchasing ? null : _restore,
+                    icon: const Icon(Icons.restore_rounded, size: 18),
+                    label: const Text('Pulihkan pembelian'),
+                  ),
+                ),
             ],
             if (sub.history.isNotEmpty) ...[
               const SizedBox(height: 16),

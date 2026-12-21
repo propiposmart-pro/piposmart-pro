@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/events/app_events.dart';
 import '../core/utils/api_client.dart';
@@ -281,6 +282,9 @@ class SubscriptionProvider with ChangeNotifier {
         loadOrders(outletId),
       ]);
       await _loadStoreProducts();
+      if (await retryPendingClaims() > 0) {
+        await _loadHistory(outletId);
+      }
     } catch (e) {
       _error = 'Gagal memuat paket langganan';
       debugPrint('⛔ subscription load: $e');
@@ -367,20 +371,39 @@ class SubscriptionProvider with ChangeNotifier {
     }
     _isPurchasing = true;
     notifyListeners();
+    _PendingClaim? intent;
     try {
       if (!await _ensureRevenueCat()) {
         return (PurchaseOutcome.failed, 'Pembayaran store belum dikonfigurasi');
       }
+      // Catat niat beli dulu: bila app tertutup sebelum klaim, pembelian
+      // tetap bisa dipulihkan ke outlet yang benar.
+      intent = _PendingClaim(
+        outletId: outletId,
+        productId: productId,
+        startedAt: DateTime.now(),
+      );
+      await _savePending(intent);
       final result = await Purchases.purchase(
         PurchaseParams.storeProduct(product),
       );
       final txId = result.storeTransaction.transactionIdentifier;
-      return await claim(
+      await _savePending(intent.withTx(txId));
+      final outcome = await claim(
         outletId: outletId,
         productId: productId,
         transactionId: txId,
       );
+      if (outcome.$1 == PurchaseOutcome.success) {
+        await _removePending(intent);
+        return outcome;
+      }
+      return (
+        PurchaseOutcome.failed,
+        '${outcome.$2} Pembayaran tersimpan dan akan dicoba aktifkan otomatis.',
+      );
     } on PlatformException catch (e) {
+      if (intent != null) await _removePending(intent);
       final code = PurchasesErrorHelper.getErrorCode(e);
       if (code == PurchasesErrorCode.purchaseCancelledError) {
         return (PurchaseOutcome.cancelled, 'Pembelian dibatalkan');
@@ -426,33 +449,148 @@ class SubscriptionProvider with ChangeNotifier {
     );
   }
 
-  /// Klaim ulang pembelian store yang belum tercatat di server (mis. app
-  /// tertutup sebelum klaim selesai) ke [outletId]. Mengembalikan jumlah
-  /// transaksi yang berhasil diaktifkan.
+  // ---------------------------------------------------------------------
+  // Pemulihan pembelian store yang belum terklaim.
+  // ---------------------------------------------------------------------
+
+  static const _pendingKey = 'membership_pending_claims';
+  static const _pendingMaxAge = Duration(days: 30);
+
+  Future<List<_PendingClaim>> _readPending() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_pendingKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final now = DateTime.now();
+      return (jsonDecode(raw) as List)
+          .whereType<Map>()
+          .map((e) => _PendingClaim.fromJson(Map<String, dynamic>.from(e)))
+          .where((p) => now.difference(p.startedAt) < _pendingMaxAge)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _writePending(List<_PendingClaim> list) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _pendingKey,
+      jsonEncode(list.map((p) => p.toJson()).toList()),
+    );
+  }
+
+  Future<void> _savePending(_PendingClaim claim) async {
+    final list = await _readPending();
+    list.removeWhere((p) => p.key == claim.key);
+    list.add(claim);
+    await _writePending(list);
+  }
+
+  Future<void> _removePending(_PendingClaim claim) async {
+    final list = await _readPending();
+    list.removeWhere((p) => p.key == claim.key);
+    await _writePending(list);
+  }
+
+  /// Kirim satu klaim; true bila outlet kini memegang transaksi itu
+  /// (baru diaktifkan, atau sudah pernah diklaim ke outlet yang sama).
+  Future<(bool ok, bool fresh)> _postClaim(
+    String outletId,
+    String productId,
+    String txId,
+  ) async {
+    final res = await ApiClient.post(
+      '/subscriptions/claim',
+      token: AuthStorage.token,
+      body: {
+        'outlet_id': outletId,
+        'product_id': productId,
+        'transaction_id': txId,
+      },
+    );
+    final data = jsonDecode(res.body);
+    final ok = res.statusCode == 200 && data['status'] == true;
+    return (ok, ok && data['data']?['already_claimed'] != true);
+  }
+
+  /// Ulangi klaim yang tertunda di perangkat ini ke outlet asalnya. Dipanggil
+  /// otomatis saat halaman membership dimuat. Mengembalikan jumlah yang aktif.
+  Future<int> retryPendingClaims() async {
+    final pending = await _readPending();
+    if (pending.isEmpty || !await _ensureRevenueCat()) return 0;
+    List<StoreTransaction>? storeTxs;
+    var restored = 0;
+    for (final p in pending) {
+      try {
+        final candidates = <String>[];
+        if (p.transactionId == null &&
+            DateTime.now().difference(p.startedAt) > const Duration(days: 1)) {
+          // Niat beli tanpa transaksi yang sudah lama: anggap batal.
+          await _removePending(p);
+          continue;
+        }
+        if (p.transactionId != null) {
+          candidates.add(p.transactionId!);
+        } else {
+          // App tertutup sebelum transaksi tercatat: cari pembelian produk
+          // yang sama sejak niat beli dibuat.
+          storeTxs ??=
+              (await Purchases.getCustomerInfo()).nonSubscriptionTransactions;
+          final since = p.startedAt.subtract(const Duration(minutes: 5));
+          for (final tx in storeTxs) {
+            final at = DateTime.tryParse(tx.purchaseDate);
+            if (tx.productIdentifier == p.productId &&
+                (at == null || at.isAfter(since))) {
+              candidates.add(tx.transactionIdentifier);
+            }
+          }
+        }
+        for (final txId in candidates) {
+          final (ok, fresh) = await _postClaim(p.outletId, p.productId, txId);
+          if (ok) {
+            if (fresh) restored++;
+            await _removePending(p);
+            break;
+          }
+        }
+      } catch (e) {
+        debugPrint('⛔ retry claim ${p.productId}: $e');
+      }
+    }
+    if (restored > 0) await loadStatus(outletId: _watchedOutletId);
+    return restored;
+  }
+
+  /// Pulihkan manual: klaim semua pembelian store akun ini yang belum
+  /// tercatat ke [outletId]. Pembelian yang sedang menunggu klaim untuk
+  /// outlet lain di perangkat ini dilewati agar tidak salah outlet.
   Future<int> restoreUnclaimed(String outletId) async {
     if (!await _ensureRevenueCat()) return 0;
+    var restored = await retryPendingClaims();
+    final reserved = (await _readPending())
+        .where((p) => p.outletId != outletId && p.transactionId != null)
+        .map((p) => p.transactionId)
+        .toSet();
     final known = _plans
         .expand((p) => p.products)
         .map((p) => p.productId)
         .toSet();
     final info = await Purchases.getCustomerInfo();
-    var restored = 0;
     for (final tx in info.nonSubscriptionTransactions) {
-      if (!known.contains(tx.productIdentifier)) continue;
-      final res = await ApiClient.post(
-        '/subscriptions/claim',
-        token: AuthStorage.token,
-        body: {
-          'outlet_id': outletId,
-          'product_id': tx.productIdentifier,
-          'transaction_id': tx.transactionIdentifier,
-        },
-      );
-      final data = jsonDecode(res.body);
-      if (res.statusCode == 200 &&
-          data['status'] == true &&
-          data['data']?['already_claimed'] != true) {
-        restored++;
+      if (!known.contains(tx.productIdentifier) ||
+          reserved.contains(tx.transactionIdentifier)) {
+        continue;
+      }
+      try {
+        final (_, fresh) = await _postClaim(
+          outletId,
+          tx.productIdentifier,
+          tx.transactionIdentifier,
+        );
+        if (fresh) restored++;
+      } catch (e) {
+        debugPrint('⛔ restore ${tx.transactionIdentifier}: $e');
       }
     }
     if (restored > 0) await load(outletId: outletId);
@@ -480,4 +618,44 @@ class SubscriptionProvider with ChangeNotifier {
     _orders = [];
     notifyListeners();
   }
+}
+
+/// Pembelian store yang belum berhasil diklaim, disimpan di perangkat.
+class _PendingClaim {
+  final String outletId;
+  final String productId;
+  final String? transactionId;
+  final DateTime startedAt;
+
+  const _PendingClaim({
+    required this.outletId,
+    required this.productId,
+    required this.startedAt,
+    this.transactionId,
+  });
+
+  String get key => '$outletId|$productId|${startedAt.millisecondsSinceEpoch}';
+
+  _PendingClaim withTx(String txId) => _PendingClaim(
+    outletId: outletId,
+    productId: productId,
+    startedAt: startedAt,
+    transactionId: txId,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'outlet_id': outletId,
+    'product_id': productId,
+    'transaction_id': transactionId,
+    'started_at': startedAt.toIso8601String(),
+  };
+
+  factory _PendingClaim.fromJson(Map<String, dynamic> json) => _PendingClaim(
+    outletId: json['outlet_id']?.toString() ?? '',
+    productId: json['product_id']?.toString() ?? '',
+    transactionId: json['transaction_id']?.toString(),
+    startedAt:
+        DateTime.tryParse(json['started_at']?.toString() ?? '') ??
+        DateTime.now(),
+  );
 }
