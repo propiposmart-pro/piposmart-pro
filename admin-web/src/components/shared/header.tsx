@@ -35,6 +35,8 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
       "otp-logs": "Log OTP",
       plans: "Paket Membership",
       memberships: "Membership Outlet",
+      "payment-orders": "Verifikasi Pembayaran",
+      "bank-accounts": "Rekening Transfer",
       "feature-requests": "Request Fitur",
     };
 

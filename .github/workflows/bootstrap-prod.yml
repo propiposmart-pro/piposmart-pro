@@ -16,13 +16,57 @@ jobs:
         env:
           SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
           SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+          KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$SSH_HOST" || { echo "Secret PROD_SSH_HOST belum diisi"; exit 1; }
           install -d -m 700 ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          # Host key tetap dari secret PROD_SSH_KNOWN_HOSTS: tidak bergantung pada
+          # ssh-keyscan (yang bisa diblokir server) dan menolak host key palsu.
+          if [ -n "${KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          else
+            echo "::warning::Secret PROD_SSH_KNOWN_HOSTS belum diisi; memakai ssh-keyscan"
+            for attempt in 1 2 3 4 5; do
+              if keys=$(ssh-keyscan -T 15 -H "$SSH_HOST" 2>/dev/null) && [ -n "$keys" ]; then
+                printf '%s\n' "$keys" >> ~/.ssh/known_hosts
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                echo "ssh-keyscan gagal setelah $attempt percobaan" >&2
+                exit 1
+              fi
+              echo "ssh-keyscan gagal (percobaan $attempt), coba lagi dalam $((attempt * 10)) detik"
+              sleep $((attempt * 10))
+            done
+          fi
+          # Satu koneksi master dipakai ulang oleh semua ssh/scp berikutnya, jadi
+          # koneksi yang kadang dibuang di jaringan cukup ditembus sekali.
+          cat >> ~/.ssh/config <<'CFG'
+          Host *
+            BatchMode yes
+            ConnectTimeout 20
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%C
+            ControlPersist 30m
+          CFG
+          chmod 600 ~/.ssh/config
+          for attempt in 1 2 3 4 5 6; do
+            if ssh root@"$SSH_HOST" true; then
+              echo "Koneksi SSH siap (percobaan $attempt)"
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "Tidak bisa terhubung ke server setelah $attempt percobaan" >&2
+              exit 1
+            fi
+            echo "Koneksi SSH gagal (percobaan $attempt), coba lagi dalam $((attempt * 10)) detik"
+            sleep $((attempt * 10))
+          done
 
       - name: Install Docker & start infra
         env:
