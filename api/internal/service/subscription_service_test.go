@@ -49,10 +49,10 @@ func openSubscriptionTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.User{}, &model.Outlet{}, &model.Plan{}, &model.PlanProduct{}, &model.SubscriptionPurchase{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Outlet{}, &model.Plan{}, &model.PlanProduct{}, &model.SubscriptionPurchase{}, &model.PaymentOrder{}); err != nil {
 		t.Fatal(err)
 	}
-	for _, tbl := range []string{"pp_subscription_purchases", "pp_plan_products", "pp_plans"} {
+	for _, tbl := range []string{"pp_payment_orders", "pp_subscription_purchases", "pp_plan_products", "pp_plans"} {
 		db.Exec("DELETE FROM " + tbl)
 	}
 	db.Exec("DELETE FROM ac_outlet WHERE ot_id LIKE 'SUBT%'")
@@ -62,7 +62,7 @@ func openSubscriptionTestDB(t *testing.T) *gorm.DB {
 		{Code: model.PlanPro, Nama: "Pro", Features: []byte(`["INVENTORY","PAYROLL"]`), IsActive: true},
 	}
 	products := []model.PlanProduct{
-		{ProductID: "biz_1m", PlanCode: model.PlanBusiness, DurationMonths: 1, IsActive: true},
+		{ProductID: "biz_1m", PlanCode: model.PlanBusiness, DurationMonths: 1, PriceIDR: 100000, IsActive: true},
 		{ProductID: "pro_12m", PlanCode: model.PlanPro, DurationMonths: 12, BonusMonths: 2, IsActive: true},
 	}
 	if err := db.Create(&plans).Error; err != nil {

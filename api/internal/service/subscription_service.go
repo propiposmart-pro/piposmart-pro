@@ -10,6 +10,7 @@ import (
 
 	"piposmart/internal/database"
 	"piposmart/internal/model"
+	"piposmart/internal/thirdparty/midtrans"
 	"piposmart/internal/thirdparty/revenuecat"
 	"piposmart/internal/utils"
 
@@ -26,11 +27,12 @@ type PurchaseVerifier interface {
 type SubscriptionService struct {
 	db       *gorm.DB
 	verifier PurchaseVerifier
+	midtrans *midtrans.Client
 	now      func() time.Time
 }
 
 func NewSubscriptionService(db *gorm.DB) *SubscriptionService {
-	return &SubscriptionService{db: db, verifier: revenuecat.NewFromEnv(), now: time.Now}
+	return &SubscriptionService{db: db, verifier: revenuecat.NewFromEnv(), midtrans: midtrans.NewFromEnv(), now: time.Now}
 }
 
 func NewSubscriptionServiceWith(db *gorm.DB, v PurchaseVerifier, now func() time.Time) *SubscriptionService {
@@ -214,6 +216,9 @@ func (s *SubscriptionService) ClaimPurchase(in ClaimPurchaseInput) (ClaimPurchas
 		return ClaimPurchaseResult{}, err
 	}
 	store := tx.Store
+	if tx.IsSandbox && !sandboxPurchasesAllowed() {
+		return ClaimPurchaseResult{}, errors.New("pembelian sandbox tidak berlaku di server produksi")
+	}
 	if tx.IsSandbox {
 		store += "_SANDBOX"
 	}
@@ -272,41 +277,51 @@ func (s *SubscriptionService) AdminGrant(outletID, planCode string, months int, 
 // Plan sama → diperpanjang dari tanggal habis. Plan beda → mulai sekarang
 // (sisa masa plan lama tidak dikonversi; app wajib memberi peringatan).
 func (s *SubscriptionService) grant(outletID string, p *model.SubscriptionPurchase) error {
-	err := s.db.Transaction(func(tx *gorm.DB) error {
-		var outlet model.Outlet
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Select("ot_id, ot_plan, ot_plan_expires_at").
-			Where("ot_id = ?", outletID).First(&outlet).Error; err != nil {
-			return errors.New("outlet tidak ditemukan")
-		}
-		now := s.now()
-		start := now
-		if outlet.PlanCode != nil && *outlet.PlanCode == p.PlanCode &&
-			outlet.PlanExpiresAt != nil && outlet.PlanExpiresAt.After(now) {
-			start = *outlet.PlanExpiresAt
-		}
-		p.OutletID = outletID
-		p.PeriodStart = start
-		p.PeriodEnd = start.AddDate(0, p.DurationMonths, 0)
-
-		if err := tx.Create(p).Error; err != nil {
-			return err
-		}
-		return tx.Model(&model.Outlet{}).Where("ot_id = ?", outletID).Updates(map[string]interface{}{
-			"ot_plan":            p.PlanCode,
-			"ot_plan_expires_at": p.PeriodEnd,
-		}).Error
-	})
-	if err != nil {
+	if err := s.db.Transaction(func(tx *gorm.DB) error {
+		return s.grantTx(tx, outletID, p)
+	}); err != nil {
 		return err
 	}
+	s.afterGrant(outletID, p)
+	return nil
+}
+
+// grantTx menjalankan grant di dalam transaksi milik pemanggil. Pemanggil
+// wajib memanggil afterGrant setelah transaksinya commit.
+func (s *SubscriptionService) grantTx(tx *gorm.DB, outletID string, p *model.SubscriptionPurchase) error {
+	var outlet model.Outlet
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Select("ot_id, ot_plan, ot_plan_expires_at").
+		Where("ot_id = ?", outletID).First(&outlet).Error; err != nil {
+		return errors.New("outlet tidak ditemukan")
+	}
+	now := s.now()
+	start := now
+	if outlet.PlanCode != nil && *outlet.PlanCode == p.PlanCode &&
+		outlet.PlanExpiresAt != nil && outlet.PlanExpiresAt.After(now) {
+		start = *outlet.PlanExpiresAt
+	}
+	p.OutletID = outletID
+	p.PeriodStart = start
+	p.PeriodEnd = start.AddDate(0, p.DurationMonths, 0)
+
+	if err := tx.Create(p).Error; err != nil {
+		return err
+	}
+	return tx.Model(&model.Outlet{}).Where("ot_id = ?", outletID).Updates(map[string]interface{}{
+		"ot_plan":            p.PlanCode,
+		"ot_plan_expires_at": p.PeriodEnd,
+	}).Error
+}
+
+// afterGrant: invalidasi cache, notifikasi, dan broadcast setelah commit.
+func (s *SubscriptionService) afterGrant(outletID string, p *model.SubscriptionPurchase) {
 	database.InvalidateCache(fmt.Sprintf("outlet:profile:%s", outletID))
 	database.InvalidateCache("outlet:access:" + outletID)
 	s.notifyMembership(outletID, p)
 	if utils.AppHub != nil {
 		utils.AppHub.BroadcastToOutlet(outletID, map[string]interface{}{"type": "SUBSCRIPTION_UPDATED"})
 	}
-	return nil
 }
 
 func (s *SubscriptionService) findPurchase(transactionID string) (model.SubscriptionPurchase, bool) {
@@ -479,18 +494,30 @@ func (s *SubscriptionService) AdminUpdatePlan(code string, in AdminPlanUpdate) (
 }
 
 func (s *SubscriptionService) AdminSetProductActive(productID string, active bool) error {
-	res := s.db.Model(&model.PlanProduct{}).Where("pp_product_id = ?", productID).Update("pp_is_active", active)
-	if res.Error != nil {
-		return res.Error
+	return s.AdminUpdateProduct(productID, &active, nil)
+}
+
+// AdminUpdateProduct mengubah status aktif dan/atau harga pembayaran langsung.
+func (s *SubscriptionService) AdminUpdateProduct(productID string, active *bool, priceIDR *int64) error {
+	updates := map[string]interface{}{}
+	if active != nil {
+		updates["pp_is_active"] = *active
 	}
-	if res.RowsAffected == 0 {
-		var n int64
-		s.db.Model(&model.PlanProduct{}).Where("pp_product_id = ?", productID).Count(&n)
-		if n == 0 {
-			return errors.New("produk tidak ditemukan")
+	if priceIDR != nil {
+		if *priceIDR < 0 || *priceIDR > 100_000_000 {
+			return errors.New("harga tidak valid")
 		}
+		updates["pp_price_idr"] = *priceIDR
 	}
-	return nil
+	if len(updates) == 0 {
+		return nil
+	}
+	var n int64
+	s.db.Model(&model.PlanProduct{}).Where("pp_product_id = ?", productID).Count(&n)
+	if n == 0 {
+		return errors.New("produk tidak ditemukan")
+	}
+	return s.db.Model(&model.PlanProduct{}).Where("pp_product_id = ?", productID).Updates(updates).Error
 }
 
 // notifyMembership mengirim notifikasi kategori MEMBERSHIP (tab Langganan

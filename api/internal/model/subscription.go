@@ -58,9 +58,12 @@ type PlanProduct struct {
 	PlanCode       string `gorm:"column:pp_plan;size:20;not null;index" json:"plan_code"`
 	DurationMonths int    `gorm:"column:pp_duration_months;not null" json:"duration_months"`
 	// BonusMonths ditambahkan di atas DurationMonths saat klaim (promo 12+2 dst).
-	BonusMonths int       `gorm:"column:pp_bonus_months;not null;default:0" json:"bonus_months"`
-	IsActive    bool      `gorm:"column:pp_is_active;not null;default:true" json:"is_active"`
-	CreatedAt   time.Time `gorm:"column:pp_created;autoCreateTime" json:"created_at"`
+	BonusMonths int `gorm:"column:pp_bonus_months;not null;default:0" json:"bonus_months"`
+	// PriceIDR adalah harga untuk pembayaran langsung (Midtrans / transfer
+	// manual), terpisah dari harga store. 0 = produk tidak dijual langsung.
+	PriceIDR  int64     `gorm:"column:pp_price_idr;not null;default:0" json:"price_idr"`
+	IsActive  bool      `gorm:"column:pp_is_active;not null;default:true" json:"is_active"`
+	CreatedAt time.Time `gorm:"column:pp_created;autoCreateTime" json:"created_at"`
 }
 
 func (PlanProduct) TableName() string { return "pp_plan_products" }

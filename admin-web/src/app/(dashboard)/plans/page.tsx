@@ -98,6 +98,25 @@ function PlansContent() {
     }
   };
 
+  const savePrice = async (productId: string, current: number, raw: string) => {
+    const price = Math.max(0, Math.round(Number(raw) || 0));
+    if (price === current) return;
+    try {
+      await membershipService.setProductPrice(productId, price);
+      setPlans((ps) =>
+        ps.map((p) => ({
+          ...p,
+          products: p.products?.map((pr) =>
+            pr.product_id === productId ? { ...pr, price_idr: price } : pr,
+          ),
+        })),
+      );
+      toast.success("Harga disimpan");
+    } catch (error) {
+      toast.error(errorMessage(error, "Gagal menyimpan harga"));
+    }
+  };
+
   const toggleProduct = async (productId: string, isActive: boolean) => {
     setTogglingProduct(productId);
     try {
@@ -193,13 +212,23 @@ function PlansContent() {
                   </div>
                 </div>
                 <div>
-                  <Label>Produk store</Label>
+                  <Label>Produk & harga langsung (IDR)</Label>
                   <div className="mt-2 space-y-2">
                     {(p.products ?? []).map((pr) => (
                       <label key={pr.product_id} className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-mono text-slate-600">
                           {pr.product_id} <span className="text-slate-400">({pr.duration_months}{pr.bonus_months ? ` + ${pr.bonus_months}` : ""} bln)</span>
                         </span>
+                        <Input
+                          type="number"
+                          min={0}
+                          className="h-7 w-28 text-xs"
+                          placeholder="Harga IDR"
+                          title="Harga Midtrans / transfer manual (0 = tidak dijual langsung)"
+                          defaultValue={pr.price_idr || ""}
+                          disabled={!canEdit}
+                          onBlur={(e) => savePrice(pr.product_id, pr.price_idr ?? 0, e.target.value)}
+                        />
                         <Checkbox
                           checked={pr.is_active}
                           disabled={!canEdit || togglingProduct === pr.product_id}

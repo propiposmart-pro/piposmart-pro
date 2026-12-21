@@ -251,15 +251,16 @@ func (ctrl *SubscriptionController) AdminUpdatePlan(c *gin.Context) {
 // PATCH /admin/subscriptions/products/:id {is_active}
 func (ctrl *SubscriptionController) AdminSetProductActive(c *gin.Context) {
 	var req struct {
-		IsActive *bool `json:"is_active" binding:"required"`
+		IsActive *bool  `json:"is_active"`
+		PriceIDR *int64 `json:"price_idr"`
 	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		utils.ErrorResponse(c, http.StatusBadRequest, "is_active wajib diisi")
+	if err := c.ShouldBindJSON(&req); err != nil || (req.IsActive == nil && req.PriceIDR == nil) {
+		utils.ErrorResponse(c, http.StatusBadRequest, "is_active atau price_idr wajib diisi")
 		return
 	}
-	if err := ctrl.svc.AdminSetProductActive(c.Param("id"), *req.IsActive); err != nil {
+	if err := ctrl.svc.AdminUpdateProduct(c.Param("id"), req.IsActive, req.PriceIDR); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	utils.JSONResponse(c, http.StatusOK, "Status produk diperbarui", nil)
+	utils.JSONResponse(c, http.StatusOK, "Produk diperbarui", nil)
 }

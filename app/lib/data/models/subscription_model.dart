@@ -53,11 +53,15 @@ class PlanProduct {
   final int durationMonths;
   final int bonusMonths;
 
+  /// Harga pembayaran langsung (Midtrans / transfer). 0 = tidak dijual langsung.
+  final int priceIdr;
+
   const PlanProduct({
     required this.productId,
     required this.planCode,
     required this.durationMonths,
     this.bonusMonths = 0,
+    this.priceIdr = 0,
   });
 
   /// Masa aktif yang didapat: durasi dasar + bonus promo.
@@ -68,6 +72,7 @@ class PlanProduct {
     planCode: json['plan_code']?.toString() ?? '',
     durationMonths: (json['duration_months'] as num?)?.toInt() ?? 1,
     bonusMonths: (json['bonus_months'] as num?)?.toInt() ?? 0,
+    priceIdr: (json['price_idr'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -149,3 +154,128 @@ const Map<String, String> featureLabels = {
   'REPORT_PROFIT_LOSS': 'Laporan laba-rugi',
   'KARYAWAN_PERFORMANCE': 'Performa karyawan',
 };
+
+/// Rekening tujuan transfer manual.
+class BankAccount {
+  final String bank;
+  final String number;
+  final String name;
+
+  const BankAccount({
+    required this.bank,
+    required this.number,
+    required this.name,
+  });
+
+  factory BankAccount.fromJson(Map<String, dynamic> json) => BankAccount(
+    bank: json['bank']?.toString() ?? '',
+    number: json['number']?.toString() ?? '',
+    name: json['name']?.toString() ?? '',
+  );
+}
+
+/// Metode pembayaran langsung yang aktif di server.
+class PaymentOptions {
+  final bool midtransEnabled;
+  final bool manualEnabled;
+  final List<BankAccount> bankAccounts;
+
+  const PaymentOptions({
+    this.midtransEnabled = false,
+    this.manualEnabled = false,
+    this.bankAccounts = const [],
+  });
+
+  factory PaymentOptions.fromJson(Map<String, dynamic> json) => PaymentOptions(
+    midtransEnabled: json['midtrans_enabled'] == true,
+    manualEnabled: json['manual_enabled'] == true,
+    bankAccounts: (json['bank_accounts'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => BankAccount.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+  );
+}
+
+/// Order pembayaran membership lewat Midtrans atau transfer manual.
+class PaymentOrder {
+  final String id;
+  final String outletId;
+  final String productId;
+  final String planCode;
+  final int durationMonths;
+  final int baseAmount;
+  final int uniqueCode;
+  final int amount;
+  final String method; // MIDTRANS, MANUAL
+  final String
+  status; // PENDING, WAITING_REVIEW, PAID, REJECTED, EXPIRED, CANCELLED
+  final String redirectUrl;
+  final String proofUrl;
+  final String rejectReason;
+  final DateTime? expiresAt;
+  final DateTime? createdAt;
+
+  const PaymentOrder({
+    required this.id,
+    required this.outletId,
+    required this.productId,
+    required this.planCode,
+    required this.durationMonths,
+    required this.baseAmount,
+    required this.uniqueCode,
+    required this.amount,
+    required this.method,
+    required this.status,
+    this.redirectUrl = '',
+    this.proofUrl = '',
+    this.rejectReason = '',
+    this.expiresAt,
+    this.createdAt,
+  });
+
+  bool get isManual => method == 'MANUAL';
+  bool get isPending => status == 'PENDING';
+  bool get isWaitingReview => status == 'WAITING_REVIEW';
+  bool get isRejected => status == 'REJECTED';
+  bool get isPaid => status == 'PAID';
+
+  /// Order yang masih perlu tindakan pembeli atau admin.
+  bool get isOpen => isPending || isWaitingReview || isRejected;
+
+  /// Pembeli masih boleh mengunggah bukti (pertama kali atau setelah ditolak).
+  bool get canUploadProof => isManual && (isPending || isRejected);
+
+  String get statusLabel => switch (status) {
+    'PENDING' => isManual ? 'Menunggu transfer' : 'Menunggu pembayaran',
+    'WAITING_REVIEW' => 'Bukti sedang diverifikasi',
+    'PAID' => 'Lunas',
+    'REJECTED' => 'Bukti ditolak',
+    'EXPIRED' => 'Kedaluwarsa',
+    'CANCELLED' => 'Dibatalkan',
+    _ => status,
+  };
+
+  String get methodLabel => isManual ? 'Transfer bank' : 'Midtrans';
+
+  factory PaymentOrder.fromJson(Map<String, dynamic> json) => PaymentOrder(
+    id: json['id']?.toString() ?? '',
+    outletId: json['outlet_id']?.toString() ?? '',
+    productId: json['product_id']?.toString() ?? '',
+    planCode: json['plan_code']?.toString() ?? '',
+    durationMonths: (json['duration_months'] as num?)?.toInt() ?? 0,
+    baseAmount: (json['base_amount'] as num?)?.toInt() ?? 0,
+    uniqueCode: (json['unique_code'] as num?)?.toInt() ?? 0,
+    amount: (json['amount'] as num?)?.toInt() ?? 0,
+    method: json['method']?.toString() ?? '',
+    status: json['status']?.toString() ?? '',
+    redirectUrl: json['redirect_url']?.toString() ?? '',
+    proofUrl: json['proof_url']?.toString() ?? '',
+    rejectReason: json['reject_reason']?.toString() ?? '',
+    expiresAt: DateTime.tryParse(
+      json['expires_at']?.toString() ?? '',
+    )?.toLocal(),
+    createdAt: DateTime.tryParse(
+      json['created_at']?.toString() ?? '',
+    )?.toLocal(),
+  );
+}

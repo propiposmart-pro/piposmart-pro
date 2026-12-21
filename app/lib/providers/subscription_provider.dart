@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../core/events/app_events.dart';
@@ -72,6 +73,177 @@ class SubscriptionProvider with ChangeNotifier {
 
   bool get storeAvailable => _platformKey != null;
 
+  // ---------------------------------------------------------------------
+  // Pembayaran langsung (Midtrans & transfer manual).
+  // Hanya di Android: aturan App Store 3.1.1 mewajibkan IAP di iOS.
+  // ---------------------------------------------------------------------
+
+  PaymentOptions _paymentOptions = const PaymentOptions();
+  List<PaymentOrder> _orders = [];
+
+  PaymentOptions get paymentOptions => _paymentOptions;
+  List<PaymentOrder> get orders => _orders;
+  List<PaymentOrder> get openOrders => _orders.where((o) => o.isOpen).toList();
+
+  static bool get directPaymentPlatform => !kIsWeb && Platform.isAndroid;
+
+  bool get midtransAvailable =>
+      directPaymentPlatform && _paymentOptions.midtransEnabled;
+  bool get manualAvailable =>
+      directPaymentPlatform && _paymentOptions.manualEnabled;
+  bool get directAvailable => midtransAvailable || manualAvailable;
+
+  Future<void> _loadPaymentOptions() async {
+    if (!directPaymentPlatform) return;
+    final res = await ApiClient.get(
+      '/subscriptions/payment-options',
+      token: AuthStorage.token,
+    );
+    final data = jsonDecode(res.body);
+    if (res.statusCode == 200 && data['status'] == true) {
+      _paymentOptions = PaymentOptions.fromJson(
+        Map<String, dynamic>.from(data['data'] ?? {}),
+      );
+    }
+  }
+
+  Future<void> loadOrders(String? outletId) async {
+    if (!directPaymentPlatform) return;
+    final q = outletId == null ? '' : '?outlet_id=$outletId';
+    final res = await ApiClient.get(
+      '/subscriptions/orders$q',
+      token: AuthStorage.token,
+    );
+    final data = jsonDecode(res.body);
+    if (res.statusCode == 200 && data['status'] == true) {
+      final payload = Map<String, dynamic>.from(data['data'] ?? {});
+      _orders = (payload['orders'] as List? ?? const [])
+          .whereType<Map>()
+          .map((e) => PaymentOrder.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      notifyListeners();
+    }
+  }
+
+  /// Buat order `MIDTRANS` atau `MANUAL`. Mengembalikan order atau pesan error.
+  Future<(PaymentOrder?, String)> createOrder({
+    required String outletId,
+    required String productId,
+    required String method,
+  }) async {
+    _isPurchasing = true;
+    notifyListeners();
+    try {
+      final res = await ApiClient.post(
+        '/subscriptions/orders',
+        token: AuthStorage.token,
+        body: {
+          'outlet_id': outletId,
+          'product_id': productId,
+          'method': method,
+        },
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data['status'] == true) {
+        final payload = Map<String, dynamic>.from(data['data'] ?? {});
+        final order = PaymentOrder.fromJson(
+          Map<String, dynamic>.from(payload['order'] ?? {}),
+        );
+        _orders = [order, ..._orders.where((o) => o.id != order.id)];
+        return (order, 'Order dibuat');
+      }
+      return (null, data['message']?.toString() ?? 'Gagal membuat order');
+    } catch (e) {
+      return (null, 'Gagal membuat order: $e');
+    } finally {
+      _isPurchasing = false;
+      notifyListeners();
+    }
+  }
+
+  /// Ambil status terbaru order (server juga menyinkronkan Midtrans).
+  Future<PaymentOrder?> refreshOrder(String orderId, String outletId) async {
+    final res = await ApiClient.get(
+      '/subscriptions/orders/$orderId?outlet_id=$outletId',
+      token: AuthStorage.token,
+    );
+    final data = jsonDecode(res.body);
+    if (res.statusCode != 200 || data['status'] != true) return null;
+    final payload = Map<String, dynamic>.from(data['data'] ?? {});
+    final order = PaymentOrder.fromJson(
+      Map<String, dynamic>.from(payload['order'] ?? {}),
+    );
+    if (payload['access'] is Map) {
+      _access = OutletAccess.fromJson(
+        Map<String, dynamic>.from(payload['access']),
+      );
+    }
+    _replaceOrder(order);
+    if (order.isPaid) await _loadHistory(outletId);
+    notifyListeners();
+    return order;
+  }
+
+  Future<(PaymentOrder?, String)> uploadProof({
+    required PaymentOrder order,
+    required File file,
+    String note = '',
+  }) async {
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse(
+          '${ApiClient.baseUrl}/subscriptions/orders/${order.id}/proof',
+        ),
+      );
+      request.headers['Authorization'] = 'Bearer ${AuthStorage.token}';
+      request.fields['outlet_id'] = order.outletId;
+      if (note.isNotEmpty) request.fields['note'] = note;
+      request.files.add(await http.MultipartFile.fromPath('proof', file.path));
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 60),
+      );
+      final data = jsonDecode(await streamed.stream.bytesToString());
+      if (streamed.statusCode == 200 && data['status'] == true) {
+        final updated = PaymentOrder.fromJson(
+          Map<String, dynamic>.from(data['data'] ?? {}),
+        );
+        _replaceOrder(updated);
+        notifyListeners();
+        return (updated, 'Bukti terkirim, menunggu verifikasi admin');
+      }
+      return (null, data['message']?.toString() ?? 'Gagal mengunggah bukti');
+    } catch (e) {
+      return (null, 'Gagal mengunggah bukti: $e');
+    }
+  }
+
+  Future<bool> cancelOrder(PaymentOrder order) async {
+    final res = await ApiClient.post(
+      '/subscriptions/orders/${order.id}/cancel',
+      token: AuthStorage.token,
+      body: {'outlet_id': order.outletId},
+    );
+    final data = jsonDecode(res.body);
+    if (res.statusCode == 200 && data['status'] == true) {
+      _replaceOrder(
+        PaymentOrder.fromJson(Map<String, dynamic>.from(data['data'] ?? {})),
+      );
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  void _replaceOrder(PaymentOrder order) {
+    final i = _orders.indexWhere((o) => o.id == order.id);
+    if (i >= 0) {
+      _orders[i] = order;
+    } else {
+      _orders = [order, ..._orders];
+    }
+  }
+
   Future<void> loadStatus({String? outletId}) async {
     try {
       final q = outletId == null ? '' : '?outlet_id=$outletId';
@@ -102,7 +274,12 @@ class SubscriptionProvider with ChangeNotifier {
     notifyListeners();
     try {
       await loadStatus(outletId: outletId);
-      await Future.wait([_loadPlans(), _loadHistory(outletId)]);
+      await Future.wait([
+        _loadPlans(),
+        _loadHistory(outletId),
+        _loadPaymentOptions(),
+        loadOrders(outletId),
+      ]);
       await _loadStoreProducts();
     } catch (e) {
       _error = 'Gagal memuat paket langganan';
@@ -300,6 +477,7 @@ class SubscriptionProvider with ChangeNotifier {
     _plans = [];
     _history = [];
     _storeProducts = {};
+    _orders = [];
     notifyListeners();
   }
 }

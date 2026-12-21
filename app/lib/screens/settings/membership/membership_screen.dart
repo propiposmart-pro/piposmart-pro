@@ -5,12 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/subscription_model.dart';
 import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/subscription_provider.dart';
+import 'payment_order_screen.dart';
 
 part 'widgets/membership_widgets.dart';
 part 'widgets/membership_plan_stack.dart';
@@ -116,17 +118,128 @@ class _MembershipScreenState extends State<MembershipScreen> {
       if (ok != true || !mounted) return;
     }
 
-    final (outcome, message) = await sub.buy(
+    final storeProduct = sub.storeProduct(product.productId);
+    final method = await _pickMethod(sub, product, storeProduct);
+    if (method == null || !mounted) return;
+
+    if (method == _PayMethod.store) {
+      final (outcome, message) = await sub.buy(
+        outletId: outletId,
+        productId: product.productId,
+      );
+      if (!mounted || outcome == PurchaseOutcome.cancelled) return;
+      CustomToast.show(
+        context,
+        message: message,
+        isError: outcome != PurchaseOutcome.success,
+      );
+      return;
+    }
+
+    final (order, message) = await sub.createOrder(
       outletId: outletId,
       productId: product.productId,
+      method: method == _PayMethod.midtrans ? 'MIDTRANS' : 'MANUAL',
     );
-    if (!mounted || outcome == PurchaseOutcome.cancelled) return;
-    CustomToast.show(
-      context,
-      message: message,
-      isError: outcome != PurchaseOutcome.success,
+    if (!mounted) return;
+    if (order == null) {
+      CustomToast.show(context, message: message, isError: true);
+      return;
+    }
+    await _openOrder(
+      order,
+      plan.nama,
+      launchMidtrans: method == _PayMethod.midtrans,
     );
   }
+
+  /// Pilih metode bayar. iOS selalu IAP (aturan App Store); Android boleh
+  /// Google Play, Midtrans, atau transfer manual bila tersedia.
+  Future<_PayMethod?> _pickMethod(
+    SubscriptionProvider sub,
+    PlanProduct product,
+    StoreProduct? storeProduct,
+  ) async {
+    final direct = product.priceIdr > 0;
+    final options = <_PayMethod>[
+      if (storeProduct != null) _PayMethod.store,
+      if (direct && sub.midtransAvailable) _PayMethod.midtrans,
+      if (direct && sub.manualAvailable) _PayMethod.manual,
+    ];
+    if (options.isEmpty) return null;
+    if (options.length == 1) return options.first;
+
+    final directPrice = _rupiahInt(product.priceIdr);
+    return showModalBottomSheet<_PayMethod>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Pilih metode pembayaran',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+            for (final m in options)
+              ListTile(
+                leading: Icon(switch (m) {
+                  _PayMethod.store => Icons.shop_rounded,
+                  _PayMethod.midtrans => Icons.account_balance_wallet_rounded,
+                  _PayMethod.manual => Icons.account_balance_rounded,
+                }),
+                title: Text(switch (m) {
+                  _PayMethod.store => 'Google Play',
+                  _PayMethod.midtrans => 'QRIS / VA / e-wallet (Midtrans)',
+                  _PayMethod.manual => 'Transfer bank manual',
+                }),
+                subtitle: Text(switch (m) {
+                  _PayMethod.store =>
+                    '${_rupiah(storeProduct!)} · aktif instan',
+                  _PayMethod.midtrans =>
+                    '$directPrice · aktif otomatis setelah bayar',
+                  _PayMethod.manual =>
+                    '$directPrice + kode unik · diverifikasi admin',
+                }),
+                onTap: () => Navigator.pop(ctx, m),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openOrder(
+    PaymentOrder order,
+    String planName, {
+    bool launchMidtrans = false,
+  }) async {
+    if (launchMidtrans && order.redirectUrl.isNotEmpty) {
+      await launchUrl(
+        Uri.parse(order.redirectUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!mounted) return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PaymentOrderScreen(order: order, planName: planName),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  String _rupiahInt(int amount) => NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  ).format(amount);
 
   /// Contoh promo untuk melihat tampilannya. Hanya tampil di build debug;
   /// nanti diganti data promo asli dari server atau toko.
@@ -139,12 +252,21 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 
   /// Harga dalam format Rupiah, misalnya Rp 150.000.
-  String _rupiah(StoreProduct p) =>
-      NumberFormat.currency(
-        locale: 'id_ID',
-        symbol: 'Rp ',
-        decimalDigits: 0,
-      ).format(p.price);
+  String _rupiah(StoreProduct p) => NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  ).format(p.price);
+
+  /// Harga tampil: harga store bila ada, selain itu harga pembayaran langsung.
+  String? _priceLabel(StoreProduct? store, PlanProduct? product) {
+    if (store != null) return _rupiah(store);
+    final sub = context.read<SubscriptionProvider>();
+    if (product != null && product.priceIdr > 0 && sub.directAvailable) {
+      return _rupiahInt(product.priceIdr);
+    }
+    return null;
+  }
 
   StoreProduct? _store(SubscriptionProvider sub, SubscriptionPlan plan, int m) {
     final p = plan.products.where((p) => p.durationMonths == m).firstOrNull;
@@ -200,17 +322,22 @@ class _MembershipScreenState extends State<MembershipScreen> {
         .where((f) => plans.any((p) => p.features.contains(f)))
         .toList();
 
+    final directOk =
+        selectedProduct != null &&
+        selectedProduct.priceIdr > 0 &&
+        sub.directAvailable;
+    final purchasable = selectedStore != null || directOk;
     final String ctaLabel;
     if (!canManage) {
       ctaLabel = 'Tidak punya izin membeli paket';
-    } else if (!sub.storeAvailable) {
-      ctaLabel = 'Pembayaran store belum aktif';
+    } else if (!sub.storeAvailable && !sub.directAvailable) {
+      ctaLabel = 'Pembayaran belum aktif';
     } else if (selected == null) {
       ctaLabel = 'Pilih paket';
     } else if (selectedProduct == null) {
       ctaLabel = 'Pilih durasi yang tersedia';
-    } else if (selectedStore == null) {
-      ctaLabel = 'Belum tersedia di store';
+    } else if (!purchasable) {
+      ctaLabel = 'Belum tersedia untuk dibeli';
     } else if (isCurrentPlan) {
       ctaLabel = 'Perpanjang ${selected.nama}';
     } else {
@@ -220,7 +347,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
         canManage &&
         selected != null &&
         selectedProduct != null &&
-        selectedStore != null &&
+        purchasable &&
         !sub.isPurchasing;
 
     return Scaffold(
@@ -238,9 +365,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
       bottomNavigationBar: plans.isEmpty || selected == null
           ? null
           : _CheckoutBar(
-              priceLabel: selectedStore == null
-                  ? null
-                  : _rupiah(selectedStore),
+              priceLabel: _priceLabel(selectedStore, selectedProduct),
               months: _months,
               bonusMonths: selectedProduct?.bonusMonths ?? 0,
               label: ctaLabel,
@@ -253,6 +378,36 @@ class _MembershipScreenState extends State<MembershipScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            for (final o in sub.openOrders)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    leading: Icon(
+                      o.isRejected
+                          ? Icons.error_rounded
+                          : Icons.hourglass_top_rounded,
+                      color: o.isRejected ? Colors.red : Colors.orange,
+                    ),
+                    title: Text('${o.methodLabel} · ${_rupiahInt(o.amount)}'),
+                    subtitle: Text(o.statusLabel),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openOrder(
+                      o,
+                      plans
+                              .where((p) => p.code == o.planCode)
+                              .firstOrNull
+                              ?.nama ??
+                          o.planCode,
+                    ),
+                  ),
+                ),
+              ),
             if (sub.isLoading && plans.isEmpty)
               const _PaywallSkeleton()
             else if (plans.isEmpty)
@@ -268,9 +423,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 plan: selected,
                 tone: tone,
                 isCurrent: isCurrentPlan,
-                priceLabel: selectedStore == null
-                    ? null
-                    : _rupiah(selectedStore),
+                priceLabel: _priceLabel(selectedStore, selectedProduct),
                 months: _months,
                 bonusMonths: selectedProduct?.bonusMonths ?? 0,
                 featureCount: selected.features.length,
@@ -287,9 +440,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     _DurationChoice(
                       months: d,
                       bonusMonths: _bonus(selected, d),
-                      price: _store(sub, selected, d) == null
-                          ? null
-                          : _rupiah(_store(sub, selected, d)!),
+                      price: _priceLabel(
+                        _store(sub, selected, d),
+                        selected.products
+                            .where((p) => p.durationMonths == d)
+                            .firstOrNull,
+                      ),
                     ),
                 ],
                 months: _months,
@@ -324,3 +480,5 @@ class _MembershipScreenState extends State<MembershipScreen> {
     );
   }
 }
+
+enum _PayMethod { store, midtrans, manual }

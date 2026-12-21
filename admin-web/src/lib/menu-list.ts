@@ -66,6 +66,7 @@ export const adminMenus: MenuGroup[] = [
     group: "Keuangan & Pendapatan",
     items: [
       { label: "Membership Outlet", href: "/memberships",  icon: ShieldCheck, module: "subscriptions" },
+      { label: "Verifikasi Pembayaran", href: "/payment-orders", icon: ShieldCheck, module: "subscriptions" },
       { label: "Paket Membership",  href: "/plans",        icon: Package,     module: "packages" },
       { label: "QRIS Nobu Finance", href: "/nobu-finance", icon: Wallet2,     module: "finance" },
     ],

@@ -77,6 +77,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.Plan{},
 		&model.PlanProduct{},
 		&model.SubscriptionPurchase{},
+		&model.PaymentOrder{},
 		&model.OutletHistoryNama{}, // Riwayat perubahan nama outlet
 		&model.Role{},
 		&model.DataMigration{},

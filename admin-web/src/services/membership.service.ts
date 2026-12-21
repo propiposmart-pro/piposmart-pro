@@ -28,6 +28,7 @@ export interface PlanProduct {
   plan_code: string;
   duration_months: number;
   bonus_months?: number;
+  price_idr?: number;
   is_active: boolean;
 }
 
@@ -65,6 +66,36 @@ export interface SubscriptionPurchase {
   period_start: string;
   period_end: string;
   actor: string;
+  created_at: string;
+}
+
+export type PaymentOrderStatus =
+  | "PENDING"
+  | "WAITING_REVIEW"
+  | "PAID"
+  | "REJECTED"
+  | "EXPIRED"
+  | "CANCELLED";
+
+export interface PaymentOrderRow {
+  id: string;
+  outlet_id: string;
+  outlet_nama: string;
+  owner_user_id: number;
+  product_id: string;
+  plan_code: string;
+  duration_months: number;
+  base_amount: number;
+  unique_code: number;
+  amount: number;
+  method: "MIDTRANS" | "MANUAL";
+  status: PaymentOrderStatus;
+  proof_url?: string;
+  proof_note?: string;
+  reject_reason?: string;
+  reviewed_by?: string;
+  expires_at: string;
+  paid_at?: string | null;
   created_at: string;
 }
 
@@ -123,6 +154,32 @@ export const membershipService = {
     const res = await api.put<ApiResponse<Plan>>(
       `/subscriptions/plans/${encodeURIComponent(code)}`,
       body,
+    );
+    return res.data;
+  },
+  setProductPrice: async (productId: string, priceIdr: number) => {
+    const res = await api.patch<ApiResponse<null>>(
+      `/subscriptions/products/${encodeURIComponent(productId)}`,
+      { price_idr: priceIdr },
+    );
+    return res.data;
+  },
+  listOrders: async (query: string) => {
+    const res = await api.get<
+      ApiResponse<{ data: PaymentOrderRow[]; total: number; page: number; limit: number }>
+    >(`/subscriptions/orders?${query}`);
+    return res.data.data;
+  },
+  approveOrder: async (id: string) => {
+    const res = await api.post<ApiResponse<PaymentOrderRow>>(
+      `/subscriptions/orders/${encodeURIComponent(id)}/approve`,
+    );
+    return res.data;
+  },
+  rejectOrder: async (id: string, reason: string) => {
+    const res = await api.post<ApiResponse<PaymentOrderRow>>(
+      `/subscriptions/orders/${encodeURIComponent(id)}/reject`,
+      { reason },
     );
     return res.data;
   },
