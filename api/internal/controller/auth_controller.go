@@ -625,6 +625,33 @@ func (ctrl *AuthController) UpdateProfile(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Profil berhasil diperbarui", nil)
 }
 
+// UploadProfilePhoto menyimpan foto owner yang sudah dikompres server.
+func (ctrl *AuthController) UploadProfilePhoto(c *gin.Context) {
+	actorID, _ := c.Get("actor_id")
+	actorType, _ := c.Get("actor_type")
+	if actorType != "user" {
+		utils.ErrorResponse(c, http.StatusForbidden, "Hanya Owner yang dapat mengubah foto profil")
+		return
+	}
+	file, err := c.FormFile("foto")
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Foto profil wajib diisi")
+		return
+	}
+	path, err := utils.SaveCompressedImage(file, utils.ImageUploadOptions{
+		SubFolder: "profiles", Prefix: "owner", MaxWidth: 720, Quality: 78, Format: "webp",
+	})
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := ctrl.authService.UpdateProfileOwner(actorID.(string), map[string]interface{}{"usr_foto": path}); err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal menyimpan foto profil")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Foto profil berhasil diperbarui", gin.H{"foto": path})
+}
+
 // --- LOGIN ADMIN ---
 func (ctrl *AuthController) LoginAdmin(c *gin.Context) {
 	var req struct {
