@@ -703,6 +703,8 @@ class TransactionModel {
     'details': items.map((e) => e.toJson()).toList(),
     'optional_items': optionalItems,
     'parfum_nama': parfum?.nama,
+    'rak_nama': rakNama,
+    'payment_method': paymentMethod?.name,
   };
 }
 

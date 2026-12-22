@@ -477,60 +477,85 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
     required bool canDelete,
   }) {
     final unit = TransactionProvider.displayUnit(product.unit);
+    final hasDuration = product.duration > 0 && product.durationUnit.isNotEmpty;
     return Container(
-      padding: EdgeInsets.fromLTRB(10, 10, canDelete ? 6 : 14, 10),
+      padding: EdgeInsets.fromLTRB(14, 14, canDelete ? 8 : 14, 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F6F9),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFD9DEE7), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1F2A44).withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 36,
-            height: 36,
-            padding: const EdgeInsets.all(6),
+            width: 60,
+            height: 60,
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
+              color: const Color(0xFFF5F6F8),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFEEF0F4)),
             ),
-            child: LayananIconImage(path: product.iconPath, size: 18),
+            child: LayananIconImage(
+              path: product.iconPath,
+              size: 40,
+              placeholderColor: AppPalette.primary,
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: AppFont.w700,
-                    color: AppPalette.ink,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: AppFont.w800,
+                          color: AppPalette.ink,
+                        ),
+                      ),
+                    ),
+                    if (hasDuration) ...[
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 13,
+                        color: AppPalette.muted,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${product.duration} ${product.durationUnit}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 10),
                 Text(
                   '${CurrencyFormatter.formatToRupiah(product.price)} / $unit',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: AppFont.w800,
                     color: AppPalette.primary,
                   ),
                 ),
-                if (product.duration > 0 &&
-                    product.durationUnit.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    '${product.duration} ${product.durationUnit}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: AppFont.w600,
-                      color: AppPalette.muted,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -542,7 +567,7 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                 padding: EdgeInsets.all(6),
                 child: Icon(
                   Icons.delete_outline_rounded,
-                  size: 18,
+                  size: 20,
                   color: AppPalette.muted,
                 ),
               ),

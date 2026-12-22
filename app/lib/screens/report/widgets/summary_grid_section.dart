@@ -123,17 +123,6 @@ class SummaryGridSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 3),
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            'Perubahan dibandingkan periode sebelumnya',
-            style: TextStyle(
-              color: _muted,
-              fontSize: 10.5,
-              fontWeight: AppFont.w500,
-            ),
-          ),
-        ),
         const SizedBox(height: 14),
         _BalanceHero(
           profit: canReadSummary ? (summary?.profitLoss ?? 0) : 0,
@@ -589,18 +578,6 @@ class _BalanceHero extends StatelessWidget {
               ],
             ],
           ),
-          if (!isLocked)
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
-              child: Text(
-                'dibandingkan kemarin',
-                style: TextStyle(
-                  color: SummaryGridSection._muted,
-                  fontSize: 11,
-                  fontWeight: AppFont.w500,
-                ),
-              ),
-            ),
           const SizedBox(height: 6),
           Text(
             profitText,

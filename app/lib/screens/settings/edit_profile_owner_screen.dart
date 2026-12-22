@@ -209,59 +209,84 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
                                 ? null
                                 : _pickOwnerPhoto,
                             borderRadius: BorderRadius.circular(52),
-                            child: Container(
-                              width: 104,
-                              height: 104,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFD9DEE7),
-                                  width: 1.5,
-                                ),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x14000000),
-                                    blurRadius: 10,
-                                    offset: Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: _pendingPhotoFile != null
-                                  ? ClipOval(
-                                      child: Image.file(
-                                        _pendingPhotoFile!,
-                                        width: 104,
-                                        height: 104,
-                                        fit: BoxFit.cover,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 104,
+                                  height: 104,
+                                  decoration: BoxDecoration(
+                                    color: AppPalette.primarySoft,
+                                    shape: BoxShape.circle,
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x14000000),
+                                        blurRadius: 10,
+                                        offset: Offset(0, 4),
                                       ),
-                                    )
-                                  : _photoPath != null && _photoPath!.isNotEmpty
-                                  ? ClipOval(
-                                      child: AppCachedNetworkImage(
-                                        imageUrl: ApiClient.resolveUploadUrl(
-                                          _photoPath,
-                                        ),
-                                        width: 104,
-                                        height: 104,
-                                        fit: BoxFit.cover,
-                                        memCacheWidth: 208,
-                                        memCacheHeight: 208,
-                                        maxWidthDiskCache: 208,
-                                        maxHeightDiskCache: 208,
-                                        errorWidget: const Icon(
-                                          Icons.camera_alt_rounded,
-                                          size: 34,
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: _pendingPhotoFile != null
+                                      ? ClipOval(
+                                          child: Image.file(
+                                            _pendingPhotoFile!,
+                                            width: 104,
+                                            height: 104,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        )
+                                      : _photoPath != null &&
+                                            _photoPath!.isNotEmpty
+                                      ? ClipOval(
+                                          child: AppCachedNetworkImage(
+                                            imageUrl:
+                                                ApiClient.resolveUploadUrl(
+                                                  _photoPath,
+                                                ),
+                                            width: 104,
+                                            height: 104,
+                                            fit: BoxFit.cover,
+                                            memCacheWidth: 208,
+                                            memCacheHeight: 208,
+                                            maxWidthDiskCache: 208,
+                                            maxHeightDiskCache: 208,
+                                            errorWidget: const Icon(
+                                              Icons.person_rounded,
+                                              size: 48,
+                                              color: AppPalette.primary,
+                                            ),
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.person_rounded,
+                                          size: 48,
                                           color: AppPalette.primary,
                                         ),
+                                ),
+                                if (isEditMode)
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 2,
+                                    child: Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: AppPalette.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white,
+                                          width: 2,
+                                        ),
                                       ),
-                                    )
-                                  : const Icon(
-                                      Icons.camera_alt_rounded,
-                                      size: 34,
-                                      color: AppPalette.primary,
+                                      child: const Icon(
+                                        Icons.camera_alt_rounded,
+                                        size: 15,
+                                        color: Colors.white,
+                                      ),
                                     ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
@@ -422,7 +447,7 @@ class _EditProfileOwnerScreenState extends State<EditProfileOwnerScreen> {
                                     }
                                   }
                           : () {
-                              Navigator.pushReplacement(
+                              Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => const EditProfileOwnerScreen(

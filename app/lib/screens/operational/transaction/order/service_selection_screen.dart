@@ -292,30 +292,28 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                             Flexible(
                               child: Align(
                                 alignment: Alignment.topRight,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.schedule_rounded,
-                                        size: 13,
-                                        color: AppPalette.muted,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          '${product.duration} ${product.durationUnit}'
-                                          '${minOrder != null ? '  ·  Min ${_fmtQty(minOrder)} $unit' : ''}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            color: AppPalette.muted,
-                                          ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.schedule_rounded,
+                                      size: 13,
+                                      color: AppPalette.muted,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        '${product.duration} ${product.durationUnit}'
+                                        '${minOrder != null ? '  ·  Min ${_fmtQty(minOrder)} $unit' : ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: AppPalette.muted,
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),

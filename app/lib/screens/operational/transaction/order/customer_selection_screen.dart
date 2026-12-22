@@ -79,52 +79,42 @@ class _CustomerSelectionScreenState extends State<CustomerSelectionScreen> {
             ),
           ),
 
-          if (_searchQuery.trim().isEmpty)
-            Expanded(
-              child: customerProvider.isLoading && !customerProvider.hasLoaded
-                  ? const CustomerListSkeleton()
-                  : customerProvider.errorMessage != null &&
-                        !customerProvider.hasLoaded
-                  ? ReportErrorView(
-                      message: customerProvider.errorMessage!,
-                      onRetry: customerProvider.fetchCustomers,
-                      color: AppPalette.primary,
-                    )
-                  : filteredCustomers.isEmpty
-                  ? const EmptyStateWidget(
-                      imagePath: MascotAssets.emptyPelanggan,
-                      imageWidth: 200,
-                      message: "Customer tidak ditemukan",
-                    )
-                  : Column(
-                      children: [
-                        if (customerProvider.isLoading)
-                          const LinearProgressIndicator(
-                            minHeight: 2,
-                            color: AppPalette.primary,
-                            backgroundColor: AppPalette.primaryPale,
-                          ),
-                        Expanded(
-                          child: RefreshIndicator(
-                            color: AppPalette.primary,
-                            onRefresh: customerProvider.fetchCustomers,
-                            child: ListView.builder(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                              itemCount: filteredCustomers.length,
-                              itemBuilder: (context, index) {
-                                final customer = filteredCustomers[index];
-                                return _buildCustomerCard(
-                                  customer,
-                                  trxProvider,
-                                );
-                              },
-                            ),
+          Expanded(
+            child: customerProvider.isLoading
+                ? const CustomerListSkeleton()
+                : customerProvider.errorMessage != null &&
+                      !customerProvider.hasLoaded
+                ? ReportErrorView(
+                    message: customerProvider.errorMessage!,
+                    onRetry: customerProvider.fetchCustomers,
+                    color: AppPalette.primary,
+                  )
+                : filteredCustomers.isEmpty
+                ? const EmptyStateWidget(
+                    imagePath: MascotAssets.emptyPelanggan,
+                    imageWidth: 200,
+                    message: "Customer tidak ditemukan",
+                  )
+                : Column(
+                    children: [
+                      Expanded(
+                        child: RefreshIndicator(
+                          color: AppPalette.primary,
+                          onRefresh: customerProvider.fetchCustomers,
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                            itemCount: filteredCustomers.length,
+                            itemBuilder: (context, index) {
+                              final customer = filteredCustomers[index];
+                              return _buildCustomerCard(customer, trxProvider);
+                            },
                           ),
                         ),
-                      ],
-                    ),
-            ),
+                      ),
+                    ],
+                  ),
+          ),
         ],
       ),
       // Tombol Tambah Customer Baru

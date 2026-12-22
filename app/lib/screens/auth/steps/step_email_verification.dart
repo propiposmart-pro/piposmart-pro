@@ -41,6 +41,79 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
     super.dispose();
   }
 
+  /// Kirim kode lewat WA. Kalau belum ada nomor WA yang terverifikasi,
+  /// minta nomornya dulu, lalu verifikasi lewat endpoint yang sama dengan langkah WA.
+  Future<void> _sendViaWhatsApp() async {
+    final provider = context.read<RegisterProvider>();
+    if (provider.phoneVerificationToken == null) {
+      final number = await _askWhatsAppNumber();
+      if (number == null || !mounted) return;
+      setState(() {
+        _busy = true;
+        _error = null;
+      });
+      try {
+        final res = await ApiClient.post(
+          '/auth/register/send-otp',
+          body: {'usr_nohp': number},
+        );
+        final data = jsonDecode(res.body) as Map<String, dynamic>;
+        final token = data['data']?['verification_token'];
+        if (!mounted) return;
+        if (res.statusCode != 200 || token is! String || token.isEmpty) {
+          setState(() {
+            _busy = false;
+            _error =
+                data['message']?.toString() ??
+                'Nomor WhatsApp belum aktif atau tidak valid.';
+          });
+          return;
+        }
+        provider.phoneVerificationToken = token;
+        setState(() => _busy = false);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _error = 'Gagal memeriksa nomor WhatsApp. Coba lagi.';
+        });
+        return;
+      }
+    }
+    await _submit(verify: false, channel: 'whatsapp');
+  }
+
+  Future<String?> _askWhatsAppNumber() {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Nomor WhatsApp'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(hintText: 'Contoh: 081234567890'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppPalette.primary),
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.isEmpty) return;
+              Navigator.pop(ctx, value);
+            },
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
   Future<void> _submit({required bool verify, String channel = 'email'}) async {
     if (_busy) return;
     final provider = context.read<RegisterProvider>();
@@ -207,18 +280,18 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                         : 'Kirim ulang kode',
                   ),
                 ),
-                if (context.read<RegisterProvider>().phoneVerificationToken !=
-                    null)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppPalette.primary,
-                    ),
-                    icon: const Icon(Icons.chat_outlined, size: 18),
-                    onPressed: _busy || _remaining > 0
-                        ? null
-                        : () => _submit(verify: false, channel: 'whatsapp'),
-                    label: const Text('Kirim kode lewat WhatsApp'),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.primary,
                   ),
+                  icon: Image.asset(
+                    'assets/icons/wa_icon_kecil.webp',
+                    width: 18,
+                    height: 18,
+                  ),
+                  onPressed: _busy || _remaining > 0 ? null : _sendViaWhatsApp,
+                  label: const Text('Kirim kode lewat WhatsApp'),
+                ),
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: AppPalette.primary,

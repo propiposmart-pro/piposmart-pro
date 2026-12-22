@@ -2,6 +2,7 @@ import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
+import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
@@ -269,12 +270,7 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
         ),
-        title: const AppAssetImage(
-          'assets/asset_piposmartPro/logos/logo_piposmart_pro_wordmark.webp',
-          width: 150,
-          height: 42,
-          fit: BoxFit.contain,
-        ),
+        title: const HeaderBrandLogo(),
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,

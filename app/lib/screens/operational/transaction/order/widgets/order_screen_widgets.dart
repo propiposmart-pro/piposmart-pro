@@ -341,7 +341,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
             ? () => _handleQuickRemove(trxProvider, product)
             : () => _handleQuickAdd(trxProvider, category, product),
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
@@ -368,14 +368,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFEEF0F4)),
                 ),
-                child: Image.asset(
-                  product.iconPath,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Icon(
-                    Icons.local_laundry_service_rounded,
-                    color: AppPalette.primary,
-                  ),
-                ),
+                child: _buildItemImage(product.iconPath),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -445,17 +438,6 @@ extension _OrderScreenWidgets on _OrderScreenState {
                         color: AppPalette.primary,
                       ),
                     ),
-                    if (product.minimalOrder != null &&
-                        product.minimalOrder! > 0) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'Min. order ${TransactionProvider.formatServiceQty(product.minimalOrder!)} $unit',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

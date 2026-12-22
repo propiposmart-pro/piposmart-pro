@@ -133,9 +133,38 @@ class NotaDigitalInvoice extends StatelessWidget {
         : 'BELUM LUNAS';
     final statusBayarColor = isLunas ? const Color(0xFF15803D) : _red;
 
-    final logoUrl = (nota?.cnLogo.isNotEmpty ?? false)
+    final logoUrl =
+        ((nota?.cnLogo.isNotEmpty ?? false) && (nota?.cnSettLogo ?? true))
         ? ApiClient.resolveImageVariantUrl(nota!.cnLogo, width: 240)
         : null;
+
+    final parfumNama =
+        (snapshot['parfum_nama'] ?? snapshot['nama_parfum'] ?? '')
+            .toString()
+            .trim();
+    final jemputBiaya = _d(snapshot['jemput_biaya']);
+    final jemputAlamat = (snapshot['jemput_alamat'] ?? '').toString().trim();
+    final antarBiaya = _d(snapshot['antar_biaya']);
+    final rakNama = (snapshot['rak_nama'] ?? '').toString().trim();
+    final metodeBayar = (snapshot['payment_method'] ?? '').toString().trim();
+    final rounding = _d(snapshot['tr_rounding']);
+    final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
+    final washedItems =
+        (snapshot['optional_items'] ?? snapshot['items'] ?? []) is List
+        ? ((snapshot['optional_items'] ?? snapshot['items']) as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .where((e) => (e['name'] ?? '').toString().trim().isNotEmpty)
+              .toList()
+        : <Map<String, dynamic>>[];
+    final washedGroups = <String, List<Map<String, dynamic>>>{};
+    for (final item in washedItems) {
+      final svc = (item['service_name'] ?? '').toString().trim();
+      washedGroups.putIfAbsent(svc, () => []).add(item);
+    }
+    final catatan = (snapshot['catatan'] ?? snapshot['notes'] ?? '')
+        .toString()
+        .trim();
 
     final syarat = (nota?.cnFooterNota ?? '').trim();
     final showQr = (nota?.cnSettQr ?? true) && trxCode != '-';
@@ -255,7 +284,48 @@ class NotaDigitalInvoice extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+
+              // ── Detail layanan: parfum, jemput, antar, catatan ──
+              if (parfumNama.isNotEmpty ||
+                  rakNama.isNotEmpty ||
+                  metodeBayar.isNotEmpty ||
+                  jemputBiaya > 0 ||
+                  jemputAlamat.isNotEmpty ||
+                  antarBiaya > 0 ||
+                  antarAlamat.isNotEmpty ||
+                  catatan.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _grey,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (parfumNama.isNotEmpty)
+                        _kv('Jenis parfum', parfumNama, labelW: 84),
+                      if (rakNama.isNotEmpty) _kv('Rak', rakNama, labelW: 84),
+                      if (metodeBayar.isNotEmpty)
+                        _kv('Metode bayar', metodeBayar, labelW: 84),
+                      if (jemputBiaya > 0 || jemputAlamat.isNotEmpty) ...[
+                        _kv('Jemput', 'Rp. ${_rp(jemputBiaya)}', labelW: 84),
+                        if (jemputAlamat.isNotEmpty)
+                          _kv('Alamat jemput', jemputAlamat, labelW: 84),
+                      ],
+                      if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
+                        _kv('Antar', 'Rp. ${_rp(antarBiaya)}', labelW: 84),
+                        if (antarAlamat.isNotEmpty)
+                          _kv('Alamat antar', antarAlamat, labelW: 84),
+                      ],
+                      if (catatan.isNotEmpty)
+                        _kv('Catatan', catatan, labelW: 84),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 14),
 
               // ── Tabel layanan ──
               Container(
@@ -307,6 +377,64 @@ class NotaDigitalInvoice extends StatelessWidget {
                 ),
               const SizedBox(height: 16),
 
+              // ── Item yang dicuci (per item, dikelompokkan per layanan) ──
+              if (washedItems.isNotEmpty) ...[
+                const Text(
+                  'Item yang dicuci',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                for (final group in washedGroups.entries) ...[
+                  if (group.key.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 2),
+                      child: Text(
+                        group.key,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: _muted,
+                        ),
+                      ),
+                    ),
+                  for (final item in group.value)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: Color(0xFFEEF0F4)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item['name'].toString(),
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                color: _ink,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${_qty(_d(item['qty']))} pcs',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: _ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 14),
+              ],
+
               // ── Syarat + ringkasan ──
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,9 +465,10 @@ class NotaDigitalInvoice extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _box(const Color(0xFFDCFCE7), [
-                          if (jemputAntar > 0)
-                            _money('Jemput/Antar', jemputAntar),
+                          if (jemputBiaya > 0) _money('Jemput', jemputBiaya),
+                          if (antarBiaya > 0) _money('Antar', antarBiaya),
                           _money('Diskon', discount),
+                          if (rounding != 0) _money('Pembulatan', rounding),
                           _money('Total', grandTotal, bold: true),
                         ]),
                         const SizedBox(height: 12),
@@ -377,8 +506,8 @@ class NotaDigitalInvoice extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         _box(const Color(0xFFF1F2F4), [
-                          _money('Jumlah Dibayar', dibayar),
-                          _money('Sisa Pembayaran', sisa),
+                          _money('Total Bayar', dibayar),
+                          _money('Sisa Bayar', sisa),
                           _money('Kembalian', kembalian),
                         ]),
                       ],

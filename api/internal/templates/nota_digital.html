@@ -450,6 +450,10 @@
                     <div class="label">Rak</div>
                     <div class="value" id="rakName">-</div>
                 </div>
+                <div class="info-item" id="metodeItem" style="display:none">
+                    <div class="label">Metode bayar</div>
+                    <div class="value" id="metodeName">-</div>
+                </div>
                 <div class="info-item info-wide" id="catatanItem" style="display:none">
                     <div class="label">Catatan</div>
                     <div class="value" id="catatanText">-</div>
@@ -513,8 +517,12 @@
                     <span>DP dibayar</span>
                     <span class="amount" id="dpAmt">-</span>
                 </div>
+                <div class="total-row" id="totalBayarRow" style="display:none">
+                    <span>Total Bayar</span>
+                    <span class="amount" id="totalBayarAmt">-</span>
+                </div>
                 <div class="total-row sisa" id="sisaRow" style="display:none">
-                    <span>Sisa bayar</span>
+                    <span>Sisa Bayar</span>
                     <span class="amount" id="sisaAmt">-</span>
                 </div>
             </section>
@@ -783,12 +791,23 @@
             }
         }
 
+        function resolveLogoUrl(path) {
+            const value = String(path || '').trim();
+            if (!value) return '';
+            if (/^https?:\/\//.test(value)) return value;
+            const origin = window.location.origin;
+            if (value.startsWith('/')) return origin + value;
+            if (value.startsWith('uploads/')) return origin + '/' + value;
+            return origin + '/uploads/' + value;
+        }
+
         function renderNota(trx, config, id) {
             // Header outlet
             const outletLogoWrap = document.getElementById('outletLogoWrap');
             const outletLogo = document.getElementById('outletLogo');
-            if (config?.cn_sett_logo && config?.cn_logo) {
-                outletLogo.src = config.cn_logo;
+            const logoSrc = resolveLogoUrl(config?.cn_logo);
+            if (config?.cn_sett_logo !== false && logoSrc) {
+                outletLogo.src = logoSrc;
                 outletLogoWrap.style.display = 'block';
             } else {
                 outletLogo.removeAttribute('src');
@@ -839,6 +858,11 @@
             if (rakNama) {
                 document.getElementById('rakName').textContent = rakNama;
                 document.getElementById('rakItem').style.display = '';
+            }
+            const metodeBayar = (trx.metode_pembayaran ?? '').toString().trim();
+            if (metodeBayar) {
+                document.getElementById('metodeName').textContent = metodeBayar;
+                document.getElementById('metodeItem').style.display = '';
             }
             const catatan = (trx.catatan ?? '').toString().trim();
             if (catatan) {
@@ -933,6 +957,9 @@
                 const sign = rounding > 0 ? '+' : '-';
                 document.getElementById('roundingAmt').textContent = sign + ' ' + fmt(Math.abs(rounding));
             }
+
+            show('totalBayarRow');
+            document.getElementById('totalBayarAmt').textContent = fmt(total - sisa);
 
             if (isLunas) {
                 if (cash > 0) { show('cashRow'); document.getElementById('cashAmt').textContent = fmt(cash); }
