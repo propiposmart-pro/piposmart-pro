@@ -457,6 +457,15 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 months: selectedProduct?.durationMonths ?? _months,
                 bonusMonths: selectedProduct?.bonusMonths ?? 0,
               ),
+              const SizedBox(height: 14),
+              _FeatureList(
+                // Kunci per paket: ganti paket = kartu kembali terlipat.
+                key: ValueKey('benefit-${selected.code}'),
+                plan: selected,
+                tone: tone,
+                allFeatures: allFeatures,
+                highlight: _feature,
+              ),
               const SizedBox(height: 22),
               const _SectionTitle('Pilih durasi'),
               const SizedBox(height: 10),
@@ -486,15 +495,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 months: _months,
                 tone: tone,
                 onPick: (m) => setState(() => _months = m),
-              ),
-              const SizedBox(height: 22),
-              _SectionTitle('Yang kamu dapat di ${selected.nama}'),
-              const SizedBox(height: 10),
-              _FeatureList(
-                plan: selected,
-                tone: tone,
-                allFeatures: allFeatures,
-                highlight: _feature,
               ),
               const SizedBox(height: 16),
               _TrustRow(

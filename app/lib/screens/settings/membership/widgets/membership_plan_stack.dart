@@ -448,13 +448,16 @@ class _DurationList extends StatelessWidget {
 }
 
 /// Daftar fitur paket dalam kartu putih: centang untuk yang termasuk, gembok untuk yang belum.
-class _FeatureList extends StatelessWidget {
+/// Kartu "Benefit" yang bisa dilipat. Terlipat: dua benefit pertama dan
+/// tautan "Lihat Detail". Terbuka langsung bila datang dari fitur terkunci.
+class _FeatureList extends StatefulWidget {
   final SubscriptionPlan plan;
   final int tone;
   final List<String> allFeatures;
   final String? highlight;
 
   const _FeatureList({
+    super.key,
     required this.plan,
     required this.tone,
     required this.allFeatures,
@@ -462,66 +465,123 @@ class _FeatureList extends StatelessWidget {
   });
 
   @override
+  State<_FeatureList> createState() => _FeatureListState();
+}
+
+class _FeatureListState extends State<_FeatureList> {
+  late bool _open = widget.highlight != null;
+
+  static const _collapsedCount = 2;
+  static const _red = Color(0xFFDC2626);
+
+  @override
   Widget build(BuildContext context) {
+    final plan = widget.plan;
     final included = plan.features.toSet();
-    final accent = _toneAccent(tone);
+    final accent = _toneAccent(widget.tone);
     final pegawai = plan.maxPegawai == 0
         ? 'Pegawai tanpa batas'
         : 'Hingga ${plan.maxPegawai} pegawai';
+    // Yang termasuk paket di atas, yang belum di bawah.
     final rows = [
       (pegawai, true, false),
-      for (final f in allFeatures)
-        (featureLabels[f] ?? f, included.contains(f), f == highlight),
+      for (final f in widget.allFeatures.where(included.contains))
+        (featureLabels[f] ?? f, true, f == widget.highlight),
+      for (final f in widget.allFeatures.where((f) => !included.contains(f)))
+        (featureLabels[f] ?? f, false, f == widget.highlight),
     ];
+    final visible = _open ? rows : rows.take(_collapsedCount).toList();
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _kLine),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 52, color: _kLine),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          InkWell(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+            onTap: () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
               child: Row(
                 children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: rows[i].$2 ? accent : const Color(0xFFF1F2F4),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      rows[i].$2
-                          ? Icons.check_rounded
-                          : Icons.lock_outline_rounded,
-                      size: 15,
-                      color: rows[i].$2
-                          ? _onAccent(tone)
-                          : const Color(0xFF9AA0A8),
+                  const Expanded(
+                    child: Text(
+                      'Benefit',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w800,
+                        color: _kInk,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      rows[i].$1,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: rows[i].$3 ? AppFont.w800 : AppFont.w600,
-                        color: rows[i].$2 ? _kInk : const Color(0xFF9AA0A8),
-                      ),
+                  AnimatedRotation(
+                    turns: _open ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: _kInk,
                     ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.topCenter,
+            child: Column(
+              children: [
+                for (final r in visible)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 5, 16, 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          r.$2 ? Icons.check_rounded : Icons.close_rounded,
+                          size: 18,
+                          color: r.$2 ? _kGreen : _red,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            r.$1,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.3,
+                              fontWeight: r.$3 ? AppFont.w800 : AppFont.w500,
+                              color: r.$2 ? _kInk : _kMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (!_open && rows.length > _collapsedCount)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: InkWell(
+                onTap: () => setState(() => _open = true),
+                child: Text(
+                  'Lihat Detail',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: AppFont.w800,
+                    color: accent,
+                  ),
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: 12),
         ],
       ),
     );
