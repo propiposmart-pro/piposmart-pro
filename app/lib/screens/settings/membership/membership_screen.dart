@@ -198,6 +198,27 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final total = product.durationMonths + product.bonusMonths;
     final switching =
         access != null && access.isActive && access.planCode != plan.code;
+    UpgradeQuote? quote;
+    if (switching) {
+      quote = await sub.upgradeQuote(outletId, product.productId);
+      if (!mounted) return;
+      if (quote?.downgrade == true) {
+        CustomToast.show(
+          context,
+          message:
+              'Paket ${access.planNama} masih aktif sampai '
+              '${access.expiresAt == null ? '-' : _dateFmt.format(access.expiresAt!)}. '
+              'Paket ${plan.nama} bisa dibeli setelah itu.',
+          isError: true,
+        );
+        return;
+      }
+    }
+    final extraDays = quote?.extraDays ?? 0;
+    var estimatedEnd = _estimatedEnd(access, plan, total);
+    if (extraDays > 0) {
+      estimatedEnd = estimatedEnd.add(Duration(days: extraDays));
+    }
 
     final method = await showModalBottomSheet<_PayMethod>(
       context: context,
@@ -207,14 +228,21 @@ class _MembershipScreenState extends State<MembershipScreen> {
         planName: plan.nama,
         months: product.durationMonths,
         bonusMonths: product.bonusMonths,
-        estimatedEnd: _estimatedEnd(access, plan, total),
+        estimatedEnd: estimatedEnd,
         dateFmt: _dateFmt,
-        switchWarning: switching
-            ? 'Paket ${access.planNama} aktif sampai '
-                  '${access.expiresAt == null ? '-' : _dateFmt.format(access.expiresAt!)}. '
-                  'Beralih ke ${plan.nama} menghitung masa aktif mulai hari ini, '
-                  'dan sisa paket lama tidak dipindahkan.'
-            : null,
+        upgradeNote: !switching
+            ? null
+            : quote == null
+            ? 'Sisa paket ${access.planNama} dikonversi jadi hari tambahan '
+                  '${plan.nama} saat pembayaran berhasil.'
+            : extraDays > 0
+            ? 'Sisa ${quote.remainingDays} hari paket ${access.planNama} '
+                  'dikonversi jadi +$extraDays hari ${plan.nama}. '
+                  'Masa aktif baru dihitung mulai hari ini.'
+            : 'Masa aktif ${plan.nama} dihitung mulai hari ini. Sisa paket '
+                  '${access.planNama} berasal dari masa gratis/bonus, jadi '
+                  'tidak dikonversi.',
+        extraDays: extraDays,
         options: options,
         storeName: Platform.isIOS ? 'App Store' : 'Google Play',
       ),

@@ -126,6 +126,24 @@ class SubscriptionProvider with ChangeNotifier {
     }
   }
 
+  /// Pratinjau hari tambahan dari sisa paket lama bila membeli [productId].
+  /// Null kalau gagal dimuat (checkout tetap jalan tanpa pratinjau).
+  Future<UpgradeQuote?> upgradeQuote(String outletId, String productId) async {
+    try {
+      final res = await ApiClient.get(
+        '/subscriptions/upgrade-quote?outlet_id=$outletId&product_id=$productId',
+        token: AuthStorage.token,
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode != 200 || data['status'] != true) return null;
+      return UpgradeQuote.fromJson(
+        Map<String, dynamic>.from(data['data'] ?? {}),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Buat order `DUITKU` atau `MANUAL`. Mengembalikan order atau pesan error.
   Future<(PaymentOrder?, String)> createOrder({
     required String outletId,

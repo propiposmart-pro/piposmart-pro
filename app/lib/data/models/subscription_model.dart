@@ -292,3 +292,30 @@ class PaymentOrder {
     )?.toLocal(),
   );
 }
+
+/// Pratinjau konversi sisa paket lama saat pindah paket (dihitung server).
+class UpgradeQuote {
+  final String? fromPlan;
+  final String toPlan;
+  final int remainingDays;
+  final int extraDays;
+  final bool downgrade;
+
+  const UpgradeQuote({
+    this.fromPlan,
+    required this.toPlan,
+    required this.remainingDays,
+    required this.extraDays,
+    required this.downgrade,
+  });
+
+  factory UpgradeQuote.fromJson(Map<String, dynamic> j) => UpgradeQuote(
+    fromPlan: (j['from_plan'] as String?)?.isEmpty ?? true
+        ? null
+        : j['from_plan'] as String,
+    toPlan: j['to_plan']?.toString() ?? '',
+    remainingDays: (j['remaining_days'] as num?)?.toInt() ?? 0,
+    extraDays: (j['extra_days'] as num?)?.toInt() ?? 0,
+    downgrade: j['downgrade'] == true,
+  );
+}

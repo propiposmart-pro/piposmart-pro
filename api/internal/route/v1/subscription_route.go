@@ -23,6 +23,7 @@ func RegisterSubscriptionRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 
 		// Pembayaran langsung: Duitku & transfer manual (Android / web).
 		sub.GET("/payment-options", ctrl.PaymentOptions)
+		sub.GET("/upgrade-quote", middleware.AuthPermission("membership", "read"), ctrl.UpgradeQuote)
 		sub.GET("/orders", middleware.AuthPermission("membership", "read"), ctrl.ListOrders)
 		sub.GET("/orders/:id", middleware.AuthPermission("membership", "read"), ctrl.GetOrder)
 		sub.POST("/orders", middleware.AuthPermission("membership", "update"), ctrl.CreateOrder)

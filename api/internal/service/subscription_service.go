@@ -280,8 +280,8 @@ func (s *SubscriptionService) AdminGrant(outletID, planCode string, months int, 
 }
 
 // grant menghitung periode & menyimpan ledger + outlet dalam satu transaksi.
-// Plan sama → diperpanjang dari tanggal habis. Plan beda → mulai sekarang
-// (sisa masa plan lama tidak dikonversi; app wajib memberi peringatan).
+// Plan sama → diperpanjang dari tanggal habis. Plan beda → mulai sekarang,
+// dan sisa paket lama dikonversi jadi hari tambahan (lihat upgradeQuoteTx).
 func (s *SubscriptionService) grant(outletID string, p *model.SubscriptionPurchase) error {
 	if err := s.db.Transaction(func(tx *gorm.DB) error {
 		return s.grantTx(tx, outletID, p)
@@ -303,13 +303,24 @@ func (s *SubscriptionService) grantTx(tx *gorm.DB, outletID string, p *model.Sub
 	}
 	now := s.now()
 	start := now
+	extraDays := 0
 	if outlet.PlanCode != nil && *outlet.PlanCode == p.PlanCode &&
 		outlet.PlanExpiresAt != nil && outlet.PlanExpiresAt.After(now) {
 		start = *outlet.PlanExpiresAt
+	} else {
+		// Plan beda: sisa paket lama dikonversi jadi hari tambahan (upgrade).
+		q, err := s.upgradeQuoteTx(tx, outlet, p.PlanCode, p.ProductID, now)
+		if err != nil {
+			return err
+		}
+		if !q.Downgrade {
+			extraDays = q.ExtraDays
+		}
 	}
 	p.OutletID = outletID
 	p.PeriodStart = start
-	p.PeriodEnd = start.AddDate(0, p.DurationMonths, 0)
+	p.ConvertedDays = extraDays
+	p.PeriodEnd = start.AddDate(0, p.DurationMonths, extraDays)
 
 	if err := tx.Create(p).Error; err != nil {
 		return err

@@ -1,6 +1,6 @@
 part of '../membership_screen.dart';
 
-/// Lembar checkout: ringkasan pembelian, peringatan ganti paket, dan pilihan
+/// Lembar checkout: ringkasan pembelian, info konversi upgrade, dan pilihan
 /// metode bayar beserta harganya. Mengembalikan metode yang dipilih.
 class _CheckoutSheet extends StatefulWidget {
   final String planName;
@@ -8,7 +8,8 @@ class _CheckoutSheet extends StatefulWidget {
   final int bonusMonths;
   final DateTime estimatedEnd;
   final DateFormat dateFmt;
-  final String? switchWarning;
+  final String? upgradeNote;
+  final int extraDays;
   final List<_PayOption> options;
   final String storeName;
 
@@ -18,7 +19,8 @@ class _CheckoutSheet extends StatefulWidget {
     required this.bonusMonths,
     required this.estimatedEnd,
     required this.dateFmt,
-    required this.switchWarning,
+    required this.upgradeNote,
+    this.extraDays = 0,
     required this.options,
     required this.storeName,
   });
@@ -103,6 +105,11 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                           ? '${widget.months} bulan + ${widget.bonusMonths} bonus'
                           : '${widget.months} bulan',
                     ),
+                    if (widget.extraDays > 0)
+                      _summaryRow(
+                        'Dari sisa paket lama',
+                        '+${widget.extraDays} hari',
+                      ),
                     _summaryRow(
                       'Aktif sampai',
                       '± ${widget.dateFmt.format(widget.estimatedEnd)}',
@@ -110,26 +117,26 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   ],
                 ),
               ),
-              if (widget.switchWarning != null) ...[
+              if (widget.upgradeNote != null) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppPalette.warning.withValues(alpha: 0.1),
+                    color: AppPalette.success.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Icon(
-                        Icons.swap_horiz_rounded,
-                        color: AppPalette.warning,
+                        Icons.upgrade_rounded,
+                        color: AppPalette.success,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          widget.switchWarning!,
+                          widget.upgradeNote!,
                           style: const TextStyle(
                             fontSize: 12.5,
                             height: 1.35,
