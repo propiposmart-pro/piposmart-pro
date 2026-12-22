@@ -7,7 +7,6 @@ on:
       - "api/**"
       - "deploy/prod/api.compose.yml"
       - ".github/workflows/deploy-api-prod.yml"
-  workflow_dispatch:
 
 concurrency:
   group: deploy-api-prod
@@ -21,6 +20,8 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Prod hanya boleh dari main, apa pun pemicunya.
+    if: github.ref == 'refs/heads/main'
     outputs:
       ready: ${{ steps.c.outputs.ready }}
     steps:
@@ -116,7 +117,7 @@ jobs:
 
       - name: Write .env
         env:
-          DB_DSN: ${{ secrets.DB_DSN }}
+          DB_DSN: ${{ secrets.PROD_DB_DSN }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           SEED_ADMIN_EMAIL: ${{ secrets.PROD_SEED_ADMIN_EMAIL }}
           SEED_ADMIN_PASSWORD: ${{ secrets.PROD_SEED_ADMIN_PASSWORD }}
