@@ -39,6 +39,12 @@ func NewSubscriptionServiceWith(db *gorm.DB, v PurchaseVerifier, now func() time
 	return &SubscriptionService{db: db, verifier: v, now: now}
 }
 
+// WithDuitku mengganti client Duitku (dipakai test end-to-end).
+func (s *SubscriptionService) WithDuitku(c *duitku.Client) *SubscriptionService {
+	s.duitku = c
+	return s
+}
+
 // OutletAccess adalah hasil evaluasi akses outlet saat ini.
 type OutletAccess struct {
 	OutletID    string     `json:"outlet_id"`

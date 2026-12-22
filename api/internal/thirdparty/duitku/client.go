@@ -58,6 +58,37 @@ func NewFromEnv() *Client {
 	}
 }
 
+// Config untuk membuat Client tanpa env, mis. di test end-to-end dengan
+// server Duitku tiruan. URL kosong memakai endpoint sandbox.
+type Config struct {
+	MerchantCode string
+	APIKey       string
+	CallbackURL  string
+	ReturnURL    string
+	InvoiceURL   string
+	StatusURL    string
+}
+
+func New(cfg Config) *Client {
+	c := &Client{
+		merchantCode: cfg.MerchantCode,
+		apiKey:       cfg.APIKey,
+		callbackURL:  cfg.CallbackURL,
+		returnURL:    cfg.ReturnURL,
+		invoiceURL:   cfg.InvoiceURL,
+		statusURL:    cfg.StatusURL,
+		http:         &http.Client{Timeout: 20 * time.Second},
+		now:          time.Now,
+	}
+	if c.invoiceURL == "" {
+		c.invoiceURL = "https://api-sandbox.duitku.com/api/merchant/createInvoice"
+	}
+	if c.statusURL == "" {
+		c.statusURL = "https://sandbox.duitku.com/webapi/api/merchant/transactionStatus"
+	}
+	return c
+}
+
 func (c *Client) Configured() bool {
 	return c != nil && c.merchantCode != "" && c.apiKey != "" && c.callbackURL != ""
 }
