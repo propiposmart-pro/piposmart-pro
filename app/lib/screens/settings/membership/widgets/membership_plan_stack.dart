@@ -5,11 +5,15 @@ class _DurationChoice {
   final int months;
   final int bonusMonths;
   final String? price;
+  final String? perMonth;
+  final int savingPercent;
 
   const _DurationChoice({
     required this.months,
     required this.bonusMonths,
     this.price,
+    this.perMonth,
+    this.savingPercent = 0,
   });
 }
 
@@ -63,12 +67,14 @@ class _SectionTitle extends StatelessWidget {
 class _PlanTabs extends StatelessWidget {
   final List<SubscriptionPlan> plans;
   final int selectedIndex;
+  final String? currentCode;
   final ValueChanged<int> onTap;
 
   const _PlanTabs({
     required this.plans,
     required this.selectedIndex,
     required this.onTap,
+    this.currentCode,
   });
 
   @override
@@ -96,16 +102,30 @@ class _PlanTabs extends StatelessWidget {
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
-                    plans[i].nama.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 13,
-                      letterSpacing: 0.4,
-                      fontWeight: AppFont.w800,
-                      color: i == selectedIndex
-                          ? _onAccent(i)
-                          : _kMuted,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        plans[i].nama.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 13,
+                          letterSpacing: 0.4,
+                          fontWeight: AppFont.w800,
+                          color: i == selectedIndex ? _onAccent(i) : _kMuted,
+                        ),
+                      ),
+                      if (plans[i].code == currentCode) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i == selectedIndex ? Colors.white : _kGreen,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -122,156 +142,127 @@ class _PlanHeroCard extends StatelessWidget {
   final int tone;
   final bool isCurrent;
   final String? priceLabel;
+  final String? pricePrefix;
   final int months;
   final int bonusMonths;
-  final int featureCount;
-  final int durationCount;
-  final String? promoLabel;
-  final String? originalPrice;
 
   const _PlanHeroCard({
-    this.promoLabel,
-    this.originalPrice,
     required this.plan,
     required this.tone,
     required this.isCurrent,
     required this.priceLabel,
     required this.months,
     required this.bonusMonths,
-    required this.featureCount,
-    required this.durationCount,
+    this.pricePrefix,
   });
 
   @override
   Widget build(BuildContext context) {
     final fg = _onAccent(tone);
     final muted = fg.withValues(alpha: 0.85);
+    final pegawai = plan.maxPegawai == 0
+        ? 'Pegawai tanpa batas'
+        : 'Hingga ${plan.maxPegawai} pegawai';
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
         children: [
-          Positioned(right: -44, top: -44, child: _decorCircle(170)),
-          Positioned(right: 26, bottom: -58, child: _decorCircle(120)),
           Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-      decoration: BoxDecoration(
-        gradient: _toneGradient(tone),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: _toneAccent(tone).withValues(alpha: 0.28),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: fg.withValues(alpha: 0.22),
-                  shape: BoxShape.circle,
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: _toneGradient(tone),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: fg.withValues(alpha: 0.22),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.workspace_premium_rounded,
+                        color: fg,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        plan.nama,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: AppFont.w800,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                    if (isCurrent)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: fg.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          'Paket kamu',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: AppFont.w800,
+                            color: fg,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                child: Icon(
-                  Icons.workspace_premium_rounded,
-                  color: fg,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  plan.nama,
+                if (plan.deskripsi.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    plan.deskripsi,
+                    style: TextStyle(fontSize: 13, height: 1.35, color: muted),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                if (pricePrefix != null && priceLabel != null)
+                  Text(
+                    pricePrefix!,
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                Text(
+                  priceLabel ?? 'Harga belum tersedia',
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 28,
                     fontWeight: AppFont.w800,
                     color: fg,
                   ),
                 ),
-              ),
-              if (isCurrent)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: fg.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'Aktif',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: AppFont.w800,
-                      color: fg,
-                    ),
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  '$months bulan${bonusMonths > 0 ? ' + $bonusMonths bulan bonus' : ''} · $pegawai',
+                  style: TextStyle(fontSize: 13, color: muted),
                 ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (promoLabel != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: fg.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                promoLabel!,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: AppFont.w800,
-                  letterSpacing: 0.4,
-                  color: fg,
-                ),
-              ),
+              ],
             ),
-            const SizedBox(height: 8),
-          ],
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 10,
-            children: [
-              Text(
-                priceLabel ?? 'Harga belum tersedia',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: AppFont.w800,
-                  color: fg,
-                ),
-              ),
-              if (originalPrice != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    originalPrice!,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFont.w600,
-                      decoration: TextDecoration.lineThrough,
-                      decorationColor: muted,
-                      color: muted,
-                    ),
-                  ),
-                ),
-            ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            '$months bulan${bonusMonths > 0 ? '  +$bonusMonths bulan bonus' : ''}',
-            style: TextStyle(fontSize: 13, color: muted),
+          Positioned(
+            right: -44,
+            top: -44,
+            child: IgnorePointer(child: _decorCircle(170)),
           ),
-        ],
-      ),
-    ),
+          Positioned(
+            right: 26,
+            bottom: -58,
+            child: IgnorePointer(child: _decorCircle(120)),
+          ),
         ],
       ),
     );
@@ -288,15 +279,15 @@ Widget _decorCircle(double size) => Container(
   ),
 );
 
-/// Pilihan durasi dalam kotak-kotak berukuran sama, tiga per baris.
-class _DurationGrid extends StatelessWidget {
-  final List<_DurationChoice> durations;
+/// Pilihan durasi sebagai daftar: total bulan, harga per bulan, dan hemat.
+class _DurationList extends StatelessWidget {
+  final List<_DurationChoice> choices;
   final int months;
   final int tone;
   final ValueChanged<int> onPick;
 
-  const _DurationGrid({
-    required this.durations,
+  const _DurationList({
+    required this.choices,
     required this.months,
     required this.tone,
     required this.onPick,
@@ -304,77 +295,103 @@ class _DurationGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 3,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 0.78,
-      children: [for (final d in durations) _tile(d)],
+    return Column(
+      children: [
+        for (final c in choices)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: _tile(c)),
+      ],
     );
   }
 
-  Widget _tile(_DurationChoice d) {
-    final on = d.months == months;
+  Widget _tile(_DurationChoice c) {
+    final on = c.months == months;
     final accent = _toneAccent(tone);
-    final fg = on ? _onAccent(tone) : _kInk;
-    return GestureDetector(
-      onTap: () => onPick(d.months),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        decoration: BoxDecoration(
-          color: on ? accent : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? accent : _kLine, width: 1.5),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '${d.months}',
-              style: TextStyle(
-                fontSize: 22,
-                height: 1.1,
-                fontWeight: AppFont.w800,
-                color: fg,
-              ),
+    return Material(
+      color: on ? accent.withValues(alpha: 0.06) : Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => onPick(c.months),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: on ? accent : _kLine,
+              width: on ? 1.8 : 1.2,
             ),
-            Text(
-              'bulan',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: AppFont.w600,
-                color: fg.withValues(alpha: 0.85),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                on
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_off_rounded,
+                color: on ? accent : const Color(0xFFB8BDC5),
+                size: 22,
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              d.price ?? '-',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: AppFont.w700,
-                color: fg,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${c.months} bulan',
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: AppFont.w800,
+                            color: _kInk,
+                          ),
+                        ),
+                        if (c.bonusMonths > 0)
+                          _pill('+${c.bonusMonths} bonus', _kGreen),
+                        if (c.savingPercent > 0)
+                          _pill('Hemat ${c.savingPercent}%', accent),
+                      ],
+                    ),
+                    if (c.perMonth != null) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        '${c.perMonth} / bulan',
+                        style: const TextStyle(fontSize: 12, color: _kMuted),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              d.bonusMonths > 0 ? '+${d.bonusMonths} bonus' : ' ',
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: AppFont.w800,
-                color: on ? fg : _kGreen,
+              const SizedBox(width: 8),
+              Text(
+                c.price ?? 'Belum tersedia',
+                style: TextStyle(
+                  fontSize: c.price == null ? 12 : 15,
+                  fontWeight: c.price == null ? AppFont.w600 : AppFont.w800,
+                  color: c.price == null ? _kMuted : _kInk,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _pill(String text, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 11, fontWeight: AppFont.w800, color: color),
+    ),
+  );
 }
 
 /// Daftar fitur paket dalam kartu putih: centang untuk yang termasuk, gembok untuk yang belum.
@@ -415,22 +432,16 @@ class _FeatureList extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              const Divider(height: 1, indent: 52, color: _kLine),
+            if (i > 0) const Divider(height: 1, indent: 52, color: _kLine),
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 13,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               child: Row(
                 children: [
                   Container(
                     width: 26,
                     height: 26,
                     decoration: BoxDecoration(
-                      color: rows[i].$2
-                          ? accent
-                          : const Color(0xFFF1F2F4),
+                      color: rows[i].$2 ? accent : const Color(0xFFF1F2F4),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -449,9 +460,7 @@ class _FeatureList extends StatelessWidget {
                       rows[i].$1,
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: rows[i].$3
-                            ? AppFont.w800
-                            : AppFont.w600,
+                        fontWeight: rows[i].$3 ? AppFont.w800 : AppFont.w600,
                         color: rows[i].$2 ? _kInk : const Color(0xFF9AA0A8),
                       ),
                     ),

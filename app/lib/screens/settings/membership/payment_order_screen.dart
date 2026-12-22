@@ -1,18 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/theme/app_font.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/api_client.dart';
 import '../../../core/utils/image_picker_helper.dart';
 import '../../../data/models/subscription_model.dart';
 import '../../../providers/subscription_provider.dart';
 import '../../../shared/widgets/custom_toast.dart';
 
+const Color _ink = Color(0xFF17181C);
+const Color _muted = Color(0xFF6B6F76);
+const Color _line = Color(0xFFEEF0F3);
+
 /// Detail order pembayaran membership langsung (Android):
-/// - MANUAL: rekening tujuan, nominal + kode unik, upload bukti transfer.
-/// - DUITKU: buka halaman bayar Duitku, status disinkron saat app aktif lagi.
+/// - MANUAL: transfer ke rekening, unggah bukti, tunggu verifikasi admin.
+/// - DUITKU: bayar di halaman Duitku; status dicek ulang saat app aktif lagi.
 class PaymentOrderScreen extends StatefulWidget {
   final PaymentOrder order;
   final String planName;
@@ -31,6 +39,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
     with WidgetsBindingObserver {
   late PaymentOrder _order = widget.order;
   bool _busy = false;
+  Timer? _ticker;
   final _rupiah = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -42,10 +51,15 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Hitung mundur batas bayar diperbarui tiap menit.
+    _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted && _order.isOpen) setState(() {});
+    });
   }
 
   @override
   void dispose() {
+    _ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -67,17 +81,18 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
       _order.outletId,
     );
     if (!mounted) return;
+    final wasPaid = _order.isPaid;
     setState(() {
       _busy = false;
       if (updated != null) _order = updated;
     });
-    if (updated?.isPaid == true) {
+    if (updated?.isPaid == true && !wasPaid) {
       CustomToast.show(
         context,
         message: 'Pembayaran diterima, membership aktif',
       );
-    } else if (!silent && updated != null) {
-      CustomToast.show(context, message: updated.statusLabel);
+    } else if (!silent && updated != null && updated.isPending) {
+      CustomToast.show(context, message: 'Pembayaran belum diterima');
     }
   }
 
@@ -121,15 +136,20 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Batalkan order?'),
-        content: const Text('Jangan batalkan bila kamu sudah mentransfer.'),
+        content: Text(
+          _order.isManual
+              ? 'Jangan batalkan bila kamu sudah mentransfer. Order yang dibatalkan tidak bisa dipakai lagi.'
+              : 'Jangan batalkan bila kamu sudah membayar. Order yang dibatalkan tidak bisa dipakai lagi.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Kembali'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppPalette.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Batalkan'),
+            child: const Text('Batalkan order'),
           ),
         ],
       ),
@@ -153,6 +173,26 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
     CustomToast.show(context, message: '$label disalin');
   }
 
+  /// Sisa waktu bayar, mis. "23 jam 10 menit".
+  String? _remaining() {
+    final exp = _order.expiresAt;
+    if (exp == null || !_order.isPending) return null;
+    final d = exp.difference(DateTime.now());
+    if (d.isNegative) return 'Waktu bayar habis';
+    final h = d.inHours;
+    final m = d.inMinutes % 60;
+    return h > 0 ? '$h jam $m menit' : '$m menit';
+  }
+
+  /// Langkah aktif: 0 bayar/transfer, 1 unggah bukti, 2 verifikasi, 3 selesai.
+  int get _step {
+    final o = _order;
+    if (o.isPaid) return 3;
+    if (o.isWaitingReview) return 2;
+    if (o.isManual && o.isRejected) return 1;
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final accounts = context
@@ -160,139 +200,186 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
         .paymentOptions
         .bankAccounts;
     final o = _order;
+    final closed = o.status == 'EXPIRED' || o.status == 'CANCELLED';
+
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7F9),
       appBar: AppBar(
-        title: Text(o.isManual ? 'Transfer Bank' : 'Pembayaran Duitku'),
+        title: Text(o.isManual ? 'Transfer Bank' : 'Pembayaran Online'),
+        backgroundColor: const Color(0xFFF6F7F9),
+        surfaceTintColor: Colors.transparent,
+        actions: [
+          if (o.isPending || o.isRejected)
+            PopupMenuButton<String>(
+              onSelected: (v) {
+                if (v == 'cancel') _cancel();
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'cancel', child: Text('Batalkan order')),
+              ],
+            ),
+        ],
+      ),
+      bottomNavigationBar: _BottomActions(
+        busy: _busy,
+        primaryLabel: o.isPaid || closed
+            ? 'Kembali ke Membership'
+            : o.canUploadProof
+            ? (o.isRejected
+                  ? 'Unggah ulang bukti transfer'
+                  : 'Saya sudah transfer, unggah bukti')
+            : !o.isManual && o.isPending
+            ? 'Bayar sekarang'
+            : 'Cek status',
+        primaryIcon: o.isPaid || closed
+            ? Icons.arrow_back_rounded
+            : o.canUploadProof
+            ? Icons.upload_rounded
+            : !o.isManual && o.isPending
+            ? Icons.open_in_new_rounded
+            : Icons.refresh_rounded,
+        onPrimary: o.isPaid || closed
+            ? () => Navigator.pop(context)
+            : o.canUploadProof
+            ? _uploadProof
+            : !o.isManual && o.isPending
+            ? _openDuitku
+            : () => _refresh(),
+        secondaryLabel: !o.isManual && o.isPending
+            ? 'Saya sudah bayar, cek status'
+            : null,
+        onSecondary: () => _refresh(),
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            _StatusBanner(order: o),
-            const SizedBox(height: 16),
-            _Card(
-              children: [
-                _Row('Paket', '${widget.planName} · ${o.durationMonths} bulan'),
-                _Row('No. order', o.id, onCopy: () => _copy(o.id, 'No. order')),
-                if (o.expiresAt != null && o.isPending)
-                  _Row('Bayar sebelum', _dateFmt.format(o.expiresAt!)),
-              ],
+            _AmountCard(
+              order: o,
+              planName: widget.planName,
+              amount: _rupiah.format(o.amount),
+              remaining: _remaining(),
+              onCopy: () => _copy('${o.amount}', 'Nominal'),
             ),
-            const SizedBox(height: 12),
-            if (o.isManual) ...[
-              _Card(
-                children: [
-                  const Text(
-                    'Transfer tepat sebesar',
-                    style: TextStyle(fontSize: 13, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _rupiah.format(o.amount),
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.copy_rounded),
-                        onPressed: () => _copy('${o.amount}', 'Nominal'),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'Termasuk kode unik ${o.uniqueCode} agar pembayaranmu mudah dicocokkan.',
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                ],
-              ),
+            if (o.isRejected) ...[
               const SizedBox(height: 12),
-              for (final a in accounts) ...[
-                _Card(
-                  children: [
-                    Text(
-                      a.bank,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            a.number,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+              _Notice(
+                color: AppPalette.danger,
+                icon: Icons.error_rounded,
+                title: 'Bukti transfer ditolak',
+                text: o.rejectReason.isEmpty
+                    ? 'Periksa nominal dan rekening tujuan, lalu unggah ulang bukti.'
+                    : o.rejectReason,
+              ),
+            ],
+            if (closed) ...[
+              const SizedBox(height: 12),
+              const _Notice(
+                color: _muted,
+                icon: Icons.block_rounded,
+                title: 'Order tidak berlaku lagi',
+                text: 'Buat order baru dari halaman Membership.',
+              ),
+            ],
+            if (!closed) ...[
+              const SizedBox(height: 16),
+              _Steps(
+                current: _step,
+                steps: o.isManual
+                    ? [
+                        (
+                          'Transfer tepat ${_rupiah.format(o.amount)}',
+                          'Ke salah satu rekening di bawah. Kode unik ${o.uniqueCode} membantu kami mencocokkan pembayaranmu.',
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.copy_rounded),
-                          onPressed: () => _copy(a.number, 'No. rekening'),
+                        (
+                          'Unggah bukti transfer',
+                          'Foto atau screenshot bukti dari aplikasi bank.',
+                        ),
+                        (
+                          'Diverifikasi admin',
+                          'Biasanya selesai di jam kerja. Kamu akan dapat notifikasi.',
+                        ),
+                      ]
+                    : const [
+                        (
+                          'Bayar di halaman Duitku',
+                          'Pilih QRIS, Virtual Account, atau e-wallet.',
+                        ),
+                        (
+                          'Kembali ke aplikasi',
+                          'Status dicek otomatis saat kamu kembali.',
+                        ),
+                        (
+                          'Membership aktif',
+                          'Langsung setelah pembayaran diterima.',
                         ),
                       ],
-                    ),
-                    Text(
-                      'a.n. ${a.name}',
-                      style: const TextStyle(color: Colors.black54),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (o.proofUrl.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    ApiClient.resolveUploadUrl(o.proofUrl),
-                    height: 220,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ],
+            if (o.isManual && !closed && !o.isPaid) ...[
+              const SizedBox(height: 16),
+              const _Heading('Rekening tujuan'),
+              const SizedBox(height: 8),
+              if (accounts.isEmpty)
+                const _Notice(
+                  color: AppPalette.warning,
+                  icon: Icons.info_outline_rounded,
+                  title: 'Rekening belum tersedia',
+                  text: 'Hubungi admin Piposmart sebelum mentransfer.',
+                )
+              else
+                for (final a in accounts) ...[
+                  _BankCard(
+                    account: a,
+                    onCopy: () => _copy(a.number, 'No. rekening'),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                ],
             ],
-            const SizedBox(height: 20),
-            if (o.canUploadProof)
-              FilledButton.icon(
-                onPressed: _busy ? null : _uploadProof,
-                icon: const Icon(Icons.upload_rounded),
-                label: Text(
-                  o.isRejected
-                      ? 'Unggah ulang bukti transfer'
-                      : 'Unggah bukti transfer',
-                ),
-              ),
-            if (!o.isManual && o.isPending) ...[
-              FilledButton.icon(
-                onPressed: _busy ? null : _openDuitku,
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: const Text('Bayar sekarang'),
-              ),
+            if (o.proofUrl.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const _Heading('Bukti transfer'),
               const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: _busy ? null : () => _refresh(),
-                child: const Text('Saya sudah bayar, cek status'),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.network(
+                  ApiClient.resolveUploadUrl(o.proofUrl),
+                  height: 220,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
             ],
-            if (o.isPending || o.isRejected) ...[
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _busy ? null : _cancel,
-                child: const Text('Batalkan order'),
+            const SizedBox(height: 16),
+            const _Heading('Detail order'),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _line),
               ),
-            ],
-            if (_busy)
-              const Padding(
-                padding: EdgeInsets.only(top: 16),
-                child: Center(child: CircularProgressIndicator()),
+              child: Column(
+                children: [
+                  _DetailRow(
+                    'Paket',
+                    '${widget.planName} · ${o.durationMonths} bulan',
+                  ),
+                  _DetailRow('Metode', o.methodLabel),
+                  _DetailRow(
+                    'No. order',
+                    o.id,
+                    onCopy: () => _copy(o.id, 'No. order'),
+                  ),
+                  if (o.createdAt != null)
+                    _DetailRow('Dibuat', _dateFmt.format(o.createdAt!)),
+                  if (o.expiresAt != null && o.isPending)
+                    _DetailRow('Bayar sebelum', _dateFmt.format(o.expiresAt!)),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -300,65 +387,276 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
   }
 }
 
-class _StatusBanner extends StatelessWidget {
+/// Kartu atas: status, nominal besar, dan sisa waktu bayar.
+class _AmountCard extends StatelessWidget {
   final PaymentOrder order;
-  const _StatusBanner({required this.order});
+  final String planName;
+  final String amount;
+  final String? remaining;
+  final VoidCallback onCopy;
+
+  const _AmountCard({
+    required this.order,
+    required this.planName,
+    required this.amount,
+    required this.remaining,
+    required this.onCopy,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon, detail) = switch (order.status) {
-      'PAID' => (
-        Colors.green,
-        Icons.check_circle_rounded,
-        'Membership outlet sudah aktif.',
-      ),
-      'WAITING_REVIEW' => (
-        Colors.orange,
-        Icons.hourglass_top_rounded,
-        'Admin sedang memeriksa bukti transfer. Biasanya selesai di jam kerja.',
-      ),
-      'REJECTED' => (
-        Colors.red,
-        Icons.error_rounded,
-        order.rejectReason.isEmpty
-            ? 'Silakan unggah ulang bukti.'
-            : order.rejectReason,
-      ),
-      'EXPIRED' || 'CANCELLED' => (
-        Colors.grey,
-        Icons.block_rounded,
-        'Order ini sudah tidak berlaku. Buat order baru dari halaman Membership.',
-      ),
-      _ => (
-        Colors.blue,
-        Icons.info_rounded,
-        order.isManual
-            ? 'Transfer sesuai nominal, lalu unggah bukti transfer.'
-            : 'Selesaikan pembayaran di halaman Duitku.',
-      ),
+    final (Color color, IconData icon) = switch (order.status) {
+      'PAID' => (AppPalette.success, Icons.check_circle_rounded),
+      'WAITING_REVIEW' => (AppPalette.info, Icons.manage_search_rounded),
+      'REJECTED' => (AppPalette.danger, Icons.error_rounded),
+      'EXPIRED' || 'CANCELLED' => (_muted, Icons.block_rounded),
+      _ => (AppPalette.warning, Icons.schedule_rounded),
     };
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  order.isPaid ? 'Lunas · membership aktif' : order.statusLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: AppFont.w800,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            order.isManual ? 'Total transfer' : 'Total pembayaran',
+            style: const TextStyle(fontSize: 12.5, color: _muted),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  amount,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: AppFont.w900,
+                    color: _ink,
+                  ),
+                ),
+              ),
+              if (order.isManual && order.isOpen)
+                TextButton.icon(
+                  onPressed: onCopy,
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Salin'),
+                ),
+            ],
+          ),
+          Text(
+            '$planName · ${order.durationMonths} bulan',
+            style: const TextStyle(fontSize: 13, color: _muted),
+          ),
+          if (remaining != null) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(
+                  Icons.timer_outlined,
+                  size: 16,
+                  color: AppPalette.warning,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Bayar dalam $remaining',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.warning,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Langkah bernomor; langkah yang sudah lewat dicentang.
+class _Steps extends StatelessWidget {
+  final int current;
+  final List<(String, String)> steps;
+
+  const _Steps({required this.current, required this.steps});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _line),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _dot(i),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          steps[i].$1,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: AppFont.w800,
+                            color: i <= current ? _ink : _muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          steps[i].$2,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            height: 1.35,
+                            color: _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dot(int i) {
+    final done = i < current;
+    final active = i == current;
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done
+            ? AppPalette.success
+            : active
+            ? AppPalette.primary
+            : const Color(0xFFF1F2F4),
+      ),
+      child: done
+          ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+          : Text(
+              '${i + 1}',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: AppFont.w800,
+                color: active ? Colors.white : _muted,
+              ),
+            ),
+    );
+  }
+}
+
+/// Singkatan bank untuk avatar, mis. "BCA" atau "MANDIRI" → "MAND".
+String _bankInitials(String bank) {
+  final word = bank.trim().split(RegExp(r'\s+')).first;
+  return word.length > 4 ? word.substring(0, 4) : word;
+}
+
+class _BankCard extends StatelessWidget {
+  final BankAccount account;
+  final VoidCallback onCopy;
+
+  const _BankCard({required this.account, required this.onCopy});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _line),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color),
+          Container(
+            width: 42,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppPalette.primarySoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              _bankInitials(account.bank),
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: AppFont.w900,
+                color: AppPalette.primary,
+              ),
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  order.statusLabel,
-                  style: TextStyle(fontWeight: FontWeight.w700, color: color),
+                  account.bank,
+                  style: const TextStyle(fontSize: 12, color: _muted),
                 ),
-                const SizedBox(height: 2),
-                Text(detail, style: const TextStyle(fontSize: 13)),
+                Text(
+                  account.number,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    letterSpacing: 0.5,
+                    fontWeight: AppFont.w800,
+                    color: _ink,
+                  ),
+                ),
+                Text(
+                  'a.n. ${account.name}',
+                  style: const TextStyle(fontSize: 12, color: _muted),
+                ),
               ],
             ),
+          ),
+          TextButton.icon(
+            onPressed: onCopy,
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Salin'),
           ),
         ],
       ),
@@ -366,55 +664,178 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-class _Card extends StatelessWidget {
-  final List<Widget> children;
-  const _Card({required this.children});
+class _Notice extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _Notice({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: color.withValues(alpha: 0.1),
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: const Color(0xFFE6E8EC)),
     ),
-    child: Column(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
+      children: [
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(fontWeight: AppFont.w800, color: color),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.35,
+                  color: _ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }
 
-class _Row extends StatelessWidget {
+class _Heading extends StatelessWidget {
+  final String text;
+  const _Heading(this.text);
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: const TextStyle(fontSize: 15, fontWeight: AppFont.w800, color: _ink),
+  );
+}
+
+class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
   final VoidCallback? onCopy;
-  const _Row(this.label, this.value, {this.onCopy});
+  const _DetailRow(this.label, this.value, {this.onCopy});
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+    padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
         SizedBox(
-          width: 110,
+          width: 104,
           child: Text(
             label,
-            style: const TextStyle(color: Colors.black54, fontSize: 13),
+            style: const TextStyle(color: _muted, fontSize: 13),
           ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: AppFont.w700,
+              color: _ink,
+            ),
           ),
         ),
         if (onCopy != null)
           InkWell(
             onTap: onCopy,
-            child: const Icon(Icons.copy_rounded, size: 16),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.copy_rounded, size: 16, color: _muted),
+            ),
           ),
       ],
     ),
   );
+}
+
+class _BottomActions extends StatelessWidget {
+  final bool busy;
+  final String primaryLabel;
+  final IconData primaryIcon;
+  final VoidCallback onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback onSecondary;
+
+  const _BottomActions({
+    required this.busy,
+    required this.primaryLabel,
+    required this.primaryIcon,
+    required this.onPrimary,
+    required this.secondaryLabel,
+    required this.onSecondary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: _line)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 50,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppPalette.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: busy ? null : onPrimary,
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(primaryIcon, size: 20),
+                label: Text(
+                  primaryLabel,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ),
+            ),
+            if (secondaryLabel != null) ...[
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: busy ? null : onSecondary,
+                child: Text(secondaryLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
