@@ -35,14 +35,31 @@ class CustomerDetailReportScreen extends StatefulWidget {
       _CustomerDetailReportScreenState();
 }
 
-class _CustomerMonthlyActivityCard extends StatelessWidget {
+class _CustomerMonthlyActivityCard extends StatefulWidget {
   final int active;
   final int inactive;
+  final int male;
+  final int female;
+  final List<TopCustomerItem> activeCustomers;
+  final List<TopCustomerItem> inactiveCustomers;
 
   const _CustomerMonthlyActivityCard({
     required this.active,
     required this.inactive,
+    required this.male,
+    required this.female,
+    required this.activeCustomers,
+    required this.inactiveCustomers,
   });
+
+  @override
+  State<_CustomerMonthlyActivityCard> createState() =>
+      _CustomerMonthlyActivityCardState();
+}
+
+class _CustomerMonthlyActivityCardState
+    extends State<_CustomerMonthlyActivityCard> {
+  bool _showActive = true;
 
   @override
   Widget build(BuildContext context) {
@@ -62,76 +79,210 @@ class _CustomerMonthlyActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Aktivitas Pelanggan Bulan Ini',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: AppFont.w800,
-              color: crInk,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Perbandingan pelanggan yang sudah dan belum bertransaksi.',
-            style: TextStyle(fontSize: 12, color: crMuted),
-          ),
-          const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(
-                child: _activityItem(
-                  'Sudah transaksi',
-                  active,
-                  const Color(0xFF16A34A),
-                  const Color(0xFFDCFCE7),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.people_alt_outlined,
+                  color: AppPalette.primary,
+                  size: 22,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _activityItem(
-                  'Belum transaksi',
-                  inactive,
-                  const Color(0xFFDC2626),
-                  const Color(0xFFFEE2E2),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pelanggan Bulan Ini',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: AppFont.w800,
+                        color: crInk,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Pantau aktivitas pelanggan',
+                      style: TextStyle(fontSize: 12, color: crMuted),
+                    ),
+                  ],
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: _tab('Bertransaksi', _showActive)),
+                Expanded(child: _tab('Belum transaksi', !_showActive)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _customerListSection(
+            _showActive ? widget.activeCustomers : widget.inactiveCustomers,
           ),
         ],
       ),
     );
   }
 
-  Widget _activityItem(String label, int count, Color color, Color background) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+  Widget _tab(String label, bool selected) => InkWell(
+    onTap: () => setState(() => _showActive = label == 'Bertransaksi'),
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(14),
+        color: selected ? AppPalette.primary : const Color(0xFFF8F5F2),
+        borderRadius: BorderRadius.circular(11),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$count orang',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: AppFont.w800,
-              color: color,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: AppFont.w700,
+          color: selected ? Colors.white : crMuted,
+        ),
+      ),
+    ),
+  );
+
+  Widget _customerListSection(List<TopCustomerItem> customers) {
+    if (customers.isEmpty) {
+      return Container(
+        height: 76,
+        width: double.infinity,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFEDEFF3)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.inbox_outlined, size: 18, color: crMuted),
+            SizedBox(width: 8),
+            Text(
+              'Belum ada data pelanggan',
+              style: TextStyle(fontSize: 12, color: crMuted),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: AppFont.w600,
-              color: color,
-            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(children: customers.take(5).map(_customerRow).toList());
+  }
+
+  Widget _customerRow(TopCustomerItem customer) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEDEFF3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
           ),
         ],
       ),
-    );
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: AppPalette.primarySoft,
+            child: Text(
+              customer.nama.isEmpty ? '?' : customer.nama[0].toUpperCase(),
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppPalette.primary,
+                fontWeight: AppFont.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  customer.nama,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: AppFont.w800,
+                    color: crInk,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    const Icon(Icons.phone_outlined, size: 12, color: crMuted),
+                    const SizedBox(width: 4),
+                    Text(
+                      customer.noHp,
+                      style: const TextStyle(fontSize: 11, color: crMuted),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${customer.totalOrder} order',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppPalette.primary,
+                    fontWeight: AppFont.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _formatRupiah(customer.totalNominal),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: crInk,
+                  fontWeight: AppFont.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  String _formatRupiah(num value) {
+    final formatted = NumberFormat('#,##0', 'id_ID').format(value);
+    return 'Rp ${formatted.replaceAll(',', '.')}';
   }
 }
 
@@ -157,12 +308,14 @@ class _CustomerDetailReportScreenState
 
   /// Daftar pelanggan bertransaksi (untuk pemilih pelanggan + gender kartu).
   List<TopCustomerItem> _customers = const [];
+  List<TopCustomerItem> _monthlyActiveCustomers = const [];
+  List<TopCustomerItem> _monthlyInactiveCustomers = const [];
   Map<String, String> _genderByName = const {};
 
   @override
   void initState() {
     super.initState();
-    _applyQuick(CustomerQuickRange.today);
+    _applyQuick(CustomerQuickRange.month);
     _scroll.addListener(() {
       if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 160) {
         context.read<LaporanProvider>().loadMoreAllTransactions();
@@ -236,6 +389,7 @@ class _CustomerDetailReportScreenState
         statusPembayaran: _payStatus,
         search: _searchQuery.trim(),
       ),
+      _loadMonthlyCustomerActivity(token),
     ]);
     if (mounted && seq == _loadSeq) {
       final p = context.read<LaporanProvider>();
@@ -248,21 +402,54 @@ class _CustomerDetailReportScreenState
     }
   }
 
+  Future<void> _loadMonthlyCustomerActivity(String token) async {
+    try {
+      final results = await Future.wait([
+        context.read<LaporanProvider>().fetchAllCustomerDetails(
+          token,
+          startDate: _ymd(_startDate),
+          endDate: _ymd(_endDate),
+          activityStatus: 'active',
+        ),
+        context.read<LaporanProvider>().fetchAllCustomerDetails(
+          token,
+          startDate: _ymd(_startDate),
+          endDate: _ymd(_endDate),
+          activityStatus: 'inactive',
+        ),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _monthlyActiveCustomers = results[0];
+        _monthlyInactiveCustomers = results[1];
+      });
+    } catch (_) {}
+  }
+
   Future<void> _loadCustomers() async {
     try {
       final token = context.read<AuthProvider>().token ?? '';
-      final list = await context
-          .read<LaporanProvider>()
-          .fetchAllCustomerDetails(
-            token,
-            startDate: '2000-01-01',
-            endDate: _ymd(DateTime.now()),
-            activityStatus: 'active',
-          );
+      final results = await Future.wait([
+        context.read<LaporanProvider>().fetchAllCustomerDetails(
+          token,
+          startDate: _ymd(_startDate),
+          endDate: _ymd(_endDate),
+          activityStatus: 'active',
+        ),
+        context.read<LaporanProvider>().fetchAllCustomerDetails(
+          token,
+          startDate: _ymd(_startDate),
+          endDate: _ymd(_endDate),
+          activityStatus: 'inactive',
+        ),
+      ]);
+      final list = results[0];
       if (!mounted) return;
       list.sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
       setState(() {
         _customers = list;
+        _monthlyActiveCustomers = results[0];
+        _monthlyInactiveCustomers = results[1];
         _genderByName = {
           for (final c in list) c.nama.toLowerCase(): c.jenisKelamin,
         };
@@ -552,11 +739,6 @@ class _CustomerDetailReportScreenState
               // Saat mencari, diagram dan daftar pelanggan baru disembunyikan
               // supaya hasil pencarian langsung terlihat dan mudah di-scroll.
               if (_searchQuery.trim().isEmpty) ...[
-                CustomerGenderCard(
-                  male: summary?.totalPria ?? 0,
-                  female: summary?.totalWanita ?? 0,
-                  loading: loading,
-                ),
                 if (!loading && summary != null) ...[
                   const SizedBox(height: 16),
                   _CustomerMonthlyActivityCard(
@@ -565,12 +747,10 @@ class _CustomerDetailReportScreenState
                         (summary.totalPelanggan -
                                 summary.totalTransactingCustomers)
                             .clamp(0, summary.totalPelanggan),
-                  ),
-                ],
-                if (!loading && _customer == null) ...[
-                  const SizedBox(height: 16),
-                  CustomerNewListCard(
-                    customers: summary?.newCustomers ?? const [],
+                    male: summary.totalPria,
+                    female: summary.totalWanita,
+                    activeCustomers: _monthlyActiveCustomers,
+                    inactiveCustomers: _monthlyInactiveCustomers,
                   ),
                 ],
               ],

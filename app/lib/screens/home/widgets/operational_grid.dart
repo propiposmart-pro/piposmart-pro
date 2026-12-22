@@ -68,7 +68,7 @@ class OperationalGrid extends StatelessWidget {
       label: 'Membership',
       icon: '$_pp/status/badge_reward.webp',
       route: '/membership',
-      hasAccess: auth.isOwnerOrAdmin,
+      hasAccess: auth.canReadMembership,
       subscriptionExempt: true,
     ),
     _HomeMenu(
@@ -622,10 +622,10 @@ double _menuIconScale(String icon) {
   const scales = {
     'icon_delivery_cart.webp': 0.92,
     'menu_layanan.webp': 0.87,
-    'illustration_employee.webp': 1.03,
-    'illustration_laundry_worker.webp': 1.03,
+    'illustration_employee.webp': 1.45,
+    'illustration_laundry_worker.webp': 1.25,
     'menu_outlet_storefront.webp': 0.86,
-    'icon_coin_withdrawal.webp': 0.89,
+    'icon_coin_withdrawal.webp': 1.0,
     'icon_report_search.webp': 1.03,
     'ic3d_support.webp': 0.76,
     'icon_inventory.webp': 0.91,

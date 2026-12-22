@@ -28,6 +28,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
   final _codeFocus = FocusNode();
   Timer? _timer;
   String? _sentTo;
+  String _sentVia = 'email';
   String? _error;
   int _remaining = 0;
   bool _busy = false;
@@ -40,7 +41,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
     super.dispose();
   }
 
-  Future<void> _submit({required bool verify}) async {
+  Future<void> _submit({required bool verify, String channel = 'email'}) async {
     if (_busy) return;
     final provider = context.read<RegisterProvider>();
     final email = _sentTo ?? provider.emailController.text.trim();
@@ -61,7 +62,14 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
         verify
             ? '/auth/register/verify-email-otp'
             : '/auth/register/send-email-otp',
-        body: {'email': email, if (verify) 'otp_code': _code.text},
+        body: verify
+            ? {'email': email, 'otp_code': _code.text}
+            : {
+                'email': email,
+                'channel': channel,
+                if (channel == 'whatsapp')
+                  'phone_verification_token': provider.phoneVerificationToken,
+              },
       );
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (!mounted) return;
@@ -87,6 +95,7 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
         _timer?.cancel();
         setState(() {
           _sentTo = email;
+          _sentVia = channel;
           _remaining = 30;
         });
         _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -134,6 +143,8 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
               Text(
                 sentTo == null
                     ? 'Masukkan alamat email untuk menerima kode verifikasi.'
+                    : _sentVia == 'whatsapp'
+                    ? 'Masukkan 4 digit kode yang dikirim ke WhatsApp Anda.'
                     : 'Masukkan 4 digit kode yang dikirim ke $sentTo. Periksa folder spam jika kode belum terlihat.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Color(0xFF52647C), height: 1.4),
@@ -196,6 +207,18 @@ class _StepEmailVerificationState extends State<StepEmailVerification> {
                         : 'Kirim ulang kode',
                   ),
                 ),
+                if (context.read<RegisterProvider>().phoneVerificationToken !=
+                    null)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppPalette.primary,
+                    ),
+                    icon: const Icon(Icons.chat_outlined, size: 18),
+                    onPressed: _busy || _remaining > 0
+                        ? null
+                        : () => _submit(verify: false, channel: 'whatsapp'),
+                    label: const Text('Kirim kode lewat WhatsApp'),
+                  ),
                 TextButton(
                   style: TextButton.styleFrom(
                     foregroundColor: AppPalette.primary,

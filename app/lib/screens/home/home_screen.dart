@@ -92,6 +92,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await auth.silentRefreshToken(onlyIfStale: true);
         if (!mounted) return;
       }
+      // Owner: ambil data akun terbaru (termasuk foto) saat beranda dibuka,
+      // supaya avatar di beranda tidak menunggu halaman profil dibuka dulu.
+      if (auth.actorType == 'user') {
+        await auth.getMe();
+        if (!mounted) return;
+      }
       final appProv = context.read<AppProvider>();
       final contentProv = context.read<ContentProvider>();
 

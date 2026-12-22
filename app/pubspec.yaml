@@ -69,11 +69,11 @@ dev_dependencies:
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path_android: "assets/asset_piposmartPro/logos/logo_apk_pro_app.png"
-  image_path_ios: "assets/asset_piposmartPro/logos/logo_apk_pro_app.png"
+  image_path_android: "assets/asset_piposmartPro/logos/logo_apk_pro_app_v3.png"
+  image_path_ios: "assets/asset_piposmartPro/logos/logo_apk_pro_app_v3.png"
   remove_alpha_ios: true
-  adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/asset_piposmartPro/logos/logo_apk_pro_foreground.png"
+  adaptive_icon_background: "#90142E"
+  adaptive_icon_foreground: "assets/asset_piposmartPro/logos/logo_apk_pro_foreground_v3.png"
 
 flutter:
   config:

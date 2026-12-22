@@ -201,7 +201,7 @@ extension ForgotPasswordUi on _ForgotPasswordScreenState {
 
   Future<void> _launchWhatsApp() async {
     final url = Uri.parse(
-      'https://wa.me/6281170030030?text=Halo%20Admin%2C%20saya%20terkendala%20saat%20reset%20password%20Piposmart%20Pro.',
+      'https://wa.me/62811773036?text=Halo%20Admin%2C%20saya%20terkendala%20saat%20reset%20password%20Piposmart%20Pro.',
     );
     if (!await launchUrl(url, mode: LaunchMode.externalApplication) &&
         mounted) {
