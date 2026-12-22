@@ -1,4 +1,5 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -191,8 +192,12 @@ class ImagePickerHelper {
     }
   }
 
-  /// Show dialog to choose image source with better UI
-  static Future<File?> showImageSourceDialog(BuildContext context) async {
+  /// Lembar pilihan sumber gambar: dua kartu Galeri / Kamera berdampingan.
+  static Future<File?> showImageSourceDialog(
+    BuildContext context, {
+    String title = 'Tambah gambar',
+    String subtitle = 'Pilih foto dari galeri atau ambil foto baru.',
+  }) async {
     final source = await showModalBottomSheet<String>(
       context: context,
       useRootNavigator: true,
@@ -202,150 +207,89 @@ class ImagePickerHelper {
         return Container(
           decoration: const BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Handle bar
-                Container(
-                  margin: const EdgeInsets.only(top: 12, bottom: 20),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
+            minimum: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE5E7EB),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
                   ),
-                ),
-
-                // Title
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(
-                    'Pilih Sumber Gambar',
-                    style: TextStyle(
+                  const SizedBox(height: 18),
+                  Text(
+                    title,
+                    style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: AppFont.w700,
-                      color: Colors.black87,
+                      fontWeight: AppFont.w800,
+                      color: AppPalette.ink,
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 20),
-
-                // Gallery option
-                InkWell(
-                  onTap: () => navigator.pop(_sourceGallery),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFFEF5350,
-                            ).withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.photo_library,
-                            color: Color(0xFFEF5350),
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Galeri',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: AppFont.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Pilih dari galeri foto',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right, color: Colors.grey),
-                      ],
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: AppPalette.muted,
                     ),
                   ),
-                ),
-
-                const Divider(height: 1),
-
-                // Camera option
-                InkWell(
-                  onTap: () => navigator.pop(_sourceCamera),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFFEF5350,
-                            ).withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.camera_alt,
-                            color: Color(0xFFEF5350),
-                            size: 24,
-                          ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SourceTile(
+                          icon: Icons.photo_library_rounded,
+                          label: 'Galeri',
+                          hint: 'Pilih foto',
+                          onTap: () => navigator.pop(_sourceGallery),
                         ),
-                        const SizedBox(width: 16),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Kamera',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: AppFont.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Ambil foto baru',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _SourceTile(
+                          icon: Icons.photo_camera_rounded,
+                          label: 'Kamera',
+                          hint: 'Ambil foto baru',
+                          onTap: () => navigator.pop(_sourceCamera),
                         ),
-                        const Icon(Icons.chevron_right, color: Colors.grey),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: TextButton(
+                      onPressed: () => navigator.pop(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppPalette.muted,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text(
+                        'Batal',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: AppFont.w700,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-
-                const SizedBox(height: 20),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -363,5 +307,77 @@ class ImagePickerHelper {
     }
 
     return null;
+  }
+}
+
+class _SourceTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String hint;
+  final VoidCallback onTap;
+
+  const _SourceTile({
+    required this.icon,
+    required this.label,
+    required this.hint,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppPalette.primaryPale,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppPalette.primaryBorder),
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: AppPalette.brandGradient,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppPalette.primary.withValues(alpha: 0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: Colors.white, size: 26),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: AppFont.w800,
+                  color: AppPalette.ink,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                hint,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
