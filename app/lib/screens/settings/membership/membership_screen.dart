@@ -439,11 +439,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
               const SizedBox(height: 4),
               const _SectionTitle('Pilih paket'),
               const SizedBox(height: 10),
+              // Tab dari paket tertinggi: Pro, Business, Basic.
               _PlanTabs(
-                plans: plans,
-                selectedIndex: selectedIndex,
+                plans: plans.reversed.toList(),
+                selectedIndex: plans.length - 1 - selectedIndex,
+                toneOf: (p) => plans.indexOf(p),
                 currentCode: access?.isActive == true ? access?.planCode : null,
-                onTap: (i) => _pickPlan(plans[i]),
+                onTap: (i) => _pickPlan(plans[plans.length - 1 - i]),
               ),
               const SizedBox(height: 14),
               _PlanHeroCard(

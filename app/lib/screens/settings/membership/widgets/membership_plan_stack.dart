@@ -70,21 +70,31 @@ class _SectionTitle extends StatelessWidget {
 }
 
 /// Tab paket: Basic | Business | Pro. Paket yang dipilih berwarna aksennya.
+/// Tab paket dengan indikator yang bergeser ke tab terpilih.
 class _PlanTabs extends StatelessWidget {
   final List<SubscriptionPlan> plans;
   final int selectedIndex;
   final String? currentCode;
   final ValueChanged<int> onTap;
 
+  /// Warna tiap tab mengikuti tingkat paket, bukan posisinya.
+  final int Function(SubscriptionPlan plan) toneOf;
+
   const _PlanTabs({
     required this.plans,
     required this.selectedIndex,
     required this.onTap,
+    required this.toneOf,
     this.currentCode,
   });
 
+  static const _duration = Duration(milliseconds: 260);
+
   @override
   Widget build(BuildContext context) {
+    final n = plans.length;
+    final sel = selectedIndex.clamp(0, n - 1);
+    final selTone = toneOf(plans[sel]);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -92,50 +102,68 @@ class _PlanTabs extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _kLine),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          for (var i = 0; i < plans.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onTap(i),
+          // Indikator: bergeser (slide) sambil berganti warna paket.
+          Positioned.fill(
+            child: AnimatedAlign(
+              duration: _duration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment(n == 1 ? 0 : -1 + 2 * sel / (n - 1), 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / n,
+                heightFactor: 1,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  alignment: Alignment.center,
+                  duration: _duration,
                   decoration: BoxDecoration(
-                    color: i == selectedIndex
-                        ? _toneAccent(i)
-                        : Colors.transparent,
+                    color: _toneAccent(selTone),
                     borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        plans[i].nama.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 13,
-                          letterSpacing: 0.4,
-                          fontWeight: AppFont.w800,
-                          color: i == selectedIndex ? _onAccent(i) : _kMuted,
-                        ),
-                      ),
-                      if (plans[i].code == currentCode) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: i == selectedIndex ? Colors.white : _kGreen,
-                          ),
-                        ),
-                      ],
-                    ],
                   ),
                 ),
               ),
             ),
+          ),
+          Row(
+            children: [
+              for (var i = 0; i < n; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedDefaultTextStyle(
+                            duration: _duration,
+                            style: TextStyle(
+                              fontSize: 13,
+                              letterSpacing: 0.4,
+                              fontWeight: AppFont.w800,
+                              color: i == sel ? _onAccent(selTone) : _kMuted,
+                            ),
+                            child: Text(plans[i].nama.toUpperCase()),
+                          ),
+                          if (plans[i].code == currentCode) ...[
+                            const SizedBox(width: 6),
+                            AnimatedContainer(
+                              duration: _duration,
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i == sel ? Colors.white : _kGreen,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
