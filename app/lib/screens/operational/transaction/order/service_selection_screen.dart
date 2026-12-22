@@ -6,6 +6,7 @@ import 'package:piposmart_pro/shared/widgets/app_search_field.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:piposmart_pro/shared/widgets/responsive_center.dart';
+import 'package:piposmart_pro/shared/widgets/layanan_icon_image.dart';
 import 'package:provider/provider.dart';
 import '../../../../data/models/service_model.dart';
 import '../../../../providers/service_provider.dart';
@@ -222,7 +223,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
         borderRadius: BorderRadius.circular(18),
         onTap: () => _showQtyModal(categoryName, product),
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
@@ -253,13 +254,10 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: const Color(0xFFEEF0F4)),
                     ),
-                    child: Image.asset(
-                      product.iconPath,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.local_laundry_service_rounded,
-                        color: AppPalette.primary,
-                      ),
+                    child: LayananIconImage(
+                      path: product.iconPath,
+                      size: 40,
+                      placeholderColor: AppPalette.primary,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -267,27 +265,63 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F3F6),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            categoryName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: AppFont.w800,
-                              color: AppPalette.primary,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F3F6),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                categoryName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: AppFont.w800,
+                                  color: AppPalette.primary,
+                                ),
+                              ),
                             ),
-                          ),
+                            const Spacer(),
+                            Flexible(
+                              child: Align(
+                                alignment: Alignment.topRight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.schedule_rounded,
+                                        size: 13,
+                                        color: AppPalette.muted,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          '${product.duration} ${product.durationUnit}'
+                                          '${minOrder != null ? '  ·  Min ${_fmtQty(minOrder)} $unit' : ''}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            color: AppPalette.muted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Text(
                           product.name,
                           maxLines: 2,
@@ -298,30 +332,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                             color: AppPalette.ink,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.schedule_rounded,
-                              size: 13,
-                              color: AppPalette.muted,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                '${product.duration} ${product.durationUnit}'
-                                '${minOrder != null ? '  ·  Min ${_fmtQty(minOrder)} $unit' : ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppPalette.muted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 10),
                         Text(
                           '${CurrencyFormatter.formatToRupiah(product.price)} / $unit',
                           style: const TextStyle(
@@ -339,7 +350,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                 ],
               ),
               if (selected) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 _buildQtyBar(categoryName, product, trx, inCart, unit),
               ],
             ],
