@@ -1,11 +1,9 @@
 import 'dart:io';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_palette.dart';
@@ -17,11 +15,16 @@ import 'payment_order_screen.dart';
 
 part 'widgets/membership_widgets.dart';
 part 'widgets/membership_plan_stack.dart';
+part 'widgets/membership_checkout.dart';
 
 /// Argumen rute khusus: buka paywall untuk menambah kuota pegawai.
 const String membershipFeaturePegawai = 'PEGAWAI';
 
 /// Halaman membership outlet (paywall).
+///
+/// Alur: lihat status → pilih paket & durasi → lembar checkout (ringkasan,
+/// metode bayar beserta harganya) → bayar. Order Duitku / transfer yang belum
+/// selesai tampil di atas supaya bisa dilanjutkan.
 ///
 /// Argumen rute opsional: kode fitur (mis. `REPORT_PROFIT_LOSS`) atau
 /// [membershipFeaturePegawai]. Jika diisi, paket termurah yang membukanya
@@ -39,11 +42,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
   String? _feature;
   bool _argsRead = false;
   final _dateFmt = DateFormat('d MMM yyyy', 'id_ID');
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
 
   String? get _outletId => context.read<AppProvider>().outlet?.id;
 
@@ -87,40 +85,168 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return popular.isNotEmpty ? popular.first.code : plans.first.code;
   }
 
-  Future<void> _buy(SubscriptionPlan plan, PlanProduct product) async {
+  // ── Harga ──
+
+  /// Metode bayar yang bisa dipakai untuk produk ini, urut dari yang paling
+  /// otomatis. iOS selalu hanya store (aturan App Store).
+  List<_PayOption> _options(SubscriptionProvider sub, PlanProduct product) {
+    final store = sub.storeProduct(product.productId);
+    final direct = product.priceIdr > 0;
+    return [
+      if (store != null)
+        _PayOption(
+          method: _PayMethod.store,
+          price: store.price,
+          priceLabel: _rupiah(store.price),
+        ),
+      if (direct && sub.duitkuAvailable)
+        _PayOption(
+          method: _PayMethod.duitku,
+          price: product.priceIdr.toDouble(),
+          priceLabel: _rupiah(product.priceIdr),
+        ),
+      if (direct && sub.manualAvailable)
+        _PayOption(
+          method: _PayMethod.manual,
+          price: product.priceIdr.toDouble(),
+          priceLabel: _rupiah(product.priceIdr),
+        ),
+    ];
+  }
+
+  /// Harga termurah di antara metode yang tersedia.
+  double? _lowest(SubscriptionProvider sub, PlanProduct? product) {
+    if (product == null) return null;
+    final prices = _options(sub, product).map((o) => o.price);
+    if (prices.isEmpty) return null;
+    return prices.reduce((a, b) => a < b ? a : b);
+  }
+
+  /// Harga coret bila harga termurah adalah harga langsung (Android) dan
+  /// admin mengisi harga normal di atasnya.
+  int? _compare(SubscriptionProvider sub, PlanProduct product) {
+    final direct = _options(
+      sub,
+      product,
+    ).where((o) => o.method != _PayMethod.store);
+    final low = _lowest(sub, product);
+    if (direct.isEmpty || low == null || product.compareIdr <= low) return null;
+    return product.compareIdr;
+  }
+
+  /// Persen hemat: dari harga coret bila ada; selain itu per bulan
+  /// dibanding durasi terpendek paket ini.
+  int _savingPercent(
+    SubscriptionProvider sub,
+    SubscriptionPlan plan,
+    PlanProduct product,
+  ) {
+    final price = _lowest(sub, product);
+    final compare = _compare(sub, product);
+    if (price != null && compare != null) {
+      final pct = ((1 - price / compare) * 100).round();
+      return pct >= 5 ? pct : 0;
+    }
+    final products = [...plan.products]
+      ..sort((a, b) => a.durationMonths.compareTo(b.durationMonths));
+    final base = products.firstOrNull;
+    if (base == null || base.productId == product.productId) return 0;
+    final basePrice = _lowest(sub, base);
+    // Harga uji store (mis. Rp 1) membuat persen hemat tidak bermakna.
+    if (basePrice == null || price == null || basePrice < _kRealPrice) return 0;
+    final basePerMonth = basePrice / (base.durationMonths + base.bonusMonths);
+    final perMonth = price / (product.durationMonths + product.bonusMonths);
+    final pct = ((1 - perMonth / basePerMonth) * 100).round();
+    return pct >= 5 ? pct : 0;
+  }
+
+  String _rupiah(num amount) => NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  ).format(amount);
+
+  /// Perkiraan tanggal habis setelah membeli: paket yang sama menambah dari
+  /// tanggal habis sekarang, paket lain dihitung mulai hari ini.
+  DateTime _estimatedEnd(
+    OutletAccess? access,
+    SubscriptionPlan plan,
+    int total,
+  ) {
+    final now = DateTime.now();
+    var base = now;
+    final exp = access?.expiresAt;
+    if (access != null &&
+        access.isActive &&
+        access.planCode == plan.code &&
+        exp != null &&
+        exp.isAfter(now)) {
+      base = exp;
+    }
+    return DateTime(base.year, base.month + total, base.day);
+  }
+
+  // ── Aksi ──
+
+  Future<void> _checkout(SubscriptionPlan plan, PlanProduct product) async {
     final outletId = _outletId;
     if (outletId == null) return;
     final sub = context.read<SubscriptionProvider>();
-    final current = sub.access;
-
-    if (current != null && current.isActive && current.planCode != plan.code) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Ganti paket?'),
-          content: Text(
-            'Paket ${current.planNama} masih aktif sampai '
-            '${current.expiresAt == null ? '-' : _dateFmt.format(current.expiresAt!)}. '
-            'Jika beralih ke ${plan.nama}, masa aktif baru dihitung mulai hari ini '
-            'dan sisa masa paket lama tidak dipindahkan.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Tetap ganti'),
-            ),
-          ],
-        ),
-      );
-      if (ok != true || !mounted) return;
+    final options = _options(sub, product);
+    if (options.isEmpty) return;
+    final access = sub.access;
+    final total = product.durationMonths + product.bonusMonths;
+    final switching =
+        access != null && access.isActive && access.planCode != plan.code;
+    UpgradeQuote? quote;
+    if (switching) {
+      quote = await sub.upgradeQuote(outletId, product.productId);
+      if (!mounted) return;
+      if (quote?.downgrade == true) {
+        CustomToast.show(
+          context,
+          message:
+              'Paket ${access.planNama} masih aktif sampai '
+              '${access.expiresAt == null ? '-' : _dateFmt.format(access.expiresAt!)}. '
+              'Paket ${plan.nama} bisa dibeli setelah itu.',
+          isError: true,
+        );
+        return;
+      }
+    }
+    final extraDays = quote?.extraDays ?? 0;
+    var estimatedEnd = _estimatedEnd(access, plan, total);
+    if (extraDays > 0) {
+      estimatedEnd = estimatedEnd.add(Duration(days: extraDays));
     }
 
-    final storeProduct = sub.storeProduct(product.productId);
-    final method = await _pickMethod(sub, product, storeProduct);
+    final method = await showModalBottomSheet<_PayMethod>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CheckoutSheet(
+        planName: plan.nama,
+        months: product.durationMonths,
+        bonusMonths: product.bonusMonths,
+        estimatedEnd: estimatedEnd,
+        dateFmt: _dateFmt,
+        upgradeNote: !switching
+            ? null
+            : quote == null
+            ? 'Sisa paket ${access.planNama} dikonversi jadi hari tambahan '
+                  '${plan.nama} saat pembayaran berhasil.'
+            : extraDays > 0
+            ? 'Sisa ${quote.remainingDays} hari paket ${access.planNama} '
+                  'dikonversi jadi +$extraDays hari ${plan.nama}. '
+                  'Masa aktif baru dihitung mulai hari ini.'
+            : 'Masa aktif ${plan.nama} dihitung mulai hari ini. Sisa paket '
+                  '${access.planNama} berasal dari masa gratis/bonus, jadi '
+                  'tidak dikonversi.',
+        extraDays: extraDays,
+        options: options,
+        storeName: Platform.isIOS ? 'App Store' : 'Google Play',
+      ),
+    );
     if (method == null || !mounted) return;
 
     if (method == _PayMethod.store) {
@@ -197,67 +323,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
     }
   }
 
-  /// Pilih metode bayar. iOS selalu IAP (aturan App Store); Android boleh
-  /// Google Play, Duitku, atau transfer manual bila tersedia.
-  Future<_PayMethod?> _pickMethod(
-    SubscriptionProvider sub,
-    PlanProduct product,
-    StoreProduct? storeProduct,
-  ) async {
-    final direct = product.priceIdr > 0;
-    final options = <_PayMethod>[
-      if (storeProduct != null) _PayMethod.store,
-      if (direct && sub.duitkuAvailable) _PayMethod.duitku,
-      if (direct && sub.manualAvailable) _PayMethod.manual,
-    ];
-    if (options.isEmpty) return null;
-    if (options.length == 1) return options.first;
-
-    final directPrice = _rupiahInt(product.priceIdr);
-    return showModalBottomSheet<_PayMethod>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                'Pilih metode pembayaran',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-            ),
-            for (final m in options)
-              ListTile(
-                leading: Icon(switch (m) {
-                  _PayMethod.store => Icons.shop_rounded,
-                  _PayMethod.duitku => Icons.account_balance_wallet_rounded,
-                  _PayMethod.manual => Icons.account_balance_rounded,
-                }),
-                title: Text(switch (m) {
-                  _PayMethod.store => 'Google Play',
-                  _PayMethod.duitku => 'QRIS / VA / e-wallet (Duitku)',
-                  _PayMethod.manual => 'Transfer bank manual',
-                }),
-                subtitle: Text(switch (m) {
-                  _PayMethod.store =>
-                    '${_rupiah(storeProduct!)} · aktif instan',
-                  _PayMethod.duitku =>
-                    '$directPrice · aktif otomatis setelah bayar',
-                  _PayMethod.manual =>
-                    '$directPrice + kode unik · diverifikasi admin',
-                }),
-                onTap: () => Navigator.pop(ctx, m),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _openOrder(
     PaymentOrder order,
     String planName, {
@@ -279,66 +344,25 @@ class _MembershipScreenState extends State<MembershipScreen> {
     if (mounted) _reload();
   }
 
-  String _rupiahInt(int amount) => NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  ).format(amount);
-
-  /// Contoh promo untuk melihat tampilannya. Hanya tampil di build debug;
-  /// nanti diganti data promo asli dari server atau toko.
-  ({String label, String original})? _demoPromo(String code) {
-    if (!kDebugMode) return null;
-    return switch (code) {
-      'BUSINESS' => (label: 'CONTOH PROMO', original: 'Rp 300'),
-      _ => null,
-    };
-  }
-
-  /// Harga dalam format Rupiah, misalnya Rp 150.000.
-  String _rupiah(StoreProduct p) => NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  ).format(p.price);
-
-  /// Harga tampil: harga store bila ada, selain itu harga pembayaran langsung.
-  String? _priceLabel(StoreProduct? store, PlanProduct? product) {
-    if (store != null) return _rupiah(store);
-    final sub = context.read<SubscriptionProvider>();
-    if (product != null && product.priceIdr > 0 && sub.directAvailable) {
-      return _rupiahInt(product.priceIdr);
-    }
-    return null;
-  }
-
-  StoreProduct? _store(SubscriptionProvider sub, SubscriptionPlan plan, int m) {
-    final p = plan.products.where((p) => p.durationMonths == m).firstOrNull;
-    return p == null ? null : sub.storeProduct(p.productId);
-  }
-
-  int _bonus(SubscriptionPlan? plan, int m) =>
-      plan?.products
-          .where((p) => p.durationMonths == m)
-          .firstOrNull
-          ?.bonusMonths ??
-      0;
-
   /// Durasi yang dijual paket ini, urut naik.
-  List<int> _planDurations(SubscriptionPlan? plan) {
+  List<PlanProduct> _planProducts(SubscriptionPlan? plan) {
     if (plan == null) return const [];
-    return plan.products.map((p) => p.durationMonths).toSet().toList()..sort();
+    return [...plan.products]
+      ..sort((a, b) => a.durationMonths.compareTo(b.durationMonths));
   }
 
   void _pickPlan(SubscriptionPlan plan) {
     setState(() {
       _selectedCode = plan.code;
-      final durations = _planDurations(plan);
+      final durations = _planProducts(plan).map((p) => p.durationMonths);
       if (durations.isNotEmpty && !durations.contains(_months)) {
         _months = durations.first;
       }
     });
   }
+
+  String _planName(List<SubscriptionPlan> plans, String code) =>
+      plans.where((p) => p.code == code).firstOrNull?.nama ?? code;
 
   @override
   Widget build(BuildContext context) {
@@ -354,44 +378,39 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final selected = plans.where((p) => p.code == selectedCode).firstOrNull;
     final selectedIndex = plans.indexWhere((p) => p.code == selectedCode);
     final tone = selectedIndex < 0 ? 0 : selectedIndex;
-    final selectedProduct = selected?.products
+    final products = _planProducts(selected);
+    final selectedProduct = products
         .where((p) => p.durationMonths == _months)
         .firstOrNull;
-    final selectedStore = selected == null
-        ? null
-        : _store(sub, selected, _months);
     final isCurrentPlan =
         access?.isActive == true && access?.planCode == selected?.code;
     final allFeatures = featureLabels.keys
         .where((f) => plans.any((p) => p.features.contains(f)))
         .toList();
 
-    final directOk =
-        selectedProduct != null &&
-        selectedProduct.priceIdr > 0 &&
-        sub.directAvailable;
-    final purchasable = selectedStore != null || directOk;
+    final price = _lowest(sub, selectedProduct);
+    final options = selectedProduct == null
+        ? const <_PayOption>[]
+        : _options(sub, selectedProduct);
     final String ctaLabel;
     if (!canManage) {
-      ctaLabel = 'Tidak punya izin membeli paket';
+      ctaLabel = 'Hanya owner atau pegawai berizin yang bisa membeli';
     } else if (!sub.storeAvailable && !sub.directAvailable) {
       ctaLabel = 'Pembayaran belum aktif';
-    } else if (selected == null) {
-      ctaLabel = 'Pilih paket';
     } else if (selectedProduct == null) {
-      ctaLabel = 'Pilih durasi yang tersedia';
-    } else if (!purchasable) {
+      ctaLabel = 'Pilih durasi';
+    } else if (options.isEmpty) {
       ctaLabel = 'Belum tersedia untuk dibeli';
-    } else if (isCurrentPlan) {
-      ctaLabel = 'Perpanjang ${selected.nama}';
     } else {
-      ctaLabel = 'Berlangganan ${selected.nama}';
+      ctaLabel = isCurrentPlan
+          ? 'Perpanjang ${selected!.nama}'
+          : 'Lanjut ke pembayaran';
     }
     final canBuy =
         canManage &&
         selected != null &&
         selectedProduct != null &&
-        purchasable &&
+        options.isNotEmpty &&
         !sub.isPurchasing;
 
     return Scaffold(
@@ -409,104 +428,112 @@ class _MembershipScreenState extends State<MembershipScreen> {
       bottomNavigationBar: plans.isEmpty || selected == null
           ? null
           : _CheckoutBar(
-              priceLabel: _priceLabel(selectedStore, selectedProduct),
-              months: _months,
+              priceLabel: price == null ? null : _rupiah(price),
+              pricePrefix: options.map((o) => o.price).toSet().length > 1
+                  ? 'Mulai dari'
+                  : null,
+              months: selectedProduct?.durationMonths ?? _months,
               bonusMonths: selectedProduct?.bonusMonths ?? 0,
               label: ctaLabel,
               busy: sub.isPurchasing,
-              onPressed: canBuy ? () => _buy(selected, selectedProduct) : null,
+              onPressed: canBuy
+                  ? () => _checkout(selected, selectedProduct)
+                  : null,
               accent: _toneAccent(tone),
             ),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            for (final o in sub.openOrders)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  child: ListTile(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    leading: Icon(
-                      o.isRejected
-                          ? Icons.error_rounded
-                          : Icons.hourglass_top_rounded,
-                      color: o.isRejected ? Colors.red : Colors.orange,
-                    ),
-                    title: Text('${o.methodLabel} · ${_rupiahInt(o.amount)}'),
-                    subtitle: Text(o.statusLabel),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => _openOrder(
-                      o,
-                      plans
-                              .where((p) => p.code == o.planCode)
-                              .firstOrNull
-                              ?.nama ??
-                          o.planCode,
-                    ),
-                  ),
-                ),
+            if (access != null) ...[
+              _StatusCard(access: access, dateFmt: _dateFmt),
+              const SizedBox(height: 12),
+            ],
+            for (final o in sub.openOrders) ...[
+              _OpenOrderCard(
+                order: o,
+                planName: _planName(plans, o.planCode),
+                amountLabel: _rupiah(o.amount),
+                onTap: () => _openOrder(o, _planName(plans, o.planCode)),
               ),
+              const SizedBox(height: 12),
+            ],
             if (sub.isLoading && plans.isEmpty)
               const _PaywallSkeleton()
             else if (plans.isEmpty)
               _InfoBox(text: sub.error ?? 'Paket belum tersedia.')
             else if (selected != null) ...[
+              const SizedBox(height: 4),
+              const _SectionTitle('Pilih paket'),
+              const SizedBox(height: 10),
+              // Tab dari paket tertinggi: Pro, Business, Basic.
               _PlanTabs(
-                plans: plans,
-                selectedIndex: selectedIndex,
-                onTap: (i) => _pickPlan(plans[i]),
+                plans: plans.reversed.toList(),
+                selectedIndex: plans.length - 1 - selectedIndex,
+                toneOf: (p) => plans.indexOf(p),
+                currentCode: access?.isActive == true ? access?.planCode : null,
+                onTap: (i) => _pickPlan(plans[plans.length - 1 - i]),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               _PlanHeroCard(
                 plan: selected,
                 tone: tone,
                 isCurrent: isCurrentPlan,
-                priceLabel: _priceLabel(selectedStore, selectedProduct),
-                months: _months,
+                priceLabel: price == null ? null : _rupiah(price),
+                pricePrefix: options.map((o) => o.price).toSet().length > 1
+                    ? 'Mulai dari'
+                    : null,
+                months: selectedProduct?.durationMonths ?? _months,
                 bonusMonths: selectedProduct?.bonusMonths ?? 0,
-                featureCount: selected.features.length,
-                durationCount: _planDurations(selected).length,
-                promoLabel: _demoPromo(selected.code)?.label,
-                originalPrice: _demoPromo(selected.code)?.original,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
+              _FeatureList(
+                // Kunci per paket: ganti paket = kartu kembali terlipat.
+                key: ValueKey('benefit-${selected.code}'),
+                plan: selected,
+                tone: tone,
+                allFeatures: allFeatures,
+                highlight: _feature,
+              ),
+              const SizedBox(height: 22),
               const _SectionTitle('Pilih durasi'),
-              const SizedBox(height: 12),
-              _DurationGrid(
-                durations: [
-                  for (final d in _planDurations(selected))
+              const SizedBox(height: 10),
+              _DurationList(
+                choices: [
+                  for (final p in products)
                     _DurationChoice(
-                      months: d,
-                      bonusMonths: _bonus(selected, d),
-                      price: _priceLabel(
-                        _store(sub, selected, d),
-                        selected.products
-                            .where((p) => p.durationMonths == d)
-                            .firstOrNull,
-                      ),
+                      months: p.durationMonths,
+                      bonusMonths: p.bonusMonths,
+                      price: _lowest(sub, p) == null
+                          ? null
+                          : _rupiah(_lowest(sub, p)!),
+                      perMonth: (_lowest(sub, p) ?? 0) < _kRealPrice
+                          ? null
+                          : _rupiah(
+                              (_lowest(sub, p)! /
+                                      (p.durationMonths + p.bonusMonths))
+                                  .round(),
+                            ),
+                      savingPercent: _savingPercent(sub, selected, p),
+                      compare: _compare(sub, p) == null
+                          ? null
+                          : _rupiah(_compare(sub, p)!),
+                      badge: p.badge,
                     ),
                 ],
                 months: _months,
                 tone: tone,
                 onPick: (m) => setState(() => _months = m),
               ),
-              const SizedBox(height: 24),
-              const _SectionTitle('Yang kamu dapat'),
-              const SizedBox(height: 12),
-              _FeatureList(
-                plan: selected,
-                tone: tone,
-                allFeatures: allFeatures,
-                highlight: _feature,
-              ),
               const SizedBox(height: 16),
-              const _TrustRow(),
+              _TrustRow(
+                storeName: sub.storeAvailable
+                    ? (Platform.isIOS ? 'App Store' : 'Google Play')
+                    : null,
+                duitku: sub.duitkuAvailable,
+                manual: sub.manualAvailable,
+              ),
               if (sub.storeAvailable && canManage)
                 Center(
                   child: TextButton.icon(
@@ -517,13 +544,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 ),
             ],
             if (sub.history.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               _HistorySection(
                 history: sub.history,
                 dateFmt: _dateFmt,
-                planName: (code) =>
-                    plans.where((p) => p.code == code).firstOrNull?.nama ??
-                    code,
+                planName: (code) => _planName(plans, code),
               ),
             ],
           ],
@@ -534,3 +559,20 @@ class _MembershipScreenState extends State<MembershipScreen> {
 }
 
 enum _PayMethod { store, duitku, manual }
+
+/// Harga di bawah ini dianggap harga uji (mis. produk store Rp 1), jadi harga
+/// per bulan dan persen hemat tidak ditampilkan.
+const double _kRealPrice = 1000;
+
+/// Satu metode bayar untuk produk yang dipilih, beserta harganya.
+class _PayOption {
+  final _PayMethod method;
+  final double price;
+  final String priceLabel;
+
+  const _PayOption({
+    required this.method,
+    required this.price,
+    required this.priceLabel,
+  });
+}

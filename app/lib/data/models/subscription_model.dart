@@ -56,12 +56,23 @@ class PlanProduct {
   /// Harga pembayaran langsung (Duitku / transfer). 0 = tidak dijual langsung.
   final int priceIdr;
 
+  /// Harga coret (harga normal) untuk pembayaran langsung. 0 = tanpa.
+  final int compareIdr;
+
+  /// Label promosi: [badgeRecommended], [badgeBestSeller], atau ''.
+  final String badge;
+
+  static const badgeRecommended = 'RECOMMENDED';
+  static const badgeBestSeller = 'BEST_SELLER';
+
   const PlanProduct({
     required this.productId,
     required this.planCode,
     required this.durationMonths,
     this.bonusMonths = 0,
     this.priceIdr = 0,
+    this.compareIdr = 0,
+    this.badge = '',
   });
 
   /// Masa aktif yang didapat: durasi dasar + bonus promo.
@@ -73,6 +84,8 @@ class PlanProduct {
     durationMonths: (json['duration_months'] as num?)?.toInt() ?? 1,
     bonusMonths: (json['bonus_months'] as num?)?.toInt() ?? 0,
     priceIdr: (json['price_idr'] as num?)?.toInt() ?? 0,
+    compareIdr: (json['compare_price_idr'] as num?)?.toInt() ?? 0,
+    badge: json['badge']?.toString() ?? '',
   );
 }
 
@@ -277,5 +290,32 @@ class PaymentOrder {
     createdAt: DateTime.tryParse(
       json['created_at']?.toString() ?? '',
     )?.toLocal(),
+  );
+}
+
+/// Pratinjau konversi sisa paket lama saat pindah paket (dihitung server).
+class UpgradeQuote {
+  final String? fromPlan;
+  final String toPlan;
+  final int remainingDays;
+  final int extraDays;
+  final bool downgrade;
+
+  const UpgradeQuote({
+    this.fromPlan,
+    required this.toPlan,
+    required this.remainingDays,
+    required this.extraDays,
+    required this.downgrade,
+  });
+
+  factory UpgradeQuote.fromJson(Map<String, dynamic> j) => UpgradeQuote(
+    fromPlan: (j['from_plan'] as String?)?.isEmpty ?? true
+        ? null
+        : j['from_plan'] as String,
+    toPlan: j['to_plan']?.toString() ?? '',
+    remainingDays: (j['remaining_days'] as num?)?.toInt() ?? 0,
+    extraDays: (j['extra_days'] as num?)?.toInt() ?? 0,
+    downgrade: j['downgrade'] == true,
   );
 }
