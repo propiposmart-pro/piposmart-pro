@@ -432,6 +432,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
               pricePrefix: options.map((o) => o.price).toSet().length > 1
                   ? 'Mulai dari'
                   : null,
+              planName: selected.nama,
+              compareLabel: selectedProduct == null
+                  ? null
+                  : (() {
+                      final c = _compare(sub, selectedProduct);
+                      return c == null ? null : _rupiah(c);
+                    })(),
               months: selectedProduct?.durationMonths ?? _months,
               bonusMonths: selectedProduct?.bonusMonths ?? 0,
               label: ctaLabel,

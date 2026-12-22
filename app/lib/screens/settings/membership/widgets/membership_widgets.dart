@@ -375,6 +375,8 @@ class _HistorySection extends StatelessWidget {
 class _CheckoutBar extends StatelessWidget {
   final String? priceLabel;
   final String? pricePrefix;
+  final String? compareLabel;
+  final String planName;
   final int months;
   final int bonusMonths;
   final String label;
@@ -385,7 +387,9 @@ class _CheckoutBar extends StatelessWidget {
   const _CheckoutBar({
     required this.priceLabel,
     required this.months,
+    required this.planName,
     this.pricePrefix,
+    this.compareLabel,
     this.bonusMonths = 0,
     required this.label,
     required this.busy,
@@ -395,89 +399,132 @@ class _CheckoutBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = months + bonusMonths;
     final enabled = onPressed != null && !busy;
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(top: BorderSide(color: _kLine)),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF111827).withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final duration = bonusMonths > 0
+        ? '$months bulan + $bonusMonths bonus'
+        : '$months bulan';
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF111827).withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, -6),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    '${pricePrefix ?? 'Total'} · $total bulan',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: _kInk.withValues(alpha: 0.6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          planName,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: AppFont.w800,
+                            color: _kInk,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          duration,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: _kInk.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    priceLabel ?? '-',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: AppFont.w900,
-                      color: _kInk,
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (compareLabel != null)
+                        Text(
+                          compareLabel!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: _kMuted,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        )
+                      else if (pricePrefix != null)
+                        Text(
+                          pricePrefix!,
+                          style: const TextStyle(fontSize: 12, color: _kMuted),
+                        ),
+                      Text(
+                        priceLabel ?? '-',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: AppFont.w900,
+                          color: _kInk,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              flex: 2,
-              child: SizedBox(
-                height: 48,
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     disabledBackgroundColor: const Color(0xFFE5E7EB),
                     disabledForegroundColor: _kMuted,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   onPressed: enabled ? onPressed : null,
                   child: busy
                       ? const SizedBox(
-                          width: 18,
-                          height: 18,
+                          width: 20,
+                          height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: Colors.white,
                           ),
                         )
-                      : Text(
-                          label,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: AppFont.w800,
-                          ),
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: AppFont.w800,
+                                ),
+                              ),
+                            ),
+                            if (enabled) ...[
+                              const SizedBox(width: 8),
+                              const Icon(Icons.arrow_forward_rounded, size: 20),
+                            ],
+                          ],
                         ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
