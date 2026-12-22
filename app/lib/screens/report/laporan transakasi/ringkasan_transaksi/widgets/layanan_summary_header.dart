@@ -225,13 +225,20 @@ class _HeroRevenueCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Positioned(
-                right: isCompact ? -10 : -8,
-                top: isCompact ? -8 : -4,
-                child: Icon(
-                  Icons.payments_rounded,
-                  size: isCompact ? 76 : 88,
-                  color: Colors.white.withValues(alpha: 0.10),
+              // Watermark ikon layanan cucian, rata tengah di sisi kanan kartu.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 18),
+                      child: Icon(
+                        Icons.local_laundry_service_rounded,
+                        size: isCompact ? 54 : 62,
+                        color: Colors.white.withValues(alpha: 0.12),
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Column(

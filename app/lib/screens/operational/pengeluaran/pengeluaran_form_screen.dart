@@ -566,6 +566,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
               _textField(
                 _otherMethodController,
                 'Tulis metode pembayaran',
+                icon: Icons.edit_outlined,
                 error: 'method',
               ),
             ],
@@ -633,6 +634,7 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
             : (raw.startsWith('Rp') ? raw : 'Rp $raw');
         return Container(
           width: double.infinity,
+          clipBehavior: Clip.antiAlias,
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
@@ -649,29 +651,57 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              Text(
-                isEditMode ? 'Total pengeluaran' : 'Total pengeluaran baru',
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  fontWeight: AppFont.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  amount,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: AppFont.w900,
+              // Watermark ikon, sama seperti kartu ringkasan di laporan.
+              // Area icon sampai ke tepi kartu (melewati padding), supaya tidak terpotong.
+              Positioned(
+                top: -18,
+                bottom: -18,
+                left: -18,
+                right: -18,
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 28),
+                      child: Opacity(
+                        opacity: 0.1,
+                        child: Icon(
+                          Icons.receipt_long_rounded,
+                          size: 84,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEditMode ? 'Total pengeluaran' : 'Total pengeluaran baru',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontWeight: AppFont.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      amount,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: AppFont.w900,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -687,8 +717,6 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEDEFF3)),
-        boxShadow: AppShadows.cardSoft,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -799,13 +827,40 @@ class _PengeluaranFormScreenState extends State<PengeluaranFormScreen> {
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(fontSize: 13, color: Color(0xFFADB5BD)),
+        // Border & warna sudah digambar _boxDecoration. Tema menambah garis
+        // kedua dan fill putih yang memotong sudut border kotak.
+        filled: false,
         border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 14,
         ),
-        prefixIcon: icon != null
+        prefixIcon: icon != null && prefix != null
+            ? Padding(
+                padding: const EdgeInsets.only(left: 12, right: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 19, color: AppPalette.muted),
+                    const SizedBox(width: 8),
+                    Text(
+                      prefix,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: AppFont.w700,
+                        color: AppPalette.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : icon != null
             ? Icon(icon, size: 19, color: AppPalette.muted)
             : prefix != null
             ? Padding(

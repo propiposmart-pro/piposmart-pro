@@ -197,6 +197,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
             .toList();
     final bersihNegatif = d.pendapatanBersih < 0;
     return ReportPdfDocument(
+      landscape: true,
       title: 'Laporan Keuntungan',
       subtitle: '',
       periodLabel: _periodLabel,
@@ -243,6 +244,26 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         'Laporan ini bersifat rahasia dan hanya ditujukan untuk kebutuhan internal usaha.',
       ],
       tables: [
+        if (d.harian.isNotEmpty)
+          ReportPdfTable(
+            title: 'Rincian Harian',
+            subtitle: 'Pendapatan, pengeluaran, dan laba rugi per tanggal.',
+            headers: const [
+              'Tanggal',
+              'Pendapatan',
+              'Pengeluaran',
+              'Laba/Rugi',
+            ],
+            rows: [
+              for (final row in d.harian)
+                [
+                  ReportExportBuilder.formatTableDate(row['date']),
+                  rp((row['income'] ?? 0) as num),
+                  rp((row['expense'] ?? 0) as num),
+                  rp((row['laba_rugi'] ?? 0) as num),
+                ],
+            ],
+          ),
         ReportPdfTable(
           title: 'Rincian Keuntungan',
           headers: const ['Keterangan', 'Nilai'],

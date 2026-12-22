@@ -47,16 +47,20 @@ class KeuntunganHero extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            const Positioned(
+            // Watermark ikon, rata tengah tinggi kartu.
+            Positioned(
               right: 10,
-              bottom: 80,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: 0.1,
-                  child: Icon(
-                    Icons.trending_up_rounded,
-                    size: 140,
-                    color: Colors.white,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.1,
+                    child: Icon(
+                      Icons.trending_up_rounded,
+                      size: 110,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),

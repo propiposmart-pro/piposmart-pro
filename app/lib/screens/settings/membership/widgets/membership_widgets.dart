@@ -191,10 +191,10 @@ class _StatusCard extends StatelessWidget {
       _ => (
         AppPalette.danger,
         Icons.error_outline_rounded,
-        'Membership sudah berakhir',
+        'Membership Anda sudah berakhir',
         access.canTransact
-            ? 'Pilih paket di bawah untuk melanjutkan.'
-            : 'Transaksi dikunci sampai membership diperpanjang.',
+            ? 'Kapan pun siap, pilih paket di bawah untuk melanjutkan.'
+            : 'Transaksi sementara dibatasi sampai membership diperpanjang.',
       ),
     };
     final soon = access.isActive && access.daysLeft <= 7;

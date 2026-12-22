@@ -52,16 +52,24 @@ class LayananHeroCard extends StatelessWidget {
     ),
     child: Stack(
       children: [
-        const Positioned(
-          right: -18,
-          top: -22,
+        // Watermark ikon kategori, rata tengah di sisi kanan kartu.
+        Positioned(
+          top: 0,
+          bottom: 52,
+          right: 0,
           child: IgnorePointer(
-            child: Opacity(
-              opacity: 0.16,
-              child: Icon(
-                Icons.category_rounded,
-                size: 150,
-                color: Colors.white,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Opacity(
+                  opacity: 0.16,
+                  child: Icon(
+                    Icons.category_rounded,
+                    size: 80,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
           ),

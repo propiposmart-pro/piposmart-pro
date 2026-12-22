@@ -35,6 +35,9 @@ class KeuntunganData {
   final double bebanOperasional;
   final double pembatalan;
 
+  /// Rincian per hari (tanggal, pendapatan, pengeluaran, laba/rugi).
+  final List<Map<String, dynamic>> harian;
+
   const KeuntunganData({
     required this.totalTransaksi,
     required this.transaksiSelesai,
@@ -47,6 +50,7 @@ class KeuntunganData {
     required this.pendapatanKotor,
     required this.bebanOperasional,
     required this.pembatalan,
+    this.harian = const [],
   });
 
   double get piutangTotal => piutangDp + piutangBelumLunas;
@@ -121,5 +125,8 @@ Future<KeuntunganData> loadKeuntungan({
     pendapatanKotor: _n(sum['total_income']).toDouble(),
     bebanOperasional: _n(sum['total_expense']).toDouble(),
     pembatalan: _n(sum['total_refund']).toDouble(),
+    harian: [
+      for (final e in (pl['detail_pendapatan'] as List? ?? const [])) _map(e),
+    ],
   );
 }

@@ -139,12 +139,15 @@ class PengeluaranDetailPage extends StatelessWidget {
                 children: [
                   Positioned(
                     right: -14,
-                    bottom: -18,
+                    top: 44,
+                    bottom: 0,
                     child: IgnorePointer(
-                      child: Icon(
-                        Icons.receipt_long_rounded,
-                        size: 110,
-                        color: Colors.white.withValues(alpha: 0.10),
+                      child: Center(
+                        child: Icon(
+                          Icons.receipt_long_rounded,
+                          size: 110,
+                          color: Colors.white.withValues(alpha: 0.10),
+                        ),
                       ),
                     ),
                   ),

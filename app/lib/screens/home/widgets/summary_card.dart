@@ -66,7 +66,6 @@ class _SummaryCardState extends State<SummaryCard> {
     // Nota yang dibatalkan sudah tidak ikut pendapatan kotor di server,
     // jadi pembatalan tidak dikurangkan lagi dari pendapatan bersih.
     final net = gross - expenses;
-    final netChange = _num(summary?['perubahan_pendapatan_bersih']);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,12 +175,10 @@ class _SummaryCardState extends State<SummaryCard> {
                 value: net,
                 // Minus = rugi (merah), untung = hijau.
                 color: net < 0 ? AppPalette.danger : const Color(0xFF15803D),
-                icon: Icons.savings_rounded,
                 tint: const [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
                 iconColor: const Color(0xFF16A34A),
                 hidden: _hidden,
                 canRead: canRead,
-                comparison: netChange,
               ),
             ),
             const SizedBox(width: 10),
@@ -190,7 +187,6 @@ class _SummaryCardState extends State<SummaryCard> {
                 label: 'Pendapatan Kotor',
                 value: gross,
                 color: const Color(0xFF1D4ED8),
-                icon: Icons.shopping_cart_rounded,
                 tint: const [Color(0xFFEFF6FF), Color(0xFFDBEAFE)],
                 iconColor: const Color(0xFF2563EB),
                 hidden: _hidden,
@@ -208,23 +204,19 @@ class _MetricTile extends StatelessWidget {
   final String label;
   final num value;
   final Color color;
-  final IconData icon;
   final List<Color> tint;
   final Color iconColor;
   final bool hidden;
   final bool canRead;
-  final num? comparison;
 
   const _MetricTile({
     required this.label,
     required this.value,
     required this.color,
-    required this.icon,
     required this.tint,
     required this.iconColor,
     required this.hidden,
     required this.canRead,
-    this.comparison,
   });
 
   @override
@@ -250,41 +242,15 @@ class _MetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: iconColor.withValues(alpha: 0.18),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Icon(icon, size: 18, color: iconColor),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: AppFont.w700,
-                      color: AppPalette.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: AppFont.w700,
+              color: iconColor,
+            ),
           ),
           const SizedBox(height: 10),
           _Amount(
@@ -294,19 +260,6 @@ class _MetricTile extends StatelessWidget {
             color: color,
             fontSize: 19,
           ),
-          if (comparison != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              '${comparison! >= 0 ? '↑' : '↓'} ${comparison!.abs().toStringAsFixed(1)}% dari kemarin',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: AppFont.w700,
-                color: comparison! >= 0
-                    ? const Color(0xFF15803D)
-                    : AppPalette.danger,
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -354,45 +354,43 @@ class SalesReportPdfBuilder {
               ),
             ),
             pw.SizedBox(height: 4),
-            pw.Expanded(
-              child: pw.Column(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    pw.Padding(
-                      padding: const pw.EdgeInsets.symmetric(vertical: 4),
-                      child: pw.Row(
-                        children: [
-                          pw.Expanded(
-                            child: pw.Text(
-                              rows[i].$1,
-                              style: pw.TextStyle(
-                                color: PdfColor.fromHex(_muted),
-                                fontSize: 8,
-                              ),
-                            ),
-                          ),
-                          pw.Text(
-                            rows[i].$2,
-                            textAlign: pw.TextAlign.right,
+            pw.Column(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(vertical: 4),
+                    child: pw.Row(
+                      children: [
+                        pw.Expanded(
+                          child: pw.Text(
+                            rows[i].$1,
                             style: pw.TextStyle(
-                              color: PdfColor.fromHex(_ink),
+                              color: PdfColor.fromHex(_muted),
                               fontSize: 8,
-                              fontWeight: pw.FontWeight.bold,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        pw.Text(
+                          rows[i].$2,
+                          textAlign: pw.TextAlign.right,
+                          style: pw.TextStyle(
+                            color: PdfColor.fromHex(_ink),
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
-                    if (i < rows.length - 1)
-                      pw.Divider(
-                        height: 1,
-                        thickness: 0.5,
-                        color: PdfColor.fromHex('#EDF2F7'),
-                      ),
-                  ],
+                  ),
+                  if (i < rows.length - 1)
+                    pw.Divider(
+                      height: 1,
+                      thickness: 0.5,
+                      color: PdfColor.fromHex('#EDF2F7'),
+                    ),
                 ],
-              ),
+              ],
             ),
           ],
         ),
