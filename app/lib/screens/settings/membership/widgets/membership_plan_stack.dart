@@ -8,12 +8,18 @@ class _DurationChoice {
   final String? perMonth;
   final int savingPercent;
 
+  /// Harga coret, sudah diformat.
+  final String? compare;
+  final String badge;
+
   const _DurationChoice({
     required this.months,
     required this.bonusMonths,
     this.price,
     this.perMonth,
     this.savingPercent = 0,
+    this.compare,
+    this.badge = '',
   });
 }
 
@@ -306,7 +312,12 @@ class _DurationList extends StatelessWidget {
   Widget _tile(_DurationChoice c) {
     final on = c.months == months;
     final accent = _toneAccent(tone);
-    return Material(
+    final badge = switch (c.badge) {
+      PlanProduct.badgeRecommended => ('REKOMENDASI', accent),
+      PlanProduct.badgeBestSeller => ('TERLARIS', const Color(0xFFD97706)),
+      _ => null,
+    };
+    final tile = Material(
       color: on ? accent.withValues(alpha: 0.06) : Colors.white,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
@@ -366,18 +377,60 @@ class _DurationList extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                c.price ?? 'Belum tersedia',
-                style: TextStyle(
-                  fontSize: c.price == null ? 12 : 15,
-                  fontWeight: c.price == null ? AppFont.w600 : AppFont.w800,
-                  color: c.price == null ? _kMuted : _kInk,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (c.compare != null)
+                    Text(
+                      c.compare!,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: _kMuted,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                  Text(
+                    c.price ?? 'Belum tersedia',
+                    style: TextStyle(
+                      fontSize: c.price == null ? 12 : 15,
+                      fontWeight: c.price == null ? AppFont.w600 : AppFont.w800,
+                      color: c.price == null ? _kMuted : _kInk,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ),
+    );
+    if (badge == null) return tile;
+    // Label menempel di tepi atas kartu.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 8), child: tile),
+        Positioned(
+          left: 46,
+          top: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: badge.$2,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              badge.$1,
+              style: const TextStyle(
+                fontSize: 10,
+                letterSpacing: 0.4,
+                fontWeight: AppFont.w900,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

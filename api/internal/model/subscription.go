@@ -61,12 +61,22 @@ type PlanProduct struct {
 	BonusMonths int `gorm:"column:pp_bonus_months;not null;default:0" json:"bonus_months"`
 	// PriceIDR adalah harga untuk pembayaran langsung (Duitku / transfer
 	// manual), terpisah dari harga store. 0 = produk tidak dijual langsung.
-	PriceIDR  int64     `gorm:"column:pp_price_idr;not null;default:0" json:"price_idr"`
+	PriceIDR int64 `gorm:"column:pp_price_idr;not null;default:0" json:"price_idr"`
+	// CompareIDR adalah harga coret (harga 1 bulan x total bulan). Selisihnya
+	// dengan PriceIDR ditampilkan sebagai "Hemat". 0 = tanpa harga coret.
+	CompareIDR int64 `gorm:"column:pp_compare_price_idr;not null;default:0" json:"compare_price_idr"`
+	// Badge: label promosi di app, ProductBadgeRecommended / ProductBadgeBestSeller.
+	Badge     string    `gorm:"column:pp_badge;size:20;not null;default:''" json:"badge"`
 	IsActive  bool      `gorm:"column:pp_is_active;not null;default:true" json:"is_active"`
 	CreatedAt time.Time `gorm:"column:pp_created;autoCreateTime" json:"created_at"`
 }
 
 func (PlanProduct) TableName() string { return "pp_plan_products" }
+
+const (
+	ProductBadgeRecommended = "RECOMMENDED"
+	ProductBadgeBestSeller  = "BEST_SELLER"
+)
 
 // TotalMonths adalah masa aktif yang diberikan satu pembelian produk ini.
 func (p PlanProduct) TotalMonths() int { return p.DurationMonths + p.BonusMonths }

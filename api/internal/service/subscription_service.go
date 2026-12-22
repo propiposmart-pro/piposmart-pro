@@ -500,20 +500,40 @@ func (s *SubscriptionService) AdminUpdatePlan(code string, in AdminPlanUpdate) (
 }
 
 func (s *SubscriptionService) AdminSetProductActive(productID string, active bool) error {
-	return s.AdminUpdateProduct(productID, &active, nil)
+	return s.AdminUpdateProduct(productID, ProductUpdate{IsActive: &active})
 }
 
-// AdminUpdateProduct mengubah status aktif dan/atau harga pembayaran langsung.
-func (s *SubscriptionService) AdminUpdateProduct(productID string, active *bool, priceIDR *int64) error {
+// ProductUpdate: field nil tidak diubah.
+type ProductUpdate struct {
+	IsActive   *bool   `json:"is_active"`
+	PriceIDR   *int64  `json:"price_idr"`
+	CompareIDR *int64  `json:"compare_price_idr"`
+	Badge      *string `json:"badge"`
+}
+
+// AdminUpdateProduct mengubah status aktif, harga langsung, harga coret
+// dan/atau label produk.
+func (s *SubscriptionService) AdminUpdateProduct(productID string, u ProductUpdate) error {
 	updates := map[string]interface{}{}
-	if active != nil {
-		updates["pp_is_active"] = *active
+	if u.IsActive != nil {
+		updates["pp_is_active"] = *u.IsActive
 	}
-	if priceIDR != nil {
-		if *priceIDR < 0 || *priceIDR > 100_000_000 {
+	for col, v := range map[string]*int64{"pp_price_idr": u.PriceIDR, "pp_compare_price_idr": u.CompareIDR} {
+		if v == nil {
+			continue
+		}
+		if *v < 0 || *v > 100_000_000 {
 			return errors.New("harga tidak valid")
 		}
-		updates["pp_price_idr"] = *priceIDR
+		updates[col] = *v
+	}
+	if u.Badge != nil {
+		switch *u.Badge {
+		case "", model.ProductBadgeRecommended, model.ProductBadgeBestSeller:
+			updates["pp_badge"] = *u.Badge
+		default:
+			return errors.New("label tidak valid")
+		}
 	}
 	if len(updates) == 0 {
 		return nil

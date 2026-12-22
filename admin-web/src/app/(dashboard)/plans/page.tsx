@@ -17,6 +17,7 @@ import {
   FEATURE_OPTIONS,
   membershipService,
   type Plan,
+  type PlanProduct,
 } from "@/services/membership.service";
 
 function errorMessage(error: unknown, fallback: string) {
@@ -98,23 +99,31 @@ function PlansContent() {
     }
   };
 
-  const savePrice = async (productId: string, current: number, raw: string) => {
-    const price = Math.max(0, Math.round(Number(raw) || 0));
-    if (price === current) return;
+  type ProductPatch = Partial<Pick<PlanProduct, "price_idr" | "compare_price_idr" | "badge">>;
+  const saveProduct = async (productId: string, patch: ProductPatch) => {
     try {
-      await membershipService.setProductPrice(productId, price);
+      await membershipService.updateProduct(productId, patch);
       setPlans((ps) =>
         ps.map((p) => ({
           ...p,
           products: p.products?.map((pr) =>
-            pr.product_id === productId ? { ...pr, price_idr: price } : pr,
+            pr.product_id === productId ? { ...pr, ...patch } : pr,
           ),
         })),
       );
-      toast.success("Harga disimpan");
+      toast.success("Produk disimpan");
     } catch (error) {
-      toast.error(errorMessage(error, "Gagal menyimpan harga"));
+      toast.error(errorMessage(error, "Gagal menyimpan produk"));
     }
+  };
+  const saveAmount = (
+    pr: PlanProduct,
+    field: "price_idr" | "compare_price_idr",
+    raw: string,
+  ) => {
+    const value = Math.max(0, Math.round(Number(raw) || 0));
+    if (value === (pr[field] ?? 0)) return;
+    void saveProduct(pr.product_id, { [field]: value });
   };
 
   const toggleProduct = async (productId: string, isActive: boolean) => {
@@ -212,29 +221,62 @@ function PlansContent() {
                   </div>
                 </div>
                 <div>
-                  <Label>Produk & harga langsung (IDR)</Label>
-                  <div className="mt-2 space-y-2">
+                  <Label>Produk & harga Android (IDR)</Label>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Harga dipakai Duitku & transfer. Harga coret = harga normal; selisihnya tampil sebagai &quot;Hemat&quot;. Harga 0 = tidak dijual.
+                  </p>
+                  <div className="mt-2 space-y-3">
                     {(p.products ?? []).map((pr) => (
-                      <label key={pr.product_id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-mono text-slate-600">
-                          {pr.product_id} <span className="text-slate-400">({pr.duration_months}{pr.bonus_months ? ` + ${pr.bonus_months}` : ""} bln)</span>
-                        </span>
-                        <Input
-                          type="number"
-                          min={0}
-                          className="h-7 w-28 text-xs"
-                          placeholder="Harga IDR"
-                          title="Harga Duitku / transfer manual (0 = tidak dijual langsung)"
-                          defaultValue={pr.price_idr || ""}
-                          disabled={!canEdit}
-                          onBlur={(e) => savePrice(pr.product_id, pr.price_idr ?? 0, e.target.value)}
-                        />
-                        <Checkbox
-                          checked={pr.is_active}
-                          disabled={!canEdit || togglingProduct === pr.product_id}
-                          onCheckedChange={(v) => toggleProduct(pr.product_id, v === true)}
-                        />
-                      </label>
+                      <div key={pr.product_id} className="rounded-md border border-slate-200 p-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-slate-700">
+                            {pr.duration_months} bulan{pr.bonus_months ? ` + ${pr.bonus_months} bonus` : ""}
+                            <span className="ml-1 font-mono font-normal text-slate-400">{pr.product_id.replace("id.piposmart.pro.", "")}</span>
+                          </span>
+                          <label className="flex items-center gap-1 text-slate-500">
+                            Aktif
+                            <Checkbox
+                              checked={pr.is_active}
+                              disabled={!canEdit || togglingProduct === pr.product_id}
+                              onCheckedChange={(v) => toggleProduct(pr.product_id, v === true)}
+                            />
+                          </label>
+                        </div>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            className="h-7 text-xs"
+                            placeholder="Harga"
+                            title="Harga Duitku / transfer manual"
+                            defaultValue={pr.price_idr || ""}
+                            disabled={!canEdit}
+                            onBlur={(e) => saveAmount(pr, "price_idr", e.target.value)}
+                          />
+                          <Input
+                            type="number"
+                            min={0}
+                            className="h-7 text-xs"
+                            placeholder="Harga coret"
+                            title="Harga normal sebelum diskon (0 = tanpa harga coret)"
+                            defaultValue={pr.compare_price_idr || ""}
+                            disabled={!canEdit}
+                            onBlur={(e) => saveAmount(pr, "compare_price_idr", e.target.value)}
+                          />
+                          <select
+                            className="h-7 rounded-md border border-slate-200 bg-white px-1 text-xs"
+                            value={pr.badge ?? ""}
+                            disabled={!canEdit}
+                            onChange={(e) =>
+                              void saveProduct(pr.product_id, { badge: e.target.value as PlanProduct["badge"] })
+                            }
+                          >
+                            <option value="">Tanpa label</option>
+                            <option value="RECOMMENDED">Rekomendasi</option>
+                            <option value="BEST_SELLER">Terlaris</option>
+                          </select>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>

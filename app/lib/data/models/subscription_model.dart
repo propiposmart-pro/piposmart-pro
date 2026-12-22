@@ -56,12 +56,23 @@ class PlanProduct {
   /// Harga pembayaran langsung (Duitku / transfer). 0 = tidak dijual langsung.
   final int priceIdr;
 
+  /// Harga coret (harga normal) untuk pembayaran langsung. 0 = tanpa.
+  final int compareIdr;
+
+  /// Label promosi: [badgeRecommended], [badgeBestSeller], atau ''.
+  final String badge;
+
+  static const badgeRecommended = 'RECOMMENDED';
+  static const badgeBestSeller = 'BEST_SELLER';
+
   const PlanProduct({
     required this.productId,
     required this.planCode,
     required this.durationMonths,
     this.bonusMonths = 0,
     this.priceIdr = 0,
+    this.compareIdr = 0,
+    this.badge = '',
   });
 
   /// Masa aktif yang didapat: durasi dasar + bonus promo.
@@ -73,6 +84,8 @@ class PlanProduct {
     durationMonths: (json['duration_months'] as num?)?.toInt() ?? 1,
     bonusMonths: (json['bonus_months'] as num?)?.toInt() ?? 0,
     priceIdr: (json['price_idr'] as num?)?.toInt() ?? 0,
+    compareIdr: (json['compare_price_idr'] as num?)?.toInt() ?? 0,
+    badge: json['badge']?.toString() ?? '',
   );
 }
 

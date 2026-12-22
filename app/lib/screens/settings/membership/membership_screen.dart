@@ -122,18 +122,36 @@ class _MembershipScreenState extends State<MembershipScreen> {
     return prices.reduce((a, b) => a < b ? a : b);
   }
 
-  /// Persen hemat per bulan dibanding durasi terpendek paket ini.
+  /// Harga coret bila harga termurah adalah harga langsung (Android) dan
+  /// admin mengisi harga normal di atasnya.
+  int? _compare(SubscriptionProvider sub, PlanProduct product) {
+    final direct = _options(
+      sub,
+      product,
+    ).where((o) => o.method != _PayMethod.store);
+    final low = _lowest(sub, product);
+    if (direct.isEmpty || low == null || product.compareIdr <= low) return null;
+    return product.compareIdr;
+  }
+
+  /// Persen hemat: dari harga coret bila ada; selain itu per bulan
+  /// dibanding durasi terpendek paket ini.
   int _savingPercent(
     SubscriptionProvider sub,
     SubscriptionPlan plan,
     PlanProduct product,
   ) {
+    final price = _lowest(sub, product);
+    final compare = _compare(sub, product);
+    if (price != null && compare != null) {
+      final pct = ((1 - price / compare) * 100).round();
+      return pct >= 5 ? pct : 0;
+    }
     final products = [...plan.products]
       ..sort((a, b) => a.durationMonths.compareTo(b.durationMonths));
     final base = products.firstOrNull;
     if (base == null || base.productId == product.productId) return 0;
     final basePrice = _lowest(sub, base);
-    final price = _lowest(sub, product);
     // Harga uji store (mis. Rp 1) membuat persen hemat tidak bermakna.
     if (basePrice == null || price == null || basePrice < _kRealPrice) return 0;
     final basePerMonth = basePrice / (base.durationMonths + base.bonusMonths);
@@ -459,6 +477,10 @@ class _MembershipScreenState extends State<MembershipScreen> {
                                   .round(),
                             ),
                       savingPercent: _savingPercent(sub, selected, p),
+                      compare: _compare(sub, p) == null
+                          ? null
+                          : _rupiah(_compare(sub, p)!),
+                      badge: p.badge,
                     ),
                 ],
                 months: _months,
