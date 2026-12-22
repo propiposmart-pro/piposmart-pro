@@ -298,6 +298,9 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedMigration(db, planProductsV2Migration, planProductsV2Checksum, seedPlanProductsV2); err != nil {
 		return err
 	}
+	if err := applyTrackedMigration(db, planProductsV3Migration, planProductsV3Checksum, seedPlanProductsV3); err != nil {
+		return err
+	}
 	if err := applyTrackedMigration(db, orderStatusTerminologyMigration, orderStatusTerminologyChecksum, migrateOrderStatusTerminology); err != nil {
 		return err
 	}

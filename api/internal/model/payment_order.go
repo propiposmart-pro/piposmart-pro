@@ -57,7 +57,7 @@ type PaymentBankAccount struct {
 	Bank      string    `gorm:"column:pba_bank;size:50;not null" json:"bank"`
 	Number    string    `gorm:"column:pba_number;size:50;not null" json:"number"`
 	Name      string    `gorm:"column:pba_name;size:100;not null" json:"name"`
-	IsActive  bool      `gorm:"column:pba_is_active;not null;default:true" json:"is_active"`
+	IsActive  bool      `gorm:"column:pba_is_active;not null" json:"is_active"` // tanpa default: false harus ikut tersimpan
 	SortOrder int       `gorm:"column:pba_sort;not null;default:0" json:"sort_order"`
 	CreatedAt time.Time `gorm:"column:created" json:"created_at"`
 	UpdatedAt time.Time `gorm:"column:updated" json:"updated_at"`

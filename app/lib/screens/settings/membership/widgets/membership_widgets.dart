@@ -4,7 +4,6 @@ const Color _kRed = Color(0xFFC91C39);
 const Color _kRedSoft = Color(0xFFFDF0F2);
 const Color _kLine = Color(0xFFEEF0F3);
 
-
 class _Shimmer extends StatefulWidget {
   final Widget child;
   const _Shimmer({required this.child});
@@ -106,18 +105,32 @@ class _PaywallSkeleton extends StatelessWidget {
 }
 
 class _TrustRow extends StatelessWidget {
-  const _TrustRow();
+  final String? storeName;
+  final bool duitku;
+  final bool manual;
+
+  const _TrustRow({this.storeName, this.duitku = false, this.manual = false});
 
   @override
   Widget build(BuildContext context) {
+    final channels = [
+      ?storeName,
+      if (duitku) 'Duitku (QRIS, VA, e-wallet)',
+      if (manual) 'transfer bank',
+    ];
     Widget item(IconData icon, String text) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16, color: AppPalette.muted),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.35,
+              color: AppPalette.muted,
+            ),
           ),
         ),
       ],
@@ -133,9 +146,175 @@ class _TrustRow extends StatelessWidget {
           const SizedBox(height: 8),
           item(
             Icons.verified_user_outlined,
-            'Pembayaran aman lewat Google Play / App Store. Berlaku per outlet.',
+            channels.isEmpty
+                ? 'Berlaku untuk outlet ini.'
+                : 'Bayar lewat ${channels.join(', ')}. Berlaku untuk outlet ini.',
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Status membership outlet saat ini: trial, aktif, atau habis.
+class _StatusCard extends StatelessWidget {
+  final OutletAccess access;
+  final DateFormat dateFmt;
+
+  const _StatusCard({required this.access, required this.dateFmt});
+
+  @override
+  Widget build(BuildContext context) {
+    final exp = access.expiresAt;
+    final (
+      Color color,
+      IconData icon,
+      String title,
+      String detail,
+    ) = switch (access.status) {
+      'ACTIVE' => (
+        access.daysLeft <= 7 ? AppPalette.warning : AppPalette.success,
+        Icons.verified_rounded,
+        'Paket ${access.planNama} aktif',
+        exp == null
+            ? 'Masa aktif berjalan'
+            : 'Sampai ${dateFmt.format(exp)} · sisa ${access.daysLeft} hari',
+      ),
+      'TRIAL' => (
+        AppPalette.info,
+        Icons.hourglass_bottom_rounded,
+        'Masa coba gratis',
+        exp == null
+            ? 'Coba semua fitur sebelum berlangganan'
+            : 'Berakhir ${dateFmt.format(exp)} · sisa ${access.daysLeft} hari',
+      ),
+      _ => (
+        AppPalette.danger,
+        Icons.error_outline_rounded,
+        'Membership sudah berakhir',
+        access.canTransact
+            ? 'Pilih paket di bawah untuk melanjutkan.'
+            : 'Transaksi dikunci sampai membership diperpanjang.',
+      ),
+    };
+    final soon = access.isActive && access.daysLeft <= 7;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: AppFont.w800,
+                    color: _kInk,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  soon ? '$detail · segera perpanjang' : detail,
+                  style: const TextStyle(fontSize: 12.5, color: _kMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Order Duitku / transfer yang belum selesai, dengan ajakan untuk melanjutkan.
+class _OpenOrderCard extends StatelessWidget {
+  final PaymentOrder order;
+  final String planName;
+  final String amountLabel;
+  final VoidCallback onTap;
+
+  const _OpenOrderCard({
+    required this.order,
+    required this.planName,
+    required this.amountLabel,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color color, IconData icon, String action) = order.isRejected
+        ? (AppPalette.danger, Icons.error_rounded, 'Unggah ulang bukti')
+        : order.isWaitingReview
+        ? (AppPalette.info, Icons.manage_search_rounded, 'Lihat status')
+        : order.isManual
+        ? (
+            AppPalette.warning,
+            Icons.account_balance_rounded,
+            'Lanjutkan transfer',
+          )
+        : (AppPalette.warning, Icons.qr_code_2_rounded, 'Lanjutkan pembayaran');
+    return Material(
+      color: color.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      order.statusLabel,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w800,
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$planName ${order.durationMonths} bulan · $amountLabel · ${order.methodLabel}',
+                      style: const TextStyle(fontSize: 12.5, color: _kInk),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                action,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: AppFont.w800,
+                  color: color,
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: color),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -195,6 +374,7 @@ class _HistorySection extends StatelessWidget {
 
 class _CheckoutBar extends StatelessWidget {
   final String? priceLabel;
+  final String? pricePrefix;
   final int months;
   final int bonusMonths;
   final String label;
@@ -205,6 +385,7 @@ class _CheckoutBar extends StatelessWidget {
   const _CheckoutBar({
     required this.priceLabel,
     required this.months,
+    this.pricePrefix,
     this.bonusMonths = 0,
     required this.label,
     required this.busy,
@@ -219,71 +400,78 @@ class _CheckoutBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          border: const Border(top: BorderSide(color: _kLine)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF111827).withValues(alpha: 0.12),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
+              color: const Color(0xFF111827).withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: [
-            Text(
-              '$total bulan${bonusMonths > 0 ? ' · +$bonusMonths bonus' : ''}',
-              style: TextStyle(
-                fontSize: 10.5,
-                color: _kInk.withValues(alpha: 0.6),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${pricePrefix ?? 'Total'} · $total bulan',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: _kInk.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    priceLabel ?? '-',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: AppFont.w900,
+                      color: _kInk,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              priceLabel ?? 'Harga belum tersedia',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: AppFont.w900,
-                color: _kInk,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Material(
-              color: enabled ? accent : const Color(0xFF374151),
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: enabled ? onPressed : null,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11),
+            const SizedBox(width: 12),
+            Flexible(
+              flex: 2,
+              child: SizedBox(
+                height: 48,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    disabledBackgroundColor: const Color(0xFFE5E7EB),
+                    disabledForegroundColor: _kMuted,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: enabled ? onPressed : null,
                   child: busy
-                      ? const Center(
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: _kInk,
-                            ),
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
                           ),
                         )
                       : Text(
                           label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
                             fontWeight: AppFont.w800,
-                            color: enabled ? (accent.computeLuminance() > 0.5 ? _kInk : Colors.white)
-                                : Colors.white.withValues(alpha: 0.6),
                           ),
                         ),
                 ),

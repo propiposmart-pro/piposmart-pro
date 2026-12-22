@@ -46,6 +46,8 @@ export interface PlanProduct {
   duration_months: number;
   bonus_months?: number;
   price_idr?: number;
+  compare_price_idr?: number;
+  badge?: "" | "RECOMMENDED" | "BEST_SELLER";
   is_active: boolean;
 }
 
@@ -174,10 +176,13 @@ export const membershipService = {
     );
     return res.data;
   },
-  setProductPrice: async (productId: string, priceIdr: number) => {
+  updateProduct: async (
+    productId: string,
+    patch: Partial<Pick<PlanProduct, "price_idr" | "compare_price_idr" | "badge">>,
+  ) => {
     const res = await api.patch<ApiResponse<null>>(
       `/subscriptions/products/${encodeURIComponent(productId)}`,
-      { price_idr: priceIdr },
+      patch,
     );
     return res.data;
   },

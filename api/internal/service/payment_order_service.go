@@ -200,6 +200,9 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 	if err != nil || !plan.IsActive {
 		return PaymentOrderResult{}, errors.New("paket tidak tersedia")
 	}
+	if q, err := s.UpgradeQuote(outlet.ID, product.ProductID); err == nil && q.Downgrade {
+		return PaymentOrderResult{}, ErrDowngradeNotAllowed
+	}
 
 	now := s.now()
 	order := model.PaymentOrder{
