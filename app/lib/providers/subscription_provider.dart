@@ -39,9 +39,6 @@ class SubscriptionProvider with ChangeNotifier {
   }
 
   static const _iosKey = String.fromEnvironment('REVENUECAT_IOS_API_KEY');
-  static const _androidKey = String.fromEnvironment(
-    'REVENUECAT_ANDROID_API_KEY',
-  );
 
   OutletAccess? _access;
   List<SubscriptionPlan> _plans = [];
@@ -66,9 +63,12 @@ class SubscriptionProvider with ChangeNotifier {
 
   StoreProduct? storeProduct(String productId) => _storeProducts[productId];
 
+  /// Pembelian lewat store hanya di iOS (wajib In-App Purchase). Android
+  /// memakai Duitku dan transfer manual saja, jadi RevenueCat tidak dipakai
+  /// di sana dan harga Android cukup diatur di admin-web.
   static String? get _platformKey {
-    if (kIsWeb) return null;
-    final key = Platform.isIOS || Platform.isMacOS ? _iosKey : _androidKey;
+    if (kIsWeb || !(Platform.isIOS || Platform.isMacOS)) return null;
+    final key = _iosKey;
     return key.isEmpty || key.contains('PLACEHOLDER') ? null : key;
   }
 

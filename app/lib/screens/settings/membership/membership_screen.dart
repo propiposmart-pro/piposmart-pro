@@ -383,7 +383,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
           ? null
           : _CheckoutBar(
               priceLabel: price == null ? null : _rupiah(price),
-              pricePrefix: options.length > 1 ? 'Mulai dari' : null,
+              pricePrefix: options.map((o) => o.price).toSet().length > 1
+                  ? 'Mulai dari'
+                  : null,
               months: selectedProduct?.durationMonths ?? _months,
               bonusMonths: selectedProduct?.bonusMonths ?? 0,
               label: ctaLabel,
@@ -431,7 +433,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 tone: tone,
                 isCurrent: isCurrentPlan,
                 priceLabel: price == null ? null : _rupiah(price),
-                pricePrefix: options.length > 1 ? 'Mulai dari' : null,
+                pricePrefix: options.map((o) => o.price).toSet().length > 1
+                    ? 'Mulai dari'
+                    : null,
                 months: selectedProduct?.durationMonths ?? _months,
                 bonusMonths: selectedProduct?.bonusMonths ?? 0,
               ),
