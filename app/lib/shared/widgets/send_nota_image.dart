@@ -5,6 +5,7 @@ import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:piposmart_pro/shared/widgets/nota_digital_invoice.dart';
 import 'package:piposmart_pro/shared/widgets/nota_preview_widget.dart';
+import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -48,6 +49,9 @@ class SendNotaImage {
     }
 
     try {
+      // Token dulu, supaya QR di gambar dan link di caption sama-sama lengkap.
+      snapshot = await resolveNotaToken(snapshot);
+
       final controller = ScreenshotController();
 
       final imageBytes = await controller.captureFromLongWidget(

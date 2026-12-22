@@ -9,6 +9,34 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 /// QR link nota online. Mengambil token bertanda tangan dulu, supaya link
 /// yang dipindai berisi alamat dan catatan. Link lama hanya ringkasan.
+/// Menambahkan token nota bertanda tangan ke snapshot (bila belum ada), supaya
+/// link nota yang dikirim atau dipindai berisi alamat dan catatan. Kalau gagal,
+/// snapshot dikembalikan apa adanya (link lama, hanya ringkasan).
+Future<Map> resolveNotaToken(Map snapshot) async {
+  if ((snapshot['nota_token']?.toString() ?? '').isNotEmpty) return snapshot;
+  final trxId =
+      snapshot['tr_id']?.toString() ??
+      snapshot['transaction_id']?.toString() ??
+      snapshot['tr_code']?.toString() ??
+      snapshot['transaction_code']?.toString();
+  if (trxId == null || trxId.isEmpty || trxId == '-') return snapshot;
+  try {
+    final response = await ApiClient.get(
+      ApiEndpoints.notaToken(trxId),
+      token: AuthStorage.token,
+    );
+    final body = jsonDecode(response.body);
+    final data = body is Map<String, dynamic> ? body['data'] : null;
+    final token = data is Map<String, dynamic> ? data['token'] : null;
+    if (token is String && token.isNotEmpty) {
+      return {...snapshot, 'nota_token': token};
+    }
+  } catch (_) {
+    // Abaikan: pakai link lama.
+  }
+  return snapshot;
+}
+
 class NotaQr extends StatefulWidget {
   final Map snapshot;
   final double size;
