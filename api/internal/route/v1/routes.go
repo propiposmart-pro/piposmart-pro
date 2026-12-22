@@ -123,6 +123,8 @@ func SetupRoutes(r *gin.Engine, db *gorm.DB) {
 
 	// Serve Static Files (Untuk bukti transfer, nota, dll)
 	r.Static("/uploads", "./uploads")
+	r.Static("/static/layanan", "./web/assets/layanan")
+	r.Static("/static/icons", "./web/assets/icons")
 	r.StaticFile("/account-deletion", "./web/html/account_deletion.html")
 	r.StaticFile("/privacy-policy", "./web/html/privacy_policy.html")
 
