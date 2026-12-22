@@ -5,6 +5,7 @@ import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
+import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// Struk Digital model invoice (seperti Piposmart lama): kop outlet + QR,
@@ -218,13 +219,7 @@ class NotaDigitalInvoice extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (showQr)
-                    QrImageView(
-                      data: NotaTextBuilder.getLinkNota(snapshot),
-                      size: 78,
-                      padding: EdgeInsets.zero,
-                      backgroundColor: Colors.white,
-                    ),
+                  if (showQr) NotaQr(snapshot: snapshot, size: 78),
                 ],
               ),
               const SizedBox(height: 18),
