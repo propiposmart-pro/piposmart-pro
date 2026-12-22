@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
+import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 
 // Warna teks nota — sengaja pekat & tebal karena nota dibagikan sebagai GAMBAR
 // dan dibaca pelanggan (mayoritas ibu-ibu) di layar HP. Tolak ukur legibility
@@ -510,12 +511,7 @@ class NotaPreviewWidget extends StatelessWidget {
                 Center(
                   child: Column(
                     children: [
-                      QrImageView(
-                        data: NotaTextBuilder.getLinkNota(snapshot),
-                        size: 104,
-                        backgroundColor: Colors.white,
-                        semanticsLabel: 'QR nota online',
-                      ),
+                      NotaQr(snapshot: snapshot, size: 104),
                       const Text(
                         'Pindai untuk lihat nota online',
                         style: TextStyle(fontSize: 11, color: _kNotaMuted),

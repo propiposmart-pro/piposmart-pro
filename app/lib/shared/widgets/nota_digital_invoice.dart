@@ -5,6 +5,7 @@ import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
+import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// Struk Digital model invoice (seperti Piposmart lama): kop outlet + QR,
@@ -218,13 +219,7 @@ class NotaDigitalInvoice extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (showQr)
-                    QrImageView(
-                      data: NotaTextBuilder.getLinkNota(snapshot),
-                      size: 78,
-                      padding: EdgeInsets.zero,
-                      backgroundColor: Colors.white,
-                    ),
+                  if (showQr) NotaQr(snapshot: snapshot, size: 78),
                 ],
               ),
               const SizedBox(height: 18),
@@ -286,15 +281,15 @@ class NotaDigitalInvoice extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // ── Detail layanan: parfum, jemput, antar, catatan ──
+              // ── Detail layanan: dua kolom (kiri: layanan, kanan: pengiriman) ──
               if (parfumNama.isNotEmpty ||
                   rakNama.isNotEmpty ||
                   metodeBayar.isNotEmpty ||
+                  catatan.isNotEmpty ||
                   jemputBiaya > 0 ||
                   jemputAlamat.isNotEmpty ||
                   antarBiaya > 0 ||
-                  antarAlamat.isNotEmpty ||
-                  catatan.isNotEmpty)
+                  antarAlamat.isNotEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
@@ -302,96 +297,162 @@ class NotaDigitalInvoice extends StatelessWidget {
                     color: _grey,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (parfumNama.isNotEmpty)
-                        _kv('Jenis parfum', parfumNama, labelW: 84),
-                      if (rakNama.isNotEmpty) _kv('Rak', rakNama, labelW: 84),
-                      if (metodeBayar.isNotEmpty)
-                        _kv('Metode bayar', metodeBayar, labelW: 84),
-                      if (jemputBiaya > 0 || jemputAlamat.isNotEmpty) ...[
-                        _kv('Jemput', 'Rp. ${_rp(jemputBiaya)}', labelW: 84),
-                        if (jemputAlamat.isNotEmpty)
-                          _kv('Alamat jemput', jemputAlamat, labelW: 84),
-                      ],
-                      if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
-                        _kv('Antar', 'Rp. ${_rp(antarBiaya)}', labelW: 84),
-                        if (antarAlamat.isNotEmpty)
-                          _kv('Alamat antar', antarAlamat, labelW: 84),
-                      ],
-                      if (catatan.isNotEmpty)
-                        _kv('Catatan', catatan, labelW: 84),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (parfumNama.isNotEmpty)
+                              _kv('Jenis parfum', parfumNama, labelW: 84),
+                            if (rakNama.isNotEmpty)
+                              _kv('Rak', rakNama, labelW: 84),
+                            if (metodeBayar.isNotEmpty)
+                              _kv('Metode bayar', metodeBayar, labelW: 84),
+                            if (catatan.isNotEmpty)
+                              _kv('Catatan', catatan, labelW: 84),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (jemputBiaya > 0 || jemputAlamat.isNotEmpty) ...[
+                              _kv(
+                                'Jemput',
+                                'Rp. ${_rp(jemputBiaya)}',
+                                labelW: 84,
+                              ),
+                              if (jemputAlamat.isNotEmpty)
+                                _kv('Alamat jemput', jemputAlamat, labelW: 84),
+                            ],
+                            if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
+                              _kv(
+                                'Antar',
+                                'Rp. ${_rp(antarBiaya)}',
+                                labelW: 84,
+                              ),
+                              if (antarAlamat.isNotEmpty)
+                                _kv('Alamat antar', antarAlamat, labelW: 84),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
               const SizedBox(height: 14),
 
-              // ── Tabel layanan ──
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-                decoration: const BoxDecoration(
-                  color: _grey,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
-                ),
-                child: _tableRow([
-                  'No',
-                  'Layanan',
-                  'Varian',
-                  'Qty',
-                  'Harga',
-                  'Subtotal',
-                ], header: true),
-              ),
-              for (var i = 0; i < details.length; i++)
+              // ── Tabel layanan (hanya jika ada layanan) ──
+              if (details.isNotEmpty) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 7,
                   ),
-                  color: const Color(0xFFFDE2E4),
-                  child: () {
-                    final d = details[i];
-                    final qty = _d(d['dtr_qty'] ?? d['qty']);
-                    final sub = _d(d['dtr_subtotal'] ?? d['subtotal']);
-                    final satuan = (d['dtr_satuan'] ?? d['satuan'] ?? '')
-                        .toString();
-                    return _tableRow([
-                      '${i + 1}',
-                      (d['nama_layanan'] ??
-                              d['dtr_nama_layanan'] ??
-                              d['nama_kategori'] ??
-                              '-')
-                          .toString(),
-                      (d['nama_varian'] ??
-                              d['dtr_nama_varian'] ??
-                              d['varian'] ??
-                              d['nama_kategori'] ??
-                              '-')
-                          .toString(),
-                      '${_qty(qty)} $satuan'.trim(),
-                      'Rp. ${_rp(qty == 0 ? 0 : sub / qty)}',
-                      'Rp. ${_rp(sub)}',
-                    ]);
-                  }(),
+                  decoration: const BoxDecoration(
+                    color: _grey,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(4),
+                    ),
+                  ),
+                  child: _tableRow([
+                    'No',
+                    'Layanan',
+                    'Varian',
+                    'Qty',
+                    'Harga',
+                    'Subtotal',
+                  ], header: true),
                 ),
+                for (var i = 0; i < details.length; i++)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 7,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFDE2E4),
+                      border: Border(
+                        bottom: BorderSide(color: Colors.white, width: 1),
+                      ),
+                    ),
+                    child: () {
+                      final d = details[i];
+                      final qty = _d(d['dtr_qty'] ?? d['qty']);
+                      final sub = _d(d['dtr_subtotal'] ?? d['subtotal']);
+                      final satuan = (d['dtr_satuan'] ?? d['satuan'] ?? '')
+                          .toString();
+                      return _tableRow([
+                        '${i + 1}',
+                        (d['nama_layanan'] ??
+                                d['dtr_nama_layanan'] ??
+                                d['nama_kategori'] ??
+                                '-')
+                            .toString(),
+                        (d['nama_varian'] ??
+                                d['dtr_nama_varian'] ??
+                                d['varian'] ??
+                                d['nama_kategori'] ??
+                                '-')
+                            .toString(),
+                        '${_qty(qty)} $satuan'.trim(),
+                        'Rp. ${_rp(qty == 0 ? 0 : sub / qty)}',
+                        'Rp. ${_rp(sub)}',
+                      ]);
+                    }(),
+                  ),
+              ],
               const SizedBox(height: 16),
 
               // ── Item yang dicuci (per item, dikelompokkan per layanan) ──
               if (washedItems.isNotEmpty) ...[
-                const Text(
-                  'Item yang dicuci',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: _ink,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: _grey,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Item yang dicuci',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Jumlah',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          color: _ink,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
                 for (final group in washedGroups.entries) ...[
                   if (group.key.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 2),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      color: const Color(0xFFF9FAFB),
                       child: Text(
                         group.key,
                         style: const TextStyle(
@@ -403,7 +464,10 @@ class NotaDigitalInvoice extends StatelessWidget {
                     ),
                   for (final item in group.value)
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       decoration: const BoxDecoration(
                         border: Border(
                           bottom: BorderSide(color: Color(0xFFEEF0F4)),
@@ -432,7 +496,7 @@ class NotaDigitalInvoice extends StatelessWidget {
                       ),
                     ),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
               ],
 
               // ── Syarat + ringkasan ──
@@ -562,7 +626,7 @@ class NotaDigitalInvoice extends StatelessWidget {
     ),
   );
 
-  static const _flex = [2, 5, 5, 3, 4, 4];
+  static const _flex = [1, 6, 4, 3, 4, 4];
 
   Widget _tableRow(List<String> cells, {bool header = false}) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,12 +634,16 @@ class NotaDigitalInvoice extends StatelessWidget {
       for (var i = 0; i < cells.length; i++)
         Expanded(
           flex: _flex[i],
-          child: Text(
-            cells[i],
-            style: TextStyle(
-              fontSize: 10.5,
-              color: _ink,
-              fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              cells[i],
+              textAlign: i >= 3 ? TextAlign.right : TextAlign.left,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: _ink,
+                fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+              ),
             ),
           ),
         ),
