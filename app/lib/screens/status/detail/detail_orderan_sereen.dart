@@ -91,7 +91,8 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
       '============================\n\n'
       'Kode Struk : ${trx.invoiceNumber ?? trx.id ?? '-'}\n'
       'Total Pembayaran : $totalFormatted\n'
-      'Status Pembayaran : ${trx.paymentStatus}',
+      'Status Pembayaran : ${trx.paymentStatus}'
+      '${notifiedStatus == 'Selesai' ? '\n\nTerima kasih sudah mempercayakan cucianmu kepada kami. Kami tunggu kedatangannya kembali 😊' : ''}',
     );
 
     final url = 'https://wa.me/$p?text=$pesan';
@@ -359,6 +360,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     TransactionModel trx, {
     String? statusLabel,
   }) async {
+    final isCompleted = statusLabel == 'Selesai';
     final confirm = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -368,13 +370,15 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
-          title: const Text(
-            'Kirim Notifikasi?',
+          title: Text(
+            isCompleted ? 'Kirim Ucapan Terima Kasih?' : 'Kirim Notifikasi?',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 17, fontWeight: AppFont.w800),
           ),
-          content: const Text(
-            '\nApakah Anda ingin mengirim notifikasi ke pelanggan?',
+          content: Text(
+            isCompleted
+                ? '\nApakah Anda ingin mengirim ucapan terima kasih kepada pelanggan?'
+                : '\nApakah Anda ingin mengirim notifikasi ke pelanggan?',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, height: 1.5, color: Colors.black87),
           ),
@@ -459,6 +463,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
     if (success && nextStatus == 'Siap Diambil') {
       _readyPickupPromptShown = true;
+      await _showKirimNotifDialog(trx, statusLabel: nextStatus);
+    }
+    if (success && nextStatus == 'Selesai') {
       await _showKirimNotifDialog(trx, statusLabel: nextStatus);
     }
   }

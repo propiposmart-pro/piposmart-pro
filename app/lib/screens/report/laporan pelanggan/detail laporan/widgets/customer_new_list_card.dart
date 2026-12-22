@@ -119,20 +119,18 @@ class _CustomerNewListCardState extends State<CustomerNewListCard> {
     final female = g.startsWith('p') || g.startsWith('w') || g == 'f';
     final male = g.startsWith('l') || g == 'm';
     final color = female ? crPink : (male ? crBlue : crMuted);
-    final initial = c.nama.trim().isEmpty
-        ? '?'
-        : c.nama.trim()[0].toUpperCase();
     final phone = c.noHp.trim();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 17,
+            radius: 25,
             backgroundColor: color.withValues(alpha: 0.12),
-            child: Text(
-              initial,
-              style: TextStyle(color: color, fontWeight: AppFont.w800),
+            backgroundImage: AssetImage(
+              female
+                  ? 'assets/asset_piposmartPro/avatars/customer_woman.webp'
+                  : 'assets/asset_piposmartPro/avatars/customer_man.webp',
             ),
           ),
           const SizedBox(width: 12),

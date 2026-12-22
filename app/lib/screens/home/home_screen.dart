@@ -456,7 +456,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 const SizedBox(height: 16),
                                 const HomeGreetingCard(),
-                                const SizedBox(height: 30),
+                                const SizedBox(height: 12),
                                 _HomeSection(
                                   child: KeyedSubtree(
                                     key: _incomeKey,

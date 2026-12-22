@@ -317,21 +317,17 @@ func (ctrl *TransaksiController) Update(c *gin.Context) {
 	}
 
 	canUpdateDeliveryFee := actorType == "user"
-	if !canUpdateDeliveryFee {
-		if permData, exists := c.Get("role_permissions"); exists && permData != nil {
-			var permString string
-			switch v := permData.(type) {
-			case string:
-				permString = v
-			case []byte:
-				permString = string(v)
-			}
-			canUpdateDeliveryFee = middleware.HasPermission(
-				permString,
-				"transaksi",
-				"update_delivery_fee",
-			)
+	canUpdateDetail := actorType == "user" || actorType == "admin"
+	if permData, exists := c.Get("role_permissions"); exists && permData != nil && actorType != "user" {
+		var permString string
+		switch v := permData.(type) {
+		case string:
+			permString = v
+		case []byte:
+			permString = string(v)
 		}
+		canUpdateDeliveryFee = canUpdateDeliveryFee || middleware.HasPermission(permString, "transaksi", "update_delivery_fee")
+		canUpdateDetail = middleware.HasPermission(permString, "transaksi", "update_detail")
 	}
 
 	var details []model.DetailTransaksi
@@ -363,7 +359,7 @@ func (ctrl *TransaksiController) Update(c *gin.Context) {
 		JemputBiaya:  req.JemputBiaya,
 		AntarAlamat:  req.AntarAlamat,
 		AntarBiaya:   req.AntarBiaya,
-	}, details, items, actorID, actorType, canUpdateDeliveryFee)
+	}, details, items, actorID, actorType, canUpdateDeliveryFee, canUpdateDetail)
 
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())

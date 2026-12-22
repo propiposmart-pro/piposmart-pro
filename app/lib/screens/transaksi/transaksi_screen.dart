@@ -945,29 +945,48 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                 ),
               ),
             ),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              onPressed: selectable.isEmpty
-                  ? null
-                  : () => setState(() {
-                      if (all) {
-                        _selected.clear();
-                      } else {
-                        _selected
-                          ..clear()
-                          ..addAll(selectable.map((o) => o.id));
-                      }
-                    }),
-              child: Text(
-                all ? 'Lepas' : 'Semua',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: AppFont.w600,
-                  color: AppPalette.muted,
+            Semantics(
+              button: true,
+              label: all ? 'Batalkan pilih semua' : 'Pilih semua transaksi',
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: all ? AppPalette.primary : AppPalette.ink,
+                  backgroundColor: all
+                      ? AppPalette.primarySoft
+                      : const Color(0xFFF3F5F8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  minimumSize: const Size(0, 38),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                      color: all ? AppPalette.primary : const Color(0xFFE2E6EC),
+                    ),
+                  ),
+                ),
+                onPressed: selectable.isEmpty
+                    ? null
+                    : () => setState(() {
+                        if (all) {
+                          _selected.clear();
+                        } else {
+                          _selected
+                            ..clear()
+                            ..addAll(selectable.map((o) => o.id));
+                        }
+                      }),
+                icon: Icon(
+                  all ? Icons.check_circle_rounded : Icons.select_all_rounded,
+                  size: 17,
+                ),
+                label: Text(
+                  all ? 'Lepas semua' : 'Pilih semua',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: AppFont.w700,
+                  ),
                 ),
               ),
             ),

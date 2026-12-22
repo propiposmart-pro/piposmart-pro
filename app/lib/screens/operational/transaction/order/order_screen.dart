@@ -60,6 +60,10 @@ class _OrderScreenState extends State<OrderScreen> {
   static const _stepLabels = ['Pelanggan', 'Detail', 'Konfirmasi'];
 
   bool get _isEditMode => widget.editTransactionId != null;
+  // Karyawan default hanya boleh mengubah item, parfum, catatan, dan rak
+  // pada pesanan yang sudah ada; layanan dan jumlah dikunci.
+  bool get _canEditDetail =>
+      !_isEditMode || context.read<AuthProvider>().canUpdateTransactionDetail;
   bool get _isPaidEditMode =>
       _isEditMode &&
       context.read<TransactionProvider>().currentDetail?.paymentStatus ==
