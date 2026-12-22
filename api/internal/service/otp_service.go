@@ -271,7 +271,7 @@ func (s *OTPService) ValidateWhatsAppNumber(phone, flow string) (*PhoneValidatio
 func (s *OTPService) GenerateAndSendOTP(phone string, flow string) error {
 	normalizedPhone := NormalizePhoneForOTP(phone)
 	code := generateOTPCode()
-	message := fmt.Sprintf("Kode OTP Piposmart Pro Anda adalah: %s. Berlaku selama 5 menit.", code)
+	message := fmt.Sprintf("Kode OTP Piposmart Pro Anda adalah: %s. Berlaku selama 5 menit.\n\n⚠️ PERINGATAN: Jangan beri tahu kode ini kepada siapa pun, termasuk pihak yang mengaku dari Piposmart Pro.", code)
 
 	result, err := fonnte.SendWhatsApp(normalizedPhone, message)
 	if err != nil {
@@ -294,7 +294,7 @@ func (s *OTPService) GenerateAndSendOTPWithEmail(phone string, email string, flo
 	trimmedEmail := strings.TrimSpace(email)
 	code := generateOTPCode()
 	message := fmt.Sprintf(
-		"Kode OTP Piposmart Pro Anda: %s.\nDigunakan untuk reset password akun: %s.\nBerlaku selama 5 menit.",
+		"Kode OTP Piposmart Pro Anda: %s.\nDigunakan untuk reset password akun: %s.\nBerlaku selama 5 menit.\n\n⚠️ PERINGATAN: Jangan beri tahu kode ini kepada siapa pun, termasuk pihak yang mengaku dari Piposmart Pro.",
 		code,
 		trimmedEmail,
 	)
@@ -366,7 +366,7 @@ func (s *OTPService) GenerateAndSendOTPByChannel(phone string, email string, cha
 		return nil
 	case "whatsapp":
 		message := fmt.Sprintf(
-			"Kode OTP Piposmart Pro Anda: %s.\nDigunakan untuk reset password akun: %s.\nBerlaku selama 5 menit.",
+			"Kode OTP Piposmart Pro Anda: %s.\nDigunakan untuk reset password akun: %s.\nBerlaku selama 5 menit.\n\n⚠️ PERINGATAN: Jangan beri tahu kode ini kepada siapa pun, termasuk pihak yang mengaku dari Piposmart Pro.",
 			code,
 			trimmedEmail,
 		)
