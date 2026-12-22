@@ -39,6 +39,12 @@ func NewSubscriptionServiceWith(db *gorm.DB, v PurchaseVerifier, now func() time
 	return &SubscriptionService{db: db, verifier: v, now: now}
 }
 
+// WithDuitku mengganti client Duitku (dipakai test end-to-end).
+func (s *SubscriptionService) WithDuitku(c *duitku.Client) *SubscriptionService {
+	s.duitku = c
+	return s
+}
+
 // OutletAccess adalah hasil evaluasi akses outlet saat ini.
 type OutletAccess struct {
 	OutletID    string     `json:"outlet_id"`
@@ -274,8 +280,8 @@ func (s *SubscriptionService) AdminGrant(outletID, planCode string, months int, 
 }
 
 // grant menghitung periode & menyimpan ledger + outlet dalam satu transaksi.
-// Plan sama → diperpanjang dari tanggal habis. Plan beda → mulai sekarang
-// (sisa masa plan lama tidak dikonversi; app wajib memberi peringatan).
+// Plan sama → diperpanjang dari tanggal habis. Plan beda → mulai sekarang,
+// dan sisa paket lama dikonversi jadi hari tambahan (lihat upgradeQuoteTx).
 func (s *SubscriptionService) grant(outletID string, p *model.SubscriptionPurchase) error {
 	if err := s.db.Transaction(func(tx *gorm.DB) error {
 		return s.grantTx(tx, outletID, p)
@@ -297,13 +303,24 @@ func (s *SubscriptionService) grantTx(tx *gorm.DB, outletID string, p *model.Sub
 	}
 	now := s.now()
 	start := now
+	extraDays := 0
 	if outlet.PlanCode != nil && *outlet.PlanCode == p.PlanCode &&
 		outlet.PlanExpiresAt != nil && outlet.PlanExpiresAt.After(now) {
 		start = *outlet.PlanExpiresAt
+	} else {
+		// Plan beda: sisa paket lama dikonversi jadi hari tambahan (upgrade).
+		q, err := s.upgradeQuoteTx(tx, outlet, p.PlanCode, p.ProductID, now)
+		if err != nil {
+			return err
+		}
+		if !q.Downgrade {
+			extraDays = q.ExtraDays
+		}
 	}
 	p.OutletID = outletID
 	p.PeriodStart = start
-	p.PeriodEnd = start.AddDate(0, p.DurationMonths, 0)
+	p.ConvertedDays = extraDays
+	p.PeriodEnd = start.AddDate(0, p.DurationMonths, extraDays)
 
 	if err := tx.Create(p).Error; err != nil {
 		return err
@@ -494,20 +511,40 @@ func (s *SubscriptionService) AdminUpdatePlan(code string, in AdminPlanUpdate) (
 }
 
 func (s *SubscriptionService) AdminSetProductActive(productID string, active bool) error {
-	return s.AdminUpdateProduct(productID, &active, nil)
+	return s.AdminUpdateProduct(productID, ProductUpdate{IsActive: &active})
 }
 
-// AdminUpdateProduct mengubah status aktif dan/atau harga pembayaran langsung.
-func (s *SubscriptionService) AdminUpdateProduct(productID string, active *bool, priceIDR *int64) error {
+// ProductUpdate: field nil tidak diubah.
+type ProductUpdate struct {
+	IsActive   *bool   `json:"is_active"`
+	PriceIDR   *int64  `json:"price_idr"`
+	CompareIDR *int64  `json:"compare_price_idr"`
+	Badge      *string `json:"badge"`
+}
+
+// AdminUpdateProduct mengubah status aktif, harga langsung, harga coret
+// dan/atau label produk.
+func (s *SubscriptionService) AdminUpdateProduct(productID string, u ProductUpdate) error {
 	updates := map[string]interface{}{}
-	if active != nil {
-		updates["pp_is_active"] = *active
+	if u.IsActive != nil {
+		updates["pp_is_active"] = *u.IsActive
 	}
-	if priceIDR != nil {
-		if *priceIDR < 0 || *priceIDR > 100_000_000 {
+	for col, v := range map[string]*int64{"pp_price_idr": u.PriceIDR, "pp_compare_price_idr": u.CompareIDR} {
+		if v == nil {
+			continue
+		}
+		if *v < 0 || *v > 100_000_000 {
 			return errors.New("harga tidak valid")
 		}
-		updates["pp_price_idr"] = *priceIDR
+		updates[col] = *v
+	}
+	if u.Badge != nil {
+		switch *u.Badge {
+		case "", model.ProductBadgeRecommended, model.ProductBadgeBestSeller:
+			updates["pp_badge"] = *u.Badge
+		default:
+			return errors.New("label tidak valid")
+		}
 	}
 	if len(updates) == 0 {
 		return nil

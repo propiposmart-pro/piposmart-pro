@@ -18,6 +18,22 @@ func (ctrl *SubscriptionController) PaymentOptions(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", ctrl.svc.PaymentOptionsInfo())
 }
 
+// GET /subscriptions/upgrade-quote?outlet_id=&product_id= — pratinjau hari
+// tambahan dari sisa paket lama bila membeli produk ini.
+func (ctrl *SubscriptionController) UpgradeQuote(c *gin.Context) {
+	outletID := ctrl.outletFromQuery(c)
+	if !ctrl.canAccessOutlet(c, outletID) {
+		utils.ErrorResponse(c, http.StatusForbidden, "Tidak punya akses ke outlet ini")
+		return
+	}
+	q, err := ctrl.svc.UpgradeQuote(outletID, c.Query("product_id"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", q)
+}
+
 // POST /subscriptions/orders — buat order Duitku atau transfer manual.
 func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 	var req struct {
