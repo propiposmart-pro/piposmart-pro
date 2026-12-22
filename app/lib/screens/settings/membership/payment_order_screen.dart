@@ -117,7 +117,12 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
   }
 
   Future<void> _uploadProof() async {
-    final file = await ImagePickerHelper.showImageSourceDialog(context);
+    final file = await ImagePickerHelper.showImageSourceDialog(
+      context,
+      title: 'Unggah bukti transfer',
+      subtitle:
+          'Pastikan nominal, tanggal, dan rekening tujuan terlihat jelas.',
+    );
     if (file == null || !mounted) return;
     setState(() => _busy = true);
     final (updated, message) = await context
