@@ -491,61 +491,122 @@ class _FeatureListState extends State<_FeatureList> {
         (featureLabels[f] ?? f, false, f == widget.highlight),
     ];
     final visible = _open ? rows : rows.take(_collapsedCount).toList();
+    final includedCount = rows.where((r) => r.$2).length;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _kLine),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-            onTap: () => setState(() => _open = !_open),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Benefit',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: AppFont.w800,
-                        color: _kInk,
+          Material(
+            color: accent.withValues(alpha: 0.06),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
+            child: InkWell(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(19),
+              ),
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: accent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.workspace_premium_rounded,
+                        size: 22,
+                        color: _onAccent(widget.tone),
                       ),
                     ),
-                  ),
-                  AnimatedRotation(
-                    turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: const Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: _kInk,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Benefit ${plan.nama}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: AppFont.w800,
+                              color: _kInk,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$includedCount dari ${rows.length} fitur termasuk',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: _kMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: AnimatedRotation(
+                        turns: _open ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 22,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+          const SizedBox(height: 8),
           AnimatedSize(
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: Column(
               children: [
                 for (final r in visible)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 5, 16, 5),
+                    padding: const EdgeInsets.fromLTRB(14, 5, 14, 5),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          r.$2 ? Icons.check_rounded : Icons.close_rounded,
-                          size: 18,
-                          color: r.$2 ? _kGreen : _red,
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: r.$2
+                                ? _kGreen.withValues(alpha: 0.12)
+                                : _red.withValues(alpha: 0.08),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            r.$2 ? Icons.check_rounded : Icons.close_rounded,
+                            size: 14,
+                            color: r.$2 ? _kGreen : _red,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -554,11 +615,36 @@ class _FeatureListState extends State<_FeatureList> {
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.3,
-                              fontWeight: r.$3 ? AppFont.w800 : AppFont.w500,
-                              color: r.$2 ? _kInk : _kMuted,
+                              fontWeight: r.$3
+                                  ? AppFont.w800
+                                  : (r.$2 ? AppFont.w600 : AppFont.w500),
+                              color: r.$2 ? _kInk : const Color(0xFF9AA0A8),
+                              decoration: r.$2
+                                  ? null
+                                  : TextDecoration.lineThrough,
+                              decorationColor: const Color(0xFFC4C8CE),
                             ),
                           ),
                         ),
+                        if (r.$3)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Dicari',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: AppFont.w800,
+                                color: _onAccent(widget.tone),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -567,15 +653,34 @@ class _FeatureListState extends State<_FeatureList> {
           ),
           if (!_open && rows.length > _collapsedCount)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-              child: InkWell(
-                onTap: () => setState(() => _open = true),
-                child: Text(
-                  'Lihat Detail',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: AppFont.w800,
-                    color: accent,
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+              child: Material(
+                color: accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _open = true),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Lihat ${rows.length - _collapsedCount} benefit lainnya',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: AppFont.w800,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.expand_more_rounded,
+                          size: 18,
+                          color: accent,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
