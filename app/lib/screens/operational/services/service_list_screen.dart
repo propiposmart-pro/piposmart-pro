@@ -519,6 +519,18 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
                     color: AppPalette.primary,
                   ),
                 ),
+                if (product.duration > 0 &&
+                    product.durationUnit.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '${product.duration} ${product.durationUnit}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: AppFont.w600,
+                      color: AppPalette.muted,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

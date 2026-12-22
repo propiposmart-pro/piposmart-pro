@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"piposmart/internal/thirdparty/fonnte"
 	"piposmart/internal/thirdparty/resend"
 )
 
@@ -95,7 +96,31 @@ func pruneRegistrationOTP(now time.Time) {
 
 // SendRegistrationEmailOTP mengirim kode 4 digit ke email. Dibatasi per email
 // (cooldown, jumlah kirim dan percobaan per jendela) dan per IP pengirim.
+// SendRegistrationEmailOTP mengirim kode pendaftaran ke email.
 func SendRegistrationEmailOTP(email, ip string) error {
+	return SendRegistrationOTP(email, ip, func(code string) error {
+		_, err := resend.SendEmail(resend.SendEmailRequest{
+			To:      email,
+			Subject: "Kode verifikasi pendaftaran Piposmart Pro",
+			HTML:    registrationOTPHTML(code),
+			Text:    fmt.Sprintf("Kode verifikasi Anda adalah %s. Berlaku selama 5 menit. Jangan bagikan kode ini.", code),
+		})
+		return err
+	})
+}
+
+// SendRegistrationWhatsAppOTP mengirim kode pendaftaran yang sama ke nomor
+// WhatsApp yang sudah diverifikasi di langkah pertama pendaftaran.
+func SendRegistrationWhatsAppOTP(email, phone, ip string) error {
+	return SendRegistrationOTP(email, ip, func(code string) error {
+		message := fmt.Sprintf("Kode verifikasi pendaftaran Piposmart Pro Anda: %s.\nBerlaku selama 5 menit.\n\n⚠️ PERINGATAN: Jangan beri tahu kode ini kepada siapa pun, termasuk pihak yang mengaku dari Piposmart Pro.", code)
+		_, err := fonnte.SendWhatsApp(NormalizePhoneForOTP(phone), message)
+		return err
+	})
+}
+
+// SendRegistrationOTP membuat kode pendaftaran dan menyerahkannya ke deliver.
+func SendRegistrationOTP(email, ip string, deliver func(code string) error) error {
 	number, err := rand.Int(rand.Reader, big.NewInt(10000))
 	if err != nil {
 		return err
@@ -131,12 +156,7 @@ func SendRegistrationEmailOTP(email, ip string) error {
 		return err
 	}
 
-	_, err = resend.SendEmail(resend.SendEmailRequest{
-		To:      email,
-		Subject: "Kode verifikasi pendaftaran Piposmart Pro",
-		HTML:    registrationOTPHTML(code),
-		Text:    fmt.Sprintf("Kode verifikasi Anda adalah %s. Berlaku selama 5 menit. Jangan bagikan kode ini.", code),
-	})
+	err = deliver(code)
 	if err != nil {
 		return err
 	}

@@ -179,7 +179,10 @@ func (ctrl *RegisterController) ValidateOutlet(c *gin.Context) {
 
 func (ctrl *RegisterController) SendEmailOTP(c *gin.Context) {
 	var req struct {
-		Email string `json:"email" binding:"required,email,max=254"`
+		Email   string `json:"email" binding:"required,email,max=254"`
+		Channel string `json:"channel"`
+		// Token verifikasi nomor WhatsApp dari langkah pertama pendaftaran.
+		PhoneToken string `json:"phone_verification_token"`
 	}
 	if c.ShouldBindJSON(&req) != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "Masukkan email yang valid")
@@ -190,7 +193,25 @@ func (ctrl *RegisterController) SendEmailOTP(c *gin.Context) {
 		utils.ErrorResponse(c, http.StatusConflict, "Email sudah terdaftar. Silakan masuk.")
 		return
 	}
-	if err := service.SendRegistrationEmailOTP(email, c.ClientIP()); err != nil {
+	channel := strings.ToLower(strings.TrimSpace(req.Channel))
+	sendMessage := "Kode verifikasi dikirim ke email"
+	var sendErr error
+	switch channel {
+	case "", "email":
+		sendErr = service.SendRegistrationEmailOTP(email, c.ClientIP())
+	case "whatsapp":
+		claims, err := utils.ValidateRegistrationTicket(req.PhoneToken, "phone_registration")
+		if err != nil || claims.Phone == "" {
+			utils.ErrorResponse(c, http.StatusBadRequest, "Verifikasi nomor WhatsApp sudah kedaluwarsa. Ulangi dari awal.")
+			return
+		}
+		sendMessage = "Kode verifikasi dikirim ke WhatsApp"
+		sendErr = service.SendRegistrationWhatsAppOTP(email, claims.Phone, c.ClientIP())
+	default:
+		utils.ErrorResponse(c, http.StatusBadRequest, "Pilihan pengiriman kode tidak dikenal")
+		return
+	}
+	if err := sendErr; err != nil {
 		switch {
 		case errors.Is(err, service.ErrRegistrationOTPLimit):
 			utils.ErrorResponse(c, http.StatusTooManyRequests, "Tunggu 30 detik sebelum meminta kode baru")
@@ -203,7 +224,7 @@ func (ctrl *RegisterController) SendEmailOTP(c *gin.Context) {
 		}
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "Kode verifikasi dikirim ke email"})
+	c.JSON(http.StatusOK, gin.H{"message": sendMessage})
 }
 
 func (ctrl *RegisterController) VerifyEmailOTP(c *gin.Context) {
