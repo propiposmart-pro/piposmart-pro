@@ -376,6 +376,8 @@ class _CheckoutBar extends StatelessWidget {
   final String? priceLabel;
   final String? pricePrefix;
   final String? compareLabel;
+  final String? perMonthLabel;
+  final int savingPercent;
   final String planName;
   final int months;
   final int bonusMonths;
@@ -390,6 +392,8 @@ class _CheckoutBar extends StatelessWidget {
     required this.planName,
     this.pricePrefix,
     this.compareLabel,
+    this.perMonthLabel,
+    this.savingPercent = 0,
     this.bonusMonths = 0,
     required this.label,
     required this.busy,
@@ -401,126 +405,195 @@ class _CheckoutBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
     final duration = bonusMonths > 0
-        ? '$months bulan + $bonusMonths bonus'
+        ? '$months + $bonusMonths bulan'
         : '$months bulan';
+    final deep = Color.lerp(accent, Colors.black, 0.25)!;
+
+    Widget chip(String text, Color bg, Color fg) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11, fontWeight: AppFont.w800, color: fg),
+      ),
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF111827).withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
+            color: const Color(0xFF111827).withValues(alpha: 0.10),
+            blurRadius: 28,
+            offset: const Offset(0, -8),
           ),
         ],
       ),
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.only(bottom: 12),
+        minimum: const EdgeInsets.only(bottom: 10),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: _kLine,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 12),
               Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          planName,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: AppFont.w800,
-                            color: _kInk,
-                          ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            chip(
+                              planName.toUpperCase(),
+                              accent.withValues(alpha: 0.12),
+                              accent,
+                            ),
+                            chip(duration, const Color(0xFFF3F4F6), _kInk),
+                            if (savingPercent > 0)
+                              chip(
+                                'Hemat $savingPercent%',
+                                AppPalette.success.withValues(alpha: 0.12),
+                                AppPalette.success,
+                              ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          duration,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: _kInk.withValues(alpha: 0.6),
+                        const SizedBox(height: 8),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            if (pricePrefix != null && compareLabel == null)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: Text(
+                                  pricePrefix!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: _kMuted,
+                                  ),
+                                ),
+                              ),
+                            Flexible(
+                              child: Text(
+                                priceLabel ?? '-',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: AppFont.w900,
+                                  color: _kInk,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                            ),
+                            if (compareLabel != null) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                compareLabel!,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: _kMuted,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (perMonthLabel != null)
+                          Text(
+                            '≈ $perMonthLabel / bulan',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: _kInk.withValues(alpha: 0.55),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: enabled ? onPressed : null,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 150),
+                  opacity: enabled || busy ? 1 : 0.45,
+                  child: Container(
+                    height: 54,
+                    padding: const EdgeInsets.only(left: 20, right: 6),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [accent, deep]),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: enabled
+                          ? [
+                              BoxShadow(
+                                color: accent.withValues(alpha: 0.35),
+                                blurRadius: 14,
+                                offset: const Offset(0, 6),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: busy
+                              ? const Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15.5,
+                                    fontWeight: AppFont.w800,
+                                  ),
+                                ),
+                        ),
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 22,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (compareLabel != null)
-                        Text(
-                          compareLabel!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: _kMuted,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                        )
-                      else if (pricePrefix != null)
-                        Text(
-                          pricePrefix!,
-                          style: const TextStyle(fontSize: 12, color: _kMuted),
-                        ),
-                      Text(
-                        priceLabel ?? '-',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: AppFont.w900,
-                          color: _kInk,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    disabledBackgroundColor: const Color(0xFFE5E7EB),
-                    disabledForegroundColor: _kMuted,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  onPressed: enabled ? onPressed : null,
-                  child: busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: AppFont.w800,
-                                ),
-                              ),
-                            ),
-                            if (enabled) ...[
-                              const SizedBox(width: 8),
-                              const Icon(Icons.arrow_forward_rounded, size: 20),
-                            ],
-                          ],
-                        ),
                 ),
               ),
             ],

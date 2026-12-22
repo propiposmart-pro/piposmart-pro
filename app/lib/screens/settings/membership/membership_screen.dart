@@ -439,6 +439,23 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       final c = _compare(sub, selectedProduct);
                       return c == null ? null : _rupiah(c);
                     })(),
+              savingPercent: selectedProduct == null
+                  ? 0
+                  : _savingPercent(sub, selected, selectedProduct),
+              perMonthLabel:
+                  price == null ||
+                      selectedProduct == null ||
+                      price < _kRealPrice ||
+                      selectedProduct.durationMonths +
+                              selectedProduct.bonusMonths <=
+                          1
+                  ? null
+                  : _rupiah(
+                      (price /
+                              (selectedProduct.durationMonths +
+                                  selectedProduct.bonusMonths))
+                          .round(),
+                    ),
               months: selectedProduct?.durationMonths ?? _months,
               bonusMonths: selectedProduct?.bonusMonths ?? 0,
               label: ctaLabel,
