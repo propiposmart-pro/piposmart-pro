@@ -104,6 +104,24 @@ class SendNotaBottomSheet extends StatelessWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 12),
+                  _SendOptionCard(
+                    icon: Icons.text_snippet_outlined,
+                    iconBg: const Color(0xFFEFFAF3),
+                    iconColor: const Color(0xFF16A34A),
+                    title: 'Teks',
+                    subtitle:
+                        'Kirim isi nota sebagai pesan teks ke chat customer.',
+                    onTap: () {
+                      Navigator.pop(context);
+                      SendNotaImage.shareText(
+                        context: hostContext,
+                        snapshot: snapshot,
+                        customer: customer,
+                        nota: nota,
+                      );
+                    },
+                  ),
                 ],
               ),
             ),

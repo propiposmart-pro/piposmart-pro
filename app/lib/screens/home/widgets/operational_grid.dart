@@ -427,11 +427,11 @@ class _MenuLainnyaLayerState extends State<MenuLainnyaLayer>
                                 ),
                                 child: Row(
                                   children: [
-                                    const Expanded(
+                                    Expanded(
                                       child: Text(
                                         'Menu Lainnya',
                                         style: TextStyle(
-                                          fontSize: 16,
+                                          fontSize: AppFont.size(16),
                                           fontWeight: AppFont.w700,
                                           color: AppPalette.ink,
                                         ),
@@ -583,18 +583,40 @@ class _MenuTile extends StatelessWidget {
                 child: SizedBox(
                   width: constraints.maxWidth + 12,
                   height: _labelHeight,
-                  child: Text(
-                    menu.label,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.clip,
-                    style: TextStyle(
-                      fontSize: AppFont.size(12.5),
-                      height: 1.2,
-                      fontWeight: AppFont.w600,
-                      color: AppPalette.ink,
-                    ),
-                  ),
+                  child: menu.label.contains(' ')
+                      ? Text(
+                          menu.label,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            fontSize: _labelFontSize(
+                              menu.label,
+                              constraints.maxWidth + 12,
+                              MediaQuery.textScalerOf(context),
+                            ),
+                            height: 1.2,
+                            fontWeight: AppFont.w600,
+                            color: AppPalette.ink,
+                          ),
+                        )
+                      // Satu kata (mis. "Membership", "Pengeluaran") tidak boleh
+                      // dipatahkan: diperkecil mengikuti lebar label.
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            menu.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: AppFont.size(12.5),
+                              height: 1.2,
+                              fontWeight: AppFont.w600,
+                              color: AppPalette.ink,
+                            ),
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -607,6 +629,30 @@ class _MenuTile extends StatelessWidget {
 
 /// Tinggi sel menu: ikon + jarak + area label. Ikut membesar bila font
 /// sistem diperbesar supaya label dua baris tidak terpotong.
+/// Ukuran font label menu. Normal, kecuali jika satu kata terpanjang tidak
+/// muat di lebar label; baru saat itu font diperkecil (kata tidak patah).
+double _labelFontSize(String label, double maxWidth, TextScaler scaler) {
+  const base = 12.5;
+  final painter = TextPainter(
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+    textScaler: scaler,
+  );
+  var longest = 0.0;
+  for (final word in label.split(' ')) {
+    painter.text = TextSpan(
+      text: word,
+      style: TextStyle(fontSize: AppFont.size(base), fontWeight: AppFont.w600),
+    );
+    painter.layout();
+    longest = math.max(longest, painter.width);
+  }
+  painter.dispose();
+  if (longest <= maxWidth || longest == 0) return AppFont.size(base);
+  // Margin kecil agar font metrik berbeda tidak membuat kata tetap patah.
+  return AppFont.size(base) * (maxWidth / longest) * 0.96;
+}
+
 double _menuTileExtent(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(1);
   final labelHeight = math.max(
@@ -620,19 +666,19 @@ double _menuTileExtent(BuildContext context) {
 /// dari kotak, agar ikon dengan kanvas kosong tidak tampak lebih kecil.
 double _menuIconScale(String icon) {
   const scales = {
-    'icon_delivery_cart.webp': 0.92,
-    'menu_layanan.webp': 0.87,
-    'illustration_employee.webp': 1.45,
-    'illustration_laundry_worker.webp': 1.25,
-    'menu_outlet_storefront.webp': 0.86,
-    'icon_coin_withdrawal.webp': 1.0,
-    'icon_report_search.webp': 1.03,
-    'ic3d_support.webp': 0.76,
-    'icon_inventory.webp': 0.91,
+    'ic3d_support.webp': 0.83,
     'ic3d_team.webp': 1.04,
-    'badge_reward.webp': 0.96,
-    'icon_support_24_7.webp': 1.13,
-    'icon_tutorial.webp': 1.18,
+    'icon_coin_withdrawal.webp': 0.92,
+    'icon_delivery_cart.webp': 0.92,
+    'icon_inventory.webp': 1.02,
+    'icon_report_search.webp': 1.03,
+    'icon_support_24_7.webp': 1.03,
+    'icon_tutorial.webp': 1.02,
+    'menu_layanan.webp': 0.87,
+    'illustration_employee.webp': 1.33,
+    'illustration_laundry_worker.webp': 1.40,
+    'menu_outlet_storefront.webp': 0.90,
+    'badge_reward.webp': 1.02,
   };
   final name = icon.split('/').last;
   return scales[name] ?? 1.0;

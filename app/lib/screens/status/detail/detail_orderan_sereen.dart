@@ -26,7 +26,6 @@ import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/app_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:piposmart_pro/data/models/customer_model.dart';
-import 'package:flutter/services.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -81,19 +80,38 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     final alamat = nota?.cnAlamat ?? '';
     final totalFormatted = CurrencyFormatter.formatToRupiah(trx.totalPrice);
 
-    final pesan = Uri.encodeComponent(
-      'Hai ${trx.customer?.name ?? 'Kak'}, Pesananmu\n'
-      'telah $notifiedStatus\n\n'
-      '============================\n\n'
-      'Laundry : $namaLaundry\n'
-      'Alamat  : $alamat\n'
-      'Kasir   : ${trx.kasirName ?? '-'}\n\n'
-      '============================\n\n'
-      'Kode Struk : ${trx.invoiceNumber ?? trx.id ?? '-'}\n'
-      'Total Pembayaran : $totalFormatted\n'
-      'Status Pembayaran : ${trx.paymentStatus}'
-      '${notifiedStatus == 'Selesai' ? '\n\nTerima kasih sudah mempercayakan cucianmu kepada kami. Kami tunggu kedatangannya kembali 😊' : ''}',
-    );
+    final nama = trx.customer?.name?.trim().isNotEmpty == true
+        ? trx.customer!.name!.trim()
+        : 'Kak';
+    final kodeStruk = trx.invoiceNumber ?? trx.id ?? '-';
+    final detailStruk =
+        'Kode Struk : $kodeStruk\n'
+        'Total Pembayaran : $totalFormatted\n'
+        'Status Pembayaran : ${trx.paymentStatus}';
+
+    final String isiPesan;
+    if (notifiedStatus == 'Selesai') {
+      // Ucapan terima kasih saat pesanan selesai: hangat dan singkat.
+      isiPesan =
+          'Halo $nama 👋\n\n'
+          'Terima kasih sudah mempercayakan cucianmu kepada $namaLaundry 🧺✨\n'
+          'Pesananmu sudah *selesai* dan siap kamu nikmati.\n\n'
+          '============================\n'
+          '$detailStruk\n'
+          '============================\n\n'
+          'Kami senang bisa melayanimu. Sampai jumpa lagi ya! 😊💖';
+    } else {
+      isiPesan =
+          'Hai $nama, Pesananmu\n'
+          'telah $notifiedStatus\n\n'
+          '============================\n\n'
+          'Laundry : $namaLaundry\n'
+          'Alamat  : $alamat\n'
+          'Kasir   : ${trx.kasirName ?? '-'}\n\n'
+          '============================\n\n'
+          '$detailStruk';
+    }
+    final pesan = Uri.encodeComponent(isiPesan);
 
     final url = 'https://wa.me/$p?text=$pesan';
 
@@ -243,7 +261,12 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
         return AppScaffold(
           backgroundColor: AppColors.background,
-          appBar: _DetailAppBar(trx: trx),
+          appBar: _DetailAppBar(
+            trx: trx,
+            onThankYou: trx.orderStatus == 'Selesai'
+                ? () => _showKirimNotifDialog(trx, statusLabel: 'Selesai')
+                : null,
+          ),
           body: _buildBody(provider, trx),
           bottomNavigationBar: _buildBottomNav(trx),
         );
@@ -625,11 +648,15 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
 // ─── Helper Classes ──────────────────────────────────────────────────────────
 
-enum _DetailMenuAction { summary, copy }
+enum _DetailMenuAction { summary, thankYou }
 
 class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TransactionModel trx;
-  const _DetailAppBar({required this.trx});
+
+  /// Diisi hanya saat pesanan Selesai; menu "Kirim Ucapan Terima Kasih" muncul
+  /// bila ada callback ini.
+  final VoidCallback? onThankYou;
+  const _DetailAppBar({required this.trx, this.onThankYou});
 
   @override
   Size get preferredSize => const Size.fromHeight(80);
@@ -657,11 +684,6 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
     );
-  }
-
-  void _copyInvoice(BuildContext context) {
-    Clipboard.setData(ClipboardData(text: trx.invoiceNumber ?? trx.id ?? ""));
-    CustomToast.show(context, message: "Nomor Invoice disalin ke clipboard");
   }
 
   void _openOrderSuccessModal(BuildContext context) {
@@ -782,8 +804,8 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                     case _DetailMenuAction.summary:
                       _openOrderSuccessModal(context);
                       break;
-                    case _DetailMenuAction.copy:
-                      _copyInvoice(context);
+                    case _DetailMenuAction.thankYou:
+                      onThankYou?.call();
                       break;
                   }
                 },
@@ -793,11 +815,12 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                     Icons.check_circle_outline_rounded,
                     'Ringkasan Pesanan',
                   ),
-                  _menuItem(
-                    _DetailMenuAction.copy,
-                    Icons.content_copy_rounded,
-                    'Salin No. Invoice',
-                  ),
+                  if (onThankYou != null)
+                    _menuItem(
+                      _DetailMenuAction.thankYou,
+                      Icons.favorite_rounded,
+                      'Kirim Ucapan Terima Kasih',
+                    ),
                 ],
                 child: Container(
                   width: 40,

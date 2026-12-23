@@ -397,8 +397,10 @@ class SalesReportPdfBuilder {
       ),
     );
 
+    // `stretch` membuat tinggi tak terbatas di dalam MultiPage (error
+    // "height (Infinity)"), jadi kolom kiri/kanan diatur `start`.
     return pw.Row(
-      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         column('Rincian Keuangan', left),
         pw.SizedBox(width: 12),

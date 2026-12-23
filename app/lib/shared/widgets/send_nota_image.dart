@@ -1,5 +1,7 @@
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
@@ -7,15 +9,60 @@ import 'package:piposmart_pro/shared/widgets/nota_digital_invoice.dart';
 import 'package:piposmart_pro/shared/widgets/nota_preview_widget.dart';
 import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SendNotaImage {
   static const MethodChannel _channel = MethodChannel(
     'com.piposmart/file_provider',
   );
+
+  /// Render widget ke PNG tanpa dibatasi tinggi layar. Paket screenshot
+  /// me-layout ulang struk dengan tinggi view perangkat, sehingga struk yang
+  /// lebih tinggi dari layar overflow dan tercetak garis kuning-hitam.
+  static Future<Uint8List> _captureUnbounded(
+    BuildContext context,
+    Widget child,
+  ) async {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) {
+      throw StateError('Overlay tidak ditemukan untuk membuat gambar nota');
+    }
+    final key = GlobalKey();
+    final entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -10000,
+        top: 0,
+        child: Material(
+          color: Colors.white,
+          child: UnconstrainedBox(
+            alignment: Alignment.topLeft,
+            child: RepaintBoundary(
+              key: key,
+              child: MediaQuery(data: MediaQuery.of(context), child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(entry);
+    try {
+      // Beri waktu untuk layout dan memuat gambar jaringan (logo, QR).
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      await WidgetsBinding.instance.endOfFrame;
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      return data!.buffer.asUint8List();
+    } finally {
+      entry.remove();
+    }
+  }
 
   static Future<void> share({
     required BuildContext context,
@@ -52,9 +99,8 @@ class SendNotaImage {
       // Token dulu, supaya QR di gambar dan link di caption sama-sama lengkap.
       snapshot = await resolveNotaToken(snapshot);
 
-      final controller = ScreenshotController();
-
-      final imageBytes = await controller.captureFromLongWidget(
+      final imageBytes = await _captureUnbounded(
+        context,
         // Struk Digital model invoice (seperti Piposmart lama).
         physicalReceipt
             ? NotaPreviewWidget(
@@ -68,8 +114,6 @@ class SendNotaImage {
                 customer: customer,
                 nota: nota,
               ),
-        pixelRatio: 2.0,
-        context: context,
       );
 
       final dir = await getTemporaryDirectory();
@@ -132,6 +176,35 @@ class SendNotaImage {
 
   // Caption hanya pengantar singkat — rincian nota sudah tercetak di gambar,
   // jadi tidak perlu diulang sebagai teks.
+  /// Kirim isi nota sebagai pesan teks (tanpa gambar). Isi pesan memakai
+  /// perakit pesan WhatsApp yang sama dengan semua entry-point lain.
+  static Future<void> shareText({
+    required BuildContext context,
+    required Map snapshot,
+    required Customer? customer,
+    NotaSettings? nota,
+  }) async {
+    final renderBox = context.findRenderObject();
+    final origin = renderBox is RenderBox && renderBox.hasSize
+        ? renderBox.localToGlobal(Offset.zero) & renderBox.size
+        : null;
+    final text = NotaTextBuilder.buildWhatsAppMessage(
+      snapshot: snapshot,
+      customer: customer,
+      nota: nota,
+    );
+    // Langsung ke chat customer lewat wa.me; kalau nomor kosong atau gagal
+    // dibuka, pakai share sheet.
+    final phone = _normalizeWhatsAppPhone(customer?.phone);
+    if (phone != null) {
+      final uri = Uri.https('wa.me', '/$phone', {'text': text});
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(text: text, sharePositionOrigin: origin),
+    );
+  }
+
   static String _buildCaption({
     required Map snapshot,
     required Customer? customer,

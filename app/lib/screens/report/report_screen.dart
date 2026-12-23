@@ -34,6 +34,9 @@ class _ReportScreenState extends State<ReportScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
+      // Ambil izin terbaru dari server dulu, supaya perubahan role oleh owner
+      // langsung terlihat (tidak tertahan di izin lama yang tersimpan).
+      auth.refreshPermissions();
       final provider = context.read<ReportProvider>();
       if (auth.canReadDailyReportSummary || auth.canReadAnyReport) {
         provider.fetchSummary(isDashboard: true);
@@ -105,11 +108,11 @@ class _ReportScreenState extends State<ReportScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Pilih Bulan Grafik',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppFont.size(16),
                             fontWeight: AppFont.w800,
                           ),
                         ),
@@ -139,8 +142,8 @@ class _ReportScreenState extends State<ReportScreen> {
                         child: Text(
                           '${draft.year}',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 18,
+                          style: TextStyle(
+                            fontSize: AppFont.size(18),
                             fontWeight: AppFont.w800,
                           ),
                         ),
@@ -202,7 +205,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                   : active
                                   ? Colors.white
                                   : Colors.black87,
-                              fontSize: 11,
+                              fontSize: AppFont.size(11),
                               fontWeight: AppFont.w700,
                             ),
                           ),
@@ -313,10 +316,10 @@ class _ReportScreenState extends State<ReportScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Laporan Usaha',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppFont.size(16),
                       fontWeight: AppFont.w600,
                       color: Colors.black87,
                     ),
@@ -386,8 +389,8 @@ class _GroupLabel extends StatelessWidget {
     padding: const EdgeInsets.only(left: 2, bottom: 8),
     child: Text(
       text,
-      style: const TextStyle(
-        fontSize: 12,
+      style: TextStyle(
+        fontSize: AppFont.size(12),
         fontWeight: AppFont.w700,
         color: AppPalette.muted,
       ),
