@@ -261,6 +261,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
         options: options,
         storeName: Platform.isIOS ? 'App Store' : 'Google Play',
         walletBalance: sub.walletBalance,
+        accent: _toneAccent(
+          sub.plans.indexWhere((p) => p.code == plan.code).clamp(0, 2),
+        ),
       ),
     );
     if (method == null || !mounted) return;
