@@ -65,6 +65,21 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     });
   }
 
+  String _cucianDiantarBlock(TransactionModel trx) {
+    final lines = <String>[];
+    for (final item in trx.items) {
+      final qty = item.qty % 1 == 0
+          ? item.qty.toInt().toString()
+          : item.qty.toStringAsFixed(2);
+      lines.add('- ${item.serviceName} $qty ${item.unit}');
+    }
+    final daftar = lines.isEmpty ? '- -' : lines.join('\n');
+    return 'Cucian yang akan diantar:\n'
+        '$daftar\n'
+        'Diantar ke : ${trx.antarAlamat}\n\n'
+        '============================\n\n';
+  }
+
   void _onKirimNotif(TransactionModel trx, {String? statusLabel}) async {
     final phone = trx.customer?.phone;
     if (phone == null || phone.trim().isEmpty) return;
@@ -102,6 +117,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           '============================\n\n'
           'Kami senang bisa melayanimu. Sampai jumpa lagi ya! 😊💖';
     } else {
+      // Pesanan yang dijemput lalu diantar: tampilkan cucian yang akan diantar.
+      final antarBlock = (trx.antarAlamat ?? '').trim().isNotEmpty
+          ? _cucianDiantarBlock(trx)
+          : '';
       isiPesan =
           'Hai $nama, Pesananmu\n'
           'telah $notifiedStatus\n\n'
@@ -110,6 +129,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           'Alamat  : $alamat\n'
           'Kasir   : ${trx.kasirName ?? '-'}\n\n'
           '============================\n\n'
+          '$antarBlock'
           '$detailStruk';
     }
     final pesan = Uri.encodeComponent(isiPesan);
