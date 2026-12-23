@@ -409,18 +409,6 @@ class _CheckoutBar extends StatelessWidget {
         : '$months bulan';
     final deep = Color.lerp(accent, Colors.black, 0.2)!;
 
-    Widget chip(String text, Color bg, Color fg) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, fontWeight: AppFont.w800, color: fg),
-      ),
-    );
-
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -456,74 +444,63 @@ class _CheckoutBar extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            chip(
-                              planName.toUpperCase(),
-                              accent.withValues(alpha: 0.12),
-                              accent,
-                            ),
-                            chip(duration, const Color(0xFFF3F4F6), _kInk),
-                            if (savingPercent > 0)
-                              chip(
-                                'Hemat $savingPercent%',
-                                AppPalette.success.withValues(alpha: 0.12),
-                                AppPalette.success,
-                              ),
-                          ],
+                        Text(
+                          '$planName · $duration',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: AppFont.w700,
+                            color: _kMuted,
+                          ),
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            if (pricePrefix != null && compareLabel == null)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 4),
-                                child: Text(
-                                  pricePrefix!,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: _kMuted,
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            pricePrefix != null && compareLabel == null
+                                ? '${pricePrefix!} ${priceLabel ?? '-'}'
+                                : priceLabel ?? '-',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: AppFont.w900,
+                              color: _kInk,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ),
+                        if (compareLabel != null || savingPercent > 0)
+                          Row(
+                            children: [
+                              if (compareLabel != null)
+                                Flexible(
+                                  child: Text(
+                                    compareLabel!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: _kMuted,
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            Flexible(
-                              child: Text(
-                                priceLabel ?? '-',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: AppFont.w900,
-                                  color: _kInk,
-                                  letterSpacing: -0.3,
+                              if (savingPercent > 0) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Hemat $savingPercent%',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: AppFont.w800,
+                                    color: AppPalette.success,
+                                  ),
                                 ),
-                              ),
-                            ),
-                            if (compareLabel != null) ...[
-                              const SizedBox(width: 8),
-                              Text(
-                                compareLabel!,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: _kMuted,
-                                  decoration: TextDecoration.lineThrough,
-                                ),
-                              ),
+                              ],
                             ],
-                          ],
-                        ),
-                        if (perMonthLabel != null)
-                          Text(
-                            '≈ $perMonthLabel / bulan',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: _kInk.withValues(alpha: 0.55),
-                            ),
                           ),
                       ],
                     ),
@@ -536,8 +513,8 @@ class _CheckoutBar extends StatelessWidget {
                       opacity: enabled || busy ? 1 : 0.45,
                       child: Container(
                         height: 52,
-                        constraints: const BoxConstraints(minWidth: 132),
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        constraints: const BoxConstraints(minWidth: 120),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
                           color: deep,
                           borderRadius: BorderRadius.circular(16),
@@ -569,7 +546,7 @@ class _CheckoutBar extends StatelessWidget {
                                 children: [
                                   ConstrainedBox(
                                     constraints: const BoxConstraints(
-                                      maxWidth: 140,
+                                      maxWidth: 130,
                                     ),
                                     child: Text(
                                       label,
