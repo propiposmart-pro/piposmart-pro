@@ -40,6 +40,7 @@ func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 		OutletID  string `json:"outlet_id" binding:"required"`
 		ProductID string `json:"product_id" binding:"required"`
 		Method    string `json:"method" binding:"required"`
+		Kind      string `json:"kind"` // MEMBERSHIP (default) atau TOPUP
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "outlet_id, product_id dan method wajib diisi")
@@ -54,6 +55,7 @@ func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 		OutletID:    req.OutletID,
 		ProductID:   req.ProductID,
 		Method:      req.Method,
+		Kind:        req.Kind,
 		Actor:       fmt.Sprintf("%s:%s", c.GetString("actor_type"), c.GetString("actor_id")),
 	})
 	if err != nil {
@@ -199,7 +201,7 @@ func (ctrl *SubscriptionController) AdminApproveOrder(c *gin.Context) {
 		utils.ErrorResponse(c, orderErrStatus(err), err.Error())
 		return
 	}
-	utils.JSONResponse(c, http.StatusOK, "Pembayaran disetujui, membership aktif", order)
+	utils.JSONResponse(c, http.StatusOK, "Pembayaran disetujui", order)
 }
 
 // POST /admin/subscriptions/orders/:id/reject {reason}
