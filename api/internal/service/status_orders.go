@@ -10,7 +10,8 @@ import (
 // Urutan status pesanan. Batal bisa dari status mana pun selama belum Selesai.
 var orderFlow = []string{"Diterima", "Diproses", "Siap Diambil", "Selesai"}
 
-// StatusSemua: tab "Semua" = semua status kecuali Batal.
+// StatusSemua: tab "Semua" = pesanan yang belum selesai (bukan Batal dan bukan Selesai).
+// Pesanan Selesai hanya tampil di tab Selesai.
 const StatusSemua = "Semua"
 
 // AllowedNextStatuses: status yang boleh dituju dari `current`. Tidak boleh
@@ -119,7 +120,7 @@ func orderWhere(outletID string, f OrderListFilter, includeStatus bool) (string,
 		}
 	} else if includeStatus {
 		if f.Status == "" || f.Status == StatusSemua {
-			where = append(where, "t.tr_status_order <> 'Batal'")
+			where = append(where, "t.tr_status_order NOT IN ('Batal','Selesai')")
 		} else {
 			where = append(where, "t.tr_status_order = ?")
 			args = append(args, f.Status)
@@ -226,7 +227,7 @@ func (s *StatusService) CountOrders(outletID string, f OrderListFilter) (map[str
 	counts := map[string]int64{StatusSemua: 0, "Diterima": 0, "Diproses": 0, "Siap Diambil": 0, "Selesai": 0, "Batal": 0}
 	for _, r := range rows {
 		counts[r.Status] = r.Total
-		if r.Status != "Batal" {
+		if r.Status != "Batal" && r.Status != "Selesai" {
 			counts[StatusSemua] += r.Total
 		}
 	}
