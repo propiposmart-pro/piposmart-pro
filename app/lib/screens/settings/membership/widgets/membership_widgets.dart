@@ -623,3 +623,100 @@ class _InfoBox extends StatelessWidget {
     );
   }
 }
+
+/// Ringkas saldo owner di halaman membership; ketuk untuk top up & riwayat.
+class _WalletCard extends StatelessWidget {
+  final String balance;
+  final VoidCallback onTap;
+
+  const _WalletCard({required this.balance, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppPalette.primaryBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: AppPalette.brandGradient,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Saldo',
+                      style: TextStyle(fontSize: 12, color: _kMuted),
+                    ),
+                    Text(
+                      balance,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: AppFont.w900,
+                        color: _kInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      size: 16,
+                      color: AppPalette.primary,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'Top up',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: AppFont.w800,
+                        color: AppPalette.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

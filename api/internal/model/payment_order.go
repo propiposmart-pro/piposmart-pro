@@ -18,7 +18,8 @@ const (
 	PaymentStatusCancelled     = "CANCELLED"      // dibatalkan pembeli
 )
 
-// PaymentOrder adalah order pembelian membership lewat Duitku atau transfer
+// PaymentOrder adalah order pembelian membership (Kind MEMBERSHIP) atau top up
+// saldo owner (Kind TOPUP, ProductID = id paket top up) lewat Duitku atau transfer
 // manual. Pembelian via App Store / Play Store tetap lewat /subscriptions/claim.
 // Saat lunas, masa aktif dicatat ke SubscriptionPurchase dengan TransactionID
 // "<METHOD>-<order id>" sehingga satu order tidak bisa diberikan dua kali.
@@ -31,7 +32,9 @@ type PaymentOrder struct {
 	DurationMonths int        `gorm:"column:po_duration_months;not null" json:"duration_months"`
 	BaseAmount     int64      `gorm:"column:po_base_amount;not null" json:"base_amount"`
 	UniqueCode     int        `gorm:"column:po_unique_code;not null;default:0" json:"unique_code"`
+	Bonus          int64      `gorm:"column:po_bonus;not null;default:0" json:"bonus"` // top up: bonus saldo dikunci saat order dibuat
 	Amount         int64      `gorm:"column:po_amount;not null" json:"amount"`
+	Kind           string     `gorm:"column:po_kind;size:20;not null;default:MEMBERSHIP;index" json:"kind"`
 	Method         string     `gorm:"column:po_method;size:20;not null;index" json:"method"`
 	Status         string     `gorm:"column:po_status;size:20;not null;index" json:"status"`
 	RedirectURL    string     `gorm:"column:po_redirect_url;size:255" json:"redirect_url,omitempty"`

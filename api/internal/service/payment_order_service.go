@@ -12,6 +12,7 @@ import (
 	"piposmart/internal/model"
 	"piposmart/internal/notifier"
 	"piposmart/internal/thirdparty/duitku"
+	"piposmart/internal/utils"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -157,8 +158,9 @@ func (s *SubscriptionService) PaymentOptionsInfo() PaymentOptions {
 type CreatePaymentOrderInput struct {
 	OwnerUserID uint
 	OutletID    string
-	ProductID   string
+	ProductID   string // produk membership, atau id paket top up bila Kind TOPUP
 	Method      string
+	Kind        string // MEMBERSHIP (default) atau TOPUP
 	Actor       string
 }
 
@@ -189,43 +191,38 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 		Where("ot_id = ? AND ot_user = ?", in.OutletID, in.OwnerUserID).First(&outlet).Error; err != nil {
 		return PaymentOrderResult{}, errors.New("outlet tidak ditemukan atau bukan milik akun ini")
 	}
-	var product model.PlanProduct
-	if err := s.db.Where("pp_product_id = ? AND pp_is_active = ?", in.ProductID, true).First(&product).Error; err != nil {
-		return PaymentOrderResult{}, errors.New("produk langganan tidak dikenal")
-	}
-	if product.PriceIDR <= 0 {
-		return PaymentOrderResult{}, errors.New("produk ini belum bisa dibeli lewat pembayaran langsung")
-	}
-	plan, err := s.loadPlan(s.db, product.PlanCode)
-	if err != nil || !plan.IsActive {
-		return PaymentOrderResult{}, errors.New("paket tidak tersedia")
-	}
-	if q, err := s.UpgradeQuote(outlet.ID, product.ProductID); err == nil && q.Downgrade {
-		return PaymentOrderResult{}, ErrDowngradeNotAllowed
-	}
-
 	now := s.now()
-	order := model.PaymentOrder{
-		ID:             newPaymentOrderID(now),
-		OutletID:       outlet.ID,
-		OwnerUserID:    in.OwnerUserID,
-		ProductID:      product.ProductID,
-		PlanCode:       product.PlanCode,
-		DurationMonths: product.TotalMonths(),
-		BaseAmount:     product.PriceIDR,
-		Amount:         product.PriceIDR,
-		Method:         in.Method,
-		Status:         model.PaymentStatusPending,
-		ExpiresAt:      now.Add(paymentOrderTTL),
-		Actor:          in.Actor,
+	var (
+		order   model.PaymentOrder
+		invName string
+	)
+	if strings.EqualFold(strings.TrimSpace(in.Kind), model.PaymentKindTopup) {
+		var pkg model.TopupPackage
+		if err := s.db.Where("tp_id = ? AND tp_is_active = ?", in.ProductID, true).First(&pkg).Error; err != nil || pkg.Amount <= 0 {
+			return PaymentOrderResult{}, ErrTopupPackageUnknown
+		}
+		order = model.PaymentOrder{
+			ID: newPaymentOrderID(now), Kind: model.PaymentKindTopup,
+			OutletID: outlet.ID, OwnerUserID: in.OwnerUserID, ProductID: pkg.ID,
+			BaseAmount: pkg.Amount, Amount: pkg.Amount, Bonus: pkg.Bonus,
+		}
+		invName = "Top up saldo " + formatRupiah(pkg.Amount)
+	} else {
+		var err error
+		order, invName, err = s.membershipOrder(in, outlet, now)
+		if err != nil {
+			return PaymentOrderResult{}, err
+		}
 	}
+	order.Method, order.Status, order.Actor = in.Method, model.PaymentStatusPending, in.Actor
+	order.ExpiresAt = now.Add(paymentOrderTTL)
 	if in.Method == model.PaymentMethodManual {
 		order.UniqueCode = randomInt(1, 499)
-		order.Amount = product.PriceIDR + int64(order.UniqueCode)
+		order.Amount = order.BaseAmount + int64(order.UniqueCode)
 	}
 
 	if err := s.db.Model(&model.PaymentOrder{}).
-		Where("po_outlet = ? AND po_method = ? AND po_status = ?", outlet.ID, in.Method, model.PaymentStatusPending).
+		Where("po_outlet = ? AND po_method = ? AND po_kind = ? AND po_status = ?", outlet.ID, in.Method, order.Kind, model.PaymentStatusPending).
 		Update("po_status", model.PaymentStatusCancelled).Error; err != nil {
 		return PaymentOrderResult{}, err
 	}
@@ -236,14 +233,13 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 	if in.Method == model.PaymentMethodDuitku {
 		var owner model.User
 		_ = s.db.Select("usr_email").First(&owner, in.OwnerUserID).Error
-		name := fmt.Sprintf("Membership %s %d bulan", plan.Nama, order.DurationMonths)
 		inv, err := s.duitku.CreateInvoice(duitku.InvoiceRequest{
 			OrderID:       order.ID,
 			Amount:        order.Amount,
-			ProductDetail: truncateRunes("Piposmart "+name+" - "+outlet.Nama, 255),
+			ProductDetail: truncateRunes("Piposmart "+invName+" - "+outlet.Nama, 255),
 			Email:         owner.Email,
 			CustomerName:  truncateRunes(outlet.Nama, 20),
-			Items:         []duitku.Item{{Name: truncateRunes(name, 50), Price: order.Amount, Quantity: 1}},
+			Items:         []duitku.Item{{Name: truncateRunes(invName, 50), Price: order.Amount, Quantity: 1}},
 			ExpiryMinutes: int(paymentOrderTTL.Minutes()),
 		})
 		if err != nil {
@@ -259,6 +255,36 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 		return PaymentOrderResult{Order: order}, nil
 	}
 	return PaymentOrderResult{Order: order, BankAccounts: accounts}, nil
+}
+
+// membershipOrder menyiapkan order pembelian paket membership untuk outlet.
+func (s *SubscriptionService) membershipOrder(in CreatePaymentOrderInput, outlet model.Outlet, now time.Time) (model.PaymentOrder, string, error) {
+	var product model.PlanProduct
+	if err := s.db.Where("pp_product_id = ? AND pp_is_active = ?", in.ProductID, true).First(&product).Error; err != nil {
+		return model.PaymentOrder{}, "", errors.New("produk langganan tidak dikenal")
+	}
+	if product.PriceIDR <= 0 {
+		return model.PaymentOrder{}, "", errors.New("produk ini belum bisa dibeli lewat pembayaran langsung")
+	}
+	plan, err := s.loadPlan(s.db, product.PlanCode)
+	if err != nil || !plan.IsActive {
+		return model.PaymentOrder{}, "", errors.New("paket tidak tersedia")
+	}
+	if q, err := s.UpgradeQuote(outlet.ID, product.ProductID); err == nil && q.Downgrade {
+		return model.PaymentOrder{}, "", ErrDowngradeNotAllowed
+	}
+	order := model.PaymentOrder{
+		ID:             newPaymentOrderID(now),
+		Kind:           model.PaymentKindMembership,
+		OutletID:       outlet.ID,
+		OwnerUserID:    in.OwnerUserID,
+		ProductID:      product.ProductID,
+		PlanCode:       product.PlanCode,
+		DurationMonths: product.TotalMonths(),
+		BaseAmount:     product.PriceIDR,
+		Amount:         product.PriceIDR,
+	}
+	return order, fmt.Sprintf("Membership %s %d bulan", plan.Nama, order.DurationMonths), nil
 }
 
 // GetPaymentOrder mengambil order milik outlet. Order Duitku yang masih
@@ -402,7 +428,8 @@ func (s *SubscriptionService) AdminRejectPayment(orderID, actor, reason string) 
 	if err := s.db.Where("po_id = ?", orderID).First(&order).Error; err != nil {
 		return order, err
 	}
-	s.notifyPaymentOrder(order, fmt.Sprintf("Bukti transfer membership ditolak: %s. Silakan unggah ulang bukti yang benar.", order.RejectReason))
+	s.notifyPaymentOrder(order, fmt.Sprintf("Bukti transfer ditolak: %s. Silakan unggah ulang bukti yang benar.", order.RejectReason))
+	s.broadcastMembership(order.OutletID)
 	return order, nil
 }
 
@@ -454,19 +481,26 @@ func (s *SubscriptionService) markPaid(orderID, actor, gatewayRef, raw string) e
 			return nil
 		}
 		now := s.now()
-		purchase = model.SubscriptionPurchase{
-			TransactionID:  order.Method + "-" + order.ID,
-			OwnerUserID:    order.OwnerUserID,
-			ProductID:      order.ProductID,
-			PlanCode:       order.PlanCode,
-			DurationMonths: order.DurationMonths,
-			Store:          order.Method,
-			PurchasedAt:    now,
-			Actor:          actor,
-			RawPayload:     raw,
-		}
-		if err := s.grantTx(tx, order.OutletID, &purchase); err != nil {
-			return err
+		if order.Kind == model.PaymentKindTopup {
+			if err := s.creditTopupTx(tx, order.OwnerUserID, "TOPUP-"+order.ID, order.OutletID,
+				order.BaseAmount, order.Bonus, actor); err != nil && !errors.Is(err, errWalletRefUsed) {
+				return err
+			}
+		} else {
+			purchase = model.SubscriptionPurchase{
+				TransactionID:  order.Method + "-" + order.ID,
+				OwnerUserID:    order.OwnerUserID,
+				ProductID:      order.ProductID,
+				PlanCode:       order.PlanCode,
+				DurationMonths: order.DurationMonths,
+				Store:          order.Method,
+				PurchasedAt:    now,
+				Actor:          actor,
+				RawPayload:     raw,
+			}
+			if err := s.grantTx(tx, order.OutletID, &purchase); err != nil {
+				return err
+			}
 		}
 		updates := map[string]interface{}{
 			"po_status":  model.PaymentStatusPaid,
@@ -490,7 +524,10 @@ func (s *SubscriptionService) markPaid(orderID, actor, gatewayRef, raw string) e
 	if err != nil {
 		return err
 	}
-	if granted {
+	if granted && order.Kind == model.PaymentKindTopup {
+		s.notifyWallet(order.OwnerUserID, outletID, "Saldo bertambah "+formatRupiah(order.BaseAmount+order.Bonus)+" dari top up.")
+		s.broadcastMembership(outletID)
+	} else if granted {
 		s.afterGrant(outletID, &purchase)
 	}
 	return nil
@@ -550,4 +587,12 @@ func truncateRunes(s string, n int) string {
 		return s
 	}
 	return string(r[:n])
+}
+
+// broadcastMembership memberi tahu app outlet (socket) agar memuat ulang
+// status membership, order, dan saldo.
+func (s *SubscriptionService) broadcastMembership(outletID string) {
+	if utils.AppHub != nil && outletID != "" {
+		utils.AppHub.BroadcastToOutlet(outletID, map[string]interface{}{"type": "SUBSCRIPTION_UPDATED"})
+	}
 }

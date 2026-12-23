@@ -24,6 +24,8 @@ import {
   Sparkles,
   Target,
   Lightbulb,
+  PiggyBank,
+  BadgeDollarSign,
 } from "lucide-react";
 
 export interface MenuItem {
@@ -68,6 +70,8 @@ export const adminMenus: MenuGroup[] = [
       { label: "Membership Outlet", href: "/memberships",  icon: ShieldCheck, module: "subscriptions" },
       { label: "Verifikasi Pembayaran", href: "/payment-orders", icon: ShieldCheck, module: "subscriptions" },
       { label: "Rekening Transfer", href: "/bank-accounts", icon: Wallet2, module: "subscriptions" },
+      { label: "Saldo Owner", href: "/wallets", icon: PiggyBank, module: "subscriptions" },
+      { label: "Paket Top Up", href: "/topup-packages", icon: BadgeDollarSign, module: "subscriptions" },
       { label: "Paket Membership",  href: "/plans",        icon: Package,     module: "packages" },
       { label: "QRIS Nobu Finance", href: "/nobu-finance", icon: Wallet2,     module: "finance" },
     ],

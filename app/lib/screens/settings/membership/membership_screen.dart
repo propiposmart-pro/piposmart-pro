@@ -12,6 +12,7 @@ import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/subscription_provider.dart';
 import 'payment_order_screen.dart';
+import 'wallet_screen.dart';
 
 part 'widgets/membership_widgets.dart';
 part 'widgets/membership_plan_stack.dart';
@@ -92,7 +93,17 @@ class _MembershipScreenState extends State<MembershipScreen> {
   List<_PayOption> _options(SubscriptionProvider sub, PlanProduct product) {
     final store = sub.storeProduct(product.productId);
     final direct = product.priceIdr > 0;
+    final wallet = direct && sub.walletAvailable
+        ? _PayOption(
+            method: _PayMethod.wallet,
+            price: product.priceIdr.toDouble(),
+            priceLabel: _rupiah(product.priceIdr),
+          )
+        : null;
+    // Saldo cukup → jadi pilihan pertama; kurang → tetap ada untuk top up.
+    final walletFirst = wallet != null && sub.walletBalance >= product.priceIdr;
     return [
+      if (walletFirst) wallet,
       if (store != null)
         _PayOption(
           method: _PayMethod.store,
@@ -111,13 +122,18 @@ class _MembershipScreenState extends State<MembershipScreen> {
           price: product.priceIdr.toDouble(),
           priceLabel: _rupiah(product.priceIdr),
         ),
+      if (wallet != null && !walletFirst) wallet,
     ];
   }
 
   /// Harga termurah di antara metode yang tersedia.
   double? _lowest(SubscriptionProvider sub, PlanProduct? product) {
     if (product == null) return null;
-    final prices = _options(sub, product).map((o) => o.price);
+    // Saldo tidak dihitung: harga paket mengikuti metode bayar platform.
+    final prices = _options(
+      sub,
+      product,
+    ).where((o) => o.method != _PayMethod.wallet).map((o) => o.price);
     if (prices.isEmpty) return null;
     return prices.reduce((a, b) => a < b ? a : b);
   }
@@ -125,10 +141,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
   /// Harga coret bila harga termurah adalah harga langsung (Android) dan
   /// admin mengisi harga normal di atasnya.
   int? _compare(SubscriptionProvider sub, PlanProduct product) {
-    final direct = _options(
-      sub,
-      product,
-    ).where((o) => o.method != _PayMethod.store);
+    final direct = _options(sub, product).where(
+      (o) => o.method != _PayMethod.store && o.method != _PayMethod.wallet,
+    );
     final low = _lowest(sub, product);
     if (direct.isEmpty || low == null || product.compareIdr <= low) return null;
     return product.compareIdr;
@@ -245,9 +260,24 @@ class _MembershipScreenState extends State<MembershipScreen> {
         extraDays: extraDays,
         options: options,
         storeName: Platform.isIOS ? 'App Store' : 'Google Play',
+        walletBalance: sub.walletBalance,
       ),
     );
     if (method == null || !mounted) return;
+
+    if (method == _PayMethod.wallet) {
+      if (sub.walletBalance < product.priceIdr) {
+        await _openWallet();
+        return;
+      }
+      final (ok, message) = await sub.payWithWallet(
+        outletId: outletId,
+        productId: product.productId,
+      );
+      if (!mounted) return;
+      CustomToast.show(context, message: message, isError: !ok);
+      return;
+    }
 
     if (method == _PayMethod.store) {
       final (outcome, message) = await sub.buy(
@@ -278,6 +308,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
       plan.nama,
       launchDuitku: method == _PayMethod.duitku,
     );
+  }
+
+  Future<void> _openWallet() async {
+    final outletId = _outletId;
+    if (outletId == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => WalletScreen(outletId: outletId)),
+    );
+    if (mounted) _reload();
   }
 
   /// Klaim ulang pembelian store yang sudah dibayar tapi belum aktif.
@@ -474,6 +514,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
               _StatusCard(access: access, dateFmt: _dateFmt),
               const SizedBox(height: 12),
             ],
+            if (sub.walletAvailable) ...[
+              _WalletCard(
+                balance: _rupiah(sub.walletBalance),
+                onTap: _openWallet,
+              ),
+              const SizedBox(height: 12),
+            ],
             for (final o in sub.openOrders) ...[
               _OpenOrderCard(
                 order: o,
@@ -582,7 +629,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 }
 
-enum _PayMethod { store, duitku, manual }
+enum _PayMethod { wallet, store, duitku, manual }
 
 /// Harga di bawah ini dianggap harga uji (mis. produk store Rp 1), jadi harga
 /// per bulan dan persen hemat tidak ditampilkan.

@@ -79,6 +79,9 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.SubscriptionPurchase{},
 		&model.PaymentOrder{},
 		&model.PaymentBankAccount{},
+		&model.TopupPackage{},
+		&model.Wallet{},
+		&model.WalletEntry{},
 		&model.OutletHistoryNama{}, // Riwayat perubahan nama outlet
 		&model.Role{},
 		&model.DataMigration{},
@@ -299,6 +302,9 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 		return err
 	}
 	if err := applyTrackedMigration(db, planProductsV3Migration, planProductsV3Checksum, seedPlanProductsV3); err != nil {
+		return err
+	}
+	if err := applyTrackedMigration(db, topupPackagesMigration, topupPackagesChecksum, seedTopupPackages); err != nil {
 		return err
 	}
 	if err := applyTrackedMigration(db, orderStatusTerminologyMigration, orderStatusTerminologyChecksum, migrateOrderStatusTerminology); err != nil {

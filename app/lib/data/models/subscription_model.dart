@@ -220,6 +220,8 @@ class PaymentOrder {
   final int uniqueCode;
   final int amount;
   final String method; // DUITKU, MANUAL
+  final String kind; // MEMBERSHIP, TOPUP
+  final int bonus; // top up: bonus saldo
   final String
   status; // PENDING, WAITING_REVIEW, PAID, REJECTED, EXPIRED, CANCELLED
   final String redirectUrl;
@@ -239,6 +241,8 @@ class PaymentOrder {
     required this.amount,
     required this.method,
     required this.status,
+    this.kind = 'MEMBERSHIP',
+    this.bonus = 0,
     this.redirectUrl = '',
     this.proofUrl = '',
     this.rejectReason = '',
@@ -247,6 +251,7 @@ class PaymentOrder {
   });
 
   bool get isManual => method == 'MANUAL';
+  bool get isTopup => kind == 'TOPUP';
   bool get isPending => status == 'PENDING';
   bool get isWaitingReview => status == 'WAITING_REVIEW';
   bool get isRejected => status == 'REJECTED';
@@ -281,6 +286,10 @@ class PaymentOrder {
     amount: (json['amount'] as num?)?.toInt() ?? 0,
     method: json['method']?.toString() ?? '',
     status: json['status']?.toString() ?? '',
+    kind: json['kind']?.toString().isNotEmpty == true
+        ? json['kind'].toString()
+        : 'MEMBERSHIP',
+    bonus: (json['bonus'] as num?)?.toInt() ?? 0,
     redirectUrl: json['redirect_url']?.toString() ?? '',
     proofUrl: json['proof_url']?.toString() ?? '',
     rejectReason: json['reject_reason']?.toString() ?? '',
@@ -317,5 +326,93 @@ class UpgradeQuote {
     remainingDays: (j['remaining_days'] as num?)?.toInt() ?? 0,
     extraDays: (j['extra_days'] as num?)?.toInt() ?? 0,
     downgrade: j['downgrade'] == true,
+  );
+}
+
+/// Nominal top up saldo owner (satu katalog untuk semua platform).
+class TopupPackage {
+  final String id;
+  final int amount;
+  final int bonus;
+  final String iosProductId;
+
+  const TopupPackage({
+    required this.id,
+    required this.amount,
+    required this.bonus,
+    required this.iosProductId,
+  });
+
+  int get credit => amount + bonus;
+
+  factory TopupPackage.fromJson(Map<String, dynamic> j) => TopupPackage(
+    id: j['id']?.toString() ?? '',
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    bonus: (j['bonus'] as num?)?.toInt() ?? 0,
+    iosProductId: j['ios_product_id']?.toString() ?? '',
+  );
+}
+
+/// Satu mutasi saldo owner.
+class WalletEntry {
+  final int id;
+  final String type; // TOPUP, BONUS, PURCHASE, ADJUST
+  final int amount;
+  final int balanceAfter;
+  final String outletId;
+  final String note;
+  final DateTime? createdAt;
+
+  const WalletEntry({
+    required this.id,
+    required this.type,
+    required this.amount,
+    required this.balanceAfter,
+    this.outletId = '',
+    this.note = '',
+    this.createdAt,
+  });
+
+  String get typeLabel => switch (type) {
+    'TOPUP' => 'Top up',
+    'BONUS' => 'Bonus top up',
+    'PURCHASE' => 'Membership',
+    'ADJUST' => 'Koreksi admin',
+    _ => type,
+  };
+
+  factory WalletEntry.fromJson(Map<String, dynamic> j) => WalletEntry(
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    type: j['type']?.toString() ?? '',
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    balanceAfter: (j['balance_after'] as num?)?.toInt() ?? 0,
+    outletId: j['outlet_id']?.toString() ?? '',
+    note: j['note']?.toString() ?? '',
+    createdAt: DateTime.tryParse(j['created_at']?.toString() ?? '')?.toLocal(),
+  );
+}
+
+/// Saldo owner, paket top up aktif, dan mutasi terakhir.
+class WalletSummary {
+  final int balance;
+  final List<TopupPackage> packages;
+  final List<WalletEntry> entries;
+
+  const WalletSummary({
+    this.balance = 0,
+    this.packages = const [],
+    this.entries = const [],
+  });
+
+  factory WalletSummary.fromJson(Map<String, dynamic> j) => WalletSummary(
+    balance: (j['balance'] as num?)?.toInt() ?? 0,
+    packages: (j['packages'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => TopupPackage.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
+    entries: (j['entries'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => WalletEntry.fromJson(Map<String, dynamic>.from(e)))
+        .toList(),
   );
 }
