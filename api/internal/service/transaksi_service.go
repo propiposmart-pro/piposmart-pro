@@ -369,7 +369,7 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 	return s.getByIDs(ids, outletID)
 }
 
-func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
+func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, metodeSisaID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		// Transaksi operasional tetap diizinkan saat trial/paket berakhir.
@@ -492,6 +492,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 
 		// Deposit is a virtual payment method. Consume it under the same DB
 		// transaction as the order so a balance can never be spent twice.
+		depositUsed := 0.0
 		if metodeBayarID == "DEPOSIT_RUPIAH" || metodeBayarID == "DEPOSIT_KG" {
 			if input.StatusPembayaran != "Lunas" {
 				return fmt.Errorf("deposit hanya dapat digunakan untuk pelunasan penuh")
@@ -521,6 +522,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 
 			depositType := "RUPIAH"
 			consumed := input.Total
+			sisaMetodeID := strings.TrimSpace(metodeSisaID)
 			if metodeBayarID == "DEPOSIT_KG" {
 				if !isKiloTransaction {
 					return fmt.Errorf("deposit Kg hanya dapat digunakan untuk transaksi kiloan tanpa biaya antar/jemput")
@@ -538,14 +540,25 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 					return err
 				}
 			} else {
+				// Saldo boleh kurang: pemakaian diambil sebesar saldo yang ada,
+				// dan sisanya wajib dibayar dengan metode lain (baris terpisah).
+				used := input.Total
 				if account.BalanceRupiah < input.Total {
-					if isKiloTransaction {
-						return fmt.Errorf("saldo deposit kiloan tidak mencukupi")
+					if account.BalanceRupiah <= 0 {
+						return fmt.Errorf("saldo deposit tidak tersedia")
 					}
-					return fmt.Errorf("saldo deposit tidak mencukupi")
+					if sisaMetodeID == "" {
+						return fmt.Errorf("saldo deposit kurang Rp %.0f, pilih metode pembayaran untuk sisanya", input.Total-account.BalanceRupiah)
+					}
+					if sisaMetodeID == "DEPOSIT_RUPIAH" || sisaMetodeID == "DEPOSIT_KG" {
+						return fmt.Errorf("sisa tagihan tidak boleh dibayar dengan deposit")
+					}
+					used = account.BalanceRupiah
 				}
+				consumed = used
+				depositUsed = used
 				before := account.BalanceRupiah
-				account.BalanceRupiah -= input.Total
+				account.BalanceRupiah -= used
 				if err := tx.Create(&model.CustomerDepositLedger{ID: uuid.New().String(), AccountID: account.ID, CustomerID: input.PelangganID, OutletID: input.OutletID, EntryType: "USAGE", DepositType: depositType, Amount: consumed, BalanceBefore: before, BalanceAfter: account.BalanceRupiah, ReferenceID: input.ID, Note: "Pemakaian deposit untuk transaksi", CreatedBy: *input.UserUpdate}).Error; err != nil {
 					return err
 				}
@@ -595,12 +608,31 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 			if input.StatusPembayaran == "Lunas" && bayar > input.Total {
 				bayar = input.Total
 			}
-			dpRec := model.DPTransaksi{
-				ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: metodeBayarID,
-				TanggalDP: now, JumlahDP: bayar, JumlahSisa: transactionMoney(input.Total - bayar), UserUpdate: *input.UserUpdate,
-			}
-			if err := tx.Create(&dpRec).Error; err != nil {
-				return err
+			if depositUsed > 0 && depositUsed < bayar {
+				// Pemakaian deposit dan sisa dicatat sebagai dua pembayaran terpisah.
+				sisa := transactionMoney(bayar - depositUsed)
+				depositRec := model.DPTransaksi{
+					ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: metodeBayarID,
+					TanggalDP: now, JumlahDP: depositUsed, JumlahSisa: transactionMoney(input.Total - depositUsed), UserUpdate: *input.UserUpdate,
+				}
+				if err := tx.Create(&depositRec).Error; err != nil {
+					return err
+				}
+				sisaRec := model.DPTransaksi{
+					ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: strings.TrimSpace(metodeSisaID),
+					TanggalDP: now, JumlahDP: sisa, JumlahSisa: transactionMoney(input.Total - bayar), UserUpdate: *input.UserUpdate,
+				}
+				if err := tx.Create(&sisaRec).Error; err != nil {
+					return err
+				}
+			} else {
+				dpRec := model.DPTransaksi{
+					ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: metodeBayarID,
+					TanggalDP: now, JumlahDP: bayar, JumlahSisa: transactionMoney(input.Total - bayar), UserUpdate: *input.UserUpdate,
+				}
+				if err := tx.Create(&dpRec).Error; err != nil {
+					return err
+				}
 			}
 
 			if bayar > 0 {

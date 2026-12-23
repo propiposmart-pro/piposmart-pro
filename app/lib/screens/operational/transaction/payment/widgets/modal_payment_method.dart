@@ -74,6 +74,7 @@ class PaymentMethodModal extends StatelessWidget {
     required String id,
     required String title,
     required String detail,
+    bool partial = false,
   }) {
     tp.setPaymentMethod(
       PaymentMethod(
@@ -87,6 +88,8 @@ class PaymentMethodModal extends StatelessWidget {
     );
     tp.setCashReceived(0);
     onCategoryReset?.call();
+    // Deposit sebagian: sheet tetap terbuka untuk memilih metode sisa.
+    if (partial) return;
     Navigator.pop(context);
   }
 
@@ -157,12 +160,17 @@ class PaymentMethodModal extends StatelessWidget {
                   return _buildEmpty(context, isPaymentFeatureActive);
                 }
 
+                final sisaMethods = allMethods
+                    .where((m) => m.category.toLowerCase() != 'deposit')
+                    .toList();
                 final rows = <Widget>[];
                 for (final category in categories) {
                   final methods = groupedMethods[category]!;
                   final lower = category.toLowerCase();
                   if (lower == 'deposit') {
-                    rows.addAll(_depositRows(context, transactionProvider));
+                    rows.addAll(
+                      _depositRows(context, transactionProvider, sisaMethods),
+                    );
                   } else if (lower == 'qris' && methods.length > 1) {
                     rows.addAll(
                       _qrisRows(context, methods, transactionProvider),
@@ -461,7 +469,11 @@ class PaymentMethodModal extends StatelessWidget {
     ];
   }
 
-  List<Widget> _depositRows(BuildContext context, TransactionProvider tp) {
+  List<Widget> _depositRows(
+    BuildContext context,
+    TransactionProvider tp,
+    List<PaymentMethod> sisaMethods,
+  ) {
     final deposit = context.watch<CustomerDepositProvider>().balance;
     // Pengaman: hanya pakai saldo bila benar milik pelanggan transaksi ini.
     final currentCustomerId = tp.selectedCustomer?.id;
@@ -481,7 +493,8 @@ class PaymentMethodModal extends StatelessWidget {
     final totalToPay = tp.totalToPay;
     const deliveryReason = 'Deposit hanya untuk cucian, tanpa antar/jemput';
 
-    final rupiahEnabled = !hasDelivery && deposit.balanceRupiah >= totalToPay;
+    final rupiahEnabled = !hasDelivery && deposit.balanceRupiah > 0;
+    final rupiahFull = deposit.balanceRupiah >= totalToPay;
     final kgEnabled = allItemsKg && totalKg > 0 && deposit.balanceKg >= totalKg;
     final needTopUp =
         tp.selectedCustomer != null &&
@@ -491,9 +504,11 @@ class PaymentMethodModal extends StatelessWidget {
 
     final rupiahDetail = hasDelivery
         ? deliveryReason
-        : rupiahEnabled
+        : !rupiahEnabled
+        ? 'Saldo habis'
+        : rupiahFull
         ? 'Saldo ${_formatRupiah(deposit.balanceRupiah)}'
-        : 'Kurang ${_formatRupiah(totalToPay - deposit.balanceRupiah)}';
+        : 'Saldo ${_formatRupiah(deposit.balanceRupiah)} · sisa ${_formatRupiah(totalToPay - deposit.balanceRupiah)} dibayar lain';
     final kgDetail = hasDelivery
         ? deliveryReason
         : kgEnabled
@@ -522,6 +537,7 @@ class PaymentMethodModal extends StatelessWidget {
           id: 'DEPOSIT_RUPIAH',
           title: 'Deposit Rupiah',
           detail: rupiahDetail,
+          partial: !rupiahFull,
         ),
       ),
       _row(
@@ -549,6 +565,32 @@ class PaymentMethodModal extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right_rounded, color: _muted),
           onTap: () => _openDepositTopUp(context),
         ),
+      if (selectedId == 'DEPOSIT_RUPIAH' && rupiahEnabled && !rupiahFull) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+          child: Text(
+            'Sisa ${_formatRupiah(totalToPay - deposit.balanceRupiah)} dibayar dengan',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: AppFont.w700,
+              color: _muted,
+            ),
+          ),
+        ),
+        for (final method in sisaMethods)
+          _row(
+            leading: _iconTile(Icons.payments_outlined, active: true),
+            title: method.name,
+            subtitle: method.category,
+            enabled: true,
+            selected: tp.selectedSisaPaymentMethod?.id == method.id,
+            onTap: () {
+              tp.setSisaPaymentMethod(method);
+              onCategoryReset?.call();
+              Navigator.pop(context);
+            },
+          ),
+      ],
     ];
   }
 

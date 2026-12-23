@@ -620,6 +620,9 @@ extension TransactionApi on TransactionProvider {
     if (_selectedPaymentMethod != null) {
       payload['metode_pembayaran_id'] = _selectedPaymentMethod!.id;
     }
+    if (_selectedSisaPaymentMethod != null) {
+      payload['metode_pembayaran_sisa_id'] = _selectedSisaPaymentMethod!.id;
+    }
 
     return payload;
   }
