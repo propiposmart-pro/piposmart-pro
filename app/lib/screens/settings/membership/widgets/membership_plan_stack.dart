@@ -582,6 +582,7 @@ class _FeatureListState extends State<_FeatureList> {
     // Yang termasuk paket di atas, yang belum di bawah.
     final rows = [
       (pegawai, true, false),
+      for (final b in coreBenefits) (b, true, false),
       for (final f in widget.allFeatures.where(included.contains))
         (featureLabels[f] ?? f, true, f == widget.highlight),
       for (final f in widget.allFeatures.where((f) => !included.contains(f)))

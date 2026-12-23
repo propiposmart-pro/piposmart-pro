@@ -168,6 +168,17 @@ const Map<String, String> featureLabels = {
   'KARYAWAN_PERFORMANCE': 'Performa karyawan',
 };
 
+/// Fitur dasar yang tersedia di semua paket (tidak dikunci per paket).
+const List<String> coreBenefits = [
+  'Transaksi tanpa batas',
+  'Nota digital & cetak struk',
+  'Status pesanan & rak',
+  'Kelola pelanggan',
+  'Layanan, harga, diskon & parfum',
+  'Catat pengeluaran',
+  'Laporan omset & pendapatan',
+];
+
 /// Rekening tujuan transfer manual.
 class BankAccount {
   final String bank;
