@@ -29,8 +29,15 @@ func RegisterSubscriptionRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		sub.POST("/orders", middleware.AuthPermission("membership", "update"), ctrl.CreateOrder)
 		sub.POST("/orders/:id/proof", middleware.AuthPermission("membership", "update"), ctrl.UploadProof)
 		sub.POST("/orders/:id/cancel", middleware.AuthPermission("membership", "update"), ctrl.CancelOrder)
+
+		// Saldo owner: top up (order kind TOPUP / App Store consumable) lalu
+		// dipakai membeli membership di outlet mana pun milik owner.
+		sub.GET("/wallet", middleware.AuthPermission("membership", "read"), ctrl.Wallet)
+		sub.POST("/wallet/pay", middleware.AuthPermission("membership", "update"), ctrl.WalletPay)
+		sub.POST("/wallet/claim-iap", middleware.AuthPermission("membership", "update"), ctrl.WalletClaimIAP)
 	}
 
 	// Webhook Duitku: tanpa JWT, diverifikasi signature + cek status ulang.
 	rg.POST("/callback/duitku/membership", ctrl.DuitkuCallback)
+	rg.POST("/callback/revenuecat", ctrl.RevenueCatWebhook)
 }

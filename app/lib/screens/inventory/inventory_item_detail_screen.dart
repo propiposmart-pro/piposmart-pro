@@ -547,6 +547,39 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
     }
   }
 
+  /// Detail tambahan tiap riwayat: jumlah input, harga beli, harga per satuan,
+  /// supplier, dan perubahan stok (sebelum -> sesudah).
+  List<String> _movementDetails(
+    Map<String, dynamic> row,
+    Map<String, dynamic> item,
+  ) {
+    final unit = item['unit']?.toString() ?? '';
+    final lines = <String>[];
+    final inputQty = (row['input_quantity'] as num?)?.toDouble() ?? 0;
+    final inputUnit = row['input_unit']?.toString() ?? '';
+    if (inputQty > 0 && inputUnit.isNotEmpty) {
+      lines.add('Jumlah input: ${_qty(inputQty)} $inputUnit');
+    }
+    final purchase = (row['purchase_total'] as num?)?.toDouble() ?? 0;
+    if (purchase > 0) {
+      lines.add('Harga beli: ${_rupiah(purchase)}');
+    }
+    final unitCost = (row['unit_cost'] as num?)?.toDouble() ?? 0;
+    if (unitCost > 0) {
+      lines.add(
+        'Harga/satuan: ${_rupiah(unitCost)}${unit.isEmpty ? '' : ' / $unit'}',
+      );
+    }
+    final supplier = row['supplier']?.toString().trim() ?? '';
+    if (supplier.isNotEmpty) lines.add('Supplier: $supplier');
+    final before = (row['stock_before'] as num?)?.toDouble();
+    final after = (row['stock_after'] as num?)?.toDouble();
+    if (before != null && after != null) {
+      lines.add('Stok ${_qty(before)} → ${_qty(after)} ${unit.trim()}'.trim());
+    }
+    return lines;
+  }
+
   Widget _movement(Map<String, dynamic> row, Map<String, dynamic> item) {
     final type = row['type']?.toString() ?? '';
     final isOut = type == 'out';
@@ -635,6 +668,16 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11.5, color: AppPalette.ink),
                 ),
+                for (final detail in _movementDetails(row, item)) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: AppPalette.ink,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text(
                   '$when · ${_actorName(row)}',

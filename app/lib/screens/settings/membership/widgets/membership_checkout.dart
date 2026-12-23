@@ -12,6 +12,7 @@ class _CheckoutSheet extends StatefulWidget {
   final int extraDays;
   final List<_PayOption> options;
   final String storeName;
+  final int walletBalance;
 
   const _CheckoutSheet({
     required this.planName,
@@ -23,6 +24,7 @@ class _CheckoutSheet extends StatefulWidget {
     this.extraDays = 0,
     required this.options,
     required this.storeName,
+    this.walletBalance = 0,
   });
 
   @override
@@ -35,7 +37,26 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   _PayOption get _selected =>
       widget.options.firstWhere((o) => o.method == _method);
 
+  _PayOption _selectedOr(_PayMethod m) =>
+      widget.options.firstWhere((o) => o.method == m);
+
+  bool _walletShort(_PayOption o) =>
+      o.method == _PayMethod.wallet && widget.walletBalance < o.price;
+
+  String _idr(num v) => NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  ).format(v);
+
   (IconData, String, String) _describe(_PayMethod m) => switch (m) {
+    _PayMethod.wallet => (
+      Icons.account_balance_wallet_rounded,
+      'Saldo · ${_idr(widget.walletBalance)}',
+      _walletShort(_selectedOr(m))
+          ? 'Kurang ${_idr(_selectedOr(m).price - widget.walletBalance)}. Top up dulu, lalu bayar dari saldo.'
+          : 'Potong saldo, aktif seketika.',
+    ),
     _PayMethod.store => (
       Icons.shop_rounded,
       widget.storeName,
@@ -180,7 +201,11 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   ),
                   onPressed: () => Navigator.pop(context, _method),
                   child: Text(
-                    selected.method == _PayMethod.manual
+                    _walletShort(selected)
+                        ? 'Top up saldo'
+                        : selected.method == _PayMethod.wallet
+                        ? 'Bayar ${selected.priceLabel} dari saldo'
+                        : selected.method == _PayMethod.manual
                         ? 'Buat order transfer ${selected.priceLabel}'
                         : 'Bayar ${selected.priceLabel}',
                     style: const TextStyle(

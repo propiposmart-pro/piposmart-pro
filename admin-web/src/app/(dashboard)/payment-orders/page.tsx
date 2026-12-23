@@ -57,6 +57,14 @@ const STATUS_STYLE: Record<PaymentOrderStatus, { label: string; className: strin
 const rupiah = (n: number) =>
   new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
 
+function orderLabel(r: PaymentOrderRow) {
+  if (r.kind === "TOPUP") {
+    const bonus = r.bonus ? ` + bonus ${rupiah(r.bonus)}` : "";
+    return `Top up saldo ${rupiah(r.base_amount)}${bonus}`;
+  }
+  return `${r.plan_code} · ${r.duration_months} bln`;
+}
+
 function formatDateTime(value?: string | null) {
   if (!value) return "-";
   const d = new Date(value);
@@ -207,7 +215,7 @@ function PaymentOrdersContent() {
                       <div className="font-medium">{r.outlet_nama || "-"}</div>
                       <div className="font-mono text-xs text-slate-400">{r.outlet_id}</div>
                     </TableCell>
-                    <TableCell>{r.plan_code} · {r.duration_months} bln</TableCell>
+                    <TableCell>{orderLabel(r)}</TableCell>
                     <TableCell>{r.method === "MANUAL" ? "Transfer" : "Duitku"}</TableCell>
                     <TableCell className="text-right font-mono">{rupiah(r.amount)}</TableCell>
                     <TableCell>
@@ -235,7 +243,7 @@ function PaymentOrdersContent() {
           <DialogHeader>
             <DialogTitle>Order {selected?.id}</DialogTitle>
             <DialogDescription>
-              {selected?.outlet_nama} · {selected?.plan_code} {selected?.duration_months} bulan
+              {selected?.outlet_nama} · {selected ? orderLabel(selected) : ""}
             </DialogDescription>
           </DialogHeader>
           {selected && (

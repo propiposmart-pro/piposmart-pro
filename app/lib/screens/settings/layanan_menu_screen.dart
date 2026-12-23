@@ -31,11 +31,11 @@ class LayananMenuScreen extends StatelessWidget {
           icon: const Icon(Icons.chevron_left, color: AppPalette.ink, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Layanan',
           style: TextStyle(
             color: AppPalette.ink,
-            fontSize: 18,
+            fontSize: AppFont.size(18),
             fontWeight: AppFont.w800,
           ),
         ),
@@ -49,11 +49,11 @@ class LayananMenuScreen extends StatelessWidget {
             fallbackIcon: Icons.local_laundry_service_rounded,
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Kategori Pengaturan',
             style: TextStyle(
               color: AppPalette.ink,
-              fontSize: 15,
+              fontSize: AppFont.size(15),
               fontWeight: AppFont.w800,
             ),
           ),

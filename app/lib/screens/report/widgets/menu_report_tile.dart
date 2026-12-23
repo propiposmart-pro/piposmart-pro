@@ -57,84 +57,88 @@ class _MenuReportTileState extends State<MenuReportTile> {
                           }
                           widget.onTap?.call();
                         },
-                  child: SizedBox(
-                    height: 76,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 76),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.transparent,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: widget.image,
                             ),
-                            child: widget.image,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    right: widget.isLocked ? 22 : 0,
-                                  ),
-                                  child: Text(
-                                    widget.title,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: AppFont.w500,
-                                      color: Color(0xFF1F1F1F),
-                                      letterSpacing: -0.2,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      right: widget.isLocked ? 22 : 0,
+                                    ),
+                                    child: Text(
+                                      widget.title,
+                                      style: TextStyle(
+                                        fontSize: AppFont.size(14),
+                                        fontWeight: AppFont.w500,
+                                        color: Color(0xFF1F1F1F),
+                                        letterSpacing: -0.2,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  widget.isLocked
-                                      ? 'Minta owner membuka izin untuk melihat laporan ini.'
-                                      : widget.subtitle,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: Colors.black.withValues(alpha: 0.42),
-                                    fontWeight: AppFont.w500,
-                                    height: 1.35,
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    widget.isLocked
+                                        ? 'Minta owner membuka izin untuk melihat laporan ini.'
+                                        : widget.subtitle,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: AppFont.size(11.5),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.42,
+                                      ),
+                                      fontWeight: AppFont.w500,
+                                      height: 1.35,
+                                    ),
                                   ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            AnimatedRotation(
+                              turns: _isExpanded ? 0.5 : 0,
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
+                              child: Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: widget.isExpandable && _isExpanded
+                                      ? AppPalette.primary
+                                      : const Color(0xFFF4F4F4),
+                                  shape: BoxShape.circle,
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          AnimatedRotation(
-                            turns: _isExpanded ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOutCubic,
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: widget.isExpandable && _isExpanded
-                                    ? AppPalette.primary
-                                    : const Color(0xFFF4F4F4),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                widget.isExpandable
-                                    ? Icons.keyboard_arrow_down_rounded
-                                    : Icons.arrow_forward_ios_rounded,
-                                size: 16,
-                                color: widget.isExpandable && _isExpanded
-                                    ? Colors.white
-                                    : const Color(0xFF9A9A9A),
+                                child: Icon(
+                                  widget.isExpandable
+                                      ? Icons.keyboard_arrow_down_rounded
+                                      : Icons.arrow_forward_ios_rounded,
+                                  size: 16,
+                                  color: widget.isExpandable && _isExpanded
+                                      ? Colors.white
+                                      : const Color(0xFF9A9A9A),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -210,7 +214,7 @@ class SubMenuTile extends StatelessWidget {
                   child: Text(
                     title,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppFont.size(13),
                       fontWeight: AppFont.w600,
                       color: isLocked
                           ? const Color(0xFF8C8792)

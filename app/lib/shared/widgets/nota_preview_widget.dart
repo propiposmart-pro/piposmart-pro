@@ -596,7 +596,10 @@ class NotaPreviewWidget extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: bold ? AppFont.w800 : AppFont.w700,
-                color: value.contains('Rp') ? AppPalette.primary : _kNotaText,
+                // Seperti Transaksi Detail: nominal gelap, hanya Sisa Bayar yang merah.
+                color: label == 'Sisa Bayar' && value.contains('Rp')
+                    ? AppPalette.primary
+                    : _kNotaText,
               ),
             ),
           ),
