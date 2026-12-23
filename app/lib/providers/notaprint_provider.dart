@@ -113,8 +113,9 @@ class NotaPrintProvider extends ChangeNotifier {
   String _buildPrinterText(
     Map snapshot,
     Customer? customer,
-    NotaSettings? nota,
-  ) {
+    NotaSettings? nota, {
+    String label = '',
+  }) {
     final bool showKasir = nota?.cnSettKasir ?? true;
     final bool showKeterangan = nota?.cnSettKeterangan ?? true;
     final bool showFooterCustom = nota?.cnSettNota ?? false;
@@ -132,6 +133,7 @@ class NotaPrintProvider extends ChangeNotifier {
       snapshot: snapshot,
       customer: customer,
       nota: nota,
+      label: label,
       showKasir: showKasir,
       showKeterangan: showKeterangan,
       footer: footer,
@@ -334,6 +336,59 @@ class NotaPrintProvider extends ChangeNotifier {
     } catch (e) {
       _lastError = e.toString();
       notifyListeners();
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Cetak satu salinan struk dengan tanda "UNTUK MERCHANT" atau "UNTUK CUSTOMER".
+  Future<Map<String, dynamic>> printCopy({
+    required BuildContext context,
+    required Map snapshot,
+    required Customer? customer,
+    required bool forMerchant,
+  }) async {
+    _setLoading(true);
+    _lastError = null;
+    snapshot = await _withNotaToken(snapshot);
+
+    if (_outletMismatch(context, snapshot)) {
+      _lastError =
+          'Transaksi ini bukan milik outlet yang sedang aktif. Muat ulang halaman transaksi sebelum mencetak.';
+      _setLoading(false);
+      notifyListeners();
+      return {'success': false, 'message': _lastError};
+    }
+
+    try {
+      final nota = _getNota(context);
+      final linkNota = _getLink(context, snapshot);
+      final paperWidth = _getPaperWidth(nota);
+      final perm = context.read<PermissionProvider>();
+      final text = _buildPrinterText(
+        snapshot,
+        customer,
+        nota,
+        label: forMerchant ? 'Untuk Merchant' : 'Untuk Customer',
+      );
+      final result = await perm.printReceipt(
+        text,
+        linkNota: linkNota,
+        logoUrl: _getLogoUrl(nota),
+        context: context,
+        paperWidth: paperWidth,
+      );
+
+      if (result['success'] != true) {
+        _lastError = result['message'] ?? 'Gagal mencetak struk';
+        notifyListeners();
+      }
+
+      return result;
+    } catch (e) {
+      _lastError = e.toString();
+      notifyListeners();
+      return {'success': false, 'message': e.toString()};
     } finally {
       _setLoading(false);
     }
