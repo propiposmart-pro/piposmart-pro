@@ -181,6 +181,7 @@ func (s *DepositReportService) GetReport(outletID, start, end, activityType, dep
 		BalanceAfter   float64 `json:"balance_after"`
 		CustomerID     string  `json:"customer_id"`
 		CustomerName   string  `json:"customer_name"`
+		CustomerKode   string  `json:"customer_kode"`
 		ReferenceID    string  `json:"reference_id"`
 		ReferenceType  string  `json:"reference_type"`
 		PaymentMethod  string  `json:"payment_method"`
@@ -204,6 +205,7 @@ func (s *DepositReportService) GetReport(outletID, start, end, activityType, dep
 		l.cdl_balance_after AS balance_after,
 		l.cdl_customer AS customer_id,
 		COALESCE(NULLIF(p.pl_nama, ''), 'Tanpa Nama') AS customer_name,
+		COALESCE(p.pl_kode, '') AS customer_kode,
 		l.cdl_reference AS reference_id,
 		CASE
 			WHEN REPLACE(UPPER(TRIM(l.cdl_entry_type)), '_', '') = 'TOPUP' THEN 'TOP_UP'

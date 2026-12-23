@@ -351,8 +351,8 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, endDate st
 	}
 	if search = strings.TrimSpace(search); search != "" {
 		like := "%" + search + "%"
-		query += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
-		args = append(args, like, like)
+		query += " AND (p.pl_nama LIKE ? OR p.pl_kode LIKE ? OR t.tr_id LIKE ?)"
+		args = append(args, like, like, like)
 	}
 
 	// Aggregate header (total rows + summed nominal) over the FULL filtered set,
@@ -700,8 +700,8 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' AND t.tr_created BETWEEN ? AND ?`
 	params := []interface{}{outletID, start, end}
 	if search != "" {
-		base += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
-		params = append(params, "%"+search+"%", "%"+search+"%")
+		base += " AND (p.pl_nama LIKE ? OR p.pl_kode LIKE ? OR t.tr_id LIKE ?)"
+		params = append(params, "%"+search+"%", "%"+search+"%", "%"+search+"%")
 	}
 	base += ") debt_rows WHERE debt_rows.remaining_debt > 0"
 
@@ -1039,6 +1039,7 @@ func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, met
 			t.tr_total as total_akhir,
 			t.tr_status_pembayaran as status_pembayaran_akhir,
 			COALESCE(p.pl_nama, 'Tanpa Nama') as pelanggan_nama,
+			COALESCE(p.pl_kode, '') as pelanggan_kode,
 			COALESCE(p.pl_jenis_kelamin, '') as pelanggan_gender,
 			mp.mp_nama_metode as metode_nama,
 			mp.mp_kategori as metode_kategori,
@@ -1069,6 +1070,7 @@ func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, met
 			cdt.cdt_total_paid as total_akhir,
 			CASE cdt.cdt_event_type WHEN 'CORRECTION' THEN 'Koreksi Deposit' WHEN 'REFUND' THEN 'Refund Deposit' ELSE 'Top Up Deposit' END as status_pembayaran_akhir,
 			COALESCE(p2.pl_nama, 'Tanpa Nama') as pelanggan_nama,
+			COALESCE(p2.pl_kode, '') as pelanggan_kode,
 			COALESCE(p2.pl_jenis_kelamin, '') as pelanggan_gender,
 			COALESCE(mp2.mp_nama_metode, 'Top Up Deposit') as metode_nama,
 			COALESCE(mp2.mp_kategori, 'Deposit') as metode_kategori,

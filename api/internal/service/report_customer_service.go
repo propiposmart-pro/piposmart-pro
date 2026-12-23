@@ -60,8 +60,8 @@ func (s *CustomerReportService) getCustomerSummaryRaw(outletID string, search st
 
 	params := []interface{}{outletID}
 	if search != "" {
-		query += " AND (p.pl_nama LIKE ? OR p.pl_nohp LIKE ?)"
-		params = append(params, "%"+search+"%", "%"+search+"%")
+		query += " AND (p.pl_nama LIKE ? OR p.pl_nohp LIKE ? OR p.pl_kode LIKE ?)"
+		params = append(params, "%"+search+"%", "%"+search+"%", "%"+search+"%")
 	}
 
 	// Dibatasi 1000 pelanggan teratas (berdasarkan nominal) agar respons dan

@@ -60,8 +60,8 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 	}
 	if search != "" {
 		headerSQL += " LEFT JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan"
-		headerWhere += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
-		headerArgs = append(headerArgs, "%"+search+"%", "%"+search+"%")
+		headerWhere += " AND (p.pl_nama LIKE ? OR p.pl_kode LIKE ? OR t.tr_id LIKE ?)"
+		headerArgs = append(headerArgs, "%"+search+"%", "%"+search+"%", "%"+search+"%")
 	}
 	if customerID != "" {
 		headerWhere += " AND t.tr_pelanggan = ?"
@@ -87,8 +87,8 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 	}
 	if search != "" {
 		countSQL += " LEFT JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan"
-		countWhere += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
-		countArgs = append(countArgs, "%"+search+"%", "%"+search+"%")
+		countWhere += " AND (p.pl_nama LIKE ? OR p.pl_kode LIKE ? OR t.tr_id LIKE ?)"
+		countArgs = append(countArgs, "%"+search+"%", "%"+search+"%", "%"+search+"%")
 	}
 	if customerID != "" {
 		countWhere += " AND t.tr_pelanggan = ?"
@@ -155,8 +155,8 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 		listArgs = append(listArgs, paymentStatuses)
 	}
 	if search != "" {
-		listWhere += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
-		listArgs = append(listArgs, "%"+search+"%", "%"+search+"%")
+		listWhere += " AND (p.pl_nama LIKE ? OR p.pl_kode LIKE ? OR t.tr_id LIKE ?)"
+		listArgs = append(listArgs, "%"+search+"%", "%"+search+"%", "%"+search+"%")
 	}
 	if customerID != "" {
 		listWhere += " AND t.tr_pelanggan = ?"
