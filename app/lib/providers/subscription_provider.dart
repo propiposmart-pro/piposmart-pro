@@ -692,7 +692,12 @@ class SubscriptionProvider with ChangeNotifier {
       );
       final data = jsonDecode(res.body);
       if (res.statusCode != 200 || data['status'] != true) {
-        _walletLoaded = false;
+        // Hanya sembunyikan saldo bila memang tidak berhak; gangguan sesaat
+        // (jaringan, token belum siap, server restart) tidak menghapus kartu.
+        if (res.statusCode == 403) {
+          _walletLoaded = false;
+          notifyListeners();
+        }
         return;
       }
       final payload = Map<String, dynamic>.from(data['data'] ?? {});
