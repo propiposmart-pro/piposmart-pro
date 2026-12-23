@@ -11,6 +11,7 @@ type IncomeDetailRow struct {
 	TotalAkhir            float64   `json:"total_akhir"`
 	StatusPembayaranAkhir string    `json:"status_pembayaran_akhir"`
 	PelangganNama         string    `json:"pelanggan_nama"`
+	PelangganGender       string    `json:"pelanggan_gender"`
 	CustomerID            string    `json:"customer_id"`
 	MetodeNama            string    `json:"metode_nama"`
 	MetodeKategori        string    `json:"metode_kategori"`

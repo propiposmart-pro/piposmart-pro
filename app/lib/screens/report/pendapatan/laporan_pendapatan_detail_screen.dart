@@ -55,6 +55,7 @@ class _LaporanPendapatanDetailScreenState
   final TextEditingController _searchController = TextEditingController();
   int _page = 1;
   String _searchQuery = '';
+  bool _searchOpen = false;
 
   final _fmt = NumberFormat.currency(
     locale: 'id_ID',
@@ -181,6 +182,23 @@ class _LaporanPendapatanDetailScreenState
             letterSpacing: -0.5,
           ),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Cari',
+            icon: Icon(
+              _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+              color: Colors.black87,
+            ),
+            onPressed: () => setState(() {
+              // Menutup pencarian juga mengosongkan kata kunci.
+              if (_searchOpen) {
+                _searchController.clear();
+                _searchQuery = '';
+              }
+              _searchOpen = !_searchOpen;
+            }),
+          ),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: () async => _fetchData(),
@@ -207,7 +225,7 @@ class _LaporanPendapatanDetailScreenState
                 ),
               ),
             ),
-            if (allTransactions.isNotEmpty)
+            if (allTransactions.isNotEmpty && _searchOpen)
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -347,41 +365,43 @@ class _LaporanPendapatanDetailScreenState
       'dd MMM yyyy',
     ).format(tx.tanggalPembayaran);
 
-    const divider = Color(0xFFD5DBE5);
+    const borderColor = Color(0xFFE5E7EB);
+    const labelStyle = TextStyle(fontSize: 13, color: AppPalette.muted);
+    const valueStyle = TextStyle(
+      fontSize: 14,
+      fontWeight: AppFont.w700,
+      color: Color(0xFF2C3E50),
+    );
+
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFEEF0F4)),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
+            color: Color(0x14000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Baris 1: nomor transaksi dan badge tipe.
+          // Baris 1: ID transaksi dan badge tipe.
           Row(
             children: [
               Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    isDeposit ? tx.paymentType : tx.transactionId,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFont.w800,
-                      letterSpacing: 0.3,
-                      color: Color(0xFF2C3E50),
-                    ),
+                child: Text(
+                  isDeposit ? tx.paymentType : tx.transactionId,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: AppFont.w800,
+                    color: Color(0xFF2C3E50),
                   ),
                 ),
               ),
@@ -393,29 +413,101 @@ class _LaporanPendapatanDetailScreenState
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          // Baris 2: nama pelanggan lengkap (tidak dipotong).
-          Text(
-            tx.pelangganNama,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: AppFont.w800,
-              color: Color(0xFF2C3E50),
+          const SizedBox(height: 12),
+          // Baris 2: avatar inisial dan nama pelanggan.
+          Row(
+            children: [
+              ClipOval(
+                child: Image.asset(
+                  customerAvatarAsset(
+                    _isFemaleGender(tx.pelangganGender) ? 'P' : 'L',
+                  ),
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  tx.pelangganNama,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: AppFont.w800,
+                    color: Color(0xFF2C3E50),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Baris 3: metode bayar dan nominal (gaya kotak "Layanan / Total").
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: borderColor, width: 1.2),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isDeposit ? activityLabel : 'Metode',
+                        style: labelStyle,
+                      ),
+                      const SizedBox(height: 4),
+                      PendapatanPaymentMethodChip(
+                        label: tx.metodeNama,
+                        assetPath: assetPath,
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 36,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  color: borderColor,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        isDeposit ? 'Saldo' : 'Nominal bayar',
+                        style: labelStyle,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isDeposit
+                            ? _depositBalance(tx)
+                            : _fmt.format(tx.nominalBayar),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: AppFont.w800,
+                          color: isDeposit ? const Color(0xFF2C3E50) : kPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
-          PendapatanPaymentMethodChip(
-            label: tx.metodeNama,
-            assetPath: assetPath,
-          ),
-          const SizedBox(height: 14),
-          // Baris 3: tanggal dan nota/saldo dalam satu kotak bergaris.
+          // Baris 4: tanggal pembayaran dan nota.
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: divider, width: 1.2),
+              border: Border.all(color: borderColor, width: 1.2),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -426,64 +518,31 @@ class _LaporanPendapatanDetailScreenState
                     children: [
                       Text(
                         isDeposit ? activityLabel : 'Dibayar',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppPalette.muted,
-                        ),
+                        style: labelStyle,
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        paymentDate,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: AppFont.w700,
-                          color: Color(0xFF2C3E50),
-                        ),
-                      ),
+                      Text(paymentDate, maxLines: 1, style: valueStyle),
                     ],
                   ),
                 ),
                 Container(
                   width: 1,
                   height: 36,
-                  margin: const EdgeInsets.symmetric(horizontal: 10),
-                  color: divider,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
+                  color: borderColor,
                 ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        isDeposit ? 'Saldo' : 'Nominal bayar',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppPalette.muted,
-                        ),
-                      ),
+                      Text(isDeposit ? 'Tipe' : 'Nota', style: labelStyle),
                       const SizedBox(height: 2),
                       Text(
-                        isDeposit
-                            ? _depositBalance(tx)
-                            : _fmt.format(tx.nominalBayar),
+                        isDeposit ? tx.paymentType : _fmt.format(tx.totalAkhir),
                         maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: AppFont.w800,
-                          color: isDeposit ? const Color(0xFF2C3E50) : kPrimary,
-                        ),
+                        overflow: TextOverflow.ellipsis,
+                        style: valueStyle,
                       ),
-                      if (!isDeposit) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Nota ${_fmt.format(tx.totalAkhir)}',
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppPalette.muted,
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -648,6 +707,12 @@ class _LaporanPendapatanDetailScreenState
         );
       }
     }
+  }
+
+  // Nilai jenis kelamin di database bebas (P, perempuan, wanita, dst).
+  bool _isFemaleGender(String raw) {
+    final g = raw.trim().toLowerCase();
+    return g == 'p' || g == 'perempuan' || g == 'wanita' || g == 'w';
   }
 
   bool _isDepositTransaction(IncomeDetailTransaction tx) =>

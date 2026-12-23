@@ -47,161 +47,166 @@ class DiskonTicket extends StatelessWidget {
         ? const [Color(0xFFF9FAFB), Color(0xFFE5E7EB)]
         : const [Colors.white, Color(0xFFFFE6EA)];
 
-    return SizedBox(
-      height: height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CustomPaint(
-            painter: _TicketShadowPainter(
-              torn: expired,
-              color: expired
-                  ? Colors.black.withValues(alpha: 0.25)
-                  : _merah.withValues(alpha: 0.35),
-              elevation: expired ? 2 : 4,
-            ),
-          ),
-          ClipPath(
-            clipper: _TicketClipper(torn: expired),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: bodyColors,
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
+      child: IntrinsicHeight(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(
+              painter: _TicketShadowPainter(
+                torn: expired,
+                color: expired
+                    ? Colors.black.withValues(alpha: 0.25)
+                    : _merah.withValues(alpha: 0.35),
+                elevation: expired ? 2 : 4,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: 44,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: stubColors,
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+            ),
+            ClipPath(
+              clipper: _TicketClipper(torn: expired),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: bodyColors,
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 44,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: stubColors,
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                       ),
-                    ),
-                    child: const RotatedBox(
-                      quarterTurns: 3,
-                      child: Center(
-                        child: Text(
-                          'DISKON',
-                          style: TextStyle(
-                            fontSize: 11,
-                            letterSpacing: 3,
-                            fontWeight: AppFont.w800,
-                            color: Colors.white,
+                      child: const RotatedBox(
+                        quarterTurns: 3,
+                        child: Center(
+                          child: Text(
+                            'DISKON',
+                            style: TextStyle(
+                              fontSize: 11,
+                              letterSpacing: 3,
+                              fontWeight: AppFont.w800,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 18, 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  nilai,
-                                  style: TextStyle(
-                                    fontSize: 34,
-                                    height: 1,
-                                    fontWeight: AppFont.w900,
-                                    color: accent,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                keterangan,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  height: 1.3,
-                                  color: _muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            jadwal,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              height: 1.35,
-                              color: _muted,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  nama,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: AppFont.w800,
-                                    color: _ink,
-                                  ),
-                                ),
-                              ),
-                              if (expired)
-                                Container(
-                                  margin: const EdgeInsets.only(right: 6),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: _muted, width: 1),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text(
-                                    'KEDALUWARSA',
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 18, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    nilai,
                                     style: TextStyle(
-                                      fontSize: 8,
-                                      letterSpacing: .8,
-                                      fontWeight: AppFont.w800,
-                                      color: _muted,
+                                      fontSize: 34,
+                                      height: 1,
+                                      fontWeight: AppFont.w900,
+                                      color: accent,
                                     ),
                                   ),
                                 ),
-                              if (showActions)
-                                _ActionLabel(
-                                  label: active ? 'UBAH' : 'AKTIFKAN',
-                                  onTap: onUbah,
+                                const SizedBox(height: 4),
+                                Text(
+                                  keterangan,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    height: 1.3,
+                                    color: _muted,
+                                  ),
                                 ),
-                              const SizedBox(width: 14),
-                              if (showActions)
-                                _ActionLabel(label: 'HAPUS', onTap: onHapus),
-                              if (trailing != null) ...[
-                                const SizedBox(width: 8),
-                                trailing!,
                               ],
-                            ],
-                          ),
-                        ],
+                            ),
+                            Text(
+                              jadwal,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                height: 1.35,
+                                color: _muted,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    nama,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: AppFont.w800,
+                                      color: _ink,
+                                    ),
+                                  ),
+                                ),
+                                if (expired)
+                                  Container(
+                                    margin: const EdgeInsets.only(right: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: _muted,
+                                        width: 1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'KEDALUWARSA',
+                                      style: TextStyle(
+                                        fontSize: 8,
+                                        letterSpacing: .8,
+                                        fontWeight: AppFont.w800,
+                                        color: _muted,
+                                      ),
+                                    ),
+                                  ),
+                                if (showActions)
+                                  _ActionLabel(
+                                    label: active ? 'UBAH' : 'AKTIFKAN',
+                                    onTap: onUbah,
+                                  ),
+                                const SizedBox(width: 14),
+                                if (showActions)
+                                  _ActionLabel(label: 'HAPUS', onTap: onHapus),
+                                if (trailing != null) ...[
+                                  const SizedBox(width: 8),
+                                  trailing!,
+                                ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -92,10 +92,15 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
         : 'assets/icons/inventory/${visual.$1}';
     final unit = item['unit']?.toString() ?? '';
     final photo = ApiClient.resolveUploadUrl(item['photo']?.toString());
-    final price =
-        (item['last_unit_cost'] as num?)?.toDouble() ??
-        (item['average_unit_cost'] as num?)?.toDouble() ??
-        0;
+    // Harga beli = total pembelian terakhir yang sebenarnya (mis. Rp5.000),
+    // bukan harga per satuan. Fallback ke harga satuan kalau total belum ada.
+    final lastPurchaseTotal =
+        (item['last_purchase_total'] as num?)?.toDouble() ?? 0;
+    final price = lastPurchaseTotal > 0
+        ? lastPurchaseTotal
+        : (item['last_unit_cost'] as num?)?.toDouble() ??
+              (item['average_unit_cost'] as num?)?.toDouble() ??
+              0;
     final (statusBg, statusFg, statusLabel, statusHint) = switch (status) {
       'AMAN' => (
         const Color(0xFFE6FCEC),
