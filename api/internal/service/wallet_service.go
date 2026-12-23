@@ -124,6 +124,9 @@ func (s *SubscriptionService) PayMembershipWithWallet(owner uint, outletID, prod
 	if q, err := s.UpgradeQuote(outletID, product.ProductID); err == nil && q.Downgrade {
 		return ClaimPurchaseResult{}, ErrDowngradeNotAllowed
 	}
+	if err := s.checkMinDuration(outletID, product); err != nil {
+		return ClaimPurchaseResult{}, err
+	}
 
 	now := s.now()
 	txID := "WALLET-" + newPaymentOrderID(now)

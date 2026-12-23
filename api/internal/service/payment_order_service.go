@@ -274,6 +274,9 @@ func (s *SubscriptionService) membershipOrder(in CreatePaymentOrderInput, outlet
 	if q, err := s.UpgradeQuote(outlet.ID, product.ProductID); err == nil && q.Downgrade {
 		return model.PaymentOrder{}, "", ErrDowngradeNotAllowed
 	}
+	if err := s.checkMinDuration(outlet.ID, product); err != nil {
+		return model.PaymentOrder{}, "", err
+	}
 	order := model.PaymentOrder{
 		ID:             newPaymentOrderID(now),
 		Kind:           model.PaymentKindMembership,

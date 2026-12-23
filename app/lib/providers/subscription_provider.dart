@@ -58,6 +58,11 @@ class SubscriptionProvider with ChangeNotifier {
   OutletAccess? get access => _access;
   List<SubscriptionPlan> get plans => _plans;
   List<SubscriptionPurchaseRecord> get history => _history;
+
+  /// Durasi minimal (bulan, tanpa bonus) yang boleh dibeli outlet ini,
+  /// mengikuti pembelian berbayar terakhir. 0 = bebas.
+  int _minDurationMonths = 0;
+  int get minDurationMonths => _minDurationMonths;
   bool get isLoading => _isLoading;
   bool get isPurchasing => _isPurchasing;
   String? get error => _error;
@@ -341,6 +346,7 @@ class SubscriptionProvider with ChangeNotifier {
 
   Future<void> _loadHistory(String? outletId) async {
     final q = outletId == null ? '' : '?outlet_id=$outletId';
+    await _loadMinDuration(q);
     final res = await ApiClient.get(
       '/subscriptions/history$q',
       token: AuthStorage.token,
@@ -355,6 +361,24 @@ class SubscriptionProvider with ChangeNotifier {
             ),
           )
           .toList();
+    }
+  }
+
+  Future<void> _loadMinDuration(String query) async {
+    try {
+      final res = await ApiClient.get(
+        '/subscriptions/min-duration$query',
+        token: AuthStorage.token,
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data['status'] == true) {
+        final d = data['data'];
+        _minDurationMonths = d is Map
+            ? (d['min_duration_months'] as num?)?.toInt() ?? 0
+            : 0;
+      }
+    } catch (_) {
+      // Gagal dimuat: tampilkan semua durasi, server tetap menegakkan aturan.
     }
   }
 
@@ -651,6 +675,7 @@ class SubscriptionProvider with ChangeNotifier {
     _access = null;
     _plans = [];
     _history = [];
+    _minDurationMonths = 0;
     _storeProducts = {};
     _orders = [];
     _wallet = const WalletSummary();
