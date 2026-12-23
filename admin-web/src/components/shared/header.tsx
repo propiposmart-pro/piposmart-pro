@@ -39,6 +39,7 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
       "bank-accounts": "Rekening Transfer",
       wallets: "Saldo Owner",
       "topup-packages": "Paket Top Up",
+      "membership-revenue": "Pendapatan Membership",
       "feature-requests": "Request Fitur",
     };
 

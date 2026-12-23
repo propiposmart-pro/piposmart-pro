@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { adminMenus } from "@/lib/menu-list";
 import { useAuthStore } from "@/store/use-auth-store";
+import { usePendingReviewCount } from "@/hooks/use-pending-review-count";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -18,6 +19,9 @@ export default function Sidebar({
   const pathname = usePathname();
   const showFull = isMobile ? true : !isCollapsed;
   const { isMaster, hasPermission, _hasHydrated } = useAuthStore();
+  const pendingReview = usePendingReviewCount(
+    _hasHydrated && (isMaster() || hasPermission("subscriptions", "read")),
+  );
 
   // Tunggu hidrasi selesai agar tidak ada flicker atau menu kosong saat refresh
   if (!_hasHydrated) {
@@ -90,6 +94,7 @@ export default function Sidebar({
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const isActive = pathname === item.href;
+                const badge = item.href === "/payment-orders" ? pendingReview : 0;
                 return (
                   <Link
                     key={item.href}
@@ -124,6 +129,19 @@ export default function Sidebar({
                         )}
                       >
                         {item.label}
+                      </span>
+                    )}
+
+                    {badge > 0 && (
+                      <span
+                        className={cn(
+                          "rounded-full bg-red-500 text-white text-[10px] font-bold leading-none",
+                          showFull
+                            ? "ml-auto px-1.5 py-1 min-w-[20px] text-center"
+                            : "absolute top-0.5 right-0.5 h-4 min-w-4 px-1 flex items-center justify-center",
+                        )}
+                      >
+                        {badge > 99 ? "99+" : badge}
                       </span>
                     )}
 

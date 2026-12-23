@@ -155,6 +155,7 @@ func SetupAdminRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		adminGroup.PUT("/subscriptions/bank-accounts/:id", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminUpdateBankAccount)
 		adminGroup.DELETE("/subscriptions/bank-accounts/:id", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminDeleteBankAccount)
 		adminGroup.GET("/subscriptions/topup-packages", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminListTopupPackages)
+		adminGroup.GET("/subscriptions/revenue", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminRevenue)
 		adminGroup.POST("/subscriptions/topup-packages", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminCreateTopupPackage)
 		adminGroup.PUT("/subscriptions/topup-packages/:id", middleware.AdminPermission("subscriptions", "update"), subAdminCtrl.AdminUpdateTopupPackage)
 		adminGroup.GET("/subscriptions/wallets", middleware.AdminPermission("subscriptions", "read"), subAdminCtrl.AdminListWallets)

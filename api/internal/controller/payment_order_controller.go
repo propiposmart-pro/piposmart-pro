@@ -10,7 +10,10 @@ import (
 	"piposmart/internal/thirdparty/duitku"
 	"piposmart/internal/utils"
 
+	"crypto/subtle"
 	"github.com/gin-gonic/gin"
+	"piposmart/internal/config"
+	"strings"
 )
 
 // GET /subscriptions/payment-options — metode pembayaran langsung yang aktif.
@@ -317,4 +320,33 @@ func orderErrStatus(err error) int {
 		return http.StatusConflict
 	}
 	return http.StatusBadRequest
+}
+
+// RevenueCatWebhook menerima event RevenueCat. Header Authorization harus sama
+// persis dengan REVENUECAT_WEBHOOK_AUTH (diatur di dashboard RevenueCat).
+func (ctrl *SubscriptionController) RevenueCatWebhook(c *gin.Context) {
+	want := strings.TrimSpace(config.GetEnv("REVENUECAT_WEBHOOK_AUTH", ""))
+	if want == "" {
+		utils.ErrorResponse(c, http.StatusServiceUnavailable, "webhook belum dikonfigurasi")
+		return
+	}
+	got := strings.TrimSpace(c.GetHeader("Authorization"))
+	if subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+		utils.ErrorResponse(c, http.StatusUnauthorized, "tidak diizinkan")
+		return
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+	var body struct {
+		Event service.RevenueCatEvent `json:"event"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "body tidak valid")
+		return
+	}
+	result, err := ctrl.svc.HandleRevenueCatEvent(body.Event)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "gagal memproses event")
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": true, "result": result})
 }
