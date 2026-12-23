@@ -719,6 +719,11 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
             valueColor: const Color(0xFF2563EB),
           ),
           omsetDayRow(
+            'Total Pelunasan',
+            money('total_lunas'),
+            valueColor: const Color(0xFF0891B2),
+          ),
+          omsetDayRow(
             'Total Deposit',
             money('total_deposit'),
             valueColor: const Color(0xFF7C3AED),
@@ -728,15 +733,18 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
             money('total_dp'),
             valueColor: const Color(0xFFF97316),
           ),
-          omsetDayRow(
-            'Total Pelunasan',
-            money('total_lunas'),
-            valueColor: const Color(0xFF0891B2),
-          ),
-          omsetDayRow(
-            'Total Pendapatan Kotor',
-            money('pendapatan_kotor'),
-            valueColor: const Color(0xFF16A34A),
+          Container(
+            margin: const EdgeInsets.only(top: 8, bottom: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF7EF),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: omsetDayRow(
+              'Total Pendapatan Kotor',
+              money('pendapatan_kotor'),
+              valueColor: const Color(0xFF16A34A),
+            ),
           ),
         ],
       ),
