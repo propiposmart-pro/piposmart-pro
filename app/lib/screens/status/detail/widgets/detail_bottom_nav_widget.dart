@@ -468,7 +468,7 @@ class _WhatsAppOption extends StatelessWidget {
 }
 
 class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
-  Future<void> _print() async {
+  Future<void> _print({required bool forMerchant}) async {
     final notaProvider = context.read<NotaPrintProvider>();
     final permProvider = context.read<PermissionProvider>();
     final trx = context.read<TransactionProvider>().currentDetail;
@@ -493,10 +493,11 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
       return;
     }
 
-    await notaProvider.printNota(
+    await notaProvider.printCopy(
       context: context,
       snapshot: trx.toJson(),
       customer: trx.customer,
+      forMerchant: forMerchant,
     );
 
     if (!mounted) return;
@@ -557,30 +558,119 @@ class _PrintOptionsSheetState extends State<_PrintOptionsSheet> {
                 ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: isPrinting ? null : _print,
-                  icon: isPrinting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
+              _PrintCopyButton(
+                label: 'Struk Merchant',
+                subtitle: 'Salinan untuk pemilik outlet',
+                icon: Icons.storefront_rounded,
+                accent: AppColors.primary,
+                busy: isPrinting,
+                onPressed: () => _print(forMerchant: true),
+              ),
+              const SizedBox(height: 10),
+              _PrintCopyButton(
+                label: 'Struk Customer',
+                subtitle: 'Salinan untuk pelanggan',
+                icon: Icons.person_rounded,
+                accent: const Color(0xFF2563EB),
+                busy: isPrinting,
+                onPressed: () => _print(forMerchant: false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrintCopyButton extends StatelessWidget {
+  final String label;
+  final String subtitle;
+  final IconData icon;
+  final Color accent;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  const _PrintCopyButton({
+    required this.label,
+    required this.subtitle,
+    required this.icon,
+    required this.accent,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: busy ? null : onPressed,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE6E9EF)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F1B2A4A),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Center(
+                  child: busy
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
                           child: AppCircularLoader(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: accent,
                           ),
                         )
-                      : const Icon(Icons.print_outlined, size: 18),
-                  label: const Text('Cetak Nota'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
+                      : Icon(icon, color: accent, size: 22),
                 ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w700,
+                        color: Color(0xFF1B2A4A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF8A94A6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: accent.withValues(alpha: 0.7),
+                size: 22,
               ),
             ],
           ),

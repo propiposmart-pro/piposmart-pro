@@ -330,6 +330,11 @@ func (s *InventoryService) CreateItem(item model.InventoryItem, actorID, actorTy
 		if err := tx.Create(&item).Error; err != nil {
 			return friendlyInventoryItemWriteError(err)
 		}
+		// Barang tanpa stok awal tidak dicatat sebagai movement "Stok awal 0";
+		// stok masuk berikutnya dicatat sendiri oleh editor sebagai "in".
+		if item.Stock <= 0 {
+			return nil
+		}
 		return tx.Create(&model.InventoryStockMovement{ID: "ISM." + uuid.NewString(), OutletID: item.OutletID, ItemID: item.ID, Type: "initial", Quantity: item.Stock, InputQuantity: item.Stock, InputUnit: item.Unit, StockBefore: 0, StockAfter: item.Stock, Note: "Stok awal", PurchaseTotal: item.InitialPurchaseTotal, UnitCost: unitCost, ActorID: actorID, ActorType: actorType, CreatedAt: time.Now()}).Error
 	})
 	return item, err

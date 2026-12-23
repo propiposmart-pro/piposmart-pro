@@ -421,7 +421,9 @@ class NotaTextBuilder {
       final satuan = (d['dtr_satuan'] ?? d['satuan'] ?? '').toString();
       final subtotal = _toDouble(d['dtr_subtotal'] ?? d['subtotal']);
       final unit = qty == 0 ? 0.0 : subtotal / qty;
-      final qtyStr = qty % 1 == 0 ? qty.toInt().toString() : qty.toString().replaceAll('.', ',');
+      final qtyStr = qty % 1 == 0
+          ? qty.toInt().toString()
+          : qty.toString().replaceAll('.', ',');
       out.writeln(name);
       final durasi = d['duration'] ?? d['durasi'] ?? d['dtr_durasi'];
       final durasiSatuan =
@@ -869,6 +871,11 @@ class NotaTextBuilder {
 
     headerLines.add(trxCode);
 
+    // Tanda salinan ("UNTUK MERCHANT" / "UNTUK CUSTOMER"), kosong kalau tidak diminta.
+    final copyLabelSuffix = label.trim().isEmpty
+        ? ''
+        : '\n${infoLine('Struk', label.trim())}';
+
     final outletHeader = usePrintMarkers
         ? _centerBlock(headerLines.join('\n'), width: _lineWidth(paperWidth))
         : headerLines.join('\n');
@@ -882,6 +889,15 @@ class NotaTextBuilder {
 
     info.writeln(infoLine('Tgl Masuk', entryDate));
     info.writeln(infoLine('Est Selesai', estDate));
+    // Nomor WA pelanggan, sejajar dengan label info lain (kosong kalau tidak ada).
+    final customerPhone =
+        customer?.phone ??
+        snapshot['customer_phone']?.toString() ??
+        snapshot['no_hp']?.toString() ??
+        '';
+    if (customerPhone.trim().isNotEmpty) {
+      info.writeln(infoLine('No WA', customerPhone.trim()));
+    }
 
     if (parfumNama.isNotEmpty) {
       info.writeln(infoLine('Parfum', parfumNama));
@@ -951,7 +967,8 @@ class NotaTextBuilder {
         ? _wrapFooterLines(footer, width: _lineWidth(paperWidth)).join('\n')
         : footer;
 
-    final infoBlock = info.toString().trimRight();
+    // Tanda salinan diletakkan tepat di bawah baris info terakhir (Parfum dst).
+    final infoBlock = '${info.toString().trimRight()}$copyLabelSuffix';
     // Padding spasi hanya dapat sejajar secara konsisten jika WhatsApp
     // merender blok ini dengan font monospace. Fence tidak dipakai pada nota
     // cetak, sehingga keluaran printer fisik tetap sama seperti sebelumnya.
