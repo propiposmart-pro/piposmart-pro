@@ -33,7 +33,6 @@ class _WalletScreenState extends State<WalletScreen> {
     symbol: 'Rp ',
     decimalDigits: 0,
   );
-  final _dateFmt = DateFormat('d MMM yyyy, HH:mm', 'id_ID');
   String? _packageId;
   _TopupMethod? _method;
 
@@ -107,152 +106,132 @@ class _WalletScreenState extends State<WalletScreen> {
     if (mounted) _reload();
   }
 
+  Future<void> _openTopupSheet(SubscriptionProvider sub) async {
+    final methods = _methods(sub);
+    if (!sub.topupAvailable || methods.isEmpty || sub.wallet.packages.isEmpty) {
+      CustomToast.show(
+        context,
+        message: 'Top up belum tersedia di perangkat ini.',
+        isError: true,
+      );
+      return;
+    }
+    final pick = await showModalBottomSheet<(TopupPackage, _TopupMethod)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _TopupSheet(
+        packages: sub.wallet.packages,
+        methods: methods,
+        initialPackageId: _packageId,
+        initialMethod: _method,
+        rupiah: _rupiah,
+      ),
+    );
+    if (pick == null || !mounted) return;
+    _packageId = pick.$1.id;
+    _method = pick.$2;
+    await _topup(sub, pick.$1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final sub = context.watch<SubscriptionProvider>();
     final wallet = sub.wallet;
-    final packages = wallet.packages;
-    final methods = _methods(sub);
-    final method = methods.contains(_method)
-        ? _method!
-        : (methods.isEmpty ? null : methods.first);
-    TopupPackage? selected;
-    for (final p in packages) {
-      if (p.id == _packageId) selected = p;
+    final dayFmt = DateFormat('EEEE, d MMM yyyy', 'id_ID');
+    final timeFmt = DateFormat('HH:mm', 'id_ID');
+
+    // Riwayat dikelompokkan per tanggal.
+    final groups = <String, List<WalletEntry>>{};
+    for (final e in wallet.entries) {
+      final key = e.createdAt == null ? 'Lainnya' : dayFmt.format(e.createdAt!);
+      groups.putIfAbsent(key, () => []).add(e);
     }
-    selected ??= packages.isEmpty
-        ? null
-        : packages[packages.length > 1 ? 1 : 0];
-    final storePrice = selected == null || method != _TopupMethod.store
-        ? null
-        : sub.topupStoreProduct(selected);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F8FA),
       appBar: AppBar(
         title: const Text('Saldo'),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: const Color(0xFFF7F8FA),
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      bottomNavigationBar: selected == null || method == null
-          ? null
-          : _TopupBar(
-              label: storePrice != null
-                  ? 'Top up ${storePrice.priceString}'
-                  : 'Top up ${_rupiah.format(selected.amount)}',
-              credit: _rupiah.format(selected.credit),
-              busy: sub.isPurchasing,
-              onPressed: method == _TopupMethod.store && storePrice == null
-                  ? null
-                  : () => _topup(sub, selected!),
-            ),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
-            _BalanceCard(balance: _rupiah.format(wallet.balance)),
-            const SizedBox(height: 16),
-            for (final o in sub.openTopupOrders) ...[
-              _OpenTopup(
-                order: o,
-                title: 'Top up ${_rupiah.format(o.baseAmount)}',
-                amount: _rupiah.format(o.amount),
-                onTap: () => _openOrder(o),
-              ),
-              const SizedBox(height: 10),
-            ],
-            if (!sub.topupAvailable)
+            _BalanceCard(
+              balance: _rupiah.format(wallet.balance),
+              busy: sub.isPurchasing,
+              onTopup: sub.topupAvailable ? () => _openTopupSheet(sub) : null,
+              onUse: () => Navigator.maybePop(context),
+            ),
+            if (!sub.topupAvailable) ...[
+              const SizedBox(height: 12),
               const _Note(
                 text:
                     'Top up belum tersedia di perangkat ini. Saldo yang '
                     'sudah ada tetap bisa dipakai untuk aktivasi membership.',
-              )
-            else ...[
-              const _Title('Pilih nominal'),
+              ),
+            ],
+            if (sub.openTopupOrders.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              const _Title('Menunggu pembayaran'),
               const SizedBox(height: 10),
-              if (packages.isEmpty)
-                const _Note(text: 'Paket top up belum tersedia.')
-              else
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 2.6,
-                  children: [
-                    for (final p in packages)
-                      _PackageTile(
-                        amount: _rupiah.format(p.amount),
-                        bonus: p.bonus > 0
-                            ? '+${_rupiah.format(p.bonus)}'
-                            : null,
-                        selected: p.id == selected?.id,
-                        onTap: () => setState(() => _packageId = p.id),
-                      ),
-                  ],
+              for (final o in sub.openTopupOrders) ...[
+                _OpenTopup(
+                  order: o,
+                  title: 'Top up ${_rupiah.format(o.baseAmount)}',
+                  amount: _rupiah.format(o.amount),
+                  onTap: () => _openOrder(o),
                 ),
-              if (methods.length > 1) ...[
-                const SizedBox(height: 18),
-                const _Title('Bayar dengan'),
-                const SizedBox(height: 10),
-                for (final m in methods) ...[
-                  _MethodTile(
-                    icon: switch (m) {
-                      _TopupMethod.store => Icons.shop_rounded,
-                      _TopupMethod.duitku => Icons.qr_code_2_rounded,
-                      _TopupMethod.manual => Icons.account_balance_rounded,
-                    },
-                    title: switch (m) {
-                      _TopupMethod.store => 'App Store',
-                      _TopupMethod.duitku => 'QRIS, Virtual Account, e-wallet',
-                      _TopupMethod.manual => 'Transfer bank manual',
-                    },
-                    detail: switch (m) {
-                      _TopupMethod.store => 'Saldo masuk seketika.',
-                      _TopupMethod.duitku =>
-                        'Lewat Duitku. Saldo masuk otomatis setelah bayar.',
-                      _TopupMethod.manual =>
-                        'Saldo masuk setelah bukti diverifikasi admin.',
-                    },
-                    selected: m == method,
-                    onTap: () => setState(() => _method = m),
-                  ),
-                  const SizedBox(height: 8),
-                ],
+                const SizedBox(height: 8),
               ],
             ],
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             const _Title('Riwayat saldo'),
             const SizedBox(height: 10),
             if (wallet.entries.isEmpty)
               const _Note(text: 'Belum ada mutasi saldo.')
             else
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _line),
+              for (final g in groups.entries) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 6, top: 4),
+                  child: Text(
+                    g.key,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: AppFont.w700,
+                      color: _muted,
+                    ),
+                  ),
                 ),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < wallet.entries.length; i++) ...[
-                      if (i > 0) const Divider(height: 1, color: _line),
-                      _EntryRow(
-                        entry: wallet.entries[i],
-                        amount:
-                            '${wallet.entries[i].amount > 0 ? '+' : '−'}'
-                            '${_rupiah.format(wallet.entries[i].amount.abs())}',
-                        date: wallet.entries[i].createdAt == null
-                            ? ''
-                            : _dateFmt.format(wallet.entries[i].createdAt!),
-                      ),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _line),
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < g.value.length; i++) ...[
+                        if (i > 0) const Divider(height: 1, color: _line),
+                        _EntryRow(
+                          entry: g.value[i],
+                          amount:
+                              '${g.value[i].amount > 0 ? '+' : '−'}'
+                              '${_rupiah.format(g.value[i].amount.abs())}',
+                          date: g.value[i].createdAt == null
+                              ? ''
+                              : timeFmt.format(g.value[i].createdAt!),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+              ],
           ],
         ),
       ),
@@ -262,8 +241,16 @@ class _WalletScreenState extends State<WalletScreen> {
 
 class _BalanceCard extends StatelessWidget {
   final String balance;
+  final bool busy;
+  final VoidCallback? onTopup;
+  final VoidCallback onUse;
 
-  const _BalanceCard({required this.balance});
+  const _BalanceCard({
+    required this.balance,
+    required this.busy,
+    required this.onTopup,
+    required this.onUse,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -289,19 +276,12 @@ class _BalanceCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.account_balance_wallet_rounded,
-                  size: 18,
-                  color: Colors.white,
-                ),
+              const Icon(
+                Icons.account_balance_wallet_rounded,
+                size: 18,
+                color: Colors.white,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Text(
                 'Saldo kamu',
                 style: TextStyle(
@@ -312,27 +292,294 @@ class _BalanceCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            balance,
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: AppFont.w900,
-              color: Colors.white,
-              letterSpacing: -0.5,
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              balance,
+              style: const TextStyle(
+                fontSize: 30,
+                fontWeight: AppFont.w900,
+                color: Colors.white,
+                letterSpacing: -0.5,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           Text(
-            'Bisa dipakai untuk aktivasi membership di semua outlet milikmu. '
-            'Saldo tidak bisa ditarik.',
+            'Untuk membership di semua outletmu · tidak bisa ditarik',
             style: TextStyle(
               fontSize: 12,
-              height: 1.35,
               color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _CardButton(
+                  icon: Icons.add_rounded,
+                  label: 'Top up',
+                  filled: true,
+                  busy: busy,
+                  onTap: onTopup,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _CardButton(
+                  icon: Icons.workspace_premium_rounded,
+                  label: 'Membership',
+                  filled: false,
+                  onTap: onUse,
+                ),
+              ),
+            ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _CardButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  const _CardButton({
+    required this.icon,
+    required this.label,
+    required this.filled,
+    this.busy = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = filled ? AppPalette.primary : Colors.white;
+    return Opacity(
+      opacity: onTap == null ? 0.5 : 1,
+      child: Material(
+        color: filled ? Colors.white : Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: busy ? null : onTap,
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (busy)
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  )
+                else
+                  Icon(icon, size: 18, color: fg),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: AppFont.w800,
+                    color: fg,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lembar top up: pilih nominal dan metode bayar. Mengembalikan pilihan.
+class _TopupSheet extends StatefulWidget {
+  final List<TopupPackage> packages;
+  final List<_TopupMethod> methods;
+  final String? initialPackageId;
+  final _TopupMethod? initialMethod;
+  final NumberFormat rupiah;
+
+  const _TopupSheet({
+    required this.packages,
+    required this.methods,
+    required this.initialPackageId,
+    required this.initialMethod,
+    required this.rupiah,
+  });
+
+  @override
+  State<_TopupSheet> createState() => _TopupSheetState();
+}
+
+class _TopupSheetState extends State<_TopupSheet> {
+  late String _packageId =
+      widget.packages.any((p) => p.id == widget.initialPackageId)
+      ? widget.initialPackageId!
+      : widget.packages[widget.packages.length > 1 ? 1 : 0].id;
+  late _TopupMethod _method = widget.methods.contains(widget.initialMethod)
+      ? widget.initialMethod!
+      : widget.methods.first;
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = context.watch<SubscriptionProvider>();
+    final pkg = widget.packages.firstWhere((p) => p.id == _packageId);
+    String priceOf(TopupPackage p) {
+      if (_method == _TopupMethod.store) {
+        return sub.topupStoreProduct(p)?.priceString ??
+            widget.rupiah.format(p.amount);
+      }
+      return widget.rupiah.format(p.amount);
+    }
+
+    final storeMissing =
+        _method == _TopupMethod.store && sub.topupStoreProduct(pkg) == null;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E5EA),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Top up saldo',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: AppFont.w800,
+                  color: _ink,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const _Title('Pilih nominal'),
+              const SizedBox(height: 8),
+              for (final p in widget.packages) ...[
+                _PackageTile(
+                  amount: widget.rupiah.format(p.amount),
+                  bonus: p.bonus > 0 ? widget.rupiah.format(p.bonus) : null,
+                  selected: p.id == _packageId,
+                  onTap: () => setState(() => _packageId = p.id),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (widget.methods.length > 1) ...[
+                const SizedBox(height: 8),
+                const _Title('Bayar dengan'),
+                const SizedBox(height: 8),
+                for (final m in widget.methods) ...[
+                  _MethodTile(
+                    icon: switch (m) {
+                      _TopupMethod.store => Icons.shop_rounded,
+                      _TopupMethod.duitku => Icons.qr_code_2_rounded,
+                      _TopupMethod.manual => Icons.account_balance_rounded,
+                    },
+                    title: switch (m) {
+                      _TopupMethod.store => 'App Store',
+                      _TopupMethod.duitku => 'QRIS, Virtual Account, e-wallet',
+                      _TopupMethod.manual => 'Transfer bank manual',
+                    },
+                    detail: switch (m) {
+                      _TopupMethod.store => 'Saldo masuk seketika',
+                      _TopupMethod.duitku =>
+                        'Lewat Duitku · saldo masuk otomatis',
+                      _TopupMethod.manual =>
+                        'Ada kode unik · masuk setelah diverifikasi',
+                    },
+                    selected: m == _method,
+                    onTap: () => setState(() => _method = m),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Text(
+                    'Saldo masuk',
+                    style: TextStyle(fontSize: 13, color: _muted),
+                  ),
+                  const Spacer(),
+                  Text(
+                    widget.rupiah.format(pkg.credit),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: AppFont.w900,
+                      color: _ink,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 54,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppPalette.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
+                  onPressed: storeMissing
+                      ? null
+                      : () => Navigator.pop(context, (pkg, _method)),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _method == _TopupMethod.manual
+                              ? 'Buat order transfer'
+                              : 'Bayar sekarang',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        priceOf(pkg),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: AppFont.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_rounded, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -354,49 +601,85 @@ class _PackageTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppPalette.primaryPale : Colors.white,
+      color: selected
+          ? AppPalette.primary.withValues(alpha: 0.05)
+          : Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? AppPalette.primary : _line,
-              width: selected ? 1.8 : 1.2,
+              width: selected ? 1.6 : 1.1,
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Text(
-                amount,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: AppFont.w900,
-                  color: selected ? AppPalette.primary : _ink,
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      amount,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: AppFont.w800,
+                        color: _ink,
+                      ),
+                    ),
+                    if (bonus != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppPalette.success.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '+$bonus bonus',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: AppFont.w800,
+                            color: AppPalette.success,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (bonus != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Bonus $bonus',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: AppFont.w700,
-                    color: AppPalette.success,
-                  ),
-                ),
-              ],
+              _Radio(selected: selected),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _Radio extends StatelessWidget {
+  final bool selected;
+  const _Radio({required this.selected});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 20,
+    height: 20,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: selected ? AppPalette.primary : const Color(0xFFC9CDD3),
+        width: selected ? 6 : 1.6,
+      ),
+    ),
+  );
 }
 
 class _MethodTile extends StatelessWidget {
@@ -460,18 +743,13 @@ class _MethodTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       detail,
-                      style: const TextStyle(fontSize: 11.5, color: _muted),
+                      style: const TextStyle(fontSize: 12, color: _muted),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                color: selected ? AppPalette.primary : _muted,
-                size: 20,
-              ),
+              const SizedBox(width: 10),
+              _Radio(selected: selected),
             ],
           ),
         ),
@@ -604,95 +882,6 @@ class _EntryRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TopupBar extends StatelessWidget {
-  final String label;
-  final String credit;
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  const _TopupBar({
-    required this.label,
-    required this.credit,
-    required this.busy,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        minimum: const EdgeInsets.only(bottom: 10),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const Text(
-                    'Saldo masuk',
-                    style: TextStyle(fontSize: 13, color: _muted),
-                  ),
-                  const Spacer(),
-                  Text(
-                    credit,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: AppFont.w900,
-                      color: _ink,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: busy ? null : onPressed,
-                  child: busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: AppFont.w800,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
