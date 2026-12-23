@@ -115,6 +115,9 @@ class NotaSettingsProvider extends ChangeNotifier {
       cnSettKeterangan: payload.containsKey('cn_sett_keterangan')
           ? payload['cn_sett_keterangan'] as bool?
           : null,
+      cnSettItemCuci: payload.containsKey('cn_sett_item_cuci')
+          ? payload['cn_sett_item_cuci'] as bool?
+          : null,
       cnSettNota: payload.containsKey('cn_sett_nota')
           ? payload['cn_sett_nota'] as bool?
           : null,

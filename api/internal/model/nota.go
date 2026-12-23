@@ -21,6 +21,7 @@ type NotaSetting struct {
 	ShowQRCode     bool `gorm:"column:cn_sett_qr;default:true" json:"cn_sett_qr"`
 	ShowNamaKasir  bool `gorm:"column:cn_sett_kasir;default:true" json:"cn_sett_kasir"`
 	ShowKeterangan bool `gorm:"column:cn_sett_keterangan;default:true" json:"cn_sett_keterangan"`
+	ShowItemCuci   bool `gorm:"column:cn_sett_item_cuci;default:false" json:"cn_sett_item_cuci"`
 	ShowFooterNota bool `gorm:"column:cn_sett_nota;default:true" json:"cn_sett_nota"`
 	ShowFooterWA   bool `gorm:"column:cn_sett_whatsapp;default:true" json:"cn_sett_whatsapp"`
 	ShowRounding   bool `gorm:"column:cn_sett_rounding;default:true" json:"cn_sett_rounding"`
@@ -49,6 +50,7 @@ type NotaSettingUpdateRequest struct {
 	ShowQRCode     *bool   `json:"cn_sett_qr"`
 	ShowNamaKasir  *bool   `json:"cn_sett_kasir"`
 	ShowKeterangan *bool   `json:"cn_sett_keterangan"`
+	ShowItemCuci   *bool   `json:"cn_sett_item_cuci"`
 	ShowFooterNota *bool   `json:"cn_sett_nota"`
 	ShowFooterWA   *bool   `json:"cn_sett_whatsapp"`
 	ShowRounding   *bool   `json:"cn_sett_rounding"`
@@ -83,6 +85,9 @@ func (r NotaSettingUpdateRequest) ApplyTo(setting *NotaSetting) {
 	}
 	if r.ShowKeterangan != nil {
 		setting.ShowKeterangan = *r.ShowKeterangan
+	}
+	if r.ShowItemCuci != nil {
+		setting.ShowItemCuci = *r.ShowItemCuci
 	}
 	if r.ShowFooterNota != nil {
 		setting.ShowFooterNota = *r.ShowFooterNota

@@ -554,7 +554,7 @@ class NotaTextBuilder {
 
     String infoLine(String label, String value) => isWhatsApp
         ? '${_pad(label, width: infoLabelWidth)}: $value'
-        : '${_pad(label, width: infoLabelWidth)}:$value';
+        : '${_pad(label, width: infoLabelWidth)} $value';
 
     final trxCode =
         snapshot['tr_id']?.toString() ??
@@ -773,7 +773,7 @@ class NotaTextBuilder {
       padChar: padChar,
     );
     final optionalItemDetail = _formatOptionalItems(
-      snapshot['optional_items'],
+      nota?.cnSettItemCuci == true ? snapshot['optional_items'] : null,
       lineWidth: _lineWidth(paperWidth),
       padChar: padChar,
     );
@@ -1129,7 +1129,7 @@ $wrappedFooter''';
               est = '';
             }
           }
-          final estLine = est.isEmpty ? '' : '\nEst. Selesai: $est';
+          final estLine = est.isEmpty ? '' : '\n${_pad('Est Selesai')} $est';
           return '$safeNameBlock\n${_justifyBetween(left, right, width: wrapWidth, minGap: 2, padChar: padChar)}$estLine';
         })
         // Baris kosong antar layanan supaya tiap item (nama + qty/harga)

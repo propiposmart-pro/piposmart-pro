@@ -81,6 +81,7 @@ func (s *NotaService) UpdateSetting(input model.NotaSetting) error {
 		"cn_sett_qr":         input.ShowQRCode,
 		"cn_sett_kasir":      input.ShowNamaKasir,
 		"cn_sett_keterangan": input.ShowKeterangan,
+		"cn_sett_item_cuci":  input.ShowItemCuci,
 		"cn_sett_nota":       input.ShowFooterNota,
 		"cn_sett_whatsapp":   input.ShowFooterWA,
 		"cn_sett_rounding":   input.ShowRounding,

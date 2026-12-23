@@ -544,6 +544,20 @@ class _NotaSettingsPageState extends State<NotaSettingsPage> {
                                 color: Color(0xFFF1F3F5),
                               ),
                               _buildModernToggle(
+                                'Tampilkan Item Dicuci',
+                                settings?.cnSettItemCuci ?? false,
+                                provider.isInlineSaving
+                                    ? null
+                                    : (value) => _handleToggleChange(
+                                        'cn_sett_item_cuci',
+                                        value,
+                                      ),
+                              ),
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF1F3F5),
+                              ),
+                              _buildModernToggle(
                                 'Tampilkan Footer Nota',
                                 settings?.cnSettNota ?? true,
                                 provider.isInlineSaving

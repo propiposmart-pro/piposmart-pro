@@ -11,6 +11,7 @@ class NotaSettings {
   final bool cnSettQr;
   final bool cnSettKasir;
   final bool cnSettKeterangan;
+  final bool cnSettItemCuci;
   final bool cnSettNota;
   final bool cnSettWhatsapp;
   final bool cnSettRounding;
@@ -33,6 +34,7 @@ class NotaSettings {
     required this.cnSettQr,
     required this.cnSettKasir,
     required this.cnSettKeterangan,
+    this.cnSettItemCuci = false,
     required this.cnSettNota,
     required this.cnSettWhatsapp,
     required this.cnSettRounding,
@@ -79,6 +81,7 @@ class NotaSettings {
       cnSettQr: parseBool(json['cn_sett_qr']),
       cnSettKasir: parseBool(json['cn_sett_kasir']),
       cnSettKeterangan: parseBool(json['cn_sett_keterangan']),
+      cnSettItemCuci: parseBool(json['cn_sett_item_cuci']),
       cnSettNota: parseBool(json['cn_sett_nota']),
       cnSettWhatsapp: parseBool(json['cn_sett_whatsapp']),
       cnSettRounding: json['cn_sett_rounding'] == null
@@ -110,6 +113,7 @@ class NotaSettings {
       'cn_sett_qr': cnSettQr,
       'cn_sett_kasir': cnSettKasir,
       'cn_sett_keterangan': cnSettKeterangan,
+      'cn_sett_item_cuci': cnSettItemCuci,
       'cn_sett_nota': cnSettNota,
       'cn_sett_whatsapp': cnSettWhatsapp,
       'cn_sett_rounding': cnSettRounding,
@@ -134,6 +138,7 @@ class NotaSettings {
     bool? cnSettQr,
     bool? cnSettKasir,
     bool? cnSettKeterangan,
+    bool? cnSettItemCuci,
     bool? cnSettNota,
     bool? cnSettWhatsapp,
     bool? cnSettRounding,
@@ -156,6 +161,7 @@ class NotaSettings {
       cnSettQr: cnSettQr ?? this.cnSettQr,
       cnSettKasir: cnSettKasir ?? this.cnSettKasir,
       cnSettKeterangan: cnSettKeterangan ?? this.cnSettKeterangan,
+      cnSettItemCuci: cnSettItemCuci ?? this.cnSettItemCuci,
       cnSettNota: cnSettNota ?? this.cnSettNota,
       cnSettWhatsapp: cnSettWhatsapp ?? this.cnSettWhatsapp,
       cnSettRounding: cnSettRounding ?? this.cnSettRounding,
@@ -178,6 +184,7 @@ class NotaSettingsInput {
   final bool cnSettQr;
   final bool cnSettKasir;
   final bool cnSettKeterangan;
+  final bool cnSettItemCuci;
   final bool cnSettNota;
   final bool cnSettWhatsapp;
   final bool cnSettRounding;
@@ -194,6 +201,7 @@ class NotaSettingsInput {
     this.cnSettQr = true,
     this.cnSettKasir = false,
     this.cnSettKeterangan = true,
+    this.cnSettItemCuci = false,
     this.cnSettNota = true,
     this.cnSettWhatsapp = true,
     this.cnSettRounding = true,
@@ -212,6 +220,7 @@ class NotaSettingsInput {
       'cn_sett_qr': cnSettQr,
       'cn_sett_kasir': cnSettKasir,
       'cn_sett_keterangan': cnSettKeterangan,
+      'cn_sett_item_cuci': cnSettItemCuci,
       'cn_sett_nota': cnSettNota,
       'cn_sett_whatsapp': cnSettWhatsapp,
       'cn_sett_rounding': cnSettRounding,
