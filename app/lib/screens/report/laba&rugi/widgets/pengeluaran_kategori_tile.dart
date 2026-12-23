@@ -111,17 +111,17 @@ class _PengeluaranKategoriTileState extends State<PengeluaranKategoriTile> {
             child: Row(
               children: [
                 Container(
-                  width: 30,
-                  height: 30,
+                  width: 28,
+                  height: 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppPalette.primary.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppPalette.primary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.account_balance_wallet_outlined,
-                    size: 16,
-                    color: AppPalette.primary,
+                    size: 14,
+                    color: AppPalette.primary.withValues(alpha: 0.75),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -202,24 +202,18 @@ class _PengeluaranKategoriTileState extends State<PengeluaranKategoriTile> {
           final jumlah = (item['total'] ?? item['jumlah'] ?? 0).toDouble();
 
           return Container(
-            padding: const EdgeInsets.fromLTRB(18, 12, 10, 12),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
             child: Row(
               children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.receipt_outlined,
-                    size: 13,
-                    color: Colors.black45,
+                const SizedBox(
+                  width: 28,
+                  child: Icon(
+                    Icons.subdirectory_arrow_right_rounded,
+                    size: 15,
+                    color: Colors.black26,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     nama.toString().isNotEmpty ? nama.toString() : '-',
