@@ -501,152 +501,148 @@ class _CheckoutBar extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.only(bottom: 10),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: _kLine,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '$planName · $duration',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: AppFont.w700,
-                            color: _kMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            pricePrefix != null && compareLabel == null
-                                ? '${pricePrefix!} ${priceLabel ?? '-'}'
-                                : priceLabel ?? '-',
+              // Blok harga dan tombol sama tinggi, lebar dibagi 11:9.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 11,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$planName · $duration',
                             maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: AppFont.w900,
-                              color: _kInk,
-                              letterSpacing: -0.3,
+                              fontSize: 12,
+                              fontWeight: AppFont.w700,
+                              color: _kMuted,
                             ),
                           ),
-                        ),
-                        if (compareLabel != null || savingPercent > 0)
-                          Row(
-                            children: [
-                              if (compareLabel != null)
-                                Flexible(
-                                  child: Text(
-                                    compareLabel!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: _kMuted,
-                                      decoration: TextDecoration.lineThrough,
-                                    ),
-                                  ),
-                                ),
-                              if (savingPercent > 0) ...[
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Hemat $savingPercent%',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: AppFont.w800,
-                                    color: AppPalette.success,
-                                  ),
-                                ),
-                              ],
-                            ],
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              pricePrefix != null && compareLabel == null
+                                  ? '${pricePrefix!} ${priceLabel ?? '-'}'
+                                  : priceLabel ?? '-',
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: AppFont.w900,
+                                color: _kInk,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
                           ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: enabled ? onPressed : null,
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 150),
-                      opacity: enabled || busy ? 1 : 0.45,
-                      child: Container(
-                        height: 52,
-                        constraints: const BoxConstraints(minWidth: 120),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: deep,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: enabled
-                              ? [
-                                  BoxShadow(
-                                    color: deep.withValues(alpha: 0.3),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: busy
-                            ? const Center(
-                                widthFactor: 1,
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              )
-                            : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 130,
-                                    ),
+                          if (compareLabel != null || savingPercent > 0)
+                            Row(
+                              children: [
+                                if (compareLabel != null)
+                                  Flexible(
                                     child: Text(
-                                      label,
+                                      compareLabel!,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                        fontWeight: AppFont.w800,
+                                        fontSize: 12,
+                                        color: _kMuted,
+                                        decoration: TextDecoration.lineThrough,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: Colors.white,
-                                    size: 20,
+                                if (savingPercent > 0) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Hemat $savingPercent%',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: AppFont.w800,
+                                      color: AppPalette.success,
+                                    ),
                                   ),
                                 ],
-                              ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 9,
+                      child: GestureDetector(
+                        onTap: enabled ? onPressed : null,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 150),
+                          opacity: enabled || busy ? 1 : 0.45,
+                          child: Container(
+                            alignment: Alignment.center,
+                            constraints: const BoxConstraints(minHeight: 56),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: deep,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: enabled
+                                  ? [
+                                      BoxShadow(
+                                        color: deep.withValues(alpha: 0.3),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 5),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: busy
+                                ? const Center(
+                                    widthFactor: 1,
+                                    child: SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                            fontWeight: AppFont.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
