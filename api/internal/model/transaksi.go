@@ -23,7 +23,7 @@ type Transaksi struct {
 	// Jejak "Hapus Pesanan": pesanan disembunyikan dari daftar, datanya tetap ada.
 	HapusAt          *time.Time `gorm:"column:tr_hapus_at;index" json:"hapus_at,omitempty"`
 	HapusBy          *string    `gorm:"column:tr_hapus_by;size:50" json:"hapus_by,omitempty"`
-	HapusAlasan      *string    `gorm:"column:tr_hapus_alasan;size:500" json:"hapus_alasan,omitempty"`
+	HapusAlasan      *string    `gorm:"column:tr_hapus_alasan;type:text" json:"hapus_alasan,omitempty"`
 	JemputAlamat     *string    `gorm:"column:tr_jemput_alamat" json:"jemput_alamat,omitempty"`
 	JemputBiaya      *float64   `gorm:"column:tr_jemput_biaya" json:"jemput_biaya,omitempty"`
 	AntarAlamat      *string    `gorm:"column:tr_antar_alamat" json:"antar_alamat,omitempty"`

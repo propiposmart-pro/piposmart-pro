@@ -1399,8 +1399,8 @@ func validateRakOutlet(tx *gorm.DB, rakID string, outletID string) error {
 // satu transaksi database.
 func (s *TransaksiService) HapusPesanan(trxID, outletID, alasan, actorID, actorType string) error {
 	alasan = strings.TrimSpace(alasan)
-	if n := utf8.RuneCountInString(alasan); n < 5 || n > 500 {
-		return fmt.Errorf("alasan hapus wajib 5-500 karakter")
+	if utf8.RuneCountInString(alasan) < 5 {
+		return fmt.Errorf("alasan hapus minimal 5 karakter")
 	}
 
 	var outlet string
