@@ -182,7 +182,9 @@ func (s *FinanceService) getOmsetRangeSummaryFilteredRaw(outletID, start, end st
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar = 'Lunas' THEN 1 ELSE 0 END), 0) AS lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND bayar != 'Lunas' THEN 1 ELSE 0 END), 0) AS belum_lunas,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND paid > 0 AND paid < total THEN 1 ELSE 0 END), 0) AS dp,
-			COALESCE(SUM(CASE WHEN status != 'Batal' AND first_paid > 0 AND first_paid >= total THEN 1 ELSE 0 END), 0) AS bayar_langsung,
+			-- Bayar langsung: pembayaran pertama sudah lunas, atau deposit sebagian
+			-- ditambah sisa tunai di transaksi yang sama.
+			COALESCE(SUM(CASE WHEN status != 'Batal' AND ((first_paid > 0 AND first_paid >= total) OR (deposit_count > 0 AND paid >= total)) THEN 1 ELSE 0 END), 0) AS bayar_langsung,
 			COALESCE(SUM(CASE WHEN status != 'Batal' AND diskon > 0 THEN 1 ELSE 0 END), 0) AS diskon,
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar = 'Lunas' THEN 1 ELSE 0 END), 0) AS batal_lunas,
 			COALESCE(SUM(CASE WHEN status = 'Batal' AND bayar != 'Lunas' THEN 1 ELSE 0 END), 0) AS batal_belum_lunas,
