@@ -12,11 +12,14 @@ import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
+import 'package:piposmart_pro/providers/permission_provider.dart';
+import 'package:piposmart_pro/screens/settings/printer/kelolah_permission.dart';
+import 'package:piposmart_pro/providers/setting_nota_provider.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_data.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_kategori_detail_screen.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -30,6 +33,7 @@ import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_secti
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filter_sheet.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_report_skeleton.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_receipt_sheet.dart';
+import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_thermal_text.dart';
 
 class LaporanKeuntunganScreen extends StatefulWidget {
   final String token;
@@ -370,45 +374,44 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
     ];
   }
 
-  /// Teks WhatsApp: judul tebal, setiap baris "Label: Nilai".
-  String _whatsAppText(String outletName) {
-    final buf = StringBuffer()
-      ..writeln('*Laporan Keuntungan*')
-      ..writeln(outletName)
-      ..writeln(_periodLabel)
-      ..writeln();
-    for (final section in _receiptSections()) {
-      buf.writeln('*${section.title}*');
-      for (final row in section.rows) {
-        final text = '${row.label}: ${row.value}';
-        buf.writeln(row.bold ? '*$text*' : text);
-      }
-      if (section.note != null) buf.writeln('_${section.note}_');
-      buf.writeln();
-    }
-    return buf.toString().trimRight();
-  }
-
+  /// Cetak ke printer thermal (jalur yang sama dengan nota). Dipanggil dari
+  /// tombol Cetak di sheet laporan, jadi pratinjau sudah tampil di sana.
   Future<void> _printReport() async {
     if (_data == null) return;
-    try {
-      final logo = await ReportExportService.loadLogoBytes();
-      if (!mounted) return;
-      await ReportExportService.printPdf(
-        context: context,
-        document: _buildDocument(logo),
-        jobName: 'Laporan Keuntungan $_periodLabel',
+    final perm = context.read<PermissionProvider>();
+    final connected = await perm.refreshConnectionStatus();
+    if (!mounted) return;
+    // Belum terhubung ke printer: langsung buka halaman pengaturan printer.
+    if (!connected) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PermissionPage()),
       );
-    } catch (e) {
-      if (mounted) {
-        CustomToast.show(
-          context,
-          message:
-              'Gagal cetak: ${e.toString().replaceFirst('Exception: ', '')}',
-          isError: true,
-        );
-      }
+      return;
     }
+    final nota = context.read<NotaSettingsProvider>().notaSettings;
+    final ukuran = nota?.cnUkuran ?? 58;
+    final paperWidth = ukuran == 88 ? 88 : (ukuran == 80 ? 80 : 58);
+    // Lebar isi = lebar kertas fisik (58 mm ~ 32 karakter), supaya label dan nilai muat satu baris.
+    final chars = paperWidth >= 88 ? 56 : (paperWidth >= 80 ? 48 : 32);
+    final outletName = context.read<AppProvider>().outlet?.nama ?? 'Outlet';
+    final logoUrl =
+        (nota?.cnSettLogo == true && (nota?.cnLogo.isNotEmpty ?? false))
+        ? ApiClient.resolveUploadUrl(nota!.cnLogo)
+        : null;
+    final text = keuntunganThermalText(
+      outletName: outletName,
+      periodLabel: _periodLabel,
+      sections: _receiptSections(),
+      chars: chars,
+      paperChars: chars,
+    );
+    await perm.printReceipt(
+      text,
+      logoUrl: logoUrl,
+      context: context,
+      paperWidth: paperWidth,
+    );
   }
 
   final GlobalKey _receiptKey = GlobalKey();
@@ -435,22 +438,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         text: 'Laporan Keuntungan $outletName',
       ),
     );
-  }
-
-  Future<void> _sendWhatsApp(String outletName) async {
-    final text = _whatsAppText(outletName);
-    final uri = Uri.parse('whatsapp://send?text=${Uri.encodeComponent(text)}');
-    final opened = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    ).catchError((_) => false);
-    if (!opened && mounted) {
-      CustomToast.show(
-        context,
-        message: 'WhatsApp tidak tersedia di perangkat ini',
-        isError: true,
-      );
-    }
   }
 
   Future<void> _export({required bool pdf}) async {
@@ -665,19 +652,32 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        KeuntunganMiniTile(
-          label: d.pendapatanBersih < 0
-              ? 'Kerugian Bersih'
-              : 'Pendapatan Bersih',
-          value: keuntunganRp.format(d.pendapatanBersih),
-          color: d.pendapatanBersih < 0
-              ? AppPalette.danger
-              : AppPalette.success,
-          valueColor: d.pendapatanBersih < 0
-              ? AppPalette.danger
-              : const Color(0xFF16A34A),
-          wide: true,
-          valueRight: true,
+        Row(
+          children: [
+            Expanded(
+              child: KeuntunganMiniTile(
+                label: d.pendapatanBersih < 0
+                    ? 'Kerugian Bersih'
+                    : 'Pendapatan Bersih',
+                value: keuntunganRp.format(d.pendapatanBersih),
+                color: d.pendapatanBersih < 0
+                    ? AppPalette.danger
+                    : AppPalette.success,
+                valueColor: d.pendapatanBersih < 0
+                    ? AppPalette.danger
+                    : const Color(0xFF16A34A),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: KeuntunganMiniTile(
+                label: 'Piutang Penjualan',
+                value: keuntunganRp.format(d.piutangTotal),
+                color: const Color(0xFFFF8A1F),
+                valueColor: const Color(0xFFEA580C),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
         KeuntunganSection(

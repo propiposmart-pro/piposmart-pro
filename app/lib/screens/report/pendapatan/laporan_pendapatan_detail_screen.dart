@@ -365,7 +365,7 @@ class _LaporanPendapatanDetailScreenState
       'dd MMM yyyy',
     ).format(tx.tanggalPembayaran);
 
-    const borderColor = Color(0xFFE5E7EB);
+    const borderColor = Color(0xFFD5DBE5);
     const labelStyle = TextStyle(fontSize: 13, color: AppPalette.muted);
     const valueStyle = TextStyle(
       fontSize: 14,
