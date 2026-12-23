@@ -97,7 +97,7 @@ func (s *EmailService) SendWelcomeEmail(email, ownerName, outletName string, tri
 	})
 }
 
-func (s *EmailService) SendOwnerDailyReport(email, ownerName, outletName string, reportDate time.Time, totalTransaksi int64, penjualan, pendapatan, pengeluaran float64) (*resend.SendEmailResult, error) {
+func (s *EmailService) SendOwnerDailyReport(email, ownerName, outletName string, reportDate time.Time, totalTransaksi int64, penjualan, pendapatanKotor, pengeluaran float64, pesananSelesai int64) (*resend.SendEmailResult, error) {
 	trimmedEmail := strings.TrimSpace(email)
 	if trimmedEmail == "" {
 		return nil, fmt.Errorf("email tujuan wajib diisi")
@@ -105,39 +105,75 @@ func (s *EmailService) SendOwnerDailyReport(email, ownerName, outletName string,
 
 	dateLabel := reportDate.Format("02 January 2006")
 	subject := fmt.Sprintf("Ringkasan Harian %s - %s", strings.TrimSpace(outletName), dateLabel)
+	pendapatanBersih := pendapatanKotor - pengeluaran
+
+	row := func(label, value string, last bool) string {
+		border := "border-bottom:1px solid #F0F2F5;"
+		if last {
+			border = ""
+		}
+		return fmt.Sprintf(
+			`<tr><td style="padding:13px 0;%[1]s font-size:14px;color:#64748B">%[2]s</td><td align="right" style="padding:13px 0;%[1]s font-size:14px;font-weight:700;color:#1F2937">%[3]s</td></tr>`,
+			border, label, value,
+		)
+	}
+	tile := func(label, value string) string {
+		return fmt.Sprintf(
+			`<td width="50%%" style="padding:6px"><div style="background:#FFF7F8;border:1px solid #FFD7E0;border-radius:14px;padding:14px"><div style="font-size:11px;color:#90142E;letter-spacing:.04em">%s</div><div style="margin-top:6px;font-size:18px;font-weight:800;color:#C91C39">%s</div></div></td>`,
+			label, value,
+		)
+	}
 
 	htmlBody := fmt.Sprintf(`
-<div style="font-family:Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a">
-  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:28px">
-    <p style="margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:#94a3b8">PIPOSMART DAILY REPORT</p>
-    <h1 style="margin:0 0 10px;font-size:24px;line-height:1.3">%s</h1>
-    <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#475569">
-      Halo %s, berikut ringkasan operasional outlet Anda untuk %s.
-    </p>
-    <table width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
-      <tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#64748b">Penjualan</td><td align="right" style="padding:10px 0;border-bottom:1px solid #e2e8f0;font-weight:700">Rp%s</td></tr>
-      <tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#64748b">Pendapatan Hari Ini</td><td align="right" style="padding:10px 0;border-bottom:1px solid #e2e8f0;font-weight:700">Rp%s</td></tr>
-      <tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#64748b">Pengeluaran</td><td align="right" style="padding:10px 0;border-bottom:1px solid #e2e8f0;font-weight:700">Rp%s</td></tr>
-      <tr><td style="padding:10px 0;color:#64748b">Total Transaksi</td><td align="right" style="padding:10px 0;font-weight:700">%d</td></tr>
-    </table>
+<div style="font-family:Arial,sans-serif;background:#F4F5F8;padding:24px;color:#1F2937">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #ECEEF2">
+    <div style="padding:26px 28px;background:linear-gradient(135deg,#C91C39,#BA2146);color:#ffffff">
+      <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em">PIPOSMART PRO · RINGKASAN HARIAN</p>
+      <h1 style="margin:0;font-size:22px;line-height:1.3">%[1]s</h1>
+      <p style="margin:6px 0 0;font-size:13px;opacity:.9">%[2]s</p>
+    </div>
+    <div style="padding:24px 28px">
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#475569">Halo %[3]s, berikut ringkasan operasional outlet Anda untuk <strong>%[2]s</strong>.</p>
+      <table width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:0 -6px 8px">
+        <tr>%[4]s%[5]s</tr>
+        <tr>%[6]s%[7]s</tr>
+      </table>
+      <table width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:12px">
+        %[8]s
+        %[9]s
+        %[10]s
+        %[11]s
+        %[12]s
+        %[13]s
+      </table>
+      <p style="margin:22px 0 0;font-size:12px;line-height:1.6;color:#94A3B8">Email ini dikirim otomatis dari Piposmart Pro. Nominal ditampilkan dalam Rupiah.</p>
+    </div>
   </div>
 </div>`,
 		html.EscapeString(strings.TrimSpace(outletName)),
-		html.EscapeString(strings.TrimSpace(ownerName)),
 		html.EscapeString(dateLabel),
-		formatRupiahEmail(penjualan),
-		formatRupiahEmail(pendapatan),
-		formatRupiahEmail(pengeluaran),
-		totalTransaksi,
+		html.EscapeString(strings.TrimSpace(ownerName)),
+		tile("Penjualan", "Rp"+formatRupiahEmail(penjualan)),
+		tile("Pendapatan Kotor", "Rp"+formatRupiahEmail(pendapatanKotor)),
+		tile("Pesanan Selesai", fmt.Sprintf("%d", pesananSelesai)),
+		tile("Total Transaksi", fmt.Sprintf("%d", totalTransaksi)),
+		row("Penjualan", "Rp"+formatRupiahEmail(penjualan), false),
+		row("Pendapatan Kotor", "Rp"+formatRupiahEmail(pendapatanKotor), false),
+		row("Pengeluaran", "Rp"+formatRupiahEmail(pengeluaran), false),
+		row("Pendapatan Bersih", "Rp"+formatRupiahEmail(pendapatanBersih), false),
+		row("Pesanan selesai", fmt.Sprintf("%d", pesananSelesai), false),
+		row("Total transaksi", fmt.Sprintf("%d", totalTransaksi), true),
 	)
 
 	textBody := fmt.Sprintf(
-		"Ringkasan harian %s (%s)\nPenjualan: Rp%s\nPendapatan Hari Ini: Rp%s\nPengeluaran: Rp%s\nTotal Transaksi: %d",
+		"Ringkasan harian %s (%s)\nPenjualan: Rp%s\nPendapatan Kotor: Rp%s\nPengeluaran: Rp%s\nPendapatan Bersih: Rp%s\nPesanan selesai: %d\nTotal Transaksi: %d",
 		strings.TrimSpace(outletName),
 		dateLabel,
 		formatRupiahEmail(penjualan),
-		formatRupiahEmail(pendapatan),
+		formatRupiahEmail(pendapatanKotor),
 		formatRupiahEmail(pengeluaran),
+		formatRupiahEmail(pendapatanBersih),
+		pesananSelesai,
 		totalTransaksi,
 	)
 

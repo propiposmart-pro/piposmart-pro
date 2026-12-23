@@ -122,16 +122,28 @@ func (s *EmailAutomationService) sendDailyOwnerReport(row ownerOutletEmailRow, l
 		return err
 	}
 
+	dayStart := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, loc)
+	dayEnd := dayStart.Add(24*time.Hour - time.Second)
+	var pesananSelesai int64
+	if err := s.db.Raw(
+		`SELECT COUNT(*) FROM ac_transaksi
+		 WHERE tr_outlet = ? AND tr_status_order = 'Selesai' AND tr_lastupdate BETWEEN ? AND ?`,
+		row.OutletID, dayStart, dayEnd,
+	).Scan(&pesananSelesai).Error; err != nil {
+		return err
+	}
+
 	dispatchDate := localNow.Format("2006-01-02")
 	sendResult, sendErr := s.emailSvc.SendOwnerDailyReport(
 		row.Email,
 		row.UserName,
 		row.OutletName,
-		time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, loc),
+		dayStart,
 		summary.TotalTransaksi,
 		summary.Penjualan,
 		summary.PendapatanHariIni,
 		summary.Pengeluaran,
+		pesananSelesai,
 	)
 
 	status := "sent"
