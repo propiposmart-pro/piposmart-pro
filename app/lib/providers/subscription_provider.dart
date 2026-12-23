@@ -26,7 +26,12 @@ class SubscriptionProvider with ChangeNotifier {
     _eventSub = appEventBus.stream.where((e) => e is MembershipChanged).listen((
       _,
     ) {
-      loadStatus(outletId: _watchedOutletId);
+      final outletId = _watchedOutletId;
+      loadStatus(outletId: outletId);
+      if (outletId != null) {
+        loadOrders(outletId);
+        if (_walletLoaded) loadWallet(outletId);
+      }
     });
   }
 

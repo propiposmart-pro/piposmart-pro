@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/events/app_events.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/api_client.dart';
@@ -40,6 +41,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
   late PaymentOrder _order = widget.order;
   bool _busy = false;
   Timer? _ticker;
+  StreamSubscription<AppEvent>? _eventSub;
   final _rupiah = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -51,6 +53,14 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Push/socket membership (lunas, ditolak, saldo masuk) → muat ulang order.
+    _eventSub = appEventBus.stream.where((e) => e is MembershipChanged).listen((
+      _,
+    ) {
+      if (mounted && !_busy && !_order.isPaid) {
+        _refresh(silent: true);
+      }
+    });
     // Hitung mundur batas bayar diperbarui tiap menit.
     _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted && _order.isOpen) setState(() {});
@@ -60,6 +70,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
   @override
   void dispose() {
     _ticker?.cancel();
+    _eventSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

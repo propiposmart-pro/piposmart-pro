@@ -12,6 +12,7 @@ import (
 	"piposmart/internal/model"
 	"piposmart/internal/notifier"
 	"piposmart/internal/thirdparty/duitku"
+	"piposmart/internal/utils"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -428,6 +429,7 @@ func (s *SubscriptionService) AdminRejectPayment(orderID, actor, reason string) 
 		return order, err
 	}
 	s.notifyPaymentOrder(order, fmt.Sprintf("Bukti transfer ditolak: %s. Silakan unggah ulang bukti yang benar.", order.RejectReason))
+	s.broadcastMembership(order.OutletID)
 	return order, nil
 }
 
@@ -524,6 +526,7 @@ func (s *SubscriptionService) markPaid(orderID, actor, gatewayRef, raw string) e
 	}
 	if granted && order.Kind == model.PaymentKindTopup {
 		s.notifyWallet(order.OwnerUserID, outletID, "Saldo bertambah "+formatRupiah(order.BaseAmount+order.Bonus)+" dari top up.")
+		s.broadcastMembership(outletID)
 	} else if granted {
 		s.afterGrant(outletID, &purchase)
 	}
@@ -584,4 +587,12 @@ func truncateRunes(s string, n int) string {
 		return s
 	}
 	return string(r[:n])
+}
+
+// broadcastMembership memberi tahu app outlet (socket) agar memuat ulang
+// status membership, order, dan saldo.
+func (s *SubscriptionService) broadcastMembership(outletID string) {
+	if utils.AppHub != nil && outletID != "" {
+		utils.AppHub.BroadcastToOutlet(outletID, map[string]interface{}{"type": "SUBSCRIPTION_UPDATED"})
+	}
 }
