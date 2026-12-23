@@ -127,11 +127,17 @@ class _TransaksiPerLayananSkeletonState
         const SizedBox(height: 18),
         Row(
           children: [
-            _box(width: 96, height: 30, radius: 999, onRed: true),
+            Flexible(
+              child: _box(width: 96, height: 30, radius: 999, onRed: true),
+            ),
             const SizedBox(width: 8),
-            _box(width: 110, height: 30, radius: 999, onRed: true),
+            Flexible(
+              child: _box(width: 110, height: 30, radius: 999, onRed: true),
+            ),
             const SizedBox(width: 8),
-            _box(width: 100, height: 30, radius: 999, onRed: true),
+            Flexible(
+              child: _box(width: 100, height: 30, radius: 999, onRed: true),
+            ),
           ],
         ),
       ],
@@ -163,7 +169,7 @@ class _TransaksiPerLayananSkeletonState
   Widget build(BuildContext context) {
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         _filterBar(),
         const SizedBox(height: 14),

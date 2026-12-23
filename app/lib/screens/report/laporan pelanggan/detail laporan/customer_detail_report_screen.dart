@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/utils/customer_report_pdf_builder.dart';
 import 'package:piposmart_pro/providers/app_provider.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/customer_export_data.dart';
@@ -19,6 +20,7 @@ import 'package:piposmart_pro/screens/report/widgets/report_loading_skeletons.da
 import 'package:piposmart_pro/screens/status/detail/detail_orderan_sereen.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/report_access_placeholder.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_report_common.dart';
@@ -801,9 +803,14 @@ class _CustomerDetailReportScreenState
                   onRetry: _fetchData,
                 )
               else if (items.isEmpty)
-                const CrInfoBox(
-                  icon: Icons.receipt_long_outlined,
-                  text: 'Belum ada transaksi pada periode ini.',
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: EmptyStateWidget(
+                    imagePath: MascotAssets.emptyTransaksi,
+                    imageWidth: 120,
+                    title: 'Belum Ada Transaksi',
+                    message: 'Tidak ada transaksi pelanggan pada periode ini.',
+                  ),
                 )
               else ...[
                 for (final item in items)

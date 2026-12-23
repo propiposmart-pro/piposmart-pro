@@ -96,11 +96,15 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
     // bukan harga per satuan. Fallback ke harga satuan kalau total belum ada.
     final lastPurchaseTotal =
         (item['last_purchase_total'] as num?)?.toDouble() ?? 0;
-    final price = lastPurchaseTotal > 0
-        ? lastPurchaseTotal
-        : (item['last_unit_cost'] as num?)?.toDouble() ??
-              (item['average_unit_cost'] as num?)?.toDouble() ??
-              0;
+    // Total pembelian terakhir: ambil dari riwayat stok masuk/stok awal yang
+    // punya total (sama dengan nominal di pengeluaran), karena field item bisa 0.
+    final latestPurchaseTotal = _movements
+        .map((row) => (row['purchase_total'] as num?)?.toDouble() ?? 0)
+        .firstWhere((v) => v > 0, orElse: () => lastPurchaseTotal);
+    final unitPrice =
+        (item['last_unit_cost'] as num?)?.toDouble() ??
+        (item['average_unit_cost'] as num?)?.toDouble() ??
+        0;
     final (statusBg, statusFg, statusLabel, statusHint) = switch (status) {
       'AMAN' => (
         const Color(0xFFE6FCEC),
@@ -314,7 +318,14 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
                   const SizedBox(height: 10),
                   const Divider(height: 1, color: Color(0xFFEDEFF2)),
                   const SizedBox(height: 4),
-                  infoRow('Harga Beli', price > 0 ? _rupiah(price) : ''),
+                  infoRow(
+                    'Harga Beli/Satuan',
+                    unitPrice > 0 ? _rupiah(unitPrice) : '',
+                  ),
+                  infoRow(
+                    'Total Pembelian Terakhir',
+                    latestPurchaseTotal > 0 ? _rupiah(latestPurchaseTotal) : '',
+                  ),
                   infoRow('Satuan', unit),
                   infoRow('Stok Minimum', '${_qty(minimum)} $unit'),
                   infoRow('Supplier', item['supplier']?.toString() ?? ''),

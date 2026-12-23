@@ -181,12 +181,18 @@ class _MetricTile extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppPalette.muted,
-                fontSize: 12.5,
-                fontWeight: AppFont.w400,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  color: AppPalette.muted,
+                  fontSize: 12.5,
+                  fontWeight: AppFont.w400,
+                ),
               ),
             ),
           ),
