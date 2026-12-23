@@ -434,17 +434,15 @@ class _MembershipScreenState extends State<MembershipScreen> {
         : _options(sub, selectedProduct);
     final String ctaLabel;
     if (!canManage) {
-      ctaLabel = 'Hanya owner atau karyawan berizin yang bisa membeli';
+      ctaLabel = 'Tanpa izin';
     } else if (!sub.storeAvailable && !sub.directAvailable) {
-      ctaLabel = 'Pembayaran belum aktif';
+      ctaLabel = 'Belum aktif';
     } else if (selectedProduct == null) {
       ctaLabel = 'Pilih durasi';
     } else if (options.isEmpty) {
-      ctaLabel = 'Belum tersedia untuk dibeli';
+      ctaLabel = 'Belum tersedia';
     } else {
-      ctaLabel = isCurrentPlan
-          ? 'Perpanjang ${selected!.nama}'
-          : 'Lanjut ke pembayaran';
+      ctaLabel = isCurrentPlan ? 'Perpanjang' : 'Beli sekarang';
     }
     final canBuy =
         canManage &&
@@ -464,6 +462,22 @@ class _MembershipScreenState extends State<MembershipScreen> {
         backgroundColor: const Color(0xFFF6F7F9),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Riwayat',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => _MembershipHistoryScreen(
+                  history: sub.history,
+                  dateFmt: _dateFmt,
+                  planName: (code) => _planName(plans, code),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       bottomNavigationBar: plans.isEmpty || selected == null
           ? null
@@ -536,8 +550,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
               _InfoBox(text: sub.error ?? 'Paket belum tersedia.')
             else if (selected != null) ...[
               const SizedBox(height: 4),
-              const _SectionTitle('Pilih paket'),
-              const SizedBox(height: 10),
+              const _SectionTitle('Upgrade Paket Anda'),
+              const SizedBox(height: 2),
+              const Text(
+                'Setiap paket punya berbagai pilihan durasi',
+                style: TextStyle(fontSize: 13, color: Color(0xFF6B6F76)),
+              ),
+              const SizedBox(height: 12),
               // Tab dari paket tertinggi: Pro, Business, Basic.
               _PlanTabs(
                 plans: plans.reversed.toList(),
@@ -557,6 +576,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     : null,
                 months: selectedProduct?.durationMonths ?? _months,
                 bonusMonths: selectedProduct?.bonusMonths ?? 0,
+                optionCount: products.length,
               ),
               const SizedBox(height: 14),
               _FeatureList(
@@ -613,14 +633,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     label: const Text('Pulihkan pembelian'),
                   ),
                 ),
-            ],
-            if (sub.history.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _HistorySection(
-                history: sub.history,
-                dateFmt: _dateFmt,
-                planName: (code) => _planName(plans, code),
-              ),
             ],
           ],
         ),
