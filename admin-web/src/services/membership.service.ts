@@ -45,7 +45,29 @@ export interface WalletRow {
   updated_at: string | null;
 }
 
-export type WalletEntryType = "TOPUP" | "BONUS" | "PURCHASE" | "ADJUST";
+export type WalletEntryType = "TOPUP" | "BONUS" | "PURCHASE" | "ADJUST" | "REFUND";
+
+export interface RevenueChannel {
+  channel: "DUITKU" | "MANUAL" | "APP_STORE";
+  label: string;
+  count: number;
+  amount: number;
+  membership: number;
+  topup: number;
+  estimated: boolean;
+}
+
+export interface RevenueReport {
+  start: string;
+  end: string;
+  channels: RevenueChannel[];
+  cash_total: number;
+  estimated_app_store: number;
+  wallet_spent_count: number;
+  wallet_spent: number;
+  refunds: number;
+  wallet_outstanding: number;
+}
 
 export interface WalletEntry {
   id: number;
@@ -229,6 +251,11 @@ export const membershipService = {
       patch,
     );
     return res.data;
+  },
+  revenue: async (start: string, end: string) => {
+    const q = new URLSearchParams({ start, end }).toString();
+    const res = await api.get<ApiResponse<RevenueReport>>(`/subscriptions/revenue?${q}`);
+    return res.data.data;
   },
   listOrders: async (query: string) => {
     const res = await api.get<

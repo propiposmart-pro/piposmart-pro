@@ -174,3 +174,13 @@ func (ctrl *SubscriptionController) AdminAdjustWallet(c *gin.Context) {
 	}
 	utils.JSONResponse(c, http.StatusOK, "Saldo dikoreksi", e)
 }
+
+// AdminRevenue: laporan pendapatan membership & top up per jalur pembayaran.
+func (ctrl *SubscriptionController) AdminRevenue(c *gin.Context) {
+	rep, err := ctrl.svc.AdminRevenueReport(c.Query("start"), c.Query("end"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "gagal memuat laporan")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "ok", rep)
+}

@@ -356,7 +356,7 @@ class TopupPackage {
 /// Satu mutasi saldo owner.
 class WalletEntry {
   final int id;
-  final String type; // TOPUP, BONUS, PURCHASE, ADJUST
+  final String type; // TOPUP, BONUS, PURCHASE, ADJUST, REFUND
   final int amount;
   final int balanceAfter;
   final String outletId;
@@ -378,6 +378,7 @@ class WalletEntry {
     'BONUS' => 'Bonus top up',
     'PURCHASE' => 'Membership',
     'ADJUST' => 'Koreksi admin',
+    'REFUND' => 'Refund App Store',
     _ => type,
   };
 

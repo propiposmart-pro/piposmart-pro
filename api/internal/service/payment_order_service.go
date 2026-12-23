@@ -11,6 +11,7 @@ import (
 	"piposmart/internal/config"
 	"piposmart/internal/model"
 	"piposmart/internal/notifier"
+	"piposmart/internal/sysconfig"
 	"piposmart/internal/thirdparty/duitku"
 	"piposmart/internal/utils"
 
@@ -333,7 +334,31 @@ func (s *SubscriptionService) UploadPaymentProof(orderID, outletID, proofURL, no
 	}).Error; err != nil {
 		return order, err
 	}
-	return s.findOrder(orderID, outletID)
+	updated, err := s.findOrder(orderID, outletID)
+	if err == nil {
+		s.alertProofUploaded(updated)
+	}
+	return updated, err
+}
+
+// alertProofUploaded mengabari grup WhatsApp admin bahwa ada bukti transfer
+// yang menunggu verifikasi (hanya aktif di produksi).
+func (s *SubscriptionService) alertProofUploaded(order model.PaymentOrder) {
+	var outlet struct{ Nama string }
+	s.db.Table("ac_outlet").Select("ot_nama AS nama").Where("ot_id = ?", order.OutletID).Scan(&outlet)
+	what := fmt.Sprintf("Membership %s %d bulan", order.PlanCode, order.DurationMonths)
+	if order.Kind == model.PaymentKindTopup {
+		what = "Top up saldo Rp " + notifier.FormatRupiah(float64(order.BaseAmount))
+		if order.Bonus > 0 {
+			what += " (+ bonus Rp " + notifier.FormatRupiah(float64(order.Bonus)) + ")"
+		}
+	}
+	msg := fmt.Sprintf("🧾 *Bukti transfer baru*\nOrder: %s\nUntuk: %s\nOutlet: %s (%s)\nNominal transfer: Rp %s",
+		order.ID, what, strings.TrimSpace(outlet.Nama), order.OutletID, notifier.FormatRupiah(float64(order.Amount)))
+	if base := strings.TrimRight(sysconfig.Get("ADMIN_WEB_URL", "https://admin.piposmart.com"), "/"); base != "" {
+		msg += "\nVerifikasi: " + base + "/payment-orders"
+	}
+	notifier.SendWhatsAppGroupAsync(msg)
 }
 
 // CancelPaymentOrder membatalkan order yang belum dibayar.
