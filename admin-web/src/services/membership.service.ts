@@ -18,6 +18,48 @@ export interface BankAccountInput {
   sort_order?: number;
 }
 
+export interface TopupPackage {
+  id: string;
+  amount: number;
+  bonus: number;
+  ios_product_id: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface TopupPackageInput {
+  id?: string;
+  amount?: number;
+  bonus?: number;
+  ios_product_id?: string;
+  is_active?: boolean;
+  sort_order?: number;
+}
+
+export interface WalletRow {
+  owner_id: number;
+  owner_nama: string;
+  owner_email: string;
+  balance: number;
+  outlet_count: number;
+  updated_at: string | null;
+}
+
+export type WalletEntryType = "TOPUP" | "BONUS" | "PURCHASE" | "ADJUST";
+
+export interface WalletEntry {
+  id: number;
+  owner_user_id: number;
+  type: WalletEntryType;
+  amount: number;
+  balance_after: number;
+  ref: string;
+  outlet_id?: string;
+  note?: string;
+  actor: string;
+  created_at: string;
+}
+
 export type MembershipStatus = "TRIAL" | "ACTIVE" | "EXPIRED";
 
 export interface SubscriberRow {
@@ -102,9 +144,11 @@ export interface PaymentOrderRow {
   outlet_nama: string;
   owner_user_id: number;
   product_id: string;
+  kind?: "MEMBERSHIP" | "TOPUP";
   plan_code: string;
   duration_months: number;
   base_amount: number;
+  bonus?: number;
   unique_code: number;
   amount: number;
   method: "DUITKU" | "MANUAL";
@@ -203,6 +247,41 @@ export const membershipService = {
       `/subscriptions/orders/${encodeURIComponent(id)}/reject`,
       { reason },
     );
+    return res.data;
+  },
+  listTopupPackages: async () => {
+    const res = await api.get<ApiResponse<TopupPackage[]>>("/subscriptions/topup-packages");
+    return res.data;
+  },
+  createTopupPackage: async (input: TopupPackageInput) => {
+    const res = await api.post<ApiResponse<TopupPackage>>("/subscriptions/topup-packages", input);
+    return res.data;
+  },
+  updateTopupPackage: async (id: string, input: TopupPackageInput) => {
+    const res = await api.put<ApiResponse<TopupPackage>>(
+      `/subscriptions/topup-packages/${encodeURIComponent(id)}`,
+      input,
+    );
+    return res.data;
+  },
+  listWallets: async (params: { search?: string; page?: number; limit?: number }) => {
+    const res = await api.get<ApiResponse<{ data: WalletRow[]; total: number; page: number; limit: number }>>(
+      "/subscriptions/wallets",
+      { params },
+    );
+    return res.data;
+  },
+  walletEntries: async (ownerId: number, page = 1) => {
+    const res = await api.get<
+      ApiResponse<{ data: WalletEntry[]; total: number; page: number; limit: number; balance: number }>
+    >(`/subscriptions/wallets/${ownerId}/entries`, { params: { page, limit: 30 } });
+    return res.data;
+  },
+  adjustWallet: async (ownerId: number, amount: number, note: string) => {
+    const res = await api.post<ApiResponse<WalletEntry>>(`/subscriptions/wallets/${ownerId}/adjust`, {
+      amount,
+      note,
+    });
     return res.data;
   },
   listBankAccounts: async () => {
