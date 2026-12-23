@@ -376,98 +376,103 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
 
   Widget _expenseCard(Pengeluaran e, AuthProvider auth) {
     final category = e.isPayrollSource ? 'Payroll' : e.kategoriNama;
+    final date = DateFormat(
+      'd MMM yyyy, HH:mm',
+      'id',
+    ).format(e.tanggal.toLocal());
+    final accent = e.isPayrollSource ? AppPalette.primary : AppPalette.danger;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFFEDEFF3)),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           onTap: () => _openDetail(e),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFDECEC),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    e.isPayrollSource
-                        ? Icons.payments_rounded
-                        : Icons.receipt_long_rounded,
-                    color: AppPalette.danger,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        e.nama,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: AppFont.w800,
-                          color: AppPalette.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        DateFormat(
-                          'd MMM yyyy, HH:mm',
-                          'id',
-                        ).format(e.tanggal.toLocal()),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '-${CurrencyFormatter.formatToRupiah(e.total)}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: AppFont.w800,
-                        color: AppPalette.danger,
+                    // Baris 1: kategori. Tanggal ada di sudut kanan atas (Positioned).
+                    Padding(
+                      // Sisakan ruang agar chip tidak menabrak tanggal.
+                      padding: const EdgeInsets.only(right: 124),
+                      child: Row(
+                        children: [
+                          if (category.isNotEmpty)
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppPalette.primarySoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  category,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: AppFont.w700,
+                                    color: AppPalette.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppPalette.primarySoft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        category,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: AppFont.w700,
-                          color: AppPalette.primary,
+                    const SizedBox(height: 10),
+                    // Baris 2: nama pengeluaran (satu baris) dan nominal.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            e.nama,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFont.w800,
+                              color: AppPalette.ink,
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '-${CurrencyFormatter.formatToRupiah(e.total)}',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                            color: accent,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Positioned(
+                top: 14,
+                right: 16,
+                child: Text(
+                  date,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppPalette.muted,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

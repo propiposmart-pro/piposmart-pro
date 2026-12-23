@@ -101,9 +101,10 @@ class _CombinedChartState extends State<CombinedChart> {
       0,
       (total, item) => total + item.income - item.expense,
     );
+    // Gaya grafik saham: garis biru di kanvas gelap, merah bila rugi.
     final profitLineColor = periodProfit < 0
         ? FinanceChartCard.colorExpense
-        : FinanceChartCard.colorProfit;
+        : const Color(0xFF3B82F6);
     final visibleLabelIndexes = _buildVisibleLabelIndexes();
     final activeSeries = FinanceChartSeries.values
         .where(widget.selectedSeries.contains)
@@ -144,7 +145,7 @@ class _CombinedChartState extends State<CombinedChart> {
                   show: true,
                   gradient: LinearGradient(
                     colors: [
-                      profitLineColor.withValues(alpha: 0.22),
+                      profitLineColor.withValues(alpha: 0.38),
                       profitLineColor.withValues(alpha: 0),
                     ],
                     begin: Alignment.topCenter,
@@ -195,9 +196,8 @@ class _CombinedChartState extends State<CombinedChart> {
                     .map((e) => FlSpot(e.key.toDouble(), e.value.expense))
                     .toList(),
                 isCurved: false,
-                color: FinanceChartCard.colorExpense.withValues(alpha: 0.55),
+                color: FinanceChartCard.colorExpense.withValues(alpha: 0.7),
                 barWidth: 1.5,
-                dashArray: [5, 5],
                 dotData: const FlDotData(show: false),
               ),
             ]
@@ -214,189 +214,199 @@ class _CombinedChartState extends State<CombinedChart> {
     final tipSpot = _tipIndex == null || bars.isEmpty
         ? null
         : bars.first.spots[_tipIndex!.clamp(0, bars.first.spots.length - 1)];
-    return LineChart(
-      LineChartData(
-        showingTooltipIndicators: tipSpot == null
-            ? const []
-            : [
-                ShowingTooltipIndicators([LineBarSpot(bars.first, 0, tipSpot)]),
-              ],
-        maxY: maxY,
-        minY: minY,
-        lineTouchData: LineTouchData(
-          // Tooltip dikendalikan manual: tap sekali menampilkan nominal dan
-          // tetap tampil (tidak perlu tahan jari yang menutupi grafik).
-          handleBuiltInTouches: false,
-          // Tap tidak perlu tepat di titik: titik terdekat langsung dipilih.
-          touchSpotThreshold: 1000,
-          touchCallback: (event, response) {
-            if (event is FlTapUpEvent) {
-              final spots = response?.lineBarSpots;
-              final tapped = (spots != null && spots.isNotEmpty)
-                  ? spots.first.spotIndex
-                  : null;
-              HapticFeedback.selectionClick();
-              setState(() {
-                _tipIndex = (tapped == null || tapped == _tipIndex)
-                    ? null
-                    : tapped;
-              });
-            }
-          },
-          getTouchedSpotIndicator: (barData, spotIndexes) {
-            return spotIndexes.map((index) {
-              return TouchedSpotIndicatorData(
-                FlLine(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  strokeWidth: 2,
-                  dashArray: [5, 5],
-                ),
-                FlDotData(
-                  show: true,
-                  getDotPainter: (spot, percent, barData, index) =>
-                      FlDotCirclePainter(
-                        radius: 8,
-                        color: Colors.white,
-                        strokeWidth: 4,
-                        strokeColor: barData.color ?? Colors.green,
-                      ),
-                ),
-              );
-            }).toList();
-          },
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => const Color(0xFF1A1A1A),
-            tooltipBorderRadius: BorderRadius.circular(16),
-            tooltipPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 12,
-            ),
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItems: (spots) {
-              return spots.map((s) {
-                // Satu tooltip merangkum semua seri yang sedang dipilih.
-                if (s.barIndex != 0) return null;
-
-                final d = widget.data[s.spotIndex];
-                final fmt = NumberFormat.currency(
-                  locale: 'id',
-                  symbol: 'Rp',
-                  decimalDigits: 0,
-                );
-                final values = <FinanceChartSeries, double>{
-                  FinanceChartSeries.profit: d.income - d.expense,
-                  FinanceChartSeries.income: d.income,
-                  FinanceChartSeries.sales: d.omset,
-                  FinanceChartSeries.expense: d.expense,
-                };
-                final labels = <FinanceChartSeries, String>{
-                  FinanceChartSeries.profit: 'Pendapatan Bersih',
-                  FinanceChartSeries.income: 'Pendapatan Kotor',
-                  FinanceChartSeries.sales: 'Penjualan',
-                  FinanceChartSeries.expense: 'Pengeluaran',
-                };
-                final colors = <FinanceChartSeries, Color>{
-                  FinanceChartSeries.profit: profitLineColor,
-                  FinanceChartSeries.income: FinanceChartCard.colorIncome,
-                  FinanceChartSeries.sales: FinanceChartCard.colorOmset,
-                  FinanceChartSeries.expense: FinanceChartCard.colorExpense,
-                };
-
-                return LineTooltipItem(
-                  "${DateFormat('d MMMM yyyy').format(parseReportDate(d.date) ?? DateTime.now())}\n",
-                  const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 10,
-                    fontWeight: AppFont.w500,
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0B1220),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.fromLTRB(4, 14, 8, 8),
+      child: LineChart(
+        LineChartData(
+          showingTooltipIndicators: tipSpot == null
+              ? const []
+              : [
+                  ShowingTooltipIndicators([
+                    LineBarSpot(bars.first, 0, tipSpot),
+                  ]),
+                ],
+          maxY: maxY,
+          minY: minY,
+          lineTouchData: LineTouchData(
+            // Tooltip dikendalikan manual: tap sekali menampilkan nominal dan
+            // tetap tampil (tidak perlu tahan jari yang menutupi grafik).
+            handleBuiltInTouches: false,
+            // Tap tidak perlu tepat di titik: titik terdekat langsung dipilih.
+            touchSpotThreshold: 1000,
+            touchCallback: (event, response) {
+              if (event is FlTapUpEvent) {
+                final spots = response?.lineBarSpots;
+                final tapped = (spots != null && spots.isNotEmpty)
+                    ? spots.first.spotIndex
+                    : null;
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _tipIndex = (tapped == null || tapped == _tipIndex)
+                      ? null
+                      : tapped;
+                });
+              }
+            },
+            getTouchedSpotIndicator: (barData, spotIndexes) {
+              return spotIndexes.map((index) {
+                return TouchedSpotIndicatorData(
+                  FlLine(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    strokeWidth: 1,
                   ),
-                  children: activeSeries.asMap().entries.map((entry) {
-                    final series = entry.value;
-                    final isLast = entry.key == activeSeries.length - 1;
-                    return TextSpan(
-                      text:
-                          '${labels[series]}: ${fmt.format(values[series])}${isLast ? '' : '\n'}',
-                      style: TextStyle(
-                        color: colors[series],
-                        fontWeight: series == FinanceChartSeries.profit
-                            ? AppFont.w900
-                            : AppFont.w600,
-                        fontSize: series == FinanceChartSeries.profit ? 14 : 11,
-                      ),
-                    );
-                  }).toList(),
+                  FlDotData(
+                    show: true,
+                    getDotPainter: (spot, percent, barData, index) =>
+                        FlDotCirclePainter(
+                          radius: 8,
+                          color: Colors.white,
+                          strokeWidth: 4,
+                          strokeColor: barData.color ?? Colors.green,
+                        ),
+                  ),
                 );
               }).toList();
             },
-          ),
-        ),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 36,
-              interval: 1,
-              getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= widget.data.length) {
-                  return const SizedBox();
-                }
-                if (!visibleLabelIndexes.contains(idx)) return const SizedBox();
-                final date = parseReportDate(widget.data[idx].date);
-                if (date == null) return const SizedBox();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    DateFormat('d MMM', 'id_ID').format(date),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF6B7280),
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) => const Color(0xFF1A1A1A),
+              tooltipBorderRadius: BorderRadius.circular(16),
+              tooltipPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipItems: (spots) {
+                return spots.map((s) {
+                  // Satu tooltip merangkum semua seri yang sedang dipilih.
+                  if (s.barIndex != 0) return null;
+
+                  final d = widget.data[s.spotIndex];
+                  final fmt = NumberFormat.currency(
+                    locale: 'id',
+                    symbol: 'Rp',
+                    decimalDigits: 0,
+                  );
+                  final values = <FinanceChartSeries, double>{
+                    FinanceChartSeries.profit: d.income - d.expense,
+                    FinanceChartSeries.income: d.income,
+                    FinanceChartSeries.sales: d.omset,
+                    FinanceChartSeries.expense: d.expense,
+                  };
+                  final labels = <FinanceChartSeries, String>{
+                    FinanceChartSeries.profit: 'Pendapatan Bersih',
+                    FinanceChartSeries.income: 'Pendapatan Kotor',
+                    FinanceChartSeries.sales: 'Penjualan',
+                    FinanceChartSeries.expense: 'Pengeluaran',
+                  };
+                  final colors = <FinanceChartSeries, Color>{
+                    FinanceChartSeries.profit: profitLineColor,
+                    FinanceChartSeries.income: FinanceChartCard.colorIncome,
+                    FinanceChartSeries.sales: FinanceChartCard.colorOmset,
+                    FinanceChartSeries.expense: FinanceChartCard.colorExpense,
+                  };
+
+                  return LineTooltipItem(
+                    "${DateFormat('d MMMM yyyy').format(parseReportDate(d.date) ?? DateTime.now())}\n",
+                    const TextStyle(
+                      color: Colors.white54,
                       fontSize: 10,
-                      fontWeight: AppFont.w700,
+                      fontWeight: AppFont.w500,
                     ),
-                  ),
-                );
+                    children: activeSeries.asMap().entries.map((entry) {
+                      final series = entry.value;
+                      final isLast = entry.key == activeSeries.length - 1;
+                      return TextSpan(
+                        text:
+                            '${labels[series]}: ${fmt.format(values[series])}${isLast ? '' : '\n'}',
+                        style: TextStyle(
+                          color: colors[series],
+                          fontWeight: series == FinanceChartSeries.profit
+                              ? AppFont.w900
+                              : AppFont.w600,
+                          fontSize: series == FinanceChartSeries.profit
+                              ? 14
+                              : 11,
+                        ),
+                      );
+                    }).toList(),
+                  );
+                }).toList();
               },
             ),
           ),
-          leftTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 52,
-              interval: yInterval,
-              getTitlesWidget: (value, meta) => Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: Text(
-                  FinanceChartCard.formatCompactMoney(value, prefix: ''),
-                  style: const TextStyle(
-                    color: Color(0xFF6B7280),
-                    fontWeight: AppFont.w600,
-                    fontSize: 10,
+          titlesData: FlTitlesData(
+            show: true,
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 36,
+                interval: 1,
+                getTitlesWidget: (value, meta) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= widget.data.length) {
+                    return const SizedBox();
+                  }
+                  if (!visibleLabelIndexes.contains(idx))
+                    return const SizedBox();
+                  final date = parseReportDate(widget.data[idx].date);
+                  if (date == null) return const SizedBox();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8.0),
+                    child: Text(
+                      DateFormat('d MMM', 'id_ID').format(date),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF8A93A6),
+                        fontSize: 10,
+                        fontWeight: AppFont.w700,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            leftTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 52,
+                interval: yInterval,
+                getTitlesWidget: (value, meta) => Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text(
+                    FinanceChartCard.formatCompactMoney(value, prefix: ''),
+                    style: const TextStyle(
+                      color: Color(0xFF8A93A6),
+                      fontWeight: AppFont.w600,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: yInterval,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: const Color(0xFFE5E7EB),
-            strokeWidth: 0.8,
-            dashArray: [4, 4],
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: yInterval,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: Colors.white.withValues(alpha: 0.06),
+              strokeWidth: 0.8,
+            ),
           ),
+          borderData: FlBorderData(show: false),
+          lineBarsData: bars,
         ),
-        borderData: FlBorderData(show: false),
-        lineBarsData: bars,
       ),
     );
   }

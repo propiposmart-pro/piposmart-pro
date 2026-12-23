@@ -272,6 +272,11 @@
             gap: 12px; padding: 12px 17px; border-bottom: 1px dashed var(--line);
         }
         .detail-row:last-child { border-bottom: none; }
+        .row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .row-icon {
+            width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px;
+            background: #FFEBEF; object-fit: contain; padding: 6px;
+        }
         .detail-name { font-size: 14px; font-weight: 600; color: var(--ink); }
         .detail-qty { font-size: 12px; color: var(--muted); margin-top: 2px; }
         .detail-price {
@@ -802,6 +807,37 @@
             return origin + '/uploads/' + value;
         }
 
+        // Ikon layanan & item: file yang sama dengan aplikasi, dilayani dari /static.
+        const LAYANAN_KEYWORDS = [
+            ['karpet', 'Karpet.webp'], ['bed cover', 'bed cover.webp'], ['bedcover', 'bed cover.webp'],
+            ['selimut', 'selimut.webp'], ['bantal', 'bantal.webp'], ['handuk', 'Handuk.webp'],
+            ['sajadah', 'sajadah.webp'], ['tirai', 'tirai.webp'], ['sofa', 'sofa.webp'],
+            ['sepatu', 'snikers.webp'], ['snikers', 'snikers.webp'], ['sneaker', 'snikers.webp'],
+            ['tas', 'tas.webp'], ['helm', 'helm.webp'], ['boneka', 'Boneka.webp'], ['gaun', 'gaun.webp'],
+            ['dress', 'Dress.webp'], ['jas', 'Jas.webp'], ['jaket', 'jaket.webp'], ['hijab', 'hijab.webp'],
+            ['kerudung', 'hijab.webp'], ['rok', 'rok.webp'], ['bikini', 'bikini.webp'], ['blouse', 'blouse.webp'],
+            ['kemeja', 'Kemeja.webp'], ['syal', 'syal.webp'], ['celana', 'Celana.webp'],
+            ['setrika', 'setrika.webp'], ['parfum', 'parfume.webp'], ['premium', 'premium.webp'],
+            ['express', 'express.webp'], ['ekspres', 'express.webp'], ['hanger', 'hanger.webp'],
+            ['kaos', 'kaos.webp'], ['kiloan', 'kaos.webp'], ['cuci', 'kaos.webp'], ['laundry', 'kaos.webp'],
+        ];
+        function layananFile(keyword) {
+            const lookup = String(keyword || '').toLowerCase();
+            const hit = LAYANAN_KEYWORDS.find(([k]) => lookup.includes(k));
+            return hit ? '/static/layanan/' + encodeURIComponent(hit[1]) : '/static/icons/ic_baju.webp';
+        }
+        function serviceIconUrl(d) {
+            const p = String(d.icon_path || d.dtr_icon || '');
+            if (p.startsWith('http://') || p.startsWith('https://')) return p;
+            if (p.startsWith('assets/images/layanan/')) {
+                return '/static/layanan/' + encodeURIComponent(p.split('/').pop());
+            }
+            return layananFile((d.nama_kategori || '') + ' ' + (d.nama_layanan || ''));
+        }
+        function itemIconUrl(name) {
+            return layananFile(name);
+        }
+
         function renderNota(trx, config, id) {
             // Header outlet
             const outletLogoWrap = document.getElementById('outletLogoWrap');
@@ -889,9 +925,12 @@
                     const estText = readyAt ? ` · Est. selesai: ${fmtDate(readyAt)}` : '';
                     return `
                     <div class="detail-row">
-                        <div>
-                            <div class="detail-name">${d.nama_layanan || '-'}${durationText}</div>
-                            <div class="detail-qty">${d.qty || 0} ${d.satuan || ''}${estText}</div>
+                        <div class="row-main">
+                            <img class="row-icon" src="${serviceIconUrl(d)}" alt="">
+                            <div>
+                                <div class="detail-name">${d.nama_layanan || '-'}${durationText}</div>
+                                <div class="detail-qty">${d.qty || 0} ${d.satuan || ''}${estText}</div>
+                            </div>
                         </div>
                         <div class="detail-price">${fmt(d.subtotal)}</div>
                     </div>`;
@@ -923,9 +962,12 @@
                         const note = itemNote(item);
                         return `
                         <div class="detail-row">
-                            <div class="detail-name">
-                                ${esc(itemName(item))}
-                                ${note ? `<div class="detail-note">${esc(note)}</div>` : ''}
+                            <div class="row-main">
+                                <img class="row-icon" src="${itemIconUrl(itemName(item))}" alt="">
+                                <div class="detail-name">
+                                    ${esc(itemName(item))}
+                                    ${note ? `<div class="detail-note">${esc(note)}</div>` : ''}
+                                </div>
                             </div>
                             <div class="detail-qty">${esc(item.qty || 1)} pcs</div>
                         </div>`;

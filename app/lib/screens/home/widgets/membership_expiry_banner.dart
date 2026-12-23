@@ -21,11 +21,16 @@ class MembershipExpiryDialog {
 
     final days = access.daysLeft;
     final title = access.isTrial
-        ? 'Masa trial hampir habis'
-        : 'Paket hampir habis';
-    final detail = days == 0
-        ? '${access.isTrial ? 'Trial' : access.planNama} berakhir hari ini'
-        : '${access.isTrial ? 'Trial' : access.planNama} berakhir $days hari lagi';
+        ? 'Masa trial Anda sebentar lagi berakhir'
+        : 'Paket Anda sebentar lagi berakhir';
+    // Kalimat dibuat ringan: memberi tahu, tanpa mendesak untuk membayar.
+    final detail = access.isTrial
+        ? days == 0
+              ? 'Trial Anda berakhir hari ini. Terima kasih sudah mencoba Piposmart.'
+              : 'Tersisa $days hari untuk mencoba semua fitur. Terima kasih sudah mencoba Piposmart.'
+        : days == 0
+        ? 'Paket ${access.planNama} Anda berakhir hari ini. Perpanjang kapan saja agar operasional tetap lancar.'
+        : 'Paket ${access.planNama} Anda berakhir $days hari lagi. Perpanjang kapan saja agar operasional tetap lancar.';
 
     await showGeneralDialog<void>(
       context: context,

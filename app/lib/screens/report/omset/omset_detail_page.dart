@@ -44,6 +44,9 @@ class OmsetDetailPage extends StatefulWidget {
 
 class _OmsetDetailPageState extends State<OmsetDetailPage> {
   final TextEditingController _searchController = TextEditingController();
+
+  /// Kolom pencarian disembunyikan sampai ikon cari di header ditekan.
+  bool _searchOpen = false;
   final ScrollController _scrollController = ScrollController();
   String? _currentStatus;
   final String _currentSort = 'Terbaru';
@@ -160,6 +163,16 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
       if (!mounted) return;
       _query = text;
       unawaited(_fetchData());
+    });
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      // Menutup pencarian juga mengosongkan kata kunci agar daftar kembali penuh.
+      if (_searchOpen && _searchController.text.isNotEmpty) {
+        _searchController.clear();
+      }
+      _searchOpen = !_searchOpen;
     });
   }
 
@@ -315,6 +328,14 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
           ),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Cari',
+            onPressed: _toggleSearch,
+            icon: Icon(
+              _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+              color: AppPalette.ink,
+            ),
+          ),
           ReportFilterAction(onPressed: _openFilter, active: _hasActiveFilter),
         ],
       ),
@@ -328,10 +349,11 @@ class _OmsetDetailPageState extends State<OmsetDetailPage> {
               count: totalTransaksi,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: _SearchField(controller: _searchController),
-          ),
+          if (_searchOpen)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: _SearchField(controller: _searchController),
+            ),
           _StatusChips(
             selected: _statusPesanan == 'Batal' ? 'Batal' : _currentStatus,
             onSelected: _setStatus,

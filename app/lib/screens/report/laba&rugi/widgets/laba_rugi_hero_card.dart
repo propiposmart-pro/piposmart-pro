@@ -45,16 +45,20 @@ class LabaRugiHeroCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          const Positioned(
+          // Watermark ikon, sejajar tengah tinggi kartu.
+          Positioned(
             right: 8,
-            top: 8,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.1,
-                child: Icon(
-                  Icons.insights_rounded,
-                  size: 72,
-                  color: Colors.white,
+            top: 0,
+            bottom: 48,
+            child: Center(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.1,
+                  child: Icon(
+                    Icons.insights_rounded,
+                    size: 72,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

@@ -83,7 +83,7 @@ class _FilterResult {
 class _RingkasanScreenState extends State<RingkasanScreen> {
   _Preset _preset = _Preset.today;
   late DateTimeRange _range = _presetRange(_Preset.today);
-  _Series _series = _Series.semua;
+  _Series _series = _Series.penjualan;
   int _tab = 0;
   RingkasanData? _data;
   bool _loading = true;
@@ -247,15 +247,14 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _SeriesChips(
-                        value: _series,
-                        onChanged: (s) => setState(() => _series = s),
-                      ),
-                      const SizedBox(height: 12),
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Expanded(child: _Legend(series: _series)),
+                          Expanded(
+                            child: _SeriesChips(
+                              value: _series,
+                              onChanged: (s) => setState(() => _series = s),
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Penjelasan metrik',
                             onPressed: _showMetricExplanations,
@@ -272,9 +271,9 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       SizedBox(
-                        height: 200,
+                        height: 260,
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 250),
                           child: showSkeleton
@@ -693,52 +692,56 @@ class _SeriesChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const labels = {
-      _Series.semua: 'Semua',
       _Series.pendapatan: 'Pendapatan',
       _Series.pengeluaran: 'Pengeluaran',
       _Series.penjualan: 'Penjualan',
     };
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: labels.entries.map((e) {
-          final active = e.key == value;
-          final accent = _seriesAccent(e.key);
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: InkWell(
-              onTap: () => onChanged(e.key),
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: active ? accent.withValues(alpha: 0.12) : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: active ? accent : const Color(0xFFDDE2E8),
-                  ),
-                ),
-                child: Text(
-                  e.value,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: active ? AppFont.w700 : AppFont.w500,
-                    color: active ? accent : AppPalette.ink,
-                  ),
-                ),
-              ),
+    return Row(
+      children: [
+        for (final e in labels.entries)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: _chip(e.value, e.key == value, _seriesAccent(e.key), () {
+                onChanged(e.key);
+              }),
             ),
-          );
-        }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _chip(String label, bool active, Color accent, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? accent.withValues(alpha: 0.12) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: active ? accent : const Color(0xFFDDE2E8)),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: active ? AppFont.w700 : AppFont.w500,
+              color: active ? accent : AppPalette.ink,
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
+// Semua menampilkan ketiga seri; chip lain menampilkan satu seri.
 List<(String, Color)> _activeSeries(_Series s) => switch (s) {
   _Series.semua => [
     ('Pendapatan', _cPendapatan),
@@ -775,10 +778,18 @@ class _Legend extends StatelessWidget {
   );
 }
 
-class _Chart extends StatelessWidget {
+class _Chart extends StatefulWidget {
   final List<RingkasanChartPoint> points;
   final _Series series;
   const _Chart({required this.points, required this.series});
+
+  @override
+  State<_Chart> createState() => _ChartState();
+}
+
+class _ChartState extends State<_Chart> {
+  /// Titik yang sedang menampilkan nominal (tap sekali, tetap tampil).
+  int? _tipIndex;
 
   double _value(RingkasanChartPoint p, String name) => switch (name) {
     'Pendapatan' => p.pendapatan,
@@ -788,6 +799,8 @@ class _Chart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final points = widget.points;
+    final series = widget.series;
     if (points.isEmpty) {
       return const Center(
         child: Text(
@@ -808,140 +821,210 @@ class _Chart extends StatelessWidget {
     final dateFmt = DateFormat('d MMM', 'id_ID');
     final labelEvery = math.max(1, (points.length / 4).ceil());
 
-    // Tiap hari punya satu candle per seri aktif, berdampingan, sesuai warna
-    // legenda, dan ada jarak antarhari. Lebar candle mengikuti lebar grafik.
-    final n = active.length;
-    final slots = n + 1; // n candle + 1 slot kosong sebagai jarak antarhari
-    final candles = <CandlestickSpot>[];
-    for (var k = 0; k < n; k++) {
-      final vals = [for (final p in points) _value(p, active[k].$1)];
-      for (var i = 0; i < vals.length; i++) {
-        final open = i == 0 ? vals[0] : vals[i - 1];
-        final close = vals[i];
-        candles.add(
-          CandlestickSpot(
-            x: (i * slots + k).toDouble(),
-            open: open,
-            high: math.max(open, close),
-            low: math.min(open, close),
-            close: close,
-          ),
-        );
-      }
-    }
+    final spotsPerSeries = [
+      for (final s in active)
+        [
+          for (var i = 0; i < points.length; i++)
+            FlSpot(i.toDouble(), _value(points[i], s.$1)),
+        ],
+    ];
+    final bars = [
+      for (var k = 0; k < active.length; k++)
+        // Titik akhir hanya bila satu seri; kalau banyak, titiknya menumpuk.
+        _seriesLine(
+          active[k].$2,
+          spotsPerSeries[k],
+          active.length == 1 ? points.length - 1 : -1,
+          // Area gradasi hanya untuk satu seri, supaya tidak menumpuk.
+          fill: active.length == 1,
+        ),
+    ];
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        final slotW = box.maxWidth / (points.length * slots);
-        final bodyW = (slotW * 0.85).clamp(6.0, 20.0).toDouble();
-        return CandlestickChart(
-          CandlestickChartData(
-            candlestickSpots: candles,
-            minX: -1,
-            maxX: (points.length * slots).toDouble(),
-            minY: 0,
-            maxY: niceMax,
-            gridData: FlGridData(
-              drawVerticalLine: false,
-              horizontalInterval: niceMax / 4,
-              getDrawingHorizontalLine: (_) => const FlLine(
-                color: Color(0xFFE5E7EB),
-                strokeWidth: 0.8,
-                dashArray: [4, 4],
-              ),
-            ),
-            borderData: FlBorderData(show: false),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(),
-              // Sumbu nilai di kiri agar tidak terpotong atau turun baris.
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 58,
-                  interval: niceMax / 4,
-                  getTitlesWidget: (v, meta) => Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Text(
-                      _compact(v),
-                      maxLines: 1,
-                      textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: AppFont.w600,
-                        color: Color(0xFF6B7280),
+    // Garis dengan area gradasi di bawahnya, di atas kartu putih.
+    return SizedBox(
+      height: 230,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(2, 12, 8, 4),
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (d) {
+              final n = points.length;
+              if (n == 0) return;
+              // Area plot: setelah label sumbu kiri (padding 2 + 44) sampai tepi kanan (8).
+              const plotLeft = 46.0;
+              final plotWidth = math.max(1.0, box.maxWidth - plotLeft - 8);
+              final frac = ((d.localPosition.dx - plotLeft) / plotWidth).clamp(
+                0.0,
+                1.0,
+              );
+              final idx = n <= 1 ? 0 : (frac * (n - 1)).round();
+              setState(() => _tipIndex = idx == _tipIndex ? null : idx);
+            },
+            child: LineChart(
+              LineChartData(
+                showingTooltipIndicators:
+                    _tipIndex == null ||
+                        bars.isEmpty ||
+                        _tipIndex! >= bars.first.spots.length
+                    ? const []
+                    : [
+                        ShowingTooltipIndicators([
+                          LineBarSpot(
+                            bars.first,
+                            0,
+                            bars.first.spots[_tipIndex!],
+                          ),
+                        ]),
+                      ],
+                minX: 0,
+                maxX: math.max(1, points.length - 1).toDouble(),
+                minY: 0,
+                maxY: niceMax,
+                gridData: FlGridData(
+                  drawVerticalLine: false,
+                  horizontalInterval: niceMax / 4,
+                  getDrawingHorizontalLine: (_) =>
+                      const FlLine(color: Color(0xFFEEF1F5), strokeWidth: 1),
+                ),
+                borderData: FlBorderData(show: false),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(),
+                  rightTitles: const AxisTitles(),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 44,
+                      interval: niceMax / 4,
+                      getTitlesWidget: (v, meta) => Padding(
+                        padding: const EdgeInsets.only(right: 14),
+                        child: Text(
+                          _compact(v),
+                          maxLines: 1,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: AppFont.w600,
+                            color: AppPalette.muted,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              rightTitles: const AxisTitles(),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 24,
-                  interval: 1,
-                  getTitlesWidget: (v, meta) {
-                    final i = v.round();
-                    if (v != i || i < 0 || i % slots != 0) {
-                      return const SizedBox.shrink();
-                    }
-                    final day = i ~/ slots;
-                    if (day >= points.length) return const SizedBox.shrink();
-                    final isLast = day == points.length - 1;
-                    if (day % labelEvery != 0 && !isLast) {
-                      return const SizedBox.shrink();
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        dateFmt.format(points[day].date),
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppPalette.muted,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-            candlestickPainter: DefaultCandlestickPainter(
-              candlestickStyleProvider: (spot, _) {
-                final c = active[spot.x.round() % slots].$2;
-                final up = spot.close >= spot.open;
-                return CandlestickStyle(
-                  lineColor: c,
-                  lineWidth: 1.2,
-                  bodyStrokeColor: c,
-                  bodyStrokeWidth: 1.2,
-                  bodyFillColor: up ? c : Colors.white,
-                  bodyWidth: bodyW,
-                  bodyRadius: 1,
-                );
-              },
-            ),
-            candlestickTouchData: CandlestickTouchData(
-              touchTooltipData: CandlestickTouchTooltipData(
-                getTooltipColor: (_) => AppPalette.ink,
-                tooltipBorderRadius: BorderRadius.circular(8),
-                getTooltipItems: (painter, spot, index) {
-                  final k = spot.x.round() % slots;
-                  return CandlestickTooltipItem(
-                    '${active[k].$1}: ${_rp(spot.close)}',
-                    textStyle: TextStyle(
-                      color: active[k].$2,
-                      fontSize: 11,
-                      fontWeight: AppFont.w700,
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 24,
+                      interval: 1,
+                      getTitlesWidget: (v, meta) {
+                        final i = v.round();
+                        if (v != i || i < 0 || i >= points.length) {
+                          return const SizedBox.shrink();
+                        }
+                        final isLast = i == points.length - 1;
+                        if (i % labelEvery != 0 && !isLast) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            dateFmt.format(points[i].date),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppPalette.muted,
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
+                  ),
+                ),
+                lineTouchData: LineTouchData(
+                  // Tap sekali menampilkan nominal dan tetap tampil; tap lagi menutupnya.
+                  handleBuiltInTouches: false,
+                  touchSpotThreshold: 1000,
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipColor: (_) => const Color(0xFFEEF2F7),
+                    tooltipBorderRadius: BorderRadius.circular(8),
+                    tooltipMargin: 24,
+                    fitInsideHorizontally: true,
+                    fitInsideVertically: true,
+                    getTooltipItems: (spots) => [
+                      for (final s in spots)
+                        LineTooltipItem(
+                          '${dateFmt.format(points[s.spotIndex].date)}\n',
+                          const TextStyle(
+                            color: AppPalette.muted,
+                            fontSize: 10,
+                            fontWeight: AppFont.w600,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: '${active[s.barIndex].$1}: ${_rp(s.y)}',
+                              style: TextStyle(
+                                color: AppPalette.ink,
+                                fontSize: 11,
+                                fontWeight: AppFont.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                extraLinesData: ExtraLinesData(
+                  verticalLines: [
+                    for (var i = 0; i < points.length; i++)
+                      VerticalLine(
+                        x: i.toDouble(),
+                        color: active.first.$2.withValues(alpha: 0.5),
+                        strokeWidth: 1,
+                        dashArray: [4, 4],
+                      ),
+                  ],
+                ),
+                lineBarsData: bars,
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
+
+  static LineChartBarData _seriesLine(
+    Color color,
+    List<FlSpot> spots,
+    int lastIndex, {
+    bool fill = true,
+  }) => LineChartBarData(
+    spots: spots,
+    isCurved: true,
+    curveSmoothness: 0.25,
+    color: color,
+    barWidth: 2.4,
+    isStrokeCapRound: true,
+    dotData: FlDotData(
+      show: true,
+      getDotPainter: (spot, percent, barData, index) => FlDotCirclePainter(
+        radius: 3.5,
+        color: Colors.white,
+        strokeWidth: 2,
+        strokeColor: color,
+      ),
+    ),
+    belowBarData: BarAreaData(
+      show: fill,
+      gradient: LinearGradient(
+        colors: [
+          color.withValues(alpha: 0.45),
+          Colors.white.withValues(alpha: 0),
+        ],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ),
+    ),
+  );
 
   static double _niceCeil(double v) {
     final exp = math.pow(10, (math.log(v) / math.ln10).floor()).toDouble();
