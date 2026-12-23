@@ -103,6 +103,63 @@ extension TransactionApi on TransactionProvider {
     }
   }
 
+  /// Mengubah tanggal transaksi (laporan ikut berubah). Izin: update_tanggal.
+  Future<Map<String, dynamic>> updateTransactionDate(
+    String transactionId,
+    DateTime tanggal,
+  ) async {
+    _setLoading(true);
+    try {
+      final token = AuthStorage.token;
+      final ymd =
+          '${tanggal.year.toString().padLeft(4, '0')}-'
+          '${tanggal.month.toString().padLeft(2, '0')}-'
+          '${tanggal.day.toString().padLeft(2, '0')}';
+      final response = await ApiClient.patch(
+        '${ApiEndpoints.transactions}/tanggal',
+        body: {'id': transactionId, 'tanggal': ymd},
+        token: token,
+      );
+      if (response.statusCode == 200) {
+        await fetchTransactionById(transactionId, silent: true);
+        notifyOrderStatusChanged();
+        return _success('Tanggal transaksi diperbarui');
+      }
+      final data = jsonDecode(response.body);
+      return _error(data['message'] ?? 'Gagal mengubah tanggal transaksi');
+    } catch (e) {
+      return _error(e.toString());
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Hapus Pesanan: pesanan disembunyikan, jejak (siapa, kapan, alasan) tetap
+  /// tersimpan, dan pengembalian dana dicatat seperti Batal.
+  Future<Map<String, dynamic>> hapusPesanan(
+    String transactionId,
+    String alasan,
+  ) async {
+    _setLoading(true);
+    try {
+      final response = await ApiClient.post(
+        '${ApiEndpoints.transactions}/hapus',
+        body: {'id': transactionId, 'alasan': alasan},
+        token: AuthStorage.token,
+      );
+      if (response.statusCode == 200) {
+        notifyOrderStatusChanged();
+        return _success('Pesanan dihapus');
+      }
+      final data = jsonDecode(response.body);
+      return _error(data['message'] ?? 'Gagal menghapus pesanan');
+    } catch (e) {
+      return _error(e.toString());
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<Map<String, dynamic>> updateTransactionStatus(
     String transactionId,
     String status, {

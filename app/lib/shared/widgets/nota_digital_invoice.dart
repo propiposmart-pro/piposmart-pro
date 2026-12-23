@@ -354,7 +354,7 @@ class NotaDigitalInvoice extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: const BoxDecoration(
-                    color: _grey,
+                    color: Color(0xFFF3F4F6),
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(4),
                     ),
@@ -375,9 +375,9 @@ class NotaDigitalInvoice extends StatelessWidget {
                       vertical: 7,
                     ),
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFDE2E4),
+                      color: Colors.white,
                       border: Border(
-                        bottom: BorderSide(color: Colors.white, width: 1),
+                        bottom: BorderSide(color: Color(0xFFEEF0F4), width: 1),
                       ),
                     ),
                     child: () {
