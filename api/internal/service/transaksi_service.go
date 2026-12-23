@@ -1403,50 +1403,43 @@ func (s *TransaksiService) HapusPesanan(trxID, outletID, alasan, actorID, actorT
 		return fmt.Errorf("alasan hapus minimal 5 karakter")
 	}
 
-	var outlet string
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var trx model.Transaksi
 		if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), trxID, outletID).First(&trx).Error; err != nil {
 			return fmt.Errorf("pesanan tidak ditemukan")
 		}
-		if trx.HapusAt != nil {
-			return fmt.Errorf("pesanan sudah dihapus")
-		}
 		if TerminalStatus[trx.StatusOrder] {
-			return fmt.Errorf("pesanan berstatus %s tidak bisa dihapus; gunakan laporan untuk koreksi", trx.StatusOrder)
+			return fmt.Errorf("pesanan berstatus %s tidak bisa dihapus", trx.StatusOrder)
 		}
 
-		kasirNama := s.resolveActorName(tx, actorID, actorType)
-		oldStatus := trx.StatusOrder
-		batal := "Batal"
-		now := time.Now()
-
-		if err := tx.Model(&model.Transaksi{}).Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).Updates(map[string]interface{}{
-			"tr_status_order":    batal,
-			"tr_userupdate":      actorID,
-			"tr_userupdate_type": actorType,
-			"tr_kasir_nama":      kasirNama,
-			"tr_hapus_at":        now,
-			"tr_hapus_by":        actorID,
-			"tr_hapus_alasan":    alasan,
-		}).Error; err != nil {
-			return err
+		// Hapus total: data pesanan dan turunannya dihilangkan tanpa pengembalian dana
+		// dan tanpa catatan pengeluaran.
+		for _, part := range []struct {
+			model  interface{}
+			column string
+		}{
+			{&model.LogTransaksi{}, "lr_transaksi"},
+			{&model.ItemTransaksi{}, "itr_transaksi"},
+			{&model.DetailTransaksi{}, "dtr_transaksi"},
+			{&model.DPTransaksi{}, "dptr_transaksi"},
+		} {
+			if err := tx.Where(part.column+" = ?", trxID).Delete(part.model).Error; err != nil {
+				return err
+			}
 		}
-		if err := s.refundDepositForTransaction(tx, trx, actorID); err != nil {
-			return err
+		result := tx.Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).Delete(&model.Transaksi{})
+		if result.Error != nil {
+			return result.Error
 		}
-		if err := catatPengeluaranPembatalan(tx, trx.ID, trx.OutletID, actorID, actorType); err != nil {
-			return err
+		if result.RowsAffected != 1 {
+			return fmt.Errorf("pesanan tidak ditemukan")
 		}
-		s.createLog(tx, trxID, "header", "status_order", &oldStatus, &batal, actorID, actorType)
-		s.createLog(tx, trxID, "header", "hapus_pesanan", nil, &alasan, actorID, actorType)
-		outlet = trx.OutletID
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	s.invalidateCache(outlet)
+	s.invalidateCache(outletID)
 	return nil
 }
 
