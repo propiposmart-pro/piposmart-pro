@@ -312,11 +312,16 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
           rows: detailItems
               .map(
                 (item) => [
-                  ReportExportBuilder.formatTableDate(item.tanggal),
+                  // Spasi tanpa putus agar tanggal dan nominal tetap satu baris.
+                  ReportExportBuilder.formatTableDate(
+                    item.tanggal,
+                  ).replaceAll(' ', '\u00A0'),
                   item.nama,
                   item.kategoriNama,
                   item.penginputLabel,
-                  ReportExportBuilder.formatRupiah(item.jumlah),
+                  ReportExportBuilder.formatRupiah(
+                    item.jumlah,
+                  ).replaceAll(' ', '\u00A0'),
                 ],
               )
               .toList(),
