@@ -439,16 +439,26 @@ class _DurationList extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          '${c.months} bulan',
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: AppFont.w800,
-                            color: _kInk,
+                        // Bonus ikut di judul ("12 + 1 bulan") supaya tidak
+                        // butuh chip terpisah yang memakan lebar.
+                        Text.rich(
+                          TextSpan(
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: AppFont.w800,
+                              color: _kInk,
+                            ),
+                            children: [
+                              TextSpan(text: '${c.months}'),
+                              if (c.bonusMonths > 0)
+                                TextSpan(
+                                  text: ' + ${c.bonusMonths}',
+                                  style: const TextStyle(color: _kGreen),
+                                ),
+                              const TextSpan(text: ' bulan'),
+                            ],
                           ),
                         ),
-                        if (c.bonusMonths > 0)
-                          _pill('+${c.bonusMonths} bonus', _kGreen),
                         if (c.savingPercent > 0)
                           _pill('Hemat ${c.savingPercent}%', accent),
                       ],
