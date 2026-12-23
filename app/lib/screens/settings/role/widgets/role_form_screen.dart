@@ -190,7 +190,12 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
     }
     final actions = ['all', ..._commonActions];
     if (moduleName == 'transaksi') {
-      actions.addAll(['update_status', 'update_delivery_fee', 'update_detail']);
+      actions.addAll([
+        'update_status',
+        'update_delivery_fee',
+        'update_detail',
+        'update_tanggal',
+      ]);
     }
     return actions;
   }
@@ -240,7 +245,10 @@ class _RoleFormScreenState extends State<RoleFormScreen> {
   }
 
   String _actionLabel(String action, String moduleName) {
-    if (moduleName == 'transaksi' && action == 'delete') return 'Batal';
+    if (moduleName == 'transaksi' && action == 'delete') return 'Hapus Pesanan';
+    if (moduleName == 'transaksi' && action == 'update_tanggal') {
+      return 'Ubah Tanggal';
+    }
     if (moduleName == 'membership' && action == 'update') return 'Beli paket';
     return _actionLabels[action] ?? action.replaceAll('_', ' ').trim();
   }

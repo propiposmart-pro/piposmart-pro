@@ -20,6 +20,6 @@ class PendapatanIncomeSearchField extends StatelessWidget {
       onChanged('');
     },
     hintText: 'Cari nota atau pelanggan',
-    height: 48,
+    height: 52,
   );
 }

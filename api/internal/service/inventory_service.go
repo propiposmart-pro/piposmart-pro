@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"piposmart/internal/database"
 	"piposmart/internal/model"
+	"piposmart/internal/utils"
 	"strings"
 	"time"
 
@@ -379,15 +380,47 @@ func (s *InventoryService) UpdateItem(outletID, itemID string, input model.Inven
 }
 
 func (s *InventoryService) DeleteItem(outletID, itemID string) error {
-	result := s.db.Model(&model.InventoryItem{}).Where("ii_id = ? AND ii_outlet = ? AND ii_status = 1", itemID, outletID).Update("ii_status", 0)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
-		return fmt.Errorf("barang tidak ditemukan")
-	}
-	return nil
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var item model.InventoryItem
+		if err := tx.Where("ii_id = ? AND ii_outlet = ? AND ii_status = 1", itemID, outletID).First(&item).Error; err != nil {
+			return fmt.Errorf("barang tidak ditemukan")
+		}
+		if err := tx.Model(&item).Update("ii_status", 0).Error; err != nil {
+			return err
+		}
+		// Pembelian stok yang sudah tercatat sebagai pengeluaran tetap dibiarkan
+		// (uangnya sudah keluar). Di sini hanya dicatat riwayat penghapusannya,
+		// tanpa mengubah total pengeluaran. Satu barang hanya dicatat sekali.
+		var exists int64
+		if err := tx.Model(&model.Pengeluaran{}).
+			Where("pg_source_type = ? AND pg_source_id = ?", pengeluaranSourceHapusBarang, itemID).
+			Count(&exists).Error; err != nil {
+			return err
+		}
+		if exists > 0 {
+			return nil
+		}
+		kategoriID, err := kategoriLainLainID(tx, outletID)
+		if err != nil {
+			return err
+		}
+		return tx.Create(&model.Pengeluaran{
+			ID:         utils.GenPengeluaranID(tx, outletID),
+			KategoriID: kategoriID,
+			OutletID:   outletID,
+			Tanggal:    time.Now(),
+			Total:      0,
+			Judul:      "Barang dihapus: " + item.Name,
+			Keterangan: "Barang dihapus dari inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
+			SourceType: pengeluaranSourceHapusBarang,
+			SourceID:   itemID,
+		}).Error
+	})
 }
+
+// pengeluaranSourceHapusBarang menandai riwayat penghapusan barang inventory
+// (tanpa mengubah nominal pengeluaran).
+const pengeluaranSourceHapusBarang = "inventory_hapus"
 
 func (s *InventoryService) RestoreItem(outletID, itemID string) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
@@ -693,7 +726,10 @@ func (s *InventoryService) ListAllMovements(outletID, movementType, startDate, e
 	if movementType != "" {
 		if movementType == "adjustment" {
 			db = db.Where("ism.ism_type IN ?", []string{"set", "opname"})
-		} else if movementType == "in" || movementType == "out" {
+		} else if movementType == "in" {
+			// Stok awal dihitung sebagai stok masuk (sama dengan laporan PDF).
+			db = db.Where("ism.ism_type IN ?", []string{"in", "initial"})
+		} else if movementType == "out" {
 			db = db.Where("ism.ism_type = ?", movementType)
 		} else {
 			return nil, fmt.Errorf("tipe riwayat tidak valid")

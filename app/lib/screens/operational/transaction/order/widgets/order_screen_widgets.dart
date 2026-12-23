@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 part of '../order_screen.dart';
 
 extension _OrderScreenWidgets on _OrderScreenState {
@@ -1548,7 +1549,7 @@ extension _OrderScreenWidgets on _OrderScreenState {
               provider.removeCartItem(index);
               Navigator.pop(context);
             },
-            child: const Text('HAPUS', style: TextStyle(color: Colors.red)),
+            child: Text('HAPUS', style: TextStyle(color: AppPalette.primary)),
           ),
         ],
       ),

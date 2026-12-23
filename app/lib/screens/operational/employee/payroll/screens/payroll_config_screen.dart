@@ -83,7 +83,7 @@ class _PayrollConfigScreenListState extends State<PayrollConfigScreenList>
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
             const Text(
-              'Lihat config gaji tiap pegawai di list, lalu buka detail untuk mengubahnya.',
+              'Lihat config gaji tiap karyawan di list, lalu buka detail untuk mengubahnya.',
               style: TextStyle(color: AppPalette.muted, fontSize: 12.5),
             ),
             const SizedBox(height: 12),
@@ -359,7 +359,7 @@ class _ConfigEditorSheetState extends State<_ConfigEditorSheet> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Isi nominal dan jadwal pembayaran pegawai.',
+                'Isi nominal dan jadwal pembayaran karyawan.',
                 style: TextStyle(color: AppPalette.muted, fontSize: 12.5),
               ),
               const SizedBox(height: 18),
@@ -851,7 +851,7 @@ class _EmptyConfigListState extends StatelessWidget {
           EmptyArt(icon: Icons.tune_rounded),
           const SizedBox(height: 16),
           const Text(
-            'Semua pegawai sudah diatur',
+            'Semua karyawan sudah diatur',
             style: TextStyle(
               color: AppPalette.ink,
               fontSize: 16,
@@ -860,7 +860,7 @@ class _EmptyConfigListState extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Tidak ada pegawai yang perlu dikonfigurasi lagi.',
+            'Tidak ada karyawan yang perlu dikonfigurasi lagi.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppPalette.muted,

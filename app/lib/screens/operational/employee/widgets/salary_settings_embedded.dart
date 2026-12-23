@@ -310,7 +310,7 @@ class SalarySettingsScreenEmbeddedState
                     ),
                     SizedBox(height: 4),
                     Text(
-                      "Isi nominal dan jadwal pembayaran pegawai.",
+                      "Isi nominal dan jadwal pembayaran karyawan.",
                       style: TextStyle(
                         color: Color(0xFFFFE7DD),
                         fontSize: 12,

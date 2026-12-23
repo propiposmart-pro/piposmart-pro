@@ -41,15 +41,8 @@ func catatPengeluaranPembatalan(tx *gorm.DB, trxID, outletID, actorID, actorType
 		return nil
 	}
 
-	var invoice string
-	if err := tx.Table("ac_transaksi").Select("tr_invoice").
-		Where("tr_id = ?", trxID).Scan(&invoice).Error; err != nil {
-		return err
-	}
-	ref := invoice
-	if ref == "" {
-		ref = trxID
-	}
+	// Nomor referensi pesanan adalah tr_id (tidak ada kolom invoice terpisah).
+	ref := trxID
 
 	kategoriID, err := kategoriLainLainID(tx, outletID)
 	if err != nil {

@@ -82,6 +82,10 @@ class TransactionProvider extends ChangeNotifier {
   String? _selectedRakId;
   Diskon? _selectedDiskon;
   PaymentMethod? _selectedPaymentMethod;
+  // Metode untuk sisa tagihan setelah deposit dipakai sebagian.
+  PaymentMethod? _selectedSisaPaymentMethod;
+  double _sisaAmount = 0.0;
+  double _cashReceivedSisa = 0.0;
   String _notes = '';
 
   final Map<String, List<OptionalItem>> _optionalItemsByService = {};
@@ -183,6 +187,10 @@ class TransactionProvider extends ChangeNotifier {
 
   Diskon? get selectedDiskon => _selectedDiskon;
   PaymentMethod? get selectedPaymentMethod => _selectedPaymentMethod;
+  PaymentMethod? get selectedSisaPaymentMethod => _selectedSisaPaymentMethod;
+  double get sisaAmount => _sisaAmount;
+  double get cashReceivedSisa => _cashReceivedSisa;
+  double get sisaChange => max(0.0, _cashReceivedSisa - _sisaAmount);
   String get notes => _notes;
 
   List<OptionalItem> get optionalItems =>
@@ -496,12 +504,32 @@ class TransactionProvider extends ChangeNotifier {
 
   void setPaymentMethod(PaymentMethod method) {
     _selectedPaymentMethod = method;
+    if (method.category.toLowerCase() != 'deposit') {
+      _selectedSisaPaymentMethod = null;
+      _sisaAmount = 0.0;
+      _cashReceivedSisa = 0.0;
+    }
     if (method.category.toLowerCase() != 'cash') _cashReceived = 0.0;
+    notifyListeners();
+  }
+
+  void setSisaPaymentMethod(PaymentMethod method, {double amount = 0.0}) {
+    _selectedSisaPaymentMethod = method;
+    _sisaAmount = amount;
+    _cashReceivedSisa = 0.0;
+    notifyListeners();
+  }
+
+  void setCashReceivedSisa(double amount) {
+    _cashReceivedSisa = amount;
     notifyListeners();
   }
 
   void clearPaymentMethod() {
     _selectedPaymentMethod = null;
+    _selectedSisaPaymentMethod = null;
+    _sisaAmount = 0.0;
+    _cashReceivedSisa = 0.0;
     notifyListeners();
   }
 
@@ -519,12 +547,18 @@ class TransactionProvider extends ChangeNotifier {
     _payWithDP = value;
     _dpAmount = value ? _dpAmount : 0.0;
     _selectedPaymentMethod = null;
+    _selectedSisaPaymentMethod = null;
+    _sisaAmount = 0.0;
+    _cashReceivedSisa = 0.0;
     notifyListeners();
   }
 
   void resetPaymentDraft({bool clearDiscount = true}) {
     _pendingOrder = null;
     _selectedPaymentMethod = null;
+    _selectedSisaPaymentMethod = null;
+    _sisaAmount = 0.0;
+    _cashReceivedSisa = 0.0;
     _cashReceived = 0.0;
     _dpAmount = 0.0;
     _isPaid = false;
@@ -708,6 +742,9 @@ class TransactionProvider extends ChangeNotifier {
     _roundingMode = RoundingMode.none;
     _selectedDiskon = null;
     _selectedPaymentMethod = null;
+    _selectedSisaPaymentMethod = null;
+    _sisaAmount = 0.0;
+    _cashReceivedSisa = 0.0;
     _notes = '';
     _optionalItemsByService.clear();
     _cashReceived = 0.0;
@@ -1017,6 +1054,9 @@ class TransactionProvider extends ChangeNotifier {
     _selectedCustomer = trx.customer;
 
     _selectedPaymentMethod = null;
+    _selectedSisaPaymentMethod = null;
+    _sisaAmount = 0.0;
+    _cashReceivedSisa = 0.0;
     _cashReceived = 0.0;
     _dpAmount = dp;
     _isPaid = false;

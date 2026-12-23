@@ -245,62 +245,124 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             color: brandColor,
             size: 30,
           );
-          return ListTile(
-            leading: SizedBox(
-              width: 34,
-              height: 34,
-              child: isBusiness
-                  ? Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned.fill(child: Center(child: logo)),
-                        Positioned(
-                          right: -4,
-                          bottom: -4,
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: brandColor, width: 1),
-                            ),
-                            child: Icon(
-                              Icons.storefront_rounded,
-                              size: 10,
-                              color: brandColor,
+          final enabled = available;
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                if (available) {
+                  Navigator.pop(ctx, isBusiness);
+                  return;
+                }
+                // Tutup pilihan dulu agar toast tampil di atas layar utama.
+                Navigator.pop(ctx);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  CustomToast.show(
+                    context,
+                    message: isBusiness
+                        ? 'WhatsApp Business tidak ada'
+                        : 'WhatsApp tidak ada',
+                    isError: true,
+                  );
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFF0F2F5)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0D101828),
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: enabled
+                            ? const Color(0xFFEFFAF3)
+                            : const Color(0xFFF3F4F6),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: isBusiness
+                            ? Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned.fill(child: Center(child: logo)),
+                                  Positioned(
+                                    right: -4,
+                                    bottom: -4,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: brandColor,
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.storefront_rounded,
+                                        size: 10,
+                                        color: brandColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Center(child: logo),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: AppFont.w700,
+                              color: Color(0xFF1F2937),
                             ),
                           ),
-                        ),
-                      ],
-                    )
-                  : Center(child: logo),
+                          const SizedBox(height: 4),
+                          Text(
+                            enabled
+                                ? subtitle
+                                : 'Tidak terpasang di perangkat ini',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF7B8794),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: enabled ? AppPalette.primary : Colors.grey,
+                    ),
+                  ],
+                ),
+              ),
             ),
-            title: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(
-              available ? subtitle : 'Tidak terpasang di perangkat ini',
-              style: const TextStyle(fontSize: 12),
-            ),
-            onTap: () {
-              if (available) {
-                Navigator.pop(ctx, isBusiness);
-                return;
-              }
-              // Tutup pilihan dulu agar toast tampil di atas layar utama.
-              Navigator.pop(ctx);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                CustomToast.show(
-                  context,
-                  message: isBusiness
-                      ? 'WhatsApp Business tidak ada'
-                      : 'WhatsApp tidak ada',
-                  isError: true,
-                );
-              });
-            },
           );
         }
 
@@ -312,15 +374,23 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
               children: [
                 const Text(
                   'Kirim lewat aplikasi',
+                  textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
+                const Text(
+                  'Pilih akun WhatsApp untuk mengirim nota ke pelanggan',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF7B8794)),
+                ),
+                const SizedBox(height: 14),
                 tile(
                   title: 'WhatsApp',
                   subtitle: 'Akun WhatsApp biasa',
                   available: installed.hasPersonal,
                   isBusiness: false,
                 ),
+                const SizedBox(height: 12),
                 tile(
                   title: 'WhatsApp Business',
                   subtitle: 'Akun bisnis',

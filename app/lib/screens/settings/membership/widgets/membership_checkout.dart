@@ -13,6 +13,7 @@ class _CheckoutSheet extends StatefulWidget {
   final List<_PayOption> options;
   final String storeName;
   final int walletBalance;
+  final Color accent;
 
   const _CheckoutSheet({
     required this.planName,
@@ -25,6 +26,7 @@ class _CheckoutSheet extends StatefulWidget {
     required this.options,
     required this.storeName,
     this.walletBalance = 0,
+    this.accent = AppPalette.primary,
   });
 
   @override
@@ -52,32 +54,37 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   (IconData, String, String) _describe(_PayMethod m) => switch (m) {
     _PayMethod.wallet => (
       Icons.account_balance_wallet_rounded,
-      'Saldo · ${_idr(widget.walletBalance)}',
+      'Saldo',
       _walletShort(_selectedOr(m))
-          ? 'Kurang ${_idr(_selectedOr(m).price - widget.walletBalance)}. Top up dulu, lalu bayar dari saldo.'
-          : 'Potong saldo, aktif seketika.',
+          ? 'Saldo ${_idr(widget.walletBalance)}, kurang ${_idr(_selectedOr(m).price - widget.walletBalance)}'
+          : 'Saldo ${_idr(widget.walletBalance)} · aktif seketika',
     ),
     _PayMethod.store => (
       Icons.shop_rounded,
       widget.storeName,
-      'Bayar dengan akun ${widget.storeName}. Aktif seketika.',
+      'Aktif seketika',
     ),
     _PayMethod.duitku => (
       Icons.qr_code_2_rounded,
       'QRIS, Virtual Account, e-wallet',
-      'Lewat Duitku. Aktif otomatis setelah pembayaran berhasil.',
+      'Lewat Duitku · aktif otomatis setelah bayar',
     ),
     _PayMethod.manual => (
       Icons.account_balance_rounded,
       'Transfer bank manual',
-      'Ditambah kode unik. Aktif setelah bukti diverifikasi admin.',
+      'Ada kode unik · aktif setelah diverifikasi admin',
     ),
   };
 
   @override
   Widget build(BuildContext context) {
-    final total = widget.months + widget.bonusMonths;
     final selected = _selected;
+    final short = _walletShort(selected);
+    final cta = short
+        ? 'Top up saldo'
+        : selected.method == _PayMethod.manual
+        ? 'Buat order transfer'
+        : 'Bayar sekarang';
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -112,7 +119,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
               ),
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F8FA),
                   borderRadius: BorderRadius.circular(14),
@@ -123,7 +130,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                     _summaryRow(
                       'Durasi',
                       widget.bonusMonths > 0
-                          ? '${widget.months} bulan + ${widget.bonusMonths} bonus'
+                          ? '${widget.months} + ${widget.bonusMonths} bulan'
                           : '${widget.months} bulan',
                     ),
                     if (widget.extraDays > 0)
@@ -134,6 +141,17 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                     _summaryRow(
                       'Aktif sampai',
                       '± ${widget.dateFmt.format(widget.estimatedEnd)}',
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6),
+                      child: Divider(height: 1, color: _kLine),
+                    ),
+                    _summaryRow(
+                      selected.method == _PayMethod.manual
+                          ? 'Total (+ kode unik)'
+                          : 'Total',
+                      selected.priceLabel,
+                      strong: true,
                     ),
                   ],
                 ),
@@ -181,37 +199,48 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
               const SizedBox(height: 10),
               for (final o in widget.options) ...[
                 _methodTile(o),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
               ],
-              const SizedBox(height: 6),
-              Text(
-                'Total $total bulan',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: _kMuted),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               SizedBox(
-                height: 52,
+                height: 54,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppPalette.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                    backgroundColor: Color.lerp(
+                      widget.accent,
+                      Colors.black,
+                      0.2,
                     ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
                   ),
                   onPressed: () => Navigator.pop(context, _method),
-                  child: Text(
-                    _walletShort(selected)
-                        ? 'Top up saldo'
-                        : selected.method == _PayMethod.wallet
-                        ? 'Bayar ${selected.priceLabel} dari saldo'
-                        : selected.method == _PayMethod.manual
-                        ? 'Buat order transfer ${selected.priceLabel}'
-                        : 'Bayar ${selected.priceLabel}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: AppFont.w800,
-                    ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          cta,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                          ),
+                        ),
+                      ),
+                      if (!short)
+                        Text(
+                          selected.priceLabel,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: AppFont.w800,
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_rounded, size: 20),
+                    ],
                   ),
                 ),
               ),
@@ -222,52 +251,67 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     );
   }
 
-  Widget _summaryRow(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        Text(label, style: const TextStyle(fontSize: 13, color: _kMuted)),
-        const Spacer(),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: AppFont.w700,
-            color: _kInk,
-          ),
+  Widget _summaryRow(String label, String value, {bool strong = false}) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: strong ? 14 : 13,
+                fontWeight: strong ? AppFont.w800 : AppFont.w500,
+                color: strong ? _kInk : _kMuted,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: strong ? 16 : 13.5,
+                  fontWeight: strong ? AppFont.w900 : AppFont.w700,
+                  color: _kInk,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   Widget _methodTile(_PayOption o) {
     final on = o.method == _method;
+    final short = _walletShort(o);
+    final accent = widget.accent;
     final (icon, title, detail) = _describe(o.method);
     return Material(
-      color: on ? AppPalette.primary.withValues(alpha: 0.05) : Colors.white,
+      color: on ? accent.withValues(alpha: 0.06) : Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => setState(() => _method = o.method),
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: on ? AppPalette.primary : _kLine,
-              width: on ? 1.8 : 1.2,
+              color: on ? accent : _kLine,
+              width: on ? 1.6 : 1.1,
             ),
           ),
           child: Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6),
-                  borderRadius: BorderRadius.circular(11),
+                  color: on
+                      ? accent.withValues(alpha: 0.12)
+                      : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 20, color: _kInk),
+                child: Icon(icon, size: 20, color: on ? accent : _kInk),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -282,25 +326,28 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                         color: _kInk,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       detail,
-                      style: const TextStyle(
-                        fontSize: 11.5,
+                      style: TextStyle(
+                        fontSize: 12,
                         height: 1.3,
-                        color: _kMuted,
+                        color: short ? AppPalette.danger : _kMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                o.priceLabel,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: AppFont.w800,
-                  color: _kInk,
+              const SizedBox(width: 10),
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: on ? accent : const Color(0xFFC9CDD3),
+                    width: on ? 6 : 1.6,
+                  ),
                 ),
               ),
             ],

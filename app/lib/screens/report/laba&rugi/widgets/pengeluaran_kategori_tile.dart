@@ -111,14 +111,20 @@ class _PengeluaranKategoriTileState extends State<PengeluaranKategoriTile> {
             child: Row(
               children: [
                 Container(
-                  width: 4,
-                  height: 18,
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppPalette.danger,
-                    borderRadius: BorderRadius.circular(2),
+                    color: AppPalette.primary.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 14,
+                    color: AppPalette.primary.withValues(alpha: 0.75),
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     widget.kategori,
@@ -196,15 +202,15 @@ class _PengeluaranKategoriTileState extends State<PengeluaranKategoriTile> {
           final jumlah = (item['total'] ?? item['jumlah'] ?? 0).toDouble();
 
           return Container(
-            padding: const EdgeInsets.fromLTRB(18, 12, 10, 12),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
             child: Row(
               children: [
-                Container(
-                  width: 2,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(1),
+                const SizedBox(
+                  width: 28,
+                  child: Icon(
+                    Icons.subdirectory_arrow_right_rounded,
+                    size: 15,
+                    color: Colors.black26,
                   ),
                 ),
                 const SizedBox(width: 12),

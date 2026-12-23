@@ -377,7 +377,21 @@ class _TransaksiPerLayananScreenState extends State<TransaksiPerLayananScreen> {
                     ),
                   ),
                 )
-              : _buildBody(provider, header, rankedItems),
+              : AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: KeyedSubtree(
+                    key: ValueKey(
+                      provider.isLoading
+                          ? 'loading'
+                          : provider.errorMessage != null
+                          ? 'error'
+                          : 'data',
+                    ),
+                    child: _buildBody(provider, header, rankedItems),
+                  ),
+                ),
         );
       },
     );

@@ -143,6 +143,7 @@ class _LaporanPendapatanDetailScreenState
   Widget build(BuildContext context) {
     final provider = context.watch<LaporanProvider>();
     final allTransactions = provider.incomeDetailList;
+    final searchShown = allTransactions.isNotEmpty && _searchOpen;
     final transactions = _filterTransactions(allTransactions);
     final grouped = _groupTransactions(transactions);
     final sortedKeys = grouped.keys.toList()
@@ -210,33 +211,53 @@ class _LaporanPendapatanDetailScreenState
             SliverPersistentHeader(
               pinned: true,
               delegate: PendapatanStickyHeaderDelegate(
-                minHeight: 174,
-                maxHeight: 174,
+                minHeight: searchShown ? 240 : 174,
+                maxHeight: searchShown ? 240 : 174,
                 child: (shrinkOffset) => Container(
-                  color: kBg,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: TotalPendapatanCard(
-                    totalPendapatan: totalAccumulated,
-                    percentageChange: 0,
-                    periodLabel:
-                        'Periode: ${DateFormat('dd MMM', 'id_ID').format(DateTime.parse(widget.startDate))} s/d ${DateFormat('dd MMM yyyy', 'id_ID').format(DateTime.parse(widget.endDate))}',
-                    totalTransaksi: totalTransaksiCount,
+                  decoration: BoxDecoration(
+                    color: kBg,
+                    boxShadow: searchShown
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    12,
+                    16,
+                    searchShown ? 4 : 12,
+                  ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 150,
+                        child: TotalPendapatanCard(
+                          totalPendapatan: totalAccumulated,
+                          percentageChange: 0,
+                          periodLabel:
+                              'Periode: ${DateFormat('dd MMM', 'id_ID').format(DateTime.parse(widget.startDate))} s/d ${DateFormat('dd MMM yyyy', 'id_ID').format(DateTime.parse(widget.endDate))}',
+                          totalTransaksi: totalTransaksiCount,
+                        ),
+                      ),
+                      if (searchShown) ...[
+                        const SizedBox(height: 18),
+                        PendapatanIncomeSearchField(
+                          controller: _searchController,
+                          onChanged: (value) {
+                            setState(() => _searchQuery = value);
+                          },
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
             ),
-            if (allTransactions.isNotEmpty && _searchOpen)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: PendapatanIncomeSearchField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      setState(() => _searchQuery = value);
-                    },
-                  ),
-                ),
-              ),
 
             if (provider.isLoading && allTransactions.isEmpty)
               const ReportTransactionSliverSkeleton()
@@ -325,6 +346,7 @@ class _LaporanPendapatanDetailScreenState
     if (query.isEmpty) return list;
     return list.where((tx) {
       return tx.pelangganNama.toLowerCase().contains(query) ||
+          tx.pelangganKode.toLowerCase().contains(query) ||
           tx.transactionId.toLowerCase().contains(query) ||
           tx.metodeNama.toLowerCase().contains(query);
     }).toList();

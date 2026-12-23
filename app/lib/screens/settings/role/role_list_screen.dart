@@ -20,7 +20,7 @@ const List<MapEntry<String, String>> _roleModules = [
   MapEntry('pelanggan', 'Pelanggan'),
   MapEntry('pengeluaran', 'Pengeluaran'),
   MapEntry('layanan_&_konfigurasi', 'Layanan'),
-  MapEntry('pegawai', 'Pegawai'),
+  MapEntry('pegawai', 'Karyawan'),
   MapEntry('laporan', 'Laporan'),
 ];
 
@@ -488,7 +488,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
           style: TextStyle(fontWeight: AppFont.w700),
         ),
         content: Text(
-          "Apakah Anda yakin ingin menghapus role '$name'? Role yang masih digunakan oleh pegawai tidak dapat dihapus.",
+          "Apakah Anda yakin ingin menghapus role '$name'? Role yang masih digunakan oleh karyawan tidak dapat dihapus.",
         ),
         actions: [
           TextButton(
@@ -518,7 +518,7 @@ class _RoleListScreenState extends State<RoleListScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppPalette.primary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

@@ -312,7 +312,7 @@ class _PermissionPageContentState extends State<_PermissionPageContent> {
                               ? _handleDisconnect
                               : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
+                            backgroundColor: AppPalette.primary,
                             disabledBackgroundColor: Colors.grey,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(

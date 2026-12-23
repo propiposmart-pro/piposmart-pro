@@ -32,20 +32,21 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	actorType := c.MustGet("actor_type").(string)
 
 	var req struct {
-		PelangganID        string  `json:"pelanggan_id" binding:"required"`
-		ParfumID           *string `json:"parfum_id"`
-		RakID              *string `json:"rak_id"`
-		DiskonID           *string `json:"diskon_id"`
-		MetodePembayaranID string  `json:"metode_pembayaran_id"`
-		StatusPembayaran   string  `json:"status_pembayaran"`
-		DPAmount           float64 `json:"dp_amount"`
-		RoundingMode       string  `json:"rounding_mode"` // "none", "ceil", "floor", "round"
-		Catatan            string  `json:"catatan"`
-		JemputAlamat       string  `json:"jemput_alamat"`
-		JemputBiaya        float64 `json:"jemput_biaya"`
-		AntarAlamat        string  `json:"antar_alamat"`
-		AntarBiaya         float64 `json:"antar_biaya"`
-		Details            []struct {
+		PelangganID            string  `json:"pelanggan_id" binding:"required"`
+		ParfumID               *string `json:"parfum_id"`
+		RakID                  *string `json:"rak_id"`
+		DiskonID               *string `json:"diskon_id"`
+		MetodePembayaranID     string  `json:"metode_pembayaran_id"`
+		MetodePembayaranSisaID string  `json:"metode_pembayaran_sisa_id"`
+		StatusPembayaran       string  `json:"status_pembayaran"`
+		DPAmount               float64 `json:"dp_amount"`
+		RoundingMode           string  `json:"rounding_mode"` // "none", "ceil", "floor", "round"
+		Catatan                string  `json:"catatan"`
+		JemputAlamat           string  `json:"jemput_alamat"`
+		JemputBiaya            float64 `json:"jemput_biaya"`
+		AntarAlamat            string  `json:"antar_alamat"`
+		AntarBiaya             float64 `json:"antar_biaya"`
+		Details                []struct {
 			ProductID string  `json:"product_id" binding:"required"`
 			Qty       float64 `json:"qty" binding:"required"`
 		} `json:"details" binding:"required"`
@@ -106,7 +107,7 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	}
 
 	// Mengirim RoundingMode ke Service untuk kalkulasi final
-	result, err := ctrl.svc.Create(trx, details, items, req.DPAmount, req.MetodePembayaranID, req.RoundingMode)
+	result, err := ctrl.svc.Create(trx, details, items, req.DPAmount, req.MetodePembayaranID, req.MetodePembayaranSisaID, req.RoundingMode)
 	if err != nil {
 		status := http.StatusInternalServerError
 		msg := "Gagal proses transaksi: " + err.Error()
@@ -454,4 +455,64 @@ func emptyIDToNil(id *string) *string {
 		return nil
 	}
 	return id
+}
+
+// UpdateTanggal mengubah tanggal transaksi. Izin: transaksi:update_tanggal
+// (default hanya owner; bisa diberikan lewat role).
+func (ctrl *TransaksiController) UpdateTanggal(c *gin.Context) {
+	outletID, _ := c.Get("outlet_id")
+	actorID := c.MustGet("actor_id").(string)
+	actorType := c.MustGet("actor_type").(string)
+
+	var req struct {
+		ID      string `json:"id" binding:"required"`
+		Tanggal string `json:"tanggal" binding:"required"` // YYYY-MM-DD
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")
+		return
+	}
+
+	if err := ctrl.svc.UpdateTanggal(req.ID, outletID.(string), req.Tanggal, actorID, actorType); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	// Semua laporan dan ekspor yang membaca tanggal transaksi ikut dibersihkan.
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("status:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern("pelanggan:*")
+	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
+	utils.JSONResponse(c, http.StatusOK, "Tanggal transaksi diperbarui", nil)
+}
+
+// HapusPesanan menyembunyikan pesanan (izin transaksi:delete, default owner).
+func (ctrl *TransaksiController) HapusPesanan(c *gin.Context) {
+	outletID, _ := c.Get("outlet_id")
+	actorID := c.MustGet("actor_id").(string)
+	actorType := c.MustGet("actor_type").(string)
+
+	var req struct {
+		ID     string `json:"id" binding:"required"`
+		Alasan string `json:"alasan" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")
+		return
+	}
+	if err := ctrl.svc.HapusPesanan(req.ID, outletID.(string), req.Alasan, actorID, actorType); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("status:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern("pelanggan:*")
+	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
+	utils.JSONResponse(c, http.StatusOK, "Pesanan dihapus", nil)
 }

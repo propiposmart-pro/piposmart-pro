@@ -554,7 +554,7 @@ class NotaTextBuilder {
 
     String infoLine(String label, String value) => isWhatsApp
         ? '${_pad(label, width: infoLabelWidth)}: $value'
-        : '${_pad(label, width: infoLabelWidth)}:$value';
+        : '${_pad(label, width: infoLabelWidth)} $value';
 
     final trxCode =
         snapshot['tr_id']?.toString() ??
@@ -773,7 +773,7 @@ class NotaTextBuilder {
       padChar: padChar,
     );
     final optionalItemDetail = _formatOptionalItems(
-      snapshot['optional_items'],
+      nota?.cnSettItemCuci == true ? snapshot['optional_items'] : null,
       lineWidth: _lineWidth(paperWidth),
       padChar: padChar,
     );
@@ -1129,7 +1129,7 @@ $wrappedFooter''';
               est = '';
             }
           }
-          final estLine = est.isEmpty ? '' : '\nEst. Selesai: $est';
+          final estLine = est.isEmpty ? '' : '\n${_pad('Est Selesai')} $est';
           return '$safeNameBlock\n${_justifyBetween(left, right, width: wrapWidth, minGap: 2, padChar: padChar)}$estLine';
         })
         // Baris kosong antar layanan supaya tiap item (nama + qty/harga)
@@ -1171,7 +1171,24 @@ $wrappedFooter''';
         final qty = item['qty'] ?? 1;
         final keterangan = item['keterangan']?.toString().trim() ?? '';
         final note = keterangan.isNotEmpty ? ' ($keterangan)' : '';
-        lines.add('$itemName $qty pcs$note');
+        final rightText = '$qty pcs';
+        final leftWidth = lineWidth - rightText.length - 1;
+        final leftLines = _wrapTextByWords(
+          '$itemName$note',
+          width: leftWidth > 4 ? leftWidth : lineWidth,
+        );
+        for (var i = 0; i < leftLines.length; i++) {
+          lines.add(
+            i == 0
+                ? _justifyBetween(
+                    leftLines[i],
+                    rightText,
+                    width: lineWidth,
+                    padChar: padChar,
+                  )
+                : leftLines[i],
+          );
+        }
       }
     });
 

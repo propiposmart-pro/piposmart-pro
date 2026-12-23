@@ -29,7 +29,7 @@ class HomeHeader extends StatelessWidget {
         : 'Juragan';
     final role = (auth.userRole?.trim().isNotEmpty ?? false)
         ? auth.userRole!.trim()
-        : (auth.isOwnerOrAdmin ? 'Owner' : 'Pegawai');
+        : (auth.isOwnerOrAdmin ? 'Owner' : 'Karyawan');
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),

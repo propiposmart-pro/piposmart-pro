@@ -7,6 +7,7 @@ class IncomeDetailTransaction {
   final double totalAkhir;
   final String statusPembayaranAkhir;
   final String pelangganNama;
+  final String pelangganKode;
   final String pelangganGender;
   final String customerId;
   final String metodeNama;
@@ -29,6 +30,7 @@ class IncomeDetailTransaction {
     required this.totalAkhir,
     required this.statusPembayaranAkhir,
     required this.pelangganNama,
+    this.pelangganKode = '',
     this.pelangganGender = '',
     required this.customerId,
     required this.metodeNama,
@@ -58,6 +60,7 @@ class IncomeDetailTransaction {
       statusPembayaranAkhir:
           json['status_pembayaran_akhir']?.toString() ?? 'Belum Lunas',
       pelangganNama: json['pelanggan_nama']?.toString() ?? 'Tanpa Nama',
+      pelangganKode: json['pelanggan_kode']?.toString() ?? '',
       pelangganGender: json['pelanggan_gender']?.toString() ?? '',
       customerId: json['customer_id']?.toString() ?? '',
       metodeNama: json['metode_nama']?.toString() ?? '',

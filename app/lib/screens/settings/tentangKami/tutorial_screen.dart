@@ -91,11 +91,11 @@ class _TutorialScreenState extends State<TutorialScreen>
       category: 'Outlet',
       duration: '5 menit',
       summary:
-          'Panduan mengubah profil outlet, layanan, harga, role pegawai, dan konfigurasi dasar operasional.',
+          'Panduan mengubah profil outlet, layanan, harga, role karyawan, dan konfigurasi dasar operasional.',
       lessons: [
         'Update profil dan lokasi outlet',
         'Kelola layanan, item cucian, parfum, dan diskon',
-        'Atur role pegawai sesuai tugas outlet',
+        'Atur role karyawan sesuai tugas outlet',
       ],
       youtubeId: null,
       accentColor: Color(0xFF23B26D),

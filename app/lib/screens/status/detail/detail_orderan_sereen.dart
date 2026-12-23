@@ -1,5 +1,6 @@
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/unit_label.dart';
 import 'package:piposmart_pro/data/models/transaction_model.dart';
 import 'package:piposmart_pro/providers/item_provider.dart';
@@ -64,6 +65,21 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     });
   }
 
+  String _cucianDiantarBlock(TransactionModel trx) {
+    final lines = <String>[];
+    for (final item in trx.items) {
+      final qty = item.qty % 1 == 0
+          ? item.qty.toInt().toString()
+          : item.qty.toStringAsFixed(2);
+      lines.add('- ${item.serviceName} $qty ${item.unit}');
+    }
+    final daftar = lines.isEmpty ? '- -' : lines.join('\n');
+    return 'Cucian yang akan diantar:\n'
+        '$daftar\n'
+        'Diantar ke : ${(trx.antarAlamat ?? '').trim().isEmpty ? '-' : trx.antarAlamat}\n\n'
+        '============================\n\n';
+  }
+
   void _onKirimNotif(TransactionModel trx, {String? statusLabel}) async {
     final phone = trx.customer?.phone;
     if (phone == null || phone.trim().isEmpty) return;
@@ -101,6 +117,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           '============================\n\n'
           'Kami senang bisa melayanimu. Sampai jumpa lagi ya! 😊💖';
     } else {
+      // Pesanan yang dijemput lalu diantar: tampilkan cucian yang akan diantar.
+      final pakaiAntar =
+          (trx.antarAlamat ?? '').trim().isNotEmpty || trx.antarBiaya > 0;
+      final antarBlock = pakaiAntar ? _cucianDiantarBlock(trx) : '';
       isiPesan =
           'Hai $nama, Pesananmu\n'
           'telah $notifiedStatus\n\n'
@@ -109,6 +129,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           'Alamat  : $alamat\n'
           'Kasir   : ${trx.kasirName ?? '-'}\n\n'
           '============================\n\n'
+          '$antarBlock'
           '$detailStruk';
     }
     final pesan = Uri.encodeComponent(isiPesan);
@@ -266,6 +287,31 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
             onThankYou: trx.orderStatus == 'Selesai'
                 ? () => _showKirimNotifDialog(trx, statusLabel: 'Selesai')
                 : null,
+            onUbahTanggal:
+                !widget.readOnly &&
+                    context.read<AuthProvider>().canAccess(
+                      'transaksi',
+                      'update_tanggal',
+                    )
+                ? () => _pickUbahTanggal(provider, trx)
+                : null,
+            onKirimNotifAntar:
+                !widget.readOnly &&
+                    trx.orderStatus == 'Siap Diambil' &&
+                    ((trx.antarAlamat ?? '').trim().isNotEmpty ||
+                        trx.antarBiaya > 0)
+                ? () => _showKirimNotifDialog(trx, statusLabel: 'Siap Diambil')
+                : null,
+            onHapus:
+                (trx.orderStatus == 'Diterima' ||
+                        trx.orderStatus == 'Diproses') &&
+                    !widget.readOnly &&
+                    context.read<AuthProvider>().canAccess(
+                      'transaksi',
+                      'delete',
+                    )
+                ? () => _showHapusDialog(provider, trx)
+                : null,
           ),
           body: _buildBody(provider, trx),
           bottomNavigationBar: _buildBottomNav(trx),
@@ -275,8 +321,6 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
   }
 
   Widget _buildBody(TransactionProvider provider, TransactionModel trx) {
-    final canCancel =
-        trx.orderStatus == 'Diterima' || trx.orderStatus == 'Diproses';
     final skipProses = context.watch<AppProvider>().outlet?.skipProses == 1;
     final auth = context.watch<AuthProvider>();
     final canUpdateStatus = auth.canAccess('transaksi', 'update_status');
@@ -326,9 +370,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         ],
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
-        if (canCancel &&
+        if (trx.orderStatus == 'Diterima' &&
             !widget.readOnly &&
-            context.watch<AuthProvider>().canAccess('transaksi', 'delete'))
+            auth.canAccess('transaksi', 'delete'))
           _BatalButton(onBatal: () => _showBatalDialog(provider, trx)),
         const SizedBox(height: 12),
       ],
@@ -536,6 +580,144 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     );
   }
 
+  void _showHapusDialog(TransactionProvider provider, TransactionModel trx) {
+    final alasanController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+        contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+        title: const Text(
+          'Hapus pesanan ini?',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: AppFont.w700,
+            fontSize: 15,
+            height: 1.25,
+          ),
+        ),
+        content: TextField(
+          controller: alasanController,
+          decoration: InputDecoration(
+            hintText: 'Tulis alasan menghapus pesanan',
+            hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          maxLines: 2,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('TUTUP'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _konfirmasiHapus(
+                      provider,
+                      trx,
+                      alasan: alasanController.text.trim(),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                  ),
+                  child: const Text(
+                    'YA',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickUbahTanggal(
+    TransactionProvider provider,
+    TransactionModel trx,
+  ) async {
+    final now = DateTime.now();
+    final current = trx.createdAt ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current.isAfter(now) ? now : current,
+      firstDate: DateTime(2020),
+      lastDate: now,
+      helpText: 'Ubah tanggal transaksi',
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: Color(0xFF243041),
+            onPrimary: Colors.white,
+            surface: Colors.white,
+            onSurface: Color(0xFF243041),
+          ),
+          dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
+          datePickerTheme: const DatePickerThemeData(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            headerBackgroundColor: Colors.white,
+            headerForegroundColor: Color(0xFF243041),
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text('Ubah tanggal transaksi?'),
+        content: Text(
+          'Tanggal transaksi akan diubah ke ${DateFormat('dd MMM yyyy', 'id_ID').format(picked)}. '
+          'Laporan dan ekspor yang memakai tanggal transaksi akan ikut berubah.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            child: const Text('Ubah', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final result = await provider.updateTransactionDate(
+      trx.id.toString(),
+      picked,
+    );
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      message: result['message'] ?? '',
+      isError: result['success'] != true,
+    );
+  }
+
   void _showBatalDialog(TransactionProvider provider, TransactionModel trx) {
     final alasanController = TextEditingController();
 
@@ -623,6 +805,20 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     );
   }
 
+  Future<void> _konfirmasiHapus(
+    TransactionProvider provider,
+    TransactionModel trx, {
+    String alasan = '',
+  }) async {
+    final result = await provider.hapusPesanan(trx.id.toString(), alasan);
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      message: result['message'] ?? '',
+      isError: result['success'] != true,
+    );
+  }
+
   String? _getNextStatus(String current) {
     final skipProses = context.read<AppProvider>().outlet?.skipProses == 1;
     final flow = skipProses
@@ -648,7 +844,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
 // ─── Helper Classes ──────────────────────────────────────────────────────────
 
-enum _DetailMenuAction { summary, thankYou }
+enum _DetailMenuAction { summary, thankYou, ubahTanggal, kirimAntar, hapus }
 
 class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TransactionModel trx;
@@ -656,7 +852,24 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Diisi hanya saat pesanan Selesai; menu "Kirim Ucapan Terima Kasih" muncul
   /// bila ada callback ini.
   final VoidCallback? onThankYou;
-  const _DetailAppBar({required this.trx, this.onThankYou});
+
+  /// Diisi hanya bila pesanan boleh dibatalkan dan akun punya izin "Batal"
+  /// (transaksi:delete). Menu "Hapus Pesanan" muncul bila callback ini ada.
+  final VoidCallback? onHapus;
+
+  /// Menu "Ubah Tanggal Transaksi" (izin transaksi:update_tanggal).
+  final VoidCallback? onUbahTanggal;
+
+  /// Diisi hanya saat pesanan Siap Diambil dan memakai layanan antar; menu
+  /// "Kirim Notifikasi Layanan Antar" muncul bila callback ini ada.
+  final VoidCallback? onKirimNotifAntar;
+  const _DetailAppBar({
+    required this.trx,
+    this.onThankYou,
+    this.onHapus,
+    this.onUbahTanggal,
+    this.onKirimNotifAntar,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(80);
@@ -664,21 +877,23 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   PopupMenuItem<_DetailMenuAction> _menuItem(
     _DetailMenuAction value,
     IconData icon,
-    String label,
-  ) {
+    String label, {
+    Color color = AppColors.primary,
+    Color textColor = const Color(0xFF243041),
+  }) {
     return PopupMenuItem<_DetailMenuAction>(
       value: value,
       height: 46,
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.primary),
+          Icon(icon, size: 18, color: color),
           const SizedBox(width: 12),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: AppFont.w600,
-              color: Color(0xFF243041),
+              color: textColor,
             ),
           ),
         ],
@@ -807,6 +1022,15 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                     case _DetailMenuAction.thankYou:
                       onThankYou?.call();
                       break;
+                    case _DetailMenuAction.ubahTanggal:
+                      onUbahTanggal?.call();
+                      break;
+                    case _DetailMenuAction.kirimAntar:
+                      onKirimNotifAntar?.call();
+                      break;
+                    case _DetailMenuAction.hapus:
+                      onHapus?.call();
+                      break;
                   }
                 },
                 itemBuilder: (context) => [
@@ -820,6 +1044,26 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                       _DetailMenuAction.thankYou,
                       Icons.favorite_rounded,
                       'Kirim Ucapan Terima Kasih',
+                    ),
+                  if (onUbahTanggal != null)
+                    _menuItem(
+                      _DetailMenuAction.ubahTanggal,
+                      Icons.event_rounded,
+                      'Ubah Tanggal Transaksi',
+                    ),
+                  if (onKirimNotifAntar != null)
+                    _menuItem(
+                      _DetailMenuAction.kirimAntar,
+                      Icons.delivery_dining_rounded,
+                      'Kirim Notifikasi Layanan Antar',
+                    ),
+                  if (onHapus != null)
+                    _menuItem(
+                      _DetailMenuAction.hapus,
+                      Icons.delete_outline_rounded,
+                      'Hapus Pesanan',
+                      color: AppPalette.danger,
+                      textColor: AppPalette.danger,
                     ),
                 ],
                 child: Container(

@@ -285,8 +285,8 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                 ],
               ];
             }
-            // Total harian hanya ditulis sekali per tanggal (baris pertama),
-            // baris metode berikutnya dikosongkan agar tidak dihitung dua kali.
+            // Baris pertama menampilkan total harian; baris metode berikutnya
+            // menampilkan nominalnya sendiri supaya kolom tidak kosong.
             return report.breakdown.indexed.map(
               (entry) => [
                 ReportExportBuilder.formatTableDate(formattedDate),
@@ -294,9 +294,9 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
                     ? '${entry.$2.nama} (info, tidak dihitung)'
                     : entry.$2.nama,
                 ReportExportBuilder.formatRupiah(entry.$2.nominal),
-                entry.$1 == 0
-                    ? ReportExportBuilder.formatRupiah(report.totalHarian)
-                    : '',
+                ReportExportBuilder.formatRupiah(
+                  entry.$1 == 0 ? report.totalHarian : entry.$2.nominal,
+                ),
               ],
             );
           }).toList(),

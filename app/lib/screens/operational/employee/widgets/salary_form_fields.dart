@@ -5,7 +5,7 @@ import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 
 /// Widget field untuk form Pengaturan Gaji — dipakai bersama di layar
-/// Penggajian dan form Tambah/Edit Pegawai agar tampilannya konsisten.
+/// Penggajian dan form Tambah/Edit Karyawan agar tampilannya konsisten.
 
 class SalaryFieldLabel extends StatelessWidget {
   final String text;

@@ -235,7 +235,9 @@ class NotaPreviewWidget extends StatelessWidget {
     }
 
     // ── Optional items (sinkron dengan nota_text_builder) ──
-    final optionalItems = snapshot['optional_items'];
+    final optionalItems = nota?.cnSettItemCuci == true
+        ? snapshot['optional_items']
+        : null;
     final hasOptionalItems = optionalItems is List && optionalItems.isNotEmpty;
 
     // Footer nota gambar memakai footer WhatsApp ("Terima Kasih"), BUKAN footer

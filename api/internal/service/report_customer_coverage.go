@@ -73,7 +73,7 @@ func (s *CustomerReportService) GetCustomerCoverage(outletID, start, end string)
 				SUM(t.tr_total) AS total_nilai,
 				DATE_FORMAT(MAX(t.tr_created), '%Y-%m-%d') AS last_periode
 			FROM ac_transaksi t
-			WHERE t.tr_outlet = ? AND t.tr_status_order <> 'Batal'
+			WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order <> 'Batal'
 				AND DATE(t.tr_created) BETWEEN ? AND ?
 			GROUP BY t.tr_pelanggan
 		) a ON a.pid = p.pl_id

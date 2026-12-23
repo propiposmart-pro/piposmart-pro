@@ -778,7 +778,9 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                 );
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppPalette.primary,
+            ),
             child: const Text(
               "HAPUS",
               style: TextStyle(color: Colors.white, fontSize: 14),

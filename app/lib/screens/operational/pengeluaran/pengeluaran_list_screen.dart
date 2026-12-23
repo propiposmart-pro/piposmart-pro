@@ -432,13 +432,14 @@ class _PengeluaranListScreenState extends State<PengeluaranListScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    // Baris 2: nama pengeluaran (satu baris) dan nominal.
+                    // Baris 2: nama pengeluaran (sampai 2 baris) dan nominal.
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Text(
                             e.nama,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 15,

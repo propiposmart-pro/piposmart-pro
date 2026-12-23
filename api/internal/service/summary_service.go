@@ -46,7 +46,7 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 	// Pemakaian deposit dikeluarkan karena uangnya sudah diterima saat top up.
 	s.db.Table("ac_dp_transaksi dp").
 		Joins("JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id").
-		Where("t.tr_outlet = ? AND t.tr_status_order != ? AND dp.dptr_tanggal_dp BETWEEN ? AND ? AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')", outletID, "Batal", startDB, endDB).
+		Where("t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != ? AND dp.dptr_tanggal_dp BETWEEN ? AND ? AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')", outletID, "Batal", startDB, endDB).
 		Select("COALESCE(SUM(dp.dptr_jumlah_dp), 0)").
 		Scan(&summary.PendapatanHariIni)
 	var topUpIncome float64
@@ -58,7 +58,7 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		Scan(&topUpIncome)
 	summary.PendapatanHariIni += topUpIncome
 	var yesterdayGross, yesterdayExpense float64
-	s.db.Table("ac_dp_transaksi dp").Joins("JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id").Where("t.tr_outlet = ? AND t.tr_status_order != ? AND dp.dptr_tanggal_dp BETWEEN ? AND ? AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')", outletID, "Batal", yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(dp.dptr_jumlah_dp), 0)").Scan(&yesterdayGross)
+	s.db.Table("ac_dp_transaksi dp").Joins("JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id").Where("t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != ? AND dp.dptr_tanggal_dp BETWEEN ? AND ? AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')", outletID, "Batal", yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(dp.dptr_jumlah_dp), 0)").Scan(&yesterdayGross)
 	s.db.Table("ac_customer_deposit_cash_events").Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(cdt_total_paid), 0)").Scan(&topUpIncome)
 	yesterdayGross += topUpIncome
 	s.db.Table("ac_pengeluaran").Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, yesterdayStart, yesterdayEnd).Select("COALESCE(SUM(pg_total), 0)").Scan(&yesterdayExpense)
@@ -66,13 +66,13 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 
 	// 2. PENJUALAN (Omzet Nota Hari Ini - Non Batal)
 	s.db.Table("ac_transaksi").
-		Where("tr_outlet = ? AND tr_created BETWEEN ? AND ? AND tr_status_order != ?", outletID, startDB, endDB, "Batal").
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_created BETWEEN ? AND ? AND tr_status_order != ?", outletID, startDB, endDB, "Batal").
 		Select("COALESCE(SUM(tr_total), 0)").
 		Scan(&summary.Penjualan)
 
 	// 3. TOTAL TRANSAKSI
 	s.db.Table("ac_transaksi").
-		Where("tr_outlet = ? AND tr_status_order != ? AND tr_created BETWEEN ? AND ?", outletID, "Batal", startDB, endDB).
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != ? AND tr_created BETWEEN ? AND ?", outletID, "Batal", startDB, endDB).
 		Count(&summary.TotalTransaksi)
 
 	// 4. PENGELUARAN
@@ -91,7 +91,7 @@ func (s *SummaryService) GetDashboardSummary(outletID string) (model.HomeSummary
 		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order = 'Batal'
 		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
 		  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')`,
 		outletID, startDB, endDB).Scan(&summary.Pembatalan)
@@ -135,7 +135,7 @@ func (s *SummaryService) GetAggregatedSummary(outletID string) (map[string]inter
 		var result []model.QueueDTO
 		baseQuery := s.db.Table("ac_transaksi t").
 			Joins("LEFT JOIN ac_detail_transaksi d ON d.dtr_transaksi = t.tr_id").
-			Where("t.tr_outlet = ?", outletID)
+			Where("t.tr_outlet = ? AND t.tr_hapus_at IS NULL", outletID)
 
 		switch key {
 		case "Pesanan Terlambat":

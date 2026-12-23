@@ -258,6 +258,24 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
                 }),
               ],
 
+              // Sisa deposit dibayar tunai: kalkulator untuk nominal sisa.
+              if (transactionProvider.selectedSisaPaymentMethod?.category
+                          .toLowerCase() ==
+                      'cash' &&
+                  !showCategoryList) ...[
+                const SizedBox(height: 16),
+                Divider(height: 1, color: Colors.grey.shade200),
+                const SizedBox(height: 16),
+                CashCalculatorWidget(
+                  key: ValueKey(
+                    'sisa-${transactionProvider.sisaAmount.round()}',
+                  ),
+                  grandTotal: transactionProvider.sisaAmount,
+                  onCashChanged: (amount) =>
+                      transactionProvider.setCashReceivedSisa(amount),
+                ),
+              ],
+
               // Cash calculator — hanya tampil jika Cash dipilih
               // dan TIDAK sedang tampil category list
               if (isCashSelected && !showCategoryList) ...[

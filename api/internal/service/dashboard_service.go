@@ -24,7 +24,7 @@ func (s *DashboardService) GetSummary(outletID string) (map[string]interface{}, 
 
 	// 1. Hitung penjualan/omzet berdasarkan nilai order yang dibuat hari ini.
 	s.db.Table("ac_transaksi").
-		Where("tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created >= ?", outletID, startOfDay).
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created >= ?", outletID, startOfDay).
 		Select("COALESCE(SUM(tr_total), 0)").Scan(&totalOmzet)
 
 	// 2. Hitung Pengeluaran Hari Ini
@@ -34,7 +34,7 @@ func (s *DashboardService) GetSummary(outletID string) (map[string]interface{}, 
 
 	// 3. Hitung Jumlah Order Masuk Hari Ini
 	s.db.Model(&model.Transaksi{}).
-		Where("tr_outlet = ? AND tr_created >= ?", outletID, startOfDay).
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_created >= ?", outletID, startOfDay).
 		Count(&totalOrder)
 
 	// 4. Pelanggan Baru Hari Ini
@@ -56,7 +56,7 @@ func (s *DashboardService) GetSummary(outletID string) (map[string]interface{}, 
 
 		var dailyOmzet, dailyExp float64
 		s.db.Table("ac_transaksi").
-			Where("tr_outlet = ? AND tr_status_order != 'Batal' AND DATE(tr_created) = ?", outletID, dateStr).
+			Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND DATE(tr_created) = ?", outletID, dateStr).
 			Select("COALESCE(SUM(tr_total), 0)").Scan(&dailyOmzet)
 
 		s.db.Model(&model.Pengeluaran{}).

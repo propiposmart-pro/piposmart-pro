@@ -47,8 +47,8 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
     CustomToast.show(
       context,
       message: res['success'] == true
-          ? (res['message'] ?? 'Status pegawai berhasil diperbarui')
-          : (res['message'] ?? 'Gagal memperbarui status pegawai'),
+          ? (res['message'] ?? 'Status karyawan berhasil diperbarui')
+          : (res['message'] ?? 'Gagal memperbarui status karyawan'),
       isError: res['success'] != true,
     );
   }
@@ -80,7 +80,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Detail pegawai',
+          'Detail karyawan',
           style: TextStyle(
             color: AppPalette.ink,
             fontWeight: AppFont.w800,
@@ -101,7 +101,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
           _sectionCard(child: _statusRow(isActive, loginLabel)),
           const SizedBox(height: 16),
           _panel(
-            title: 'Informasi pegawai',
+            title: 'Informasi karyawan',
             children: [
               _infoRow(
                 Icons.email_outlined,
@@ -683,7 +683,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
       context,
       message:
           res['message'] ??
-          (ok ? 'Pegawai dihapus' : 'Gagal menghapus pegawai'),
+          (ok ? 'Karyawan dihapus' : 'Gagal menghapus karyawan'),
       isError: !ok,
     );
     // Tutup layar HANYA bila hapus berhasil.
@@ -699,7 +699,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Paksa Logout?'),
         content: Text(
-          'Pegawai "${widget.emp.nama}" akan dikeluarkan dari semua sesi aktif.',
+          'Karyawan "${widget.emp.nama}" akan dikeluarkan dari semua sesi aktif.',
         ),
         actions: [
           TextButton(
@@ -732,7 +732,7 @@ class _EmployeeDetailScreenState extends State<EmployeeDetailScreen> {
       context,
       message:
           res['message'] ??
-          (ok ? 'Sesi pegawai diakhiri' : 'Gagal memaksa logout'),
+          (ok ? 'Sesi karyawan diakhiri' : 'Gagal memaksa logout karyawan'),
       isError: !ok,
     );
   }

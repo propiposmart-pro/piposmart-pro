@@ -63,7 +63,9 @@ class ThermalReceiptPrintWidget extends StatelessWidget {
     final showRounding = nota?.cnSettRounding ?? true;
 
     final details = snapshot['details'] as List? ?? [];
-    final optionalItems = snapshot['optional_items'];
+    final optionalItems = nota?.cnSettItemCuci == true
+        ? snapshot['optional_items']
+        : null;
     final hasOptionalItems = optionalItems is List && optionalItems.isNotEmpty;
 
     final grandTotal = _toDouble(

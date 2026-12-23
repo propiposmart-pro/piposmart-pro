@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -356,7 +357,7 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 	err := s.db.Raw(`
 		SELECT t.tr_id
 		FROM ac_transaksi t
-		WHERE t.tr_outlet = ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 		ORDER BY t.tr_created DESC
 		LIMIT ? OFFSET ?`, outletID, limit, offset).Scan(&ids).Error
 	if err != nil {
@@ -368,7 +369,7 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 	return s.getByIDs(ids, outletID)
 }
 
-func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, roundingMode string) (model.Transaksi, error) {
+func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, metodeSisaID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		// Transaksi operasional tetap diizinkan saat trial/paket berakhir.
@@ -491,6 +492,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 
 		// Deposit is a virtual payment method. Consume it under the same DB
 		// transaction as the order so a balance can never be spent twice.
+		depositUsed := 0.0
 		if metodeBayarID == "DEPOSIT_RUPIAH" || metodeBayarID == "DEPOSIT_KG" {
 			if input.StatusPembayaran != "Lunas" {
 				return fmt.Errorf("deposit hanya dapat digunakan untuk pelunasan penuh")
@@ -520,6 +522,7 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 
 			depositType := "RUPIAH"
 			consumed := input.Total
+			sisaMetodeID := strings.TrimSpace(metodeSisaID)
 			if metodeBayarID == "DEPOSIT_KG" {
 				if !isKiloTransaction {
 					return fmt.Errorf("deposit Kg hanya dapat digunakan untuk transaksi kiloan tanpa biaya antar/jemput")
@@ -537,14 +540,25 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 					return err
 				}
 			} else {
+				// Saldo boleh kurang: pemakaian diambil sebesar saldo yang ada,
+				// dan sisanya wajib dibayar dengan metode lain (baris terpisah).
+				used := input.Total
 				if account.BalanceRupiah < input.Total {
-					if isKiloTransaction {
-						return fmt.Errorf("saldo deposit kiloan tidak mencukupi")
+					if account.BalanceRupiah <= 0 {
+						return fmt.Errorf("saldo deposit tidak tersedia")
 					}
-					return fmt.Errorf("saldo deposit tidak mencukupi")
+					if sisaMetodeID == "" {
+						return fmt.Errorf("saldo deposit kurang Rp %.0f, pilih metode pembayaran untuk sisanya", input.Total-account.BalanceRupiah)
+					}
+					if sisaMetodeID == "DEPOSIT_RUPIAH" || sisaMetodeID == "DEPOSIT_KG" {
+						return fmt.Errorf("sisa tagihan tidak boleh dibayar dengan deposit")
+					}
+					used = account.BalanceRupiah
 				}
+				consumed = used
+				depositUsed = used
 				before := account.BalanceRupiah
-				account.BalanceRupiah -= input.Total
+				account.BalanceRupiah -= used
 				if err := tx.Create(&model.CustomerDepositLedger{ID: uuid.New().String(), AccountID: account.ID, CustomerID: input.PelangganID, OutletID: input.OutletID, EntryType: "USAGE", DepositType: depositType, Amount: consumed, BalanceBefore: before, BalanceAfter: account.BalanceRupiah, ReferenceID: input.ID, Note: "Pemakaian deposit untuk transaksi", CreatedBy: *input.UserUpdate}).Error; err != nil {
 					return err
 				}
@@ -594,12 +608,31 @@ func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.De
 			if input.StatusPembayaran == "Lunas" && bayar > input.Total {
 				bayar = input.Total
 			}
-			dpRec := model.DPTransaksi{
-				ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: metodeBayarID,
-				TanggalDP: now, JumlahDP: bayar, JumlahSisa: transactionMoney(input.Total - bayar), UserUpdate: *input.UserUpdate,
-			}
-			if err := tx.Create(&dpRec).Error; err != nil {
-				return err
+			if depositUsed > 0 && depositUsed < bayar {
+				// Pemakaian deposit dan sisa dicatat sebagai dua pembayaran terpisah.
+				sisa := transactionMoney(bayar - depositUsed)
+				depositRec := model.DPTransaksi{
+					ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: metodeBayarID,
+					TanggalDP: now, JumlahDP: depositUsed, JumlahSisa: transactionMoney(input.Total - depositUsed), UserUpdate: *input.UserUpdate,
+				}
+				if err := tx.Create(&depositRec).Error; err != nil {
+					return err
+				}
+				sisaRec := model.DPTransaksi{
+					ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: strings.TrimSpace(metodeSisaID),
+					TanggalDP: now, JumlahDP: sisa, JumlahSisa: transactionMoney(input.Total - bayar), UserUpdate: *input.UserUpdate,
+				}
+				if err := tx.Create(&sisaRec).Error; err != nil {
+					return err
+				}
+			} else {
+				dpRec := model.DPTransaksi{
+					ID: utils.GenDPTrxID(tx, input.ID), TransaksiID: input.ID, MetodePembayaranID: metodeBayarID,
+					TanggalDP: now, JumlahDP: bayar, JumlahSisa: transactionMoney(input.Total - bayar), UserUpdate: *input.UserUpdate,
+				}
+				if err := tx.Create(&dpRec).Error; err != nil {
+					return err
+				}
 			}
 
 			if bayar > 0 {
@@ -939,6 +972,10 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 			}
 			if TerminalStatus[trx.StatusOrder] {
 				continue
+			}
+			// Pembatalan hanya boleh saat pesanan masih di antrian (Diterima).
+			if status == "Batal" && trx.StatusOrder != "Diterima" {
+				return fmt.Errorf("Pesanan %s sudah %s, tidak bisa dibatalkan. Pembatalan hanya bisa saat status Diterima", id, trx.StatusOrder)
 			}
 			// Pesanan hanya boleh Selesai setelah lunas.
 			if status == "Selesai" && trx.StatusPembayaran != "Lunas" {
@@ -1388,4 +1425,98 @@ func validateRakOutlet(tx *gorm.DB, rakID string, outletID string) error {
 		return errors.New("rak tidak ditemukan di outlet ini")
 	}
 	return nil
+}
+
+// UpdateTanggal mengubah tanggal transaksi (dipakai laporan). Jam dan menit
+// tetap seperti semula; tanggal baru tidak boleh di masa depan.
+// HapusPesanan menyembunyikan pesanan dari daftar. Hanya pesanan yang belum
+// Selesai/Batal yang bisa dihapus, supaya uang yang sudah masuk selalu lewat
+// pengembalian dana. Status, pengembalian dana, jejak, dan log ditulis dalam
+// satu transaksi database.
+func (s *TransaksiService) HapusPesanan(trxID, outletID, alasan, actorID, actorType string) error {
+	alasan = strings.TrimSpace(alasan)
+	if utf8.RuneCountInString(alasan) < 5 {
+		return fmt.Errorf("alasan hapus minimal 5 karakter")
+	}
+
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		var trx model.Transaksi
+		if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), trxID, outletID).First(&trx).Error; err != nil {
+			return fmt.Errorf("pesanan tidak ditemukan")
+		}
+		if TerminalStatus[trx.StatusOrder] {
+			return fmt.Errorf("pesanan berstatus %s tidak bisa dihapus", trx.StatusOrder)
+		}
+
+		// Hapus total: data pesanan dan turunannya dihilangkan tanpa pengembalian dana
+		// dan tanpa catatan pengeluaran.
+		for _, part := range []struct {
+			model  interface{}
+			column string
+		}{
+			{&model.LogTransaksi{}, "lr_transaksi"},
+			{&model.ItemTransaksi{}, "itr_transaksi"},
+			{&model.DetailTransaksi{}, "dtr_transaksi"},
+			{&model.DPTransaksi{}, "dptr_transaksi"},
+		} {
+			if err := tx.Where(part.column+" = ?", trxID).Delete(part.model).Error; err != nil {
+				return err
+			}
+		}
+		result := tx.Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).Delete(&model.Transaksi{})
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			return fmt.Errorf("pesanan tidak ditemukan")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	s.invalidateCache(outletID)
+	return nil
+}
+
+func (s *TransaksiService) UpdateTanggal(trxID, outletID, tanggal, actorID, actorType string) error {
+	day, err := time.ParseInLocation("2006-01-02", tanggal, time.Local)
+	if err != nil {
+		return fmt.Errorf("format tanggal harus YYYY-MM-DD")
+	}
+
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var trx model.Transaksi
+		if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), trxID, outletID).First(&trx).Error; err != nil {
+			return fmt.Errorf("transaksi tidak ditemukan")
+		}
+
+		orig := trx.CreatedAt.In(time.Local)
+		newTime := time.Date(day.Year(), day.Month(), day.Day(),
+			orig.Hour(), orig.Minute(), orig.Second(), orig.Nanosecond(), time.Local)
+		if newTime.After(time.Now()) {
+			return fmt.Errorf("tanggal transaksi tidak boleh di masa depan")
+		}
+
+		// UpdateColumns agar tr_lastupdate tidak ikut berubah: laporan selesai dan
+		// batal memakai kolom itu sebagai tanggal kejadian.
+		res := tx.Model(&model.Transaksi{}).
+			Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).
+			UpdateColumns(map[string]interface{}{
+				"tr_created":         newTime,
+				"tr_userupdate":      actorID,
+				"tr_userupdate_type": actorType,
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return fmt.Errorf("tanggal transaksi tidak tersimpan")
+		}
+
+		oldVal := orig.Format("02 Jan 2006 15:04")
+		newVal := newTime.Format("02 Jan 2006 15:04")
+		s.createLog(tx, trxID, "header", "tanggal_transaksi", &oldVal, &newVal, actorID, actorType)
+		return nil
+	})
 }

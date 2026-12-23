@@ -54,7 +54,7 @@ class TotalPendapatanCard extends StatelessWidget {
                 // Mepet pojok kanan bawah & sebagian terpotong tepi kartu,
                 // supaya tidak menimpa angka total.
                 right: -24,
-                bottom: -24,
+                bottom: 4,
                 child: IgnorePointer(
                   child: Opacity(
                     opacity: 0.1,

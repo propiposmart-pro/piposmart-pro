@@ -58,7 +58,8 @@ class RoleProvider extends ChangeNotifier {
   /// Di Transaksi, "delete" berarti membatalkan pesanan (transaksi tidak
   /// pernah dihapus), jadi labelnya "Batal".
   static String actionLabel(String key, {String? module}) {
-    if (module == 'transaksi' && key == 'delete') return 'Batal';
+    if (module == 'transaksi' && key == 'delete') return 'Hapus Pesanan';
+    if (module == 'transaksi' && key == 'update_tanggal') return 'Ubah Tanggal';
     return actionLabels[key] ?? key.replaceAll('_', ' ').trim();
   }
 

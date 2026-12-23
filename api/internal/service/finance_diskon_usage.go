@@ -48,7 +48,7 @@ func (s *FinanceService) GetDiskonUsageSummary(outletID, start, end string) (Dis
 	}
 
 	if err := s.db.Raw(`SELECT COUNT(*) FROM ac_transaksi t
-		WHERE t.tr_outlet = ? AND DATE(t.tr_created) BETWEEN ? AND ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND DATE(t.tr_created) BETWEEN ? AND ?
 			AND t.tr_status_order <> 'Batal'`, outletID, start, end).Scan(&res.TotalNota).Error; err != nil {
 		return res, err
 	}
@@ -66,7 +66,7 @@ func (s *FinanceService) GetDiskonUsageSummary(outletID, start, end string) (Dis
 		FROM ac_transaksi t
 		LEFT JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan
 		LEFT JOIN ac_diskon d ON d.dis_id = t.tr_diskon
-		WHERE t.tr_outlet = ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 			AND DATE(t.tr_created) BETWEEN ? AND ?
 			AND t.tr_status_order <> 'Batal'
 			AND t.tr_diskon IS NOT NULL AND t.tr_diskon <> ''

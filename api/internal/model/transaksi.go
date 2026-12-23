@@ -20,6 +20,10 @@ type Transaksi struct {
 	UpdatedAt        *time.Time `gorm:"column:tr_lastupdate;autoUpdateTime" json:"updated_at,omitempty"`
 	UserUpdate       *string    `gorm:"column:tr_userupdate;size:50" json:"user_update,omitempty"`
 	UserUpdateType   *string    `gorm:"column:tr_userupdate_type" json:"user_update_type,omitempty"`
+	// Jejak "Hapus Pesanan": pesanan disembunyikan dari daftar, datanya tetap ada.
+	HapusAt          *time.Time `gorm:"column:tr_hapus_at;index" json:"hapus_at,omitempty"`
+	HapusBy          *string    `gorm:"column:tr_hapus_by;size:50" json:"hapus_by,omitempty"`
+	HapusAlasan      *string    `gorm:"column:tr_hapus_alasan;type:text" json:"hapus_alasan,omitempty"`
 	JemputAlamat     *string    `gorm:"column:tr_jemput_alamat" json:"jemput_alamat,omitempty"`
 	JemputBiaya      *float64   `gorm:"column:tr_jemput_biaya" json:"jemput_biaya,omitempty"`
 	AntarAlamat      *string    `gorm:"column:tr_antar_alamat" json:"antar_alamat,omitempty"`

@@ -286,6 +286,8 @@ class _AnalisaOmsetScreenState extends State<AnalisaOmsetScreen> {
         for (var i = 0; i < _items.length; i++)
           _HistoryTile(
             item: _items[i],
+            allItems: _items,
+            index: i,
             maxValue: maxValue,
             showGrowth: i != _items.length - 1,
             selected: i == _selected,

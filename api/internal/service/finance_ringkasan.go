@@ -134,7 +134,7 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 
 	// Penjualan: nilai nota yang dibuat dalam periode.
 	s.db.Raw(`SELECT COALESCE(SUM(tr_total), 0) FROM ac_transaksi
-		WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?`,
+		WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?`,
 		outletID, start, end).Scan(&k.Penjualan)
 
 	// Pembayaran transaksi dalam periode, dikelompokkan seperti laporan
@@ -157,7 +157,7 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 				   AND dp2.dptr_tanggal_dp < dp.dptr_tanggal_dp) AS payment_index
 			FROM ac_dp_transaksi dp
 			JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-			WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+			WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 			  AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 			  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods+`
 		) p`, outletID, start, end).Scan(&pay)
@@ -192,7 +192,7 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 				          WHERE dp.dptr_transaksi = t.tr_id
 				            AND dp.dptr_metode_pembayaran IN `+depositMethods+`), 0) AS deposit_paid
 			FROM ac_transaksi t
-			WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+			WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 			  AND t.tr_created BETWEEN ? AND ?
 		) x`, outletID, start, end).Scan(&piutang)
 	k.PiutangBelumLunas, k.PiutangTagihan, k.PiutangDeposit = piutang.BelumLunas, piutang.Tagihan, piutang.Deposit
@@ -206,7 +206,7 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order = 'Batal'
 		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
 		  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods,
 		outletID, start, end).Scan(&k.Pembatalan)
@@ -230,7 +230,7 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 				(SELECT COUNT(*) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id AND dp.dptr_metode_pembayaran = 'DEPOSIT_KG') AS deposit_kg,
 				(SELECT COUNT(*) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id AND dp.dptr_metode_pembayaran = 'DEPOSIT_RUPIAH') AS deposit_rp
 			FROM ac_transaksi t
-			WHERE t.tr_outlet = ? AND t.tr_created BETWEEN ? AND ?
+			WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_created BETWEEN ? AND ?
 		) x`, outletID, start, end).Scan(&counts)
 	topUpCount := t.TopUpDeposit
 	t = counts
@@ -251,7 +251,7 @@ func (s *FinanceService) GetRingkasan(outletID, startDate, endDate string) (Ring
 				 WHERE t2.tr_outlet = t.tr_outlet AND t2.tr_pelanggan = t.tr_pelanggan
 				   AND t2.tr_status_order != 'Batal') AS first_trx
 			FROM ac_transaksi t
-			WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+			WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 			  AND t.tr_created BETWEEN ? AND ?
 			  AND t.tr_pelanggan IS NOT NULL AND t.tr_pelanggan != ''
 			GROUP BY t.tr_pelanggan, t.tr_outlet

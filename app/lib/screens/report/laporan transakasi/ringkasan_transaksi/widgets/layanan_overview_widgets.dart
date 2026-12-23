@@ -252,6 +252,8 @@ class LayananSummaryCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           rows[i].$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppPalette.muted,
@@ -259,12 +261,21 @@ class LayananSummaryCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(
-                        rows[i].$2,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: AppFont.w800,
-                          color: rows[i].$4,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            rows[i].$2,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: AppFont.w800,
+                              color: rows[i].$4,
+                            ),
+                          ),
                         ),
                       ),
                     ],
