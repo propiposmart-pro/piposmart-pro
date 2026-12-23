@@ -462,6 +462,22 @@ class _MembershipScreenState extends State<MembershipScreen> {
         backgroundColor: const Color(0xFFF6F7F9),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Riwayat',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => _MembershipHistoryScreen(
+                  history: sub.history,
+                  dateFmt: _dateFmt,
+                  planName: (code) => _planName(plans, code),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       bottomNavigationBar: plans.isEmpty || selected == null
           ? null
@@ -617,14 +633,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     label: const Text('Pulihkan pembelian'),
                   ),
                 ),
-            ],
-            if (sub.history.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _HistorySection(
-                history: sub.history,
-                dateFmt: _dateFmt,
-                planName: (code) => _planName(plans, code),
-              ),
             ],
           ],
         ),

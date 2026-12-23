@@ -320,54 +320,130 @@ class _OpenOrderCard extends StatelessWidget {
   }
 }
 
-class _HistorySection extends StatelessWidget {
+/// Halaman riwayat pembelian membership, dibuka dari ikon di app bar.
+class _MembershipHistoryScreen extends StatelessWidget {
   final List<SubscriptionPurchaseRecord> history;
   final DateFormat dateFmt;
   final String Function(String code) planName;
 
-  const _HistorySection({
+  const _MembershipHistoryScreen({
     required this.history,
     required this.dateFmt,
     required this.planName,
   });
 
+  static String _channel(String store) {
+    final s = store.toUpperCase();
+    if (s.startsWith('APP_STORE')) return 'App Store';
+    if (s.startsWith('PLAY')) return 'Google Play';
+    if (s.startsWith('TEST')) return 'Uji coba';
+    return switch (s) {
+      'WALLET' => 'Saldo',
+      'DUITKU' => 'Duitku',
+      'MANUAL' => 'Transfer bank',
+      'ADMIN' => 'Dari admin',
+      'TRIAL' => 'Trial',
+      _ => store,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kLine),
-      ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          shape: const Border(),
-          title: Text(
-            'Riwayat pembelian (${history.length})',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: AppFont.w700,
-              color: AppPalette.ink,
-            ),
-          ),
-          children: history
-              .map(
-                (h) => ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.receipt_long_rounded, color: _kRed),
-                  title: Text(
-                    '${planName(h.planCode)} • ${h.durationMonths} bulan',
-                  ),
-                  subtitle: Text(
-                    '${h.periodStart == null ? '-' : dateFmt.format(h.periodStart!)}'
-                    ' – ${h.periodEnd == null ? '-' : dateFmt.format(h.periodEnd!)}',
-                  ),
-                ),
-              )
-              .toList(),
+    String fmt(DateTime? d) => d == null ? '-' : dateFmt.format(d);
+    return Scaffold(
+      backgroundColor: const Color(0xFFF6F7F9),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left_rounded, size: 30),
+          onPressed: () => Navigator.maybePop(context),
         ),
+        title: const Text('Riwayat Membership'),
+        backgroundColor: const Color(0xFFF6F7F9),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
       ),
+      body: history.isEmpty
+          ? const Center(
+              child: Text(
+                'Belum ada pembelian.',
+                style: TextStyle(color: _kMuted),
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: history.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (_, i) {
+                final h = history[i];
+                return Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _kLine),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: _kRed.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.workspace_premium_rounded,
+                          color: _kRed,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${planName(h.planCode)} · ${h.durationMonths} bulan',
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: AppFont.w800,
+                                color: _kInk,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${fmt(h.periodStart)} – ${fmt(h.periodEnd)}',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: _kMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F4F6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          _channel(h.store),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: AppFont.w700,
+                            color: _kInk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
     );
   }
 }
