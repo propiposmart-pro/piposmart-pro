@@ -20,7 +20,7 @@ import 'package:intl/intl.dart';
 class PaymentMethodModal extends StatelessWidget {
   final Function(String category)? onCategorySelected;
 
-  // ✅ Tambah callback untuk reset category dari luar
+  // Reset category dari luar setelah metode dipilih.
   final VoidCallback? onCategoryReset;
   final VoidCallback? onManageMethods;
 
@@ -30,6 +30,11 @@ class PaymentMethodModal extends StatelessWidget {
     this.onCategoryReset,
     this.onManageMethods,
   });
+
+  static const _ink = Color(0xFF1F2937);
+  static const _line = Color(0xFFE5E7EB);
+  static const _muted = Color(0xFF9CA3AF);
+  static const _fill = Color(0xFFF3F4F6);
 
   Future<void> _openAddMethodForm(BuildContext context) async {
     await showDialog(context: context, builder: (_) => const ModalAddPayment());
@@ -55,6 +60,36 @@ class PaymentMethodModal extends StatelessWidget {
     ]);
   }
 
+  String _formatRupiah(double amount) {
+    return NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp',
+      decimalDigits: 0,
+    ).format(amount);
+  }
+
+  void _selectDeposit(
+    BuildContext context,
+    TransactionProvider tp, {
+    required String id,
+    required String title,
+    required String detail,
+  }) {
+    tp.setPaymentMethod(
+      PaymentMethod(
+        id: id,
+        outletId: '',
+        name: title,
+        description: detail,
+        category: 'Deposit',
+        status: 1,
+      ),
+    );
+    tp.setCashReceived(0);
+    onCategoryReset?.call();
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -62,18 +97,14 @@ class PaymentMethodModal extends StatelessWidget {
         maxHeight: MediaQuery.of(context).size.height * 0.9,
       ),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
+        color: Color(0xFFF7F7F9),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildHandleBar(),
           _buildHeader(context),
-          const Divider(height: 1),
           Flexible(
             child: Consumer2<PaymentMethodProvider, TransactionProvider>(
               builder: (context, paymentProvider, transactionProvider, child) {
@@ -123,81 +154,61 @@ class PaymentMethodModal extends StatelessWidget {
                 final categories = groupedMethods.keys.toList();
 
                 if (categories.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.payment_outlined,
-                            size: 64,
-                            color: Colors.grey.shade400,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Tidak ada metode pembayaran tersedia',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 14,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          if (!isPaymentFeatureActive)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 16),
-                              child: Text(
-                                'Fitur metode pembayaran nonaktif. Transaksi hanya memakai Cash.',
-                                style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontSize: 13,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          if (context.read<AuthProvider>().actorType == 'user')
-                            OutlinedButton.icon(
-                              onPressed: () => _openAddMethodForm(context),
-                              icon: const Icon(Icons.add_rounded, size: 18),
-                              label: const Text('Tambah Metode'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppPalette.primary,
-                                side: const BorderSide(
-                                  color: AppPalette.primaryBorder,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                        ],
+                  return _buildEmpty(context, isPaymentFeatureActive);
+                }
+
+                final rows = <Widget>[];
+                for (final category in categories) {
+                  final methods = groupedMethods[category]!;
+                  final lower = category.toLowerCase();
+                  if (lower == 'deposit') {
+                    rows.addAll(_depositRows(context, transactionProvider));
+                  } else if (lower == 'qris' && methods.length > 1) {
+                    rows.addAll(
+                      _qrisRows(context, methods, transactionProvider),
+                    );
+                  } else {
+                    rows.add(
+                      _categoryRow(
+                        context,
+                        category,
+                        methods,
+                        transactionProvider,
                       ),
-                    ),
-                  );
+                    );
+                  }
                 }
 
                 return Stack(
                   children: [
-                    ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-                      itemCount: categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final category = categories[index];
-                        final methods = groupedMethods[category]!;
-                        return _buildCategoryTile(
-                          context,
-                          category,
-                          methods,
-                          transactionProvider,
-                        );
-                      },
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'PILIH CARA BAYAR',
+                            style: TextStyle(
+                              fontSize: 11,
+                              letterSpacing: 0.8,
+                              fontWeight: AppFont.w700,
+                              color: _muted,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: _line),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(22),
+                              child: Column(children: _joinRows(rows)),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     if (depositProvider.loading)
                       const Positioned(
@@ -221,417 +232,324 @@ class PaymentMethodModal extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryTile(
-    BuildContext context,
-    String category,
-    List<PaymentMethod> methods,
-    TransactionProvider transactionProvider,
-  ) {
-    final selected = transactionProvider.selectedPaymentMethod;
-    final isSelected = selected?.category == category;
-
-    if (category.toLowerCase() == 'qris' && methods.length > 1) {
-      return _buildQrisChoices(context, methods, selected, transactionProvider);
-    }
-
-    if (category.toLowerCase() == 'deposit') {
-      return _buildDepositChoices(context, transactionProvider);
-    }
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          FocusScope.of(context).unfocus();
-          if (methods.length == 1) {
-            // ✅ Single method (Cash, QRIS): set method, reset category, tutup modal
-            transactionProvider.setPaymentMethod(methods.first);
-            // Reset cash jika bukan cash
-            if (methods.first.category.toLowerCase() != 'cash') {
-              transactionProvider.setCashReceived(0);
-            }
-            // ✅ Trigger reset _selectedCategory di PaymentMethodSection
-            onCategoryReset?.call();
-            Navigator.pop(context);
-          } else {
-            // Multi method (Transfer, E-Wallet): hanya pilih kategori, jangan set method
-            transactionProvider.clearPaymentMethod();
-            transactionProvider.setCashReceived(0);
-            Navigator.pop(context);
-            if (onCategorySelected != null) {
-              onCategorySelected!(category);
-            }
-          }
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isSelected ? AppPalette.primarySoft : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? AppPalette.primary : const Color(0xFFEDEEF2),
-              width: isSelected ? 1.5 : 1,
+  Widget _buildEmpty(BuildContext context, bool isPaymentFeatureActive) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: _fill,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(Icons.payment_rounded, color: _muted),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Tidak ada metode pembayaran',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: AppFont.w700,
+              color: _ink,
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              children: [
-                _buildLeadingIcon(category, isSelected, selected),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _getDisplayName(category),
-                        style: const TextStyle(
-                          fontWeight: AppFont.w600,
-                          fontSize: 15,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      if (isSelected && selected != null)
-                        _buildSelectedSubtitle(selected)
-                      else
-                        Text(
-                          _getCategorySubtitle(category, methods.length),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                    ],
-                  ),
+          const SizedBox(height: 6),
+          Text(
+            isPaymentFeatureActive
+                ? 'Tambahkan metode pembayaran untuk outlet ini.'
+                : 'Fitur metode pembayaran nonaktif. Transaksi hanya memakai Cash.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: _muted),
+          ),
+          if (context.read<AuthProvider>().actorType == 'user') ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: () => _openAddMethodForm(context),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Tambah Metode'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppPalette.primary,
+                side: const BorderSide(color: AppPalette.primaryBorder),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
                 ),
-                const SizedBox(width: 8),
-                if (methods.length > 1)
-                  Icon(
-                    Icons.chevron_right,
-                    color: Colors.grey.shade400,
-                    size: 20,
-                  )
-                else if (isSelected)
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppPalette.primary, width: 2),
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: AppPalette.primary,
-                          shape: BoxShape.circle,
-                        ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _joinRows(List<Widget> rows) {
+    final out = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) {
+        out.add(
+          const Divider(height: 1, thickness: 1, indent: 74, color: _line),
+        );
+      }
+      out.add(rows[i]);
+    }
+    return out;
+  }
+
+  Widget _radio({required bool selected, required bool enabled}) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? AppPalette.primary : const Color(0xFFD1D5DB),
+          width: selected ? 2 : 1.5,
+        ),
+      ),
+      child: selected
+          ? Center(
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: AppPalette.primary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _row({
+    required Widget leading,
+    required String title,
+    required String subtitle,
+    required bool enabled,
+    required bool selected,
+    required VoidCallback? onTap,
+    Widget? trailing,
+    bool warn = false,
+  }) {
+    return Material(
+      color: selected
+          ? AppPalette.primarySoft.withValues(alpha: 0.45)
+          : Colors.transparent,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              leading,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: AppFont.w700,
+                        color: enabled ? _ink : _muted,
                       ),
                     ),
-                  ),
-              ],
-            ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: warn && !enabled ? AppPalette.danger : _muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              trailing ?? _radio(selected: selected, enabled: enabled),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildDepositChoices(
+  Widget _iconTile(IconData icon, {required bool active}) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: active ? AppPalette.primarySoft : _fill,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, size: 22, color: active ? AppPalette.primary : _muted),
+    );
+  }
+
+  Widget _categoryRow(
     BuildContext context,
-    TransactionProvider transactionProvider,
+    String category,
+    List<PaymentMethod> methods,
+    TransactionProvider tp,
   ) {
+    final selected = tp.selectedPaymentMethod;
+    final isSelected = selected?.category == category;
+    final multi = methods.length > 1;
+
+    return _row(
+      leading: _buildLeadingIcon(category, isSelected, selected),
+      title: _getDisplayName(category),
+      subtitle: _getCategorySubtitle(category, methods.length),
+      enabled: true,
+      selected: isSelected,
+      trailing: multi
+          ? const Icon(Icons.chevron_right_rounded, color: _muted)
+          : null,
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        if (!multi) {
+          tp.setPaymentMethod(methods.first);
+          if (methods.first.category.toLowerCase() != 'cash') {
+            tp.setCashReceived(0);
+          }
+          onCategoryReset?.call();
+          Navigator.pop(context);
+        } else {
+          tp.clearPaymentMethod();
+          tp.setCashReceived(0);
+          Navigator.pop(context);
+          onCategorySelected?.call(category);
+        }
+      },
+    );
+  }
+
+  List<Widget> _qrisRows(
+    BuildContext context,
+    List<PaymentMethod> methods,
+    TransactionProvider tp,
+  ) {
+    final selected = tp.selectedPaymentMethod;
+    return [
+      for (final method in methods)
+        _row(
+          leading: _buildLeadingIcon('QRIS', selected?.id == method.id, method),
+          title: method.isNobu ? 'QRIS Nobu' : 'QRIS Outlet',
+          subtitle: method.isNobu
+              ? 'QR dinamis · Otomatis'
+              : 'Scan QR · Manual',
+          enabled: true,
+          selected: selected?.id == method.id,
+          onTap: () {
+            tp.setPaymentMethod(method);
+            tp.setCashReceived(0);
+            onCategoryReset?.call();
+            Navigator.pop(context);
+          },
+        ),
+    ];
+  }
+
+  List<Widget> _depositRows(BuildContext context, TransactionProvider tp) {
     final deposit = context.watch<CustomerDepositProvider>().balance;
     // Pengaman: hanya pakai saldo bila benar milik pelanggan transaksi ini.
-    // Mencegah saldo deposit pelanggan lain (stale) muncul saat pelunasan.
-    final currentCustomerId = transactionProvider.selectedCustomer?.id;
+    final currentCustomerId = tp.selectedCustomer?.id;
     if (deposit == null ||
         currentCustomerId == null ||
         deposit.customerId != currentCustomerId) {
-      return const SizedBox.shrink();
+      return const [];
     }
-    final cart = transactionProvider.displayCartItems;
+
+    final cart = tp.displayCartItems;
     final totalKg = cart.fold<double>(0, (sum, item) => sum + item.qty);
     final allItemsKg =
         cart.isNotEmpty &&
         cart.every((item) => item.unit.trim().toLowerCase() == 'kg');
     final hasDelivery =
-        transactionProvider.jemputAntar.jemputEnabled ||
-        transactionProvider.jemputAntar.antarEnabled;
-    final isKiloTransaction = allItemsKg;
-    const deliveryUnavailableReason =
-        'Deposit hanya untuk cucian, tanpa antar/jemput';
-    final kiloUnavailableReason = hasDelivery
-        ? deliveryUnavailableReason
+        tp.jemputAntar.jemputEnabled || tp.jemputAntar.antarEnabled;
+    final totalToPay = tp.totalToPay;
+    const deliveryReason = 'Deposit hanya untuk cucian, tanpa antar/jemput';
+
+    final rupiahEnabled = !hasDelivery && deposit.balanceRupiah >= totalToPay;
+    final kgEnabled = allItemsKg && totalKg > 0 && deposit.balanceKg >= totalKg;
+    final needTopUp =
+        tp.selectedCustomer != null &&
+        !hasDelivery &&
+        (deposit.balanceRupiah < totalToPay ||
+            (allItemsKg && deposit.balanceKg < totalKg));
+
+    final rupiahDetail = hasDelivery
+        ? deliveryReason
+        : rupiahEnabled
+        ? 'Saldo ${_formatRupiah(deposit.balanceRupiah)}'
+        : 'Kurang ${_formatRupiah(totalToPay - deposit.balanceRupiah)}';
+    final kgDetail = hasDelivery
+        ? deliveryReason
+        : kgEnabled
+        ? 'Saldo ${formatCompactQuantity(deposit.balanceKg)} Kg'
         : !allItemsKg
         ? 'Tidak tersedia · Campuran Kg & Pcs'
+        : totalKg > 0 && deposit.balanceKg < totalKg
+        ? 'Kurang ${formatCompactQuantity(totalKg - deposit.balanceKg)} Kg'
         : 'Saldo tidak cukup';
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEDEEF2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Pilih Saldo Deposit',
-            style: TextStyle(fontWeight: AppFont.w600, fontSize: 15),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Pilih satu saldo untuk transaksi ini.',
-            style: TextStyle(color: Colors.grey, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          _depositChoice(
-            context,
-            transactionProvider,
-            id: 'DEPOSIT_RUPIAH',
-            title: 'Deposit Rupiah',
-            detail: hasDelivery
-                ? deliveryUnavailableReason
-                : deposit.balanceRupiah >= transactionProvider.totalToPay
-                ? 'Saldo ${_formatRupiah(deposit.balanceRupiah)}'
-                : 'Tersedia ${_formatRupiah(deposit.balanceRupiah)} · butuh ${_formatRupiah(transactionProvider.totalToPay)} · kurang ${_formatRupiah(transactionProvider.totalToPay - deposit.balanceRupiah)}',
-            enabled:
-                !hasDelivery &&
-                deposit.balanceRupiah >= transactionProvider.totalToPay,
-          ),
-          const SizedBox(height: 8),
-          _depositChoice(
-            context,
-            transactionProvider,
-            id: 'DEPOSIT_KG',
-            title: 'Deposit Kg',
-            detail: isKiloTransaction
-                ? deposit.balanceKg >= totalKg
-                      ? 'Tersedia ${formatCompactQuantity(deposit.balanceKg)} Kg · butuh ${formatCompactQuantity(totalKg)} Kg'
-                      : 'Tersedia ${formatCompactQuantity(deposit.balanceKg)} Kg · butuh ${formatCompactQuantity(totalKg)} Kg · kurang ${formatCompactQuantity(totalKg - deposit.balanceKg)} Kg'
-                : kiloUnavailableReason,
-            enabled:
-                isKiloTransaction &&
-                deposit.balanceKg >= totalKg &&
-                totalKg > 0,
-          ),
-          if (transactionProvider.selectedCustomer != null &&
-              !hasDelivery &&
-              (deposit.balanceRupiah < transactionProvider.totalToPay ||
-                  (isKiloTransaction && deposit.balanceKg < totalKg))) ...[
-            const SizedBox(height: 12),
-            const Text(
-              'Saldo deposit kurang? Pilih metode lain atau top up pelanggan ini.',
-              style: TextStyle(color: AppPalette.muted, fontSize: 12),
-            ),
-            TextButton.icon(
-              onPressed: () => _openDepositTopUp(context),
-              icon: const Icon(Icons.add_circle_outline_rounded),
-              label: const Text('Top Up Deposit'),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _formatRupiah(double amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp',
-      decimalDigits: 0,
-    ).format(amount);
-  }
-
-  Widget _depositChoice(
-    BuildContext context,
-    TransactionProvider transactionProvider, {
-    required String id,
-    required String title,
-    required String detail,
-    required bool enabled,
-  }) {
-    final selected = transactionProvider.selectedPaymentMethod?.id == id;
-    return InkWell(
-      onTap: enabled
-          ? () {
-              transactionProvider.setPaymentMethod(
-                PaymentMethod(
-                  id: id,
-                  outletId: '',
-                  name: title,
-                  description: detail,
-                  category: 'Deposit',
-                  status: 1,
-                ),
-              );
-              transactionProvider.setCashReceived(0);
-              onCategoryReset?.call();
-              Navigator.pop(context);
-            }
-          : null,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: enabled
-              ? (selected ? AppPalette.primarySoft : Colors.white)
-              : Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? AppPalette.primary : Colors.grey.shade300,
-            width: selected ? 2 : 1,
-          ),
+    final selectedId = tp.selectedPaymentMethod?.id;
+    return [
+      _row(
+        leading: _iconTile(
+          Icons.account_balance_wallet_outlined,
+          active: rupiahEnabled,
         ),
-        child: Row(
-          children: [
-            Icon(
-              id == 'DEPOSIT_KG'
-                  ? Icons.scale_outlined
-                  : Icons.account_balance_wallet_outlined,
-              color: enabled ? AppPalette.primary : Colors.grey,
-              size: 22,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: enabled ? Colors.black87 : Colors.grey,
-                      fontWeight: AppFont.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    detail,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: enabled
-                          ? Colors.grey.shade600
-                          : Colors.red.shade300,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        title: 'Deposit Rupiah',
+        subtitle: rupiahDetail,
+        enabled: rupiahEnabled,
+        selected: selectedId == 'DEPOSIT_RUPIAH',
+        warn: true,
+        onTap: () => _selectDeposit(
+          context,
+          tp,
+          id: 'DEPOSIT_RUPIAH',
+          title: 'Deposit Rupiah',
+          detail: rupiahDetail,
         ),
       ),
-    );
-  }
-
-  Widget _buildQrisChoices(
-    BuildContext context,
-    List<PaymentMethod> methods,
-    PaymentMethod? selected,
-    TransactionProvider transactionProvider,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEDEEF2)),
+      _row(
+        leading: _iconTile(Icons.scale_outlined, active: kgEnabled),
+        title: 'Deposit Kg',
+        subtitle: kgDetail,
+        enabled: kgEnabled,
+        selected: selectedId == 'DEPOSIT_KG',
+        warn: true,
+        onTap: () => _selectDeposit(
+          context,
+          tp,
+          id: 'DEPOSIT_KG',
+          title: 'Deposit Kg',
+          detail: kgDetail,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Pilih QRIS',
-            style: TextStyle(fontWeight: AppFont.w600, fontSize: 15),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Pilih cara pembayaran QRIS',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 10),
-          ...methods.map((method) {
-            final isSelected = selected?.id == method.id;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                onTap: () {
-                  transactionProvider.setPaymentMethod(method);
-                  transactionProvider.setCashReceived(0);
-                  onCategoryReset?.call();
-                  Navigator.pop(context);
-                },
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppPalette.primarySoft : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppPalette.primary
-                          : Colors.grey.shade300,
-                      width: isSelected ? 2 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      _buildLeadingIcon('QRIS', isSelected, method),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              method.isNobu ? 'QRIS Nobu' : 'QRIS Outlet',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: AppFont.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              method.isNobu
-                                  ? 'QR dinamis · Otomatis'
-                                  : 'Scan QR · Manual',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 2),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade50,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'Nobu: QR dibuat sesuai nominal.',
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-            ),
-          ),
-        ],
-      ),
-    );
+      if (needTopUp)
+        _row(
+          leading: _iconTile(Icons.add_rounded, active: true),
+          title: 'Top Up Deposit',
+          subtitle: 'Saldo kurang? Isi saldo pelanggan ini',
+          enabled: true,
+          selected: false,
+          trailing: const Icon(Icons.chevron_right_rounded, color: _muted),
+          onTap: () => _openDepositTopUp(context),
+        ),
+    ];
   }
 
   Widget _buildSelectedSubtitle(PaymentMethod method) {
@@ -914,11 +832,11 @@ class PaymentMethodModal extends StatelessWidget {
 
   Widget _buildHandleBar() {
     return Container(
-      margin: const EdgeInsets.only(top: 12, bottom: 8),
+      margin: const EdgeInsets.only(top: 12, bottom: 6),
       width: 40,
       height: 4,
       decoration: BoxDecoration(
-        color: Colors.grey.shade300,
+        color: const Color(0xFFD5D9E2),
         borderRadius: BorderRadius.circular(2),
       ),
     );
@@ -927,33 +845,56 @@ class PaymentMethodModal extends StatelessWidget {
   Widget _buildHeader(BuildContext context) {
     final bool isPaymentFeatureActive =
         context.watch<AppProvider>().outlet?.isMetodePembayaran == 1;
+    final canAdd =
+        isPaymentFeatureActive &&
+        context.read<AuthProvider>().actorType == 'user';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(20, 6, 16, 16),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'Pilih Metode Pembayaran',
-            style: TextStyle(fontSize: 18, fontWeight: AppFont.w700),
-          ),
-          if (isPaymentFeatureActive &&
-              context.read<AuthProvider>().actorType == 'user')
-            TextButton.icon(
-              onPressed: onManageMethods ?? () => _openAddMethodForm(context),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text(
-                'Tambah',
-                style: TextStyle(fontWeight: AppFont.w700),
+          const Expanded(
+            child: Text(
+              'Metode Pembayaran',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: _ink,
               ),
-              style: TextButton.styleFrom(
-                foregroundColor: AppPalette.primary,
+            ),
+          ),
+          if (canAdd)
+            InkWell(
+              onTap: onManageMethods ?? () => _openAddMethodForm(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
+                  horizontal: 12,
                   vertical: 8,
                 ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                decoration: BoxDecoration(
+                  color: AppPalette.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      size: 18,
+                      color: AppPalette.primary,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'Tambah',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w700,
+                        color: AppPalette.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
