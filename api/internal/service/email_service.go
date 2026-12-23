@@ -24,13 +24,13 @@ func (s *EmailService) SendForgotPasswordOTP(email string, otp string) (*resend.
 	htmlBody := fmt.Sprintf(`
 <div style="font-family:Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a">
   <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:28px">
-    <p style="margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:#94a3b8">PIPOSMART</p>
+    <p style="margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:#94a3b8">PIPOSMART PRO</p>
     <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3">Reset Password</h1>
     <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#475569">
       Gunakan kode OTP berikut untuk melanjutkan reset password akun Piposmart Pro Anda.
     </p>
-    <div style="margin:0 0 18px;padding:18px 20px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;text-align:center">
-      <div style="font-size:28px;font-weight:700;letter-spacing:.28em;color:#ea580c">%s</div>
+    <div style="margin:0 0 18px;padding:18px 20px;border-radius:14px;background:#FFF7F8;border:1px solid #FFD7E0;text-align:center">
+      <div style="font-size:28px;font-weight:700;letter-spacing:.28em;color:#C91C39">%s</div>
     </div>
     <p style="margin:0 0 8px;font-size:13px;line-height:1.7;color:#64748b">
       Kode berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.
@@ -67,14 +67,14 @@ func (s *EmailService) SendWelcomeEmail(email, ownerName, outletName string, tri
 	htmlBody := fmt.Sprintf(`
 <div style="font-family:Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;padding:28px">
-    <p style="margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:#94a3b8">PIPOSMART</p>
+    <p style="margin:0 0 8px;font-size:12px;letter-spacing:.12em;color:#94a3b8">PIPOSMART PRO</p>
     <h1 style="margin:0 0 12px;font-size:24px;line-height:1.3">Akun Anda Sudah Aktif</h1>
     <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#475569">
       Halo %s, selamat datang di Piposmart Pro.
     </p>
-    <div style="margin:0 0 18px;padding:18px 20px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa">
-      <div style="font-size:15px;font-weight:700;color:#ea580c">%s</div>
-      <div style="margin-top:6px;font-size:13px;line-height:1.6;color:#7c2d12">Trial %d hari dengan akses paket Pro sudah aktif untuk outlet Anda.</div>
+    <div style="margin:0 0 18px;padding:18px 20px;border-radius:14px;background:#FFF7F8;border:1px solid #FFD7E0">
+      <div style="font-size:15px;font-weight:700;color:#C91C39">%s</div>
+      <div style="margin-top:6px;font-size:13px;line-height:1.6;color:#90142E">Trial %d hari dengan akses paket Pro sudah aktif untuk outlet Anda.</div>
     </div>
     <p style="margin:0;font-size:13px;line-height:1.7;color:#64748b">
       Anda sudah bisa mulai mengatur layanan, pelanggan, transaksi, dan operasional laundry langsung dari aplikasi Piposmart Pro.
@@ -172,17 +172,17 @@ func (s *EmailService) SendLifecycleEmail(email, ownerName, outletName, title, m
 	htmlBody := fmt.Sprintf(`
 <div style="font-family:Arial,sans-serif;background:#f8fafc;padding:24px;color:#0f172a">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden">
-    <div style="padding:24px 28px;background:linear-gradient(135deg,#ff5b35,#ff8a3d);color:#ffffff">
-      <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.12em">PIPOSMART</p>
+    <div style="padding:24px 28px;background:linear-gradient(135deg,#C91C39,#BA2146);color:#ffffff">
+      <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.12em">PIPOSMART PRO</p>
       <h1 style="margin:0;font-size:24px;line-height:1.3">%s</h1>
     </div>
     <div style="padding:28px">
       <p style="margin:0 0 12px;font-size:14px;line-height:1.7;color:#475569">Halo %s,</p>
       <p style="margin:0 0 18px;font-size:15px;line-height:1.75;color:#334155">%s</p>
-      <div style="margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:13px">
+      <div style="margin:0 0 22px;padding:14px 16px;border-radius:12px;background:#FFF7F8;color:#90142E;font-size:13px">
         Outlet: <strong>%s</strong>
       </div>
-      <a href="%s" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#ff5b35;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">%s</a>
+      <a href="%s" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#C91C39;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700">%s</a>
       <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#94a3b8">Email ini dikirim otomatis berdasarkan aktivitas outlet Anda di Piposmart Pro.</p>
     </div>
   </div>
