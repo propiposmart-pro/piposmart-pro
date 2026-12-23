@@ -488,7 +488,7 @@ class _TopupSheetState extends State<_TopupSheet> {
                 ),
                 const SizedBox(height: 8),
               ],
-              if (widget.methods.length > 1) ...[
+              if (widget.methods.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 const _Title('Bayar dengan'),
                 const SizedBox(height: 8),
@@ -505,7 +505,7 @@ class _TopupSheetState extends State<_TopupSheet> {
                       _TopupMethod.manual => 'Transfer bank manual',
                     },
                     detail: switch (m) {
-                      _TopupMethod.store => 'Saldo masuk seketika',
+                      _TopupMethod.store => 'Lewat akun Apple · saldo masuk seketika',
                       _TopupMethod.duitku =>
                         'Lewat Duitku · saldo masuk otomatis',
                       _TopupMethod.manual =>
