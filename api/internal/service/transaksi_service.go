@@ -941,6 +941,10 @@ func (s *TransaksiService) UpdateStatus(ids []string, scopeOutletID, status, act
 			if TerminalStatus[trx.StatusOrder] {
 				continue
 			}
+			// Pembatalan hanya boleh saat pesanan masih di antrian (Diterima).
+			if status == "Batal" && trx.StatusOrder != "Diterima" {
+				return fmt.Errorf("Pesanan %s sudah %s, tidak bisa dibatalkan. Pembatalan hanya bisa saat status Diterima", id, trx.StatusOrder)
+			}
 			// Pesanan hanya boleh Selesai setelah lunas.
 			if status == "Selesai" && trx.StatusPembayaran != "Lunas" {
 				return fmt.Errorf("Pesanan %s belum lunas. Lunasi pembayaran dulu sebelum mengubah status ke Selesai", id)

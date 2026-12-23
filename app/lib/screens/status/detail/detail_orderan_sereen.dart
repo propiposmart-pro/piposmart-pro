@@ -283,7 +283,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                       'transaksi',
                       'delete',
                     )
-                ? () => _showBatalDialog(provider, trx)
+                ? () => _showHapusDialog(provider, trx)
                 : null,
           ),
           body: _buildBody(provider, trx),
@@ -343,6 +343,10 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         ],
         const HistoryPesananWidget(),
         const SizedBox(height: 10),
+        if (trx.orderStatus == 'Diterima' &&
+            !widget.readOnly &&
+            auth.canAccess('transaksi', 'delete'))
+          _BatalButton(onBatal: () => _showBatalDialog(provider, trx)),
         const SizedBox(height: 12),
       ],
     );
@@ -549,7 +553,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     );
   }
 
-  void _showBatalDialog(TransactionProvider provider, TransactionModel trx) {
+  void _showHapusDialog(TransactionProvider provider, TransactionModel trx) {
     final alasanController = TextEditingController();
 
     showDialog(
@@ -560,7 +564,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
         contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
         title: const Text(
-          'Apakah Anda Yakin Membatalkan Transaksi?',
+          'Hapus pesanan ini?',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontWeight: AppFont.w700,
@@ -571,7 +575,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
         content: TextField(
           controller: alasanController,
           decoration: InputDecoration(
-            hintText: 'Tulis alasan membatalkan pesanan',
+            hintText: 'Tulis alasan menghapus pesanan',
             hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
@@ -596,7 +600,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pop(context);
-                    _konfirmasiBatal(
+                    _konfirmasiHapus(
                       provider,
                       trx,
                       alasan: alasanController.text.trim(),
@@ -687,7 +691,94 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     );
   }
 
+  void _showBatalDialog(TransactionProvider provider, TransactionModel trx) {
+    final alasanController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+        contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+        title: const Text(
+          'Apakah Anda Yakin Membatalkan Transaksi?',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: AppFont.w700,
+            fontSize: 15,
+            height: 1.25,
+          ),
+        ),
+        content: TextField(
+          controller: alasanController,
+          decoration: InputDecoration(
+            hintText: 'Tulis alasan membatalkan pesanan',
+            hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          maxLines: 2,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('TUTUP'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    _konfirmasiBatal(
+                      provider,
+                      trx,
+                      alasan: alasanController.text.trim(),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                  ),
+                  child: const Text(
+                    'YA',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _konfirmasiBatal(
+    TransactionProvider provider,
+    TransactionModel trx, {
+    String alasan = '',
+  }) async {
+    final result = await provider.updateTransactionStatus(
+      trx.id.toString(),
+      'Batal',
+      alasan: alasan,
+    );
+    if (!mounted) return;
+    CustomToast.show(
+      context,
+      message: result['message'] ?? '',
+      isError: result['success'] != true,
+    );
+  }
+
+  Future<void> _konfirmasiHapus(
     TransactionProvider provider,
     TransactionModel trx, {
     String alasan = '',
@@ -1020,6 +1111,33 @@ class _BayarButton extends StatelessWidget {
           ),
         ),
         child: Text(label, style: const TextStyle(fontWeight: AppFont.w700)),
+      ),
+    );
+  }
+}
+
+class _BatalButton extends StatelessWidget {
+  final VoidCallback onBatal;
+  const _BatalButton({required this.onBatal});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: OutlinedButton(
+        onPressed: onBatal,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary, width: 2),
+          minimumSize: const Size(double.infinity, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: const Text(
+          'BATALKAN PESANAN',
+          style: TextStyle(fontWeight: AppFont.w700),
+        ),
       ),
     );
   }
