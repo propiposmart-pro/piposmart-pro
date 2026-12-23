@@ -84,7 +84,12 @@ class SubscriptionProvider with ChangeNotifier {
 
   PaymentOptions get paymentOptions => _paymentOptions;
   List<PaymentOrder> get orders => _orders;
-  List<PaymentOrder> get openOrders => _orders.where((o) => o.isOpen).toList();
+
+  /// Order membership yang masih terbuka (order top up tampil di halaman Saldo).
+  List<PaymentOrder> get openOrders =>
+      _orders.where((o) => o.isOpen && !o.isTopup).toList();
+  List<PaymentOrder> get openTopupOrders =>
+      _orders.where((o) => o.isOpen && o.isTopup).toList();
 
   static bool get directPaymentPlatform => !kIsWeb && Platform.isAndroid;
 
@@ -149,6 +154,7 @@ class SubscriptionProvider with ChangeNotifier {
     required String outletId,
     required String productId,
     required String method,
+    String kind = 'MEMBERSHIP',
   }) async {
     _isPurchasing = true;
     notifyListeners();
@@ -160,6 +166,7 @@ class SubscriptionProvider with ChangeNotifier {
           'outlet_id': outletId,
           'product_id': productId,
           'method': method,
+          'kind': kind,
         },
       );
       final data = jsonDecode(res.body);
@@ -298,6 +305,7 @@ class SubscriptionProvider with ChangeNotifier {
         _loadHistory(outletId),
         _loadPaymentOptions(),
         loadOrders(outletId),
+        if (outletId != null) loadWallet(outletId),
       ]);
       await _loadStoreProducts();
       if (await retryPendingClaims() > 0) {
@@ -518,8 +526,9 @@ class SubscriptionProvider with ChangeNotifier {
     String productId,
     String txId,
   ) async {
+    final topup = isTopupProduct(productId);
     final res = await ApiClient.post(
-      '/subscriptions/claim',
+      topup ? '/subscriptions/wallet/claim-iap' : '/subscriptions/claim',
       token: AuthStorage.token,
       body: {
         'outlet_id': outletId,
@@ -529,6 +538,11 @@ class SubscriptionProvider with ChangeNotifier {
     );
     final data = jsonDecode(res.body);
     final ok = res.statusCode == 200 && data['status'] == true;
+    if (ok && topup && data['data']?['wallet'] is Map) {
+      _wallet = WalletSummary.fromJson(
+        Map<String, dynamic>.from(data['data']['wallet']),
+      );
+    }
     return (ok, ok && data['data']?['already_claimed'] != true);
   }
 
@@ -590,10 +604,10 @@ class SubscriptionProvider with ChangeNotifier {
         .where((p) => p.outletId != outletId && p.transactionId != null)
         .map((p) => p.transactionId)
         .toSet();
-    final known = _plans
-        .expand((p) => p.products)
-        .map((p) => p.productId)
-        .toSet();
+    final known = {
+      ..._plans.expand((p) => p.products).map((p) => p.productId),
+      ..._wallet.packages.map((p) => p.iosProductId),
+    };
     final info = await Purchases.getCustomerInfo();
     for (final tx in info.nonSubscriptionTransactions) {
       if (!known.contains(tx.productIdentifier) ||
@@ -634,7 +648,173 @@ class SubscriptionProvider with ChangeNotifier {
     _history = [];
     _storeProducts = {};
     _orders = [];
+    _wallet = const WalletSummary();
+    _walletLoaded = false;
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------------
+  // Saldo owner: top up sekali, dipakai aktivasi di semua outlet milik owner.
+  // Top up: Duitku / transfer (Android) atau App Store consumable (iOS).
+  // ---------------------------------------------------------------------
+
+  WalletSummary _wallet = const WalletSummary();
+  bool _walletLoaded = false;
+  Map<String, StoreProduct> _topupStoreProducts = {};
+
+  WalletSummary get wallet => _wallet;
+  int get walletBalance => _wallet.balance;
+
+  /// Saldo bisa dipakai bila server mengirim dompet (owner / pegawai berizin).
+  bool get walletAvailable => _walletLoaded;
+
+  /// Top up iOS lewat App Store (consumable); Android lewat Duitku/transfer.
+  bool get topupViaStore => storeAvailable;
+  bool get topupAvailable => topupViaStore || directAvailable;
+
+  StoreProduct? topupStoreProduct(TopupPackage p) =>
+      _topupStoreProducts[p.iosProductId];
+
+  bool isTopupProduct(String productId) =>
+      _wallet.packages.any((p) => p.iosProductId == productId) ||
+      productId.contains('.topup_');
+
+  Future<void> loadWallet(String outletId) async {
+    try {
+      final res = await ApiClient.get(
+        '/subscriptions/wallet?outlet_id=$outletId',
+        token: AuthStorage.token,
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode != 200 || data['status'] != true) {
+        _walletLoaded = false;
+        return;
+      }
+      final payload = Map<String, dynamic>.from(data['data'] ?? {});
+      _wallet = WalletSummary.fromJson(
+        Map<String, dynamic>.from(payload['wallet'] ?? {}),
+      );
+      if (payload['payment_options'] is Map) {
+        _paymentOptions = PaymentOptions.fromJson(
+          Map<String, dynamic>.from(payload['payment_options']),
+        );
+      }
+      _walletLoaded = true;
+      await _loadTopupStoreProducts();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('⛔ wallet: $e');
+    }
+  }
+
+  Future<void> _loadTopupStoreProducts() async {
+    if (!await _ensureRevenueCat()) return;
+    final ids = _wallet.packages
+        .map((p) => p.iosProductId)
+        .where((id) => id.isNotEmpty)
+        .toList();
+    if (ids.isEmpty) return;
+    try {
+      final products = await Purchases.getProducts(
+        ids,
+        productCategory: ProductCategory.nonSubscription,
+      );
+      _topupStoreProducts = {for (final p in products) p.identifier: p};
+    } catch (e) {
+      debugPrint('⛔ RevenueCat topup products: $e');
+    }
+  }
+
+  /// Beli membership [productId] untuk [outletId] memakai saldo owner.
+  Future<(bool, String)> payWithWallet({
+    required String outletId,
+    required String productId,
+  }) async {
+    _isPurchasing = true;
+    notifyListeners();
+    try {
+      final res = await ApiClient.post(
+        '/subscriptions/wallet/pay',
+        token: AuthStorage.token,
+        body: {'outlet_id': outletId, 'product_id': productId},
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data['status'] == true) {
+        final payload = Map<String, dynamic>.from(data['data'] ?? {});
+        final result = Map<String, dynamic>.from(payload['result'] ?? {});
+        if (result['access'] is Map) {
+          _access = OutletAccess.fromJson(
+            Map<String, dynamic>.from(result['access']),
+          );
+        }
+        await Future.wait([_loadHistory(outletId), loadWallet(outletId)]);
+        return (true, 'Membership aktif, saldo terpotong');
+      }
+      return (
+        false,
+        data['message']?.toString() ?? 'Gagal membayar dengan saldo',
+      );
+    } catch (e) {
+      return (false, 'Gagal membayar dengan saldo: $e');
+    } finally {
+      _isPurchasing = false;
+      notifyListeners();
+    }
+  }
+
+  /// iOS: beli paket top up lewat App Store lalu catat ke saldo.
+  Future<(PurchaseOutcome, String)> buyTopupFromStore({
+    required String outletId,
+    required TopupPackage package,
+  }) async {
+    final product = _topupStoreProducts[package.iosProductId];
+    if (product == null) {
+      return (
+        PurchaseOutcome.failed,
+        'Paket top up belum tersedia di App Store',
+      );
+    }
+    _isPurchasing = true;
+    notifyListeners();
+    _PendingClaim? intent;
+    try {
+      if (!await _ensureRevenueCat()) {
+        return (PurchaseOutcome.failed, 'Pembayaran store belum dikonfigurasi');
+      }
+      intent = _PendingClaim(
+        outletId: outletId,
+        productId: package.iosProductId,
+        startedAt: DateTime.now(),
+      );
+      await _savePending(intent);
+      final result = await Purchases.purchase(
+        PurchaseParams.storeProduct(product),
+      );
+      final txId = result.storeTransaction.transactionIdentifier;
+      await _savePending(intent.withTx(txId));
+      final (ok, _) = await _postClaim(outletId, package.iosProductId, txId);
+      if (ok) {
+        await _removePending(intent);
+        await loadWallet(outletId);
+        return (PurchaseOutcome.success, 'Saldo bertambah');
+      }
+      return (
+        PurchaseOutcome.failed,
+        'Pembayaran tersimpan, saldo akan ditambahkan otomatis saat halaman dibuka lagi.',
+      );
+    } on PlatformException catch (e) {
+      if (intent != null) await _removePending(intent);
+      final code = PurchasesErrorHelper.getErrorCode(e);
+      if (code == PurchasesErrorCode.purchaseCancelledError) {
+        return (PurchaseOutcome.cancelled, 'Top up dibatalkan');
+      }
+      return (PurchaseOutcome.failed, e.message ?? 'Top up gagal');
+    } catch (e) {
+      return (PurchaseOutcome.failed, 'Top up gagal: $e');
+    } finally {
+      _isPurchasing = false;
+      notifyListeners();
+    }
   }
 }
 

@@ -89,7 +89,9 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
     if (updated?.isPaid == true && !wasPaid) {
       CustomToast.show(
         context,
-        message: 'Pembayaran diterima, membership aktif',
+        message: _order.isTopup
+            ? 'Pembayaran diterima, saldo bertambah'
+            : 'Pembayaran diterima, membership aktif',
       );
     } else if (!silent && updated != null && updated.isPending) {
       CustomToast.show(context, message: 'Pembayaran belum diterima');
@@ -306,7 +308,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
                           'Biasanya selesai di jam kerja. Kamu akan dapat notifikasi.',
                         ),
                       ]
-                    : const [
+                    : [
                         (
                           'Bayar di halaman Duitku',
                           'Pilih QRIS, Virtual Account, atau e-wallet.',
@@ -316,7 +318,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
                           'Status dicek otomatis saat kamu kembali.',
                         ),
                         (
-                          'Membership aktif',
+                          o.isTopup ? 'Saldo bertambah' : 'Membership aktif',
                           'Langsung setelah pembayaran diterima.',
                         ),
                       ],
@@ -369,8 +371,8 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
               child: Column(
                 children: [
                   _DetailRow(
-                    'Paket',
-                    '${widget.planName} · ${o.durationMonths} bulan',
+                    o.isTopup ? 'Top up' : 'Paket',
+                    _orderTitle(o, widget.planName),
                   ),
                   _DetailRow('Metode', o.methodLabel),
                   _DetailRow(
@@ -439,7 +441,11 @@ class _AmountCard extends StatelessWidget {
                 Icon(icon, size: 15, color: color),
                 const SizedBox(width: 6),
                 Text(
-                  order.isPaid ? 'Lunas · membership aktif' : order.statusLabel,
+                  order.isPaid
+                      ? (order.isTopup
+                            ? 'Lunas · saldo bertambah'
+                            : 'Lunas · membership aktif')
+                      : order.statusLabel,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: AppFont.w800,
@@ -476,7 +482,7 @@ class _AmountCard extends StatelessWidget {
             ],
           ),
           Text(
-            '$planName · ${order.durationMonths} bulan',
+            _orderTitle(order, planName),
             style: const TextStyle(fontSize: 13, color: _muted),
           ),
           if (remaining != null) ...[
@@ -843,4 +849,17 @@ class _BottomActions extends StatelessWidget {
       ),
     );
   }
+}
+
+final _orderRupiah = NumberFormat.currency(
+  locale: 'id_ID',
+  symbol: 'Rp ',
+  decimalDigits: 0,
+);
+
+/// Judul order: paket membership, atau nominal top up (+ bonus).
+String _orderTitle(PaymentOrder o, String planName) {
+  if (!o.isTopup) return '$planName · ${o.durationMonths} bulan';
+  final bonus = o.bonus > 0 ? ' + bonus ${_orderRupiah.format(o.bonus)}' : '';
+  return 'Saldo ${_orderRupiah.format(o.baseAmount)}$bonus';
 }
