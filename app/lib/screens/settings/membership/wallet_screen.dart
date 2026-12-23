@@ -181,7 +181,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 1.9,
+                  childAspectRatio: 2.6,
                   children: [
                     for (final p in packages)
                       _PackageTile(
