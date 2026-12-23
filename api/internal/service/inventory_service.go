@@ -726,7 +726,10 @@ func (s *InventoryService) ListAllMovements(outletID, movementType, startDate, e
 	if movementType != "" {
 		if movementType == "adjustment" {
 			db = db.Where("ism.ism_type IN ?", []string{"set", "opname"})
-		} else if movementType == "in" || movementType == "out" {
+		} else if movementType == "in" {
+			// Stok awal dihitung sebagai stok masuk (sama dengan laporan PDF).
+			db = db.Where("ism.ism_type IN ?", []string{"in", "initial"})
+		} else if movementType == "out" {
 			db = db.Where("ism.ism_type = ?", movementType)
 		} else {
 			return nil, fmt.Errorf("tipe riwayat tidak valid")
