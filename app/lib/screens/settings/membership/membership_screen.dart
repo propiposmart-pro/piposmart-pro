@@ -536,8 +536,13 @@ class _MembershipScreenState extends State<MembershipScreen> {
               _InfoBox(text: sub.error ?? 'Paket belum tersedia.')
             else if (selected != null) ...[
               const SizedBox(height: 4),
-              const _SectionTitle('Pilih paket'),
-              const SizedBox(height: 10),
+              const _SectionTitle('Upgrade Paket Anda'),
+              const SizedBox(height: 2),
+              const Text(
+                'Setiap paket punya berbagai pilihan durasi',
+                style: TextStyle(fontSize: 13, color: Color(0xFF6B6F76)),
+              ),
+              const SizedBox(height: 12),
               // Tab dari paket tertinggi: Pro, Business, Basic.
               _PlanTabs(
                 plans: plans.reversed.toList(),
@@ -557,6 +562,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                     : null,
                 months: selectedProduct?.durationMonths ?? _months,
                 bonusMonths: selectedProduct?.bonusMonths ?? 0,
+                optionCount: products.length,
               ),
               const SizedBox(height: 14),
               _FeatureList(

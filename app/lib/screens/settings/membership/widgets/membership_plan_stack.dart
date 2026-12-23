@@ -27,28 +27,47 @@ const Color _kInk = Color(0xFF17181C);
 const Color _kMuted = Color(0xFF6B6F76);
 const Color _kGreen = Color(0xFF16A34A);
 
-/// Warna utama per urutan paket, semuanya maroon Piposmart: Basic paling
-/// terang, Pro paling gelap.
+/// Warna utama per tingkat paket, bernuansa logam: Basic perunggu,
+/// Business perak, Pro emas.
 Color _toneAccent(int tone) => switch (tone % 3) {
-  0 => AppPalette.primary,
-  1 => AppPalette.primaryDeep,
-  _ => const Color(0xFF5E0C1F),
+  0 => const Color(0xFFA8461A),
+  1 => const Color(0xFF6F6757),
+  _ => const Color(0xFF9A7209),
 };
 
 /// Teks di atas warna aksen selalu putih.
 Color _onAccent(int tone) => Colors.white;
 
-/// Gradasi kartu paket.
+/// Gradasi logam kartu & tab paket: gelap di tepi, kilap di tengah.
 LinearGradient _toneGradient(int tone) {
   final colors = switch (tone % 3) {
-    0 => const [AppPalette.primaryAccent, AppPalette.primary],
-    1 => const [AppPalette.primary, AppPalette.primaryDeep],
-    _ => const [AppPalette.primaryDeep, Color(0xFF4A0918)],
+    0 => const [
+      Color(0xFF8E3410),
+      Color(0xFFC8642A),
+      Color(0xFFE0904F),
+      Color(0xFFB4501E),
+      Color(0xFF8A2E0E),
+    ],
+    1 => const [
+      Color(0xFF5E5748),
+      Color(0xFF8A8270),
+      Color(0xFFC2BBA9),
+      Color(0xFF7D7462),
+      Color(0xFF5A5344),
+    ],
+    _ => const [
+      Color(0xFF8A6206),
+      Color(0xFFC7961A),
+      Color(0xFFF3CE55),
+      Color(0xFFB8860B),
+      Color(0xFF7F5A05),
+    ],
   };
   return LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: colors,
+    stops: const [0.0, 0.3, 0.5, 0.72, 1.0],
   );
 }
 
@@ -116,8 +135,15 @@ class _PlanTabs extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: _duration,
                   decoration: BoxDecoration(
-                    color: _toneAccent(selTone),
+                    gradient: _toneGradient(selTone),
                     borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _toneAccent(selTone).withValues(alpha: 0.35),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -179,6 +205,7 @@ class _PlanHeroCard extends StatelessWidget {
   final String? pricePrefix;
   final int months;
   final int bonusMonths;
+  final int optionCount;
 
   const _PlanHeroCard({
     required this.plan,
@@ -187,6 +214,7 @@ class _PlanHeroCard extends StatelessWidget {
     required this.priceLabel,
     required this.months,
     required this.bonusMonths,
+    required this.optionCount,
     this.pricePrefix,
   });
 
@@ -221,7 +249,7 @@ class _PlanHeroCard extends StatelessWidget {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        Icons.workspace_premium_rounded,
+                        Icons.emoji_events_rounded,
                         color: fg,
                         size: 22,
                       ),
@@ -229,9 +257,10 @@ class _PlanHeroCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        plan.nama,
+                        plan.nama.toUpperCase(),
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 20,
+                          letterSpacing: 0.6,
                           fontWeight: AppFont.w800,
                           color: fg,
                         ),
@@ -265,7 +294,19 @@ class _PlanHeroCard extends StatelessWidget {
                     style: TextStyle(fontSize: 13, height: 1.35, color: muted),
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
+                Text(
+                  '${pegawai.toUpperCase()}   ·   $optionCount PILIHAN PAKET',
+                  style: TextStyle(
+                    fontSize: 12,
+                    letterSpacing: 1.1,
+                    fontWeight: AppFont.w800,
+                    color: fg,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(height: 1, color: fg.withValues(alpha: 0.25)),
+                const SizedBox(height: 12),
                 if (pricePrefix != null && priceLabel != null)
                   Text(
                     pricePrefix!,
@@ -281,21 +322,16 @@ class _PlanHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '$months bulan${bonusMonths > 0 ? ' + $bonusMonths bulan bonus' : ''} · $pegawai',
+                  '$months bulan${bonusMonths > 0 ? ' + $bonusMonths bulan bonus' : ''}',
                   style: TextStyle(fontSize: 13, color: muted),
                 ),
               ],
             ),
           ),
-          Positioned(
-            right: -44,
-            top: -44,
-            child: IgnorePointer(child: _decorCircle(170)),
-          ),
-          Positioned(
-            right: 26,
-            bottom: -58,
-            child: IgnorePointer(child: _decorCircle(120)),
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _TrendLinePainter()),
+            ),
           ),
         ],
       ),
@@ -303,15 +339,33 @@ class _PlanHeroCard extends StatelessWidget {
   }
 }
 
-/// Lingkaran dekoratif samar di latar kartu paket.
-Widget _decorCircle(double size) => Container(
-  width: size,
-  height: size,
-  decoration: BoxDecoration(
-    shape: BoxShape.circle,
-    color: Colors.white.withValues(alpha: 0.14),
-  ),
-);
+/// Garis tren samar di kanan bawah kartu paket.
+class _TrendLinePainter extends CustomPainter {
+  const _TrendLinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.52, h * 0.92)
+      ..lineTo(w * 0.66, h * 0.72)
+      ..lineTo(w * 0.76, h * 0.84)
+      ..lineTo(w * 0.9, h * 0.56)
+      ..lineTo(w * 1.02, h * 0.66);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.18)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 /// Pilihan durasi sebagai daftar: total bulan, harga per bulan, dan hemat.
 class _DurationList extends StatelessWidget {
