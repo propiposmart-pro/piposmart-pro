@@ -1393,35 +1393,61 @@ func validateRakOutlet(tx *gorm.DB, rakID string, outletID string) error {
 
 // UpdateTanggal mengubah tanggal transaksi (dipakai laporan). Jam dan menit
 // tetap seperti semula; tanggal baru tidak boleh di masa depan.
-// HapusPesanan menyembunyikan pesanan dari daftar. Efek keuangannya sama dengan
-// Batal (pengembalian dana tercatat sebagai pengeluaran), dan pesanan tetap
-// tersimpan dengan jejak siapa, kapan, serta alasannya.
+// HapusPesanan menyembunyikan pesanan dari daftar. Hanya pesanan yang belum
+// Selesai/Batal yang bisa dihapus, supaya uang yang sudah masuk selalu lewat
+// pengembalian dana. Status, pengembalian dana, jejak, dan log ditulis dalam
+// satu transaksi database.
 func (s *TransaksiService) HapusPesanan(trxID, outletID, alasan, actorID, actorType string) error {
 	alasan = strings.TrimSpace(alasan)
 	if n := utf8.RuneCountInString(alasan); n < 5 || n > 500 {
 		return fmt.Errorf("alasan hapus wajib 5-500 karakter")
 	}
-	var cek int64
-	if err := s.db.Model(&model.Transaksi{}).
-		Where("tr_id = ? AND tr_outlet = ? AND tr_hapus_at IS NULL", trxID, outletID).
-		Count(&cek).Error; err != nil {
-		return err
-	}
-	if cek == 0 {
-		return fmt.Errorf("pesanan tidak ditemukan atau sudah dihapus")
-	}
 
-	if err := s.UpdateStatus([]string{trxID}, outletID, "Batal", actorID, actorType, alasan); err != nil {
+	var outlet string
+	err := s.db.Transaction(func(tx *gorm.DB) error {
+		var trx model.Transaksi
+		if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), trxID, outletID).First(&trx).Error; err != nil {
+			return fmt.Errorf("pesanan tidak ditemukan")
+		}
+		if trx.HapusAt != nil {
+			return fmt.Errorf("pesanan sudah dihapus")
+		}
+		if TerminalStatus[trx.StatusOrder] {
+			return fmt.Errorf("pesanan berstatus %s tidak bisa dihapus; gunakan laporan untuk koreksi", trx.StatusOrder)
+		}
+
+		kasirNama := s.resolveActorName(tx, actorID, actorType)
+		oldStatus := trx.StatusOrder
+		batal := "Batal"
+		now := time.Now()
+
+		if err := tx.Model(&model.Transaksi{}).Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).Updates(map[string]interface{}{
+			"tr_status_order":    batal,
+			"tr_userupdate":      actorID,
+			"tr_userupdate_type": actorType,
+			"tr_kasir_nama":      kasirNama,
+			"tr_hapus_at":        now,
+			"tr_hapus_by":        actorID,
+			"tr_hapus_alasan":    alasan,
+		}).Error; err != nil {
+			return err
+		}
+		if err := s.refundDepositForTransaction(tx, trx, actorID); err != nil {
+			return err
+		}
+		if err := catatPengeluaranPembatalan(tx, trx.ID, trx.OutletID, actorID, actorType); err != nil {
+			return err
+		}
+		s.createLog(tx, trxID, "header", "status_order", &oldStatus, &batal, actorID, actorType)
+		s.createLog(tx, trxID, "header", "hapus_pesanan", nil, &alasan, actorID, actorType)
+		outlet = trx.OutletID
+		return nil
+	})
+	if err != nil {
 		return err
 	}
-	now := time.Now()
-	return s.db.Model(&model.Transaksi{}).
-		Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).
-		Updates(map[string]interface{}{
-			"tr_hapus_at":     now,
-			"tr_hapus_by":     actorID,
-			"tr_hapus_alasan": alasan,
-		}).Error
+	s.invalidateCache(outlet)
+	return nil
 }
 
 func (s *TransaksiService) UpdateTanggal(trxID, outletID, tanggal, actorID, actorType string) error {
