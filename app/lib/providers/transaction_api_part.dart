@@ -587,6 +587,11 @@ extension TransactionApi on TransactionProvider {
       if (_isCashPayment && _cashReceived < totalToPay) {
         return 'Uang yang diterima kurang dari total pembayaran';
       }
+      if (_selectedSisaPaymentMethod != null &&
+          _selectedSisaPaymentMethod!.category.toLowerCase() == 'cash' &&
+          _cashReceivedSisa < _sisaAmount) {
+        return 'Uang yang diterima untuk sisa kurang dari sisa tagihan';
+      }
     } else if (_payWithDP && _dpAmount > 0) {
       if (_selectedPaymentMethod == null) {
         return 'Pembayaran DP wajib memilih metode pembayaran';

@@ -493,9 +493,16 @@ class PaymentMethodModal extends StatelessWidget {
     final totalToPay = tp.totalToPay;
     const deliveryReason = 'Deposit hanya untuk cucian, tanpa antar/jemput';
 
-    final rupiahEnabled = !hasDelivery && deposit.balanceRupiah > 0;
+    // Deposit hanya untuk pelunasan penuh, tidak untuk DP / Belum Lunas.
+    final isLunasPayment = tp.isLunasMode || tp.isPaidStatus;
+    final rupiahEnabled =
+        isLunasPayment && !hasDelivery && deposit.balanceRupiah > 0;
     final rupiahFull = deposit.balanceRupiah >= totalToPay;
-    final kgEnabled = allItemsKg && totalKg > 0 && deposit.balanceKg >= totalKg;
+    final kgEnabled =
+        isLunasPayment &&
+        allItemsKg &&
+        totalKg > 0 &&
+        deposit.balanceKg >= totalKg;
     final needTopUp =
         tp.selectedCustomer != null &&
         !hasDelivery &&
@@ -504,6 +511,8 @@ class PaymentMethodModal extends StatelessWidget {
 
     final rupiahDetail = hasDelivery
         ? deliveryReason
+        : !isLunasPayment
+        ? 'Hanya untuk pelunasan penuh'
         : !rupiahEnabled
         ? 'Saldo habis'
         : rupiahFull
@@ -511,6 +520,8 @@ class PaymentMethodModal extends StatelessWidget {
         : 'Saldo ${_formatRupiah(deposit.balanceRupiah)} · sisa ${_formatRupiah(totalToPay - deposit.balanceRupiah)} dibayar lain';
     final kgDetail = hasDelivery
         ? deliveryReason
+        : !isLunasPayment
+        ? 'Hanya untuk pelunasan penuh'
         : kgEnabled
         ? 'Saldo ${formatCompactQuantity(deposit.balanceKg)} Kg'
         : !allItemsKg
@@ -585,7 +596,10 @@ class PaymentMethodModal extends StatelessWidget {
             enabled: true,
             selected: tp.selectedSisaPaymentMethod?.id == method.id,
             onTap: () {
-              tp.setSisaPaymentMethod(method);
+              tp.setSisaPaymentMethod(
+                method,
+                amount: totalToPay - deposit.balanceRupiah,
+              );
               onCategoryReset?.call();
               Navigator.pop(context);
             },
