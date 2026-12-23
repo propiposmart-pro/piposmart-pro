@@ -139,3 +139,72 @@ func TestWalletTopupAndPay(t *testing.T) {
 }
 
 func ptr64(v int64) *int64 { return &v }
+
+func TestRevenueCatTopupRefund(t *testing.T) {
+	db := openSubscriptionTestDB(t)
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.Local)
+	clock := func() time.Time { return now }
+	bonus := int64(30_000)
+	seed := NewSubscriptionServiceWith(db, fakeVerifier{}, clock)
+	if _, err := seed.AdminCreateTopupPackage(TopupPackageInput{ID: "topup_t300", Amount: ptr64(300_000), Bonus: &bonus}); err != nil {
+		t.Fatal(err)
+	}
+	const owner = 9101
+	db.Exec("DELETE FROM ac_user WHERE usr_id = ?", owner)
+	if err := db.Create(&model.User{ID: owner, Nama: "Owner Refund", Email: "refund-test@example.com"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&model.Outlet{ID: "SUBTR1", UserID: owner, Nama: "SUBTR1", TrialExpiresAt: now}).Error; err != nil {
+		t.Fatal(err)
+	}
+	svc := NewSubscriptionServiceWith(db, fakeVerifier{tx: &revenuecat.Transaction{ID: "rf-1", PurchaseDate: now}}, clock)
+	if _, _, err := svc.ClaimTopupIAP(owner, "SUBTR1", "id.piposmart.pro.topup_t300", "rf-1"); err != nil {
+		t.Fatal(err)
+	}
+	if b := svc.WalletBalance(owner); b != 330_000 {
+		t.Fatalf("saldo setelah top up IAP = %d", b)
+	}
+	if _, err := svc.AdminAdjustWallet(owner, -250_000, "pakai sebagian", "admin:1"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Event lain diabaikan.
+	if r, err := svc.HandleRevenueCatEvent(RevenueCatEvent{Type: "INITIAL_PURCHASE", TransactionID: "rf-1"}); err != nil || r != "ignored" {
+		t.Fatalf("event lain: %s %v", r, err)
+	}
+	// Refund: saldo dipotong paling banyak sebesar sisa saldo.
+	ev := RevenueCatEvent{Type: "CANCELLATION", ProductID: "id.piposmart.pro.topup_t300", TransactionID: "rf-1", CancelReason: "CUSTOMER_SUPPORT"}
+	if r, err := svc.HandleRevenueCatEvent(ev); err != nil || r != "topup_refunded" {
+		t.Fatalf("refund: %s %v", r, err)
+	}
+	if b := svc.WalletBalance(owner); b != 0 {
+		t.Fatalf("saldo setelah refund = %d, mau 0", b)
+	}
+	var e model.WalletEntry
+	if err := db.Where("we_ref = ?", "REFUND-IAP-rf-1").First(&e).Error; err != nil || e.Amount != -80_000 || e.Type != model.WalletEntryRefund {
+		t.Fatalf("entri refund salah: %+v %v", e, err)
+	}
+	// Dikirim ulang: tidak memotong lagi.
+	if r, err := svc.HandleRevenueCatEvent(ev); err != nil || r != "already_refunded" {
+		t.Fatalf("refund ulang: %s %v", r, err)
+	}
+	// Transaksi tak dikenal.
+	if r, _ := svc.HandleRevenueCatEvent(RevenueCatEvent{Type: "CANCELLATION", ProductID: "x", TransactionID: "nope"}); r != "unknown_transaction" {
+		t.Fatalf("tak dikenal: %s", r)
+	}
+
+	// Laporan pendapatan: top up App Store tercatat, refund terpisah.
+	rep, err := svc.AdminRevenueReport("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var appStore RevenueChannel
+	for _, ch := range rep.Channels {
+		if ch.Channel == "APP_STORE" {
+			appStore = ch
+		}
+	}
+	if appStore.Topup != 300_000 || appStore.Count != 1 || rep.Refunds != 80_000 || rep.WalletOutstanding != 0 || rep.CashTotal != 300_000 {
+		t.Fatalf("laporan salah: %+v", rep)
+	}
+}

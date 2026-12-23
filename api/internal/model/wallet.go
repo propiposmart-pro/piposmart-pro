@@ -14,6 +14,7 @@ const (
 	WalletEntryBonus    = "BONUS"    // bonus paket top up
 	WalletEntryPurchase = "PURCHASE" // bayar membership outlet dari saldo
 	WalletEntryAdjust   = "ADJUST"   // koreksi admin (+/-), wajib alasan
+	WalletEntryRefund   = "REFUND"   // top up App Store yang di-refund Apple
 )
 
 // TopupPackage adalah nominal top up saldo yang dijual. Satu katalog untuk

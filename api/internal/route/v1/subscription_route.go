@@ -39,4 +39,5 @@ func RegisterSubscriptionRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 
 	// Webhook Duitku: tanpa JWT, diverifikasi signature + cek status ulang.
 	rg.POST("/callback/duitku/membership", ctrl.DuitkuCallback)
+	rg.POST("/callback/revenuecat", ctrl.RevenueCatWebhook)
 }

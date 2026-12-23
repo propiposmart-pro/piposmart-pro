@@ -46,6 +46,7 @@ const TYPE_STYLE: Record<WalletEntryType, { label: string; className: string }> 
   BONUS: { label: "Bonus", className: "border-teal-200 bg-teal-50 text-teal-700" },
   PURCHASE: { label: "Membership", className: "border-indigo-200 bg-indigo-50 text-indigo-700" },
   ADJUST: { label: "Koreksi", className: "border-amber-200 bg-amber-50 text-amber-700" },
+  REFUND: { label: "Refund", className: "border-rose-200 bg-rose-50 text-rose-700" },
 };
 
 function errorMessage(err: unknown, fallback: string) {
