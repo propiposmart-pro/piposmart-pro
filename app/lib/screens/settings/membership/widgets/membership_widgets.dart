@@ -407,7 +407,7 @@ class _CheckoutBar extends StatelessWidget {
     final duration = bonusMonths > 0
         ? '$months + $bonusMonths bulan'
         : '$months bulan';
-    final deep = Color.lerp(accent, Colors.black, 0.25)!;
+    final deep = Color.lerp(accent, Colors.black, 0.2)!;
 
     Widget chip(String text, Color bg, Color fg) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -528,73 +528,72 @@ class _CheckoutBar extends StatelessWidget {
                       ],
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: enabled ? onPressed : null,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 150),
-                  opacity: enabled || busy ? 1 : 0.45,
-                  child: Container(
-                    height: 54,
-                    padding: const EdgeInsets.only(left: 20, right: 6),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [accent, deep]),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: enabled
-                          ? [
-                              BoxShadow(
-                                color: accent.withValues(alpha: 0.35),
-                                blurRadius: 14,
-                                offset: const Offset(0, 6),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: busy
-                              ? const Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
+                  const SizedBox(width: 12),
+                  GestureDetector(
+                    onTap: enabled ? onPressed : null,
+                    child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 150),
+                      opacity: enabled || busy ? 1 : 0.45,
+                      child: Container(
+                        height: 52,
+                        constraints: const BoxConstraints(minWidth: 132),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        decoration: BoxDecoration(
+                          color: deep,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: enabled
+                              ? [
+                                  BoxShadow(
+                                    color: deep.withValues(alpha: 0.3),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 5),
                                   ),
-                                )
-                              : Text(
-                                  label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                ]
+                              : null,
+                        ),
+                        child: busy
+                            ? const Center(
+                                widthFactor: 1,
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
                                     color: Colors.white,
-                                    fontSize: 15.5,
-                                    fontWeight: AppFont.w800,
                                   ),
                                 ),
-                        ),
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_forward_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
-                        ),
-                      ],
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 140,
+                                    ),
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        fontWeight: AppFont.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.arrow_forward_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ],
           ),

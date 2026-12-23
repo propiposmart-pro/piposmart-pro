@@ -35,6 +35,11 @@ Color _toneAccent(int tone) => switch (tone % 3) {
   _ => const Color(0xFF9A7209),
 };
 
+/// Bayangan tipis supaya teks putih tetap terbaca di atas kilap logam.
+const List<Shadow> _kTextShadow = [
+  Shadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 1)),
+];
+
 /// Teks di atas warna aksen selalu putih.
 Color _onAccent(int tone) => Colors.white;
 
@@ -43,22 +48,22 @@ LinearGradient _toneGradient(int tone) {
   final colors = switch (tone % 3) {
     0 => const [
       Color(0xFF8E3410),
-      Color(0xFFC8642A),
-      Color(0xFFE0904F),
+      Color(0xFFB0531F),
+      Color(0xFFC9763E),
       Color(0xFFB4501E),
       Color(0xFF8A2E0E),
     ],
     1 => const [
       Color(0xFF5E5748),
-      Color(0xFF8A8270),
-      Color(0xFFC2BBA9),
+      Color(0xFF746C5B),
+      Color(0xFFA79F8C),
       Color(0xFF7D7462),
       Color(0xFF5A5344),
     ],
     _ => const [
       Color(0xFF8A6206),
-      Color(0xFFC7961A),
-      Color(0xFFF3CE55),
+      Color(0xFFA77D10),
+      Color(0xFFD8AE3C),
       Color(0xFFB8860B),
       Color(0xFF7F5A05),
     ],
@@ -67,7 +72,7 @@ LinearGradient _toneGradient(int tone) {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: colors,
-    stops: const [0.0, 0.3, 0.5, 0.72, 1.0],
+    stops: const [0.0, 0.4, 0.66, 0.84, 1.0],
   );
 }
 
@@ -221,65 +226,54 @@ class _PlanHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = _onAccent(tone);
-    final muted = fg.withValues(alpha: 0.85);
+    final muted = fg.withValues(alpha: 0.92);
     final pegawai = plan.maxPegawai == 0
         ? 'Karyawan tanpa batas'
         : 'Hingga ${plan.maxPegawai} karyawan';
     return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
       child: Stack(
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             decoration: BoxDecoration(
               gradient: _toneGradient(tone),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: fg.withValues(alpha: 0.22),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.emoji_events_rounded,
-                        color: fg,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
+                    Icon(Icons.emoji_events_rounded, color: fg, size: 20),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         plan.nama.toUpperCase(),
                         style: TextStyle(
-                          fontSize: 20,
-                          letterSpacing: 0.6,
+                          fontSize: 17,
+                          letterSpacing: 0.8,
                           fontWeight: AppFont.w800,
                           color: fg,
+                          shadows: _kTextShadow,
                         ),
                       ),
                     ),
                     if (isCurrent)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+                          horizontal: 9,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: fg.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
+                          color: Colors.black.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           'Paket kamu',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: AppFont.w800,
                             color: fg,
                           ),
@@ -287,43 +281,54 @@ class _PlanHeroCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (plan.deskripsi.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    plan.deskripsi,
-                    style: TextStyle(fontSize: 13, height: 1.35, color: muted),
-                  ),
-                ],
-                const SizedBox(height: 14),
+                const SizedBox(height: 6),
                 Text(
-                  '${pegawai.toUpperCase()}   ·   $optionCount PILIHAN PAKET',
+                  '${pegawai.toUpperCase()}  ·  $optionCount PILIHAN DURASI',
                   style: TextStyle(
-                    fontSize: 12,
-                    letterSpacing: 1.1,
-                    fontWeight: AppFont.w800,
-                    color: fg,
+                    fontSize: 11,
+                    letterSpacing: 0.9,
+                    fontWeight: AppFont.w700,
+                    color: muted,
+                    shadows: _kTextShadow,
                   ),
                 ),
                 const SizedBox(height: 14),
-                Container(height: 1, color: fg.withValues(alpha: 0.25)),
-                const SizedBox(height: 12),
                 if (pricePrefix != null && priceLabel != null)
                   Text(
                     pricePrefix!,
-                    style: TextStyle(fontSize: 12, color: muted),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: muted,
+                      shadows: _kTextShadow,
+                    ),
                   ),
-                Text(
-                  priceLabel ?? 'Harga belum tersedia',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: AppFont.w800,
-                    color: fg,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$months bulan${bonusMonths > 0 ? ' + $bonusMonths bulan bonus' : ''}',
-                  style: TextStyle(fontSize: 13, color: muted),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      priceLabel ?? 'Harga belum tersedia',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: AppFont.w800,
+                        color: fg,
+                        shadows: _kTextShadow,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        '/ $months bln${bonusMonths > 0 ? ' +$bonusMonths bonus' : ''}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: muted,
+                          shadows: _kTextShadow,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -355,9 +360,9 @@ class _TrendLinePainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.18)
+        ..color = Colors.white.withValues(alpha: 0.12)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
+        ..strokeWidth = 4
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );

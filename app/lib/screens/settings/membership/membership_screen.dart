@@ -434,17 +434,15 @@ class _MembershipScreenState extends State<MembershipScreen> {
         : _options(sub, selectedProduct);
     final String ctaLabel;
     if (!canManage) {
-      ctaLabel = 'Hanya owner atau karyawan berizin yang bisa membeli';
+      ctaLabel = 'Tanpa izin';
     } else if (!sub.storeAvailable && !sub.directAvailable) {
-      ctaLabel = 'Pembayaran belum aktif';
+      ctaLabel = 'Belum aktif';
     } else if (selectedProduct == null) {
       ctaLabel = 'Pilih durasi';
     } else if (options.isEmpty) {
-      ctaLabel = 'Belum tersedia untuk dibeli';
+      ctaLabel = 'Belum tersedia';
     } else {
-      ctaLabel = isCurrentPlan
-          ? 'Perpanjang ${selected!.nama}'
-          : 'Lanjut ke pembayaran';
+      ctaLabel = isCurrentPlan ? 'Perpanjang' : 'Beli sekarang';
     }
     final canBuy =
         canManage &&
