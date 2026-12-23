@@ -157,7 +157,7 @@ func (s *FinanceService) getOmsetRangeSummaryFilteredRaw(outletID, start, end st
 			(SELECT COUNT(*) FROM ac_dp_transaksi dp WHERE dp.dptr_transaksi = t.tr_id
 				AND dp.dptr_metode_pembayaran IN ` + depositMethods + `) AS deposit_count
 		FROM ac_transaksi t
-		WHERE t.tr_outlet = ? AND DATE(t.tr_created) BETWEEN ? AND ?`
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND DATE(t.tr_created) BETWEEN ? AND ?`
 
 	if err := s.db.Raw(`
 		SELECT
@@ -205,7 +205,7 @@ func (s *FinanceService) getOmsetRangeSummaryFilteredRaw(outletID, start, end st
 	if err := s.db.Raw(`SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(dp.dptr_tanggal_dp) BETWEEN ? AND ?`+fsql+`
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' AND DATE(dp.dptr_tanggal_dp) BETWEEN ? AND ?`+fsql+`
 		  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods,
 		notesArgs...).Row().Scan(&payments); err != nil {
 		return res, err
@@ -219,7 +219,7 @@ func (s *FinanceService) getOmsetRangeSummaryFilteredRaw(outletID, start, end st
 		JOIN ac_transaksi t ON t.tr_id = d.dtr_transaksi
 		LEFT JOIN ac_jenis_produk jp ON jp.jp_id = d.dtr_layanan
 		LEFT JOIN ac_layanan l ON l.ly_id = jp.jp_layanan
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND DATE(t.tr_created) BETWEEN ? AND ?`+fsql+`
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' AND DATE(t.tr_created) BETWEEN ? AND ?`+fsql+`
 		GROUP BY kategori, d.dtr_nama_layanan, d.dtr_satuan
 		ORDER BY kategori, nama`, notesArgs...).Scan(&res.Layanan).Error
 	return res, err
@@ -238,7 +238,7 @@ func (s *FinanceService) GetOmsetMetodeUsed(outletID string) ([]string, error) {
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
 		LEFT JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
-		WHERE t.tr_outlet = ?`, outletID).Scan(&rows).Error
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL`, outletID).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}

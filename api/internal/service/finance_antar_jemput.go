@@ -58,7 +58,7 @@ func (s *FinanceService) GetAntarJemputSummary(outletID, start, end string) (Ant
 			COALESCE(t.tr_jemput_biaya, 0) + COALESCE(t.tr_antar_biaya, 0) AS total
 		FROM ac_transaksi t
 		LEFT JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan
-		WHERE t.tr_outlet = ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 			AND DATE(t.tr_created) BETWEEN ? AND ?
 			AND t.tr_status_order <> 'Batal'
 			AND (COALESCE(t.tr_jemput_biaya, 0) + COALESCE(t.tr_antar_biaya, 0)) > 0

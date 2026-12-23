@@ -1456,23 +1456,38 @@ func (s *TransaksiService) UpdateTanggal(trxID, outletID, tanggal, actorID, acto
 		return fmt.Errorf("format tanggal harus YYYY-MM-DD")
 	}
 
-	var trx model.Transaksi
-	if err := transaksiByIDInOutlet(s.db, trxID, outletID).First(&trx).Error; err != nil {
-		return fmt.Errorf("transaksi tidak ditemukan")
-	}
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		var trx model.Transaksi
+		if err := transaksiByIDInOutlet(tx.Clauses(clause.Locking{Strength: "UPDATE"}), trxID, outletID).First(&trx).Error; err != nil {
+			return fmt.Errorf("transaksi tidak ditemukan")
+		}
 
-	orig := trx.CreatedAt.In(time.Local)
-	newTime := time.Date(day.Year(), day.Month(), day.Day(),
-		orig.Hour(), orig.Minute(), orig.Second(), orig.Nanosecond(), time.Local)
-	if newTime.After(time.Now()) {
-		return fmt.Errorf("tanggal transaksi tidak boleh di masa depan")
-	}
+		orig := trx.CreatedAt.In(time.Local)
+		newTime := time.Date(day.Year(), day.Month(), day.Day(),
+			orig.Hour(), orig.Minute(), orig.Second(), orig.Nanosecond(), time.Local)
+		if newTime.After(time.Now()) {
+			return fmt.Errorf("tanggal transaksi tidak boleh di masa depan")
+		}
 
-	return s.db.Model(&model.Transaksi{}).
-		Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).
-		Updates(map[string]interface{}{
-			"tr_created":         newTime,
-			"tr_userupdate":      actorID,
-			"tr_userupdate_type": actorType,
-		}).Error
+		// UpdateColumns agar tr_lastupdate tidak ikut berubah: laporan selesai dan
+		// batal memakai kolom itu sebagai tanggal kejadian.
+		res := tx.Model(&model.Transaksi{}).
+			Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).
+			UpdateColumns(map[string]interface{}{
+				"tr_created":         newTime,
+				"tr_userupdate":      actorID,
+				"tr_userupdate_type": actorType,
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return fmt.Errorf("tanggal transaksi tidak tersimpan")
+		}
+
+		oldVal := orig.Format("02 Jan 2006 15:04")
+		newVal := newTime.Format("02 Jan 2006 15:04")
+		s.createLog(tx, trxID, "header", "tanggal_transaksi", &oldVal, &newVal, actorID, actorType)
+		return nil
+	})
 }

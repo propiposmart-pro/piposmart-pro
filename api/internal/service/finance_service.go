@@ -36,7 +36,7 @@ func (s *FinanceService) sumCashIncome(outletID, start, end string) float64 {
 			SELECT dp.dptr_jumlah_dp AS amount
 			FROM ac_dp_transaksi dp
 			JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-			WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+			WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 			  AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 			  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 			UNION ALL
@@ -97,7 +97,7 @@ func (s *FinanceService) GetFinanceSummary(outletID string, start, end string) (
 		TotalTransaksi int64
 	}
 	s.db.Table("ac_transaksi").Select("COALESCE(SUM(tr_total), 0) as total_omset, COUNT(tr_id) as total_transaksi").
-		Where("tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, startDB, endDB).Scan(&rawCurr)
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, startDB, endDB).Scan(&rawCurr)
 
 	curr.TotalOmset = rawCurr.TotalOmset
 	curr.TotalTransaksi = rawCurr.TotalTransaksi
@@ -107,7 +107,7 @@ func (s *FinanceService) GetFinanceSummary(outletID string, start, end string) (
 	s.db.Table("ac_pengeluaran").Select("COALESCE(SUM(pg_total), 0)").
 		Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, startDB, endDB).Scan(&curr.TotalExpense)
 
-	s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order = 'Selesai' AND tr_created BETWEEN ? AND ?", outletID, startDB, endDB).Count(&curr.PesananDiambil)
+	s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order = 'Selesai' AND tr_created BETWEEN ? AND ?", outletID, startDB, endDB).Count(&curr.PesananDiambil)
 
 	// FORCE LABA RUGI = INCOME - EXPENSE
 	curr.ProfitLoss = curr.TotalIncome - curr.TotalExpense
@@ -119,7 +119,7 @@ func (s *FinanceService) GetFinanceSummary(outletID string, start, end string) (
 		TotalTransaksi int64
 	}
 	s.db.Table("ac_transaksi").Select("COALESCE(SUM(tr_total), 0) as total_omset, COUNT(tr_id) as total_transaksi").
-		Where("tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, prevStartDB, prevEndDB).Scan(&rawPrev)
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, prevStartDB, prevEndDB).Scan(&rawPrev)
 
 	prev.TotalOmset = rawPrev.TotalOmset
 	prev.TotalTransaksi = rawPrev.TotalTransaksi
@@ -129,7 +129,7 @@ func (s *FinanceService) GetFinanceSummary(outletID string, start, end string) (
 	s.db.Table("ac_pengeluaran").Select("COALESCE(SUM(pg_total), 0)").
 		Where("pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?", outletID, prevStartDB, prevEndDB).Scan(&prev.TotalExpense)
 
-	s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order = 'Selesai' AND tr_created BETWEEN ? AND ?", outletID, prevStartDB, prevEndDB).Count(&prev.PesananDiambil)
+	s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order = 'Selesai' AND tr_created BETWEEN ? AND ?", outletID, prevStartDB, prevEndDB).Count(&prev.PesananDiambil)
 
 	prev.ProfitLoss = prev.TotalIncome - prev.TotalExpense
 
@@ -183,7 +183,7 @@ func (s *FinanceService) GetFinanceChart(outletID string, start, end string) ([]
                    SELECT SUM(dp.dptr_jumlah_dp)
                    FROM ac_dp_transaksi dp
                    JOIN ac_transaksi paid_trx ON paid_trx.tr_id = dp.dptr_transaksi
-                   WHERE paid_trx.tr_outlet = ?
+                   WHERE paid_trx.tr_outlet = ? AND paid_trx.tr_hapus_at IS NULL
                      AND paid_trx.tr_status_order != 'Batal'
                      AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
                      AND DATE(DATE_ADD(dp.dptr_tanggal_dp, INTERVAL ? MINUTE)) = dates.date
@@ -196,12 +196,12 @@ func (s *FinanceService) GetFinanceChart(outletID string, start, end string) ([]
                COALESCE((SELECT SUM(pg_total) FROM ac_pengeluaran WHERE pg_outlet = ? AND DATE(DATE_ADD(pg_tanggal, INTERVAL ? MINUTE)) = dates.date), 0) as expense,
                COALESCE(COUNT(t.tr_id), 0) as total_order
         FROM (
-            SELECT DATE(DATE_ADD(tr_created, INTERVAL ? MINUTE)) as date FROM ac_transaksi WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ? 
+            SELECT DATE(DATE_ADD(tr_created, INTERVAL ? MINUTE)) as date FROM ac_transaksi WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ? 
             UNION 
             SELECT DATE(DATE_ADD(dp.dptr_tanggal_dp, INTERVAL ? MINUTE)) as date
             FROM ac_dp_transaksi dp
             JOIN ac_transaksi paid_trx ON paid_trx.tr_id = dp.dptr_transaksi
-            WHERE paid_trx.tr_outlet = ? AND paid_trx.tr_status_order != 'Batal'
+            WHERE paid_trx.tr_outlet = ? AND paid_trx.tr_hapus_at IS NULL AND paid_trx.tr_status_order != 'Batal'
               AND dp.dptr_tanggal_dp BETWEEN ? AND ?
               AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
             UNION
@@ -211,7 +211,7 @@ func (s *FinanceService) GetFinanceChart(outletID string, start, end string) ([]
             UNION
             SELECT DATE(DATE_ADD(pg_tanggal, INTERVAL ? MINUTE)) as date FROM ac_pengeluaran WHERE pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?
         ) dates 
-        LEFT JOIN ac_transaksi t ON DATE(DATE_ADD(t.tr_created, INTERVAL ? MINUTE)) = dates.date AND t.tr_outlet = ? AND t.tr_status_order != 'Batal' 
+        LEFT JOIN ac_transaksi t ON DATE(DATE_ADD(t.tr_created, INTERVAL ? MINUTE)) = dates.date AND t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' 
         GROUP BY dates.date 
         ORDER BY dates.date ASC`
 
@@ -242,7 +242,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 		TotalOmset     float64 `json:"total_omset"`
 		TotalTransaksi int64   `json:"total_transaksi"`
 	}
-	query := s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, start, end)
+	query := s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, start, end)
 	if statusBayar != "" {
 		if statusBayar == "DP" {
 			query = query.Where("tr_status_pembayaran = 'Belum Lunas' AND COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = tr_id), 0) > 0")
@@ -260,7 +260,7 @@ func (s *FinanceService) GetOmsetReport(outletID string, start, end, statusBayar
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND dp.dptr_tanggal_dp BETWEEN ? AND ?`
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' AND dp.dptr_tanggal_dp BETWEEN ? AND ?`
 	metodeParams := []interface{}{outletID, start, end}
 	if statusBayar != "" {
 		if statusBayar == "DP" {
@@ -312,7 +312,7 @@ func (s *FinanceService) GetOmsetDetail(outletID string, date string, endDate st
             ) as metode_pembayaran
         FROM ac_transaksi t
         LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-        WHERE t.tr_outlet = ? AND DATE(t.tr_created) BETWEEN ? AND ?`
+        WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND DATE(t.tr_created) BETWEEN ? AND ?`
 
 	args := []interface{}{outletID, date, endDate}
 	// Batal tidak ikut laporan kecuali user memang memfilter status Batal.
@@ -548,7 +548,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
 		LEFT JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 			AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 			AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')`
 	params := []interface{}{outletID, start, end}
@@ -584,7 +584,7 @@ func (s *FinanceService) GetIncomeReport(outletID string, start, end, metodeID s
 			SUM(dp.dptr_jumlah_dp) as total_harian_per_metode
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 			AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 			AND dp.dptr_metode_pembayaran IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 		GROUP BY DATE(dp.dptr_tanggal_dp), dp.dptr_metode_pembayaran`
@@ -666,7 +666,7 @@ func (s *FinanceService) GetIncomeActiveMethods(outletID string, start, end stri
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 		  AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 		  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 		UNION
@@ -697,7 +697,7 @@ func (s *FinanceService) GetPiutangReport(outletID string, start, end string, se
 			GREATEST(t.tr_total - COALESCE((SELECT SUM(dptr_jumlah_dp) FROM ac_dp_transaksi WHERE dptr_transaksi = t.tr_id), 0), 0) as remaining_debt
 		FROM ac_transaksi t
 		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND t.tr_created BETWEEN ? AND ?`
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' AND t.tr_created BETWEEN ? AND ?`
 	params := []interface{}{outletID, start, end}
 	if search != "" {
 		base += " AND (p.pl_nama LIKE ? OR t.tr_id LIKE ?)"
@@ -803,7 +803,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 
 	// 1. Hitung total penjualan berdasarkan transaksi dibuat.
 	s.db.Table("ac_transaksi").Select("COALESCE(SUM(tr_total), 0) as total_omset").
-		Where("tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, start, end).
+		Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, start, end).
 		Scan(&summary)
 
 	// 2. Pendapatan diakui ketika uang diterima. Top up deposit masuk sebagai
@@ -813,10 +813,10 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 	summary.Income = summary.CashIncome
 	s.db.Table("ac_customer_deposit_cash_events").Select("COALESCE(SUM(cdt_total_paid), 0)").
 		Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, start, end).Scan(&summary.DepositTopup)
-	s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&summary.TotalTransaksi)
+	s.db.Table("ac_transaksi").Where("tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?", outletID, start, end).Count(&summary.TotalTransaksi)
 	s.db.Table("ac_dp_transaksi dp").Joins("JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id").
 		Select("COUNT(dp.dptr_id)").
-		Where("t.tr_outlet = ? AND t.tr_status_order != 'Batal' AND dp.dptr_tanggal_dp BETWEEN ? AND ?", outletID, start, end).
+		Where("t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal' AND dp.dptr_tanggal_dp BETWEEN ? AND ?", outletID, start, end).
 		Scan(&summary.TotalPayments)
 	var depositPaymentCount int64
 	s.db.Model(&model.CustomerDepositTopup{}).Where("cdt_outlet = ? AND cdt_created BETWEEN ? AND ?", outletID, start, end).Count(&depositPaymentCount)
@@ -834,7 +834,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		SELECT COALESCE(SUM(dp.dptr_jumlah_dp), 0)
 		FROM ac_dp_transaksi dp
 		JOIN ac_transaksi t ON t.tr_id = dp.dptr_transaksi
-		WHERE t.tr_outlet = ? AND t.tr_status_order = 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order = 'Batal'
 		  AND COALESCE(t.tr_lastupdate, t.tr_created) BETWEEN ? AND ?
 		  AND dp.dptr_metode_pembayaran NOT IN `+depositMethods,
 		outletID, start, end).Scan(&summary.Refund)
@@ -847,14 +847,14 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 			COALESCE((
 				SELECT SUM(t2.tr_total)
 				FROM ac_transaksi t2
-				WHERE t2.tr_outlet = ? AND t2.tr_status_order != 'Batal'
+				WHERE t2.tr_outlet = ? AND t2.tr_hapus_at IS NULL AND t2.tr_status_order != 'Batal'
 				  AND DATE(t2.tr_created) = dates.date
 			), 0) as omset,
 			COALESCE((
 				SELECT SUM(dp2.dptr_jumlah_dp)
 				FROM ac_dp_transaksi dp2
 				JOIN ac_transaksi t3 ON dp2.dptr_transaksi = t3.tr_id
-				WHERE t3.tr_outlet = ? AND t3.tr_status_order != 'Batal'
+				WHERE t3.tr_outlet = ? AND t3.tr_hapus_at IS NULL AND t3.tr_status_order != 'Batal'
 				  AND DATE(dp2.dptr_tanggal_dp) = dates.date
 				  AND dp2.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 			), 0) + COALESCE((
@@ -871,20 +871,20 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 				SELECT SUM(dp4.dptr_jumlah_dp)
 				FROM ac_dp_transaksi dp4
 				JOIN ac_transaksi t4 ON t4.tr_id = dp4.dptr_transaksi
-				WHERE t4.tr_outlet = ? AND t4.tr_status_order = 'Batal'
+				WHERE t4.tr_outlet = ? AND t4.tr_hapus_at IS NULL AND t4.tr_status_order = 'Batal'
 				  AND DATE(COALESCE(t4.tr_lastupdate, t4.tr_created)) = dates.date
 				  AND dp4.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 			), 0) as refund
 		FROM (
-			SELECT DATE(tr_created) as date FROM ac_transaksi WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ? 
+			SELECT DATE(tr_created) as date FROM ac_transaksi WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ? 
 			UNION 
-			SELECT DATE(dptr_tanggal_dp) as date FROM ac_dp_transaksi dp JOIN ac_transaksi t3 ON dp.dptr_transaksi = t3.tr_id WHERE t3.tr_outlet = ? AND t3.tr_status_order != 'Batal' AND dp.dptr_tanggal_dp BETWEEN ? AND ?
+			SELECT DATE(dptr_tanggal_dp) as date FROM ac_dp_transaksi dp JOIN ac_transaksi t3 ON dp.dptr_transaksi = t3.tr_id WHERE t3.tr_outlet = ? AND t3.tr_hapus_at IS NULL AND t3.tr_status_order != 'Batal' AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 			UNION 
 			SELECT DATE(cdt_created) as date FROM ac_customer_deposit_cash_events WHERE cdt_outlet = ? AND cdt_created BETWEEN ? AND ?
 			UNION 
 			SELECT DATE(pg_tanggal) as date FROM ac_pengeluaran WHERE pg_outlet = ? AND pg_tanggal BETWEEN ? AND ?
 			UNION
-			SELECT DATE(COALESCE(t5.tr_lastupdate, t5.tr_created)) as date FROM ac_transaksi t5 WHERE t5.tr_outlet = ? AND t5.tr_status_order = 'Batal' AND COALESCE(t5.tr_lastupdate, t5.tr_created) BETWEEN ? AND ?
+			SELECT DATE(COALESCE(t5.tr_lastupdate, t5.tr_created)) as date FROM ac_transaksi t5 WHERE t5.tr_outlet = ? AND t5.tr_hapus_at IS NULL AND t5.tr_status_order = 'Batal' AND COALESCE(t5.tr_lastupdate, t5.tr_created) BETWEEN ? AND ?
 		) dates
 		ORDER BY dates.date DESC`
 
@@ -923,7 +923,7 @@ func (s *FinanceService) GetProfitLossReport(outletID string, start, end string)
 		FROM ac_dp_transaksi dp
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 		  AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 		  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 		GROUP BY mp.mp_id, mp.mp_nama_metode
@@ -974,7 +974,7 @@ func (s *FinanceService) GetProfitLossDetailMetode(outletID string, start, end s
 		FROM ac_dp_transaksi dp
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
-		WHERE t.tr_outlet = ? 
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL 
           AND t.tr_status_order != 'Batal'
           AND dp.dptr_tanggal_dp BETWEEN ? AND ? 
           AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
@@ -1055,7 +1055,7 @@ func (s *FinanceService) GetIncomeDetail(outletID string, start, end string, met
 		JOIN ac_transaksi t ON dp.dptr_transaksi = t.tr_id
 		JOIN ac_metode_pembayaran mp ON dp.dptr_metode_pembayaran = mp.mp_id
 		LEFT JOIN ac_pelanggan p ON t.tr_pelanggan = p.pl_id
-		WHERE t.tr_outlet = ? AND t.tr_status_order != 'Batal'
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL AND t.tr_status_order != 'Batal'
 		  AND dp.dptr_tanggal_dp BETWEEN ? AND ?
 		  AND dp.dptr_metode_pembayaran NOT IN ('DEPOSIT_RUPIAH', 'DEPOSIT_KG')
 		UNION ALL
@@ -1178,7 +1178,7 @@ func (s *FinanceService) GetOmsetGrowth(outletID string, months int) ([]OmsetGro
 	// baru tidak menampilkan riwayat kosong yang tidak relevan.
 	var earliest sql.NullTime
 	s.db.Raw(`SELECT MIN(tr_created) FROM ac_transaksi
-		WHERE tr_outlet = ? AND tr_status_order != 'Batal'`, outletID).Scan(&earliest)
+		WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal'`, outletID).Scan(&earliest)
 	if earliest.Valid {
 		et := earliest.Time
 		earliestMonth := time.Date(et.Year(), et.Month(), 1, 0, 0, 0, 0, now.Location())
@@ -1203,7 +1203,7 @@ func (s *FinanceService) GetOmsetGrowth(outletID string, months int) ([]OmsetGro
 			COALESCE(SUM(tr_total), 0) AS total_omset,
 			COUNT(tr_id) AS total_transaksi
 		FROM ac_transaksi
-		WHERE tr_outlet = ? AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?
+		WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order != 'Batal' AND tr_created BETWEEN ? AND ?
 		GROUP BY periode`, outletID, start, end).Scan(&rows)
 
 	byPeriode := make(map[string]row, len(rows))

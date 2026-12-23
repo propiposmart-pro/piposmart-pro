@@ -115,7 +115,7 @@ func (s *PelangganService) List(outletID string) ([]PelangganListItem, error) {
 			       MAX(tr_created) AS last_trx,
 			       SUBSTRING_INDEX(GROUP_CONCAT(tr_id ORDER BY tr_created DESC), ',', 1) AS last_id
 			FROM ac_transaksi
-			WHERE tr_outlet = ? AND tr_status_order <> 'Batal'
+			WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order <> 'Batal'
 			GROUP BY tr_pelanggan
 		) t ON t.tr_pelanggan = p.pl_id`, outletID).
 		Joins("LEFT JOIN ac_customer_deposit_accounts d ON d.cda_customer = p.pl_id AND d.cda_outlet = p.pl_outlet").
@@ -143,7 +143,7 @@ func (s *PelangganService) ListPaginated(outletID string, page, limit int) (Pagi
 		COALESCE(d.cda_balance_kg, 0) AS deposit_kg`).
 		Joins(`LEFT JOIN (SELECT tr_pelanggan, MAX(tr_created) AS last_trx,
 		SUBSTRING_INDEX(GROUP_CONCAT(tr_id ORDER BY tr_created DESC), ',', 1) AS last_id
-		FROM ac_transaksi WHERE tr_outlet = ? AND tr_status_order <> 'Batal' GROUP BY tr_pelanggan) t ON t.tr_pelanggan = p.pl_id`, outletID).
+		FROM ac_transaksi WHERE tr_outlet = ? AND tr_hapus_at IS NULL AND tr_status_order <> 'Batal' GROUP BY tr_pelanggan) t ON t.tr_pelanggan = p.pl_id`, outletID).
 		Joins("LEFT JOIN ac_customer_deposit_accounts d ON d.cda_customer = p.pl_id AND d.cda_outlet = p.pl_outlet").
 		Order("p.pl_nama ASC").Limit(limit).Offset((page - 1) * limit).Scan(&items).Error
 	if err != nil {
@@ -415,7 +415,7 @@ func (s *PelangganService) GetRingkasan(id string, outletID string) (PelangganRi
 				COALESCE((SELECT SUM(dp.dptr_jumlah_dp) FROM ac_dp_transaksi dp
 					WHERE dp.dptr_transaksi = t.tr_id), 0) AS paid
 			FROM ac_transaksi t
-			WHERE t.tr_pelanggan = ? AND t.tr_outlet = ?
+			WHERE t.tr_pelanggan = ? AND t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 		) x`, id, outletID).Scan(&out).Error
 	return out, err
 }

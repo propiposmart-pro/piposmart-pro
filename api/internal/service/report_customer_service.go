@@ -125,7 +125,7 @@ func (s *CustomerReportService) getCustomerGrowthRaw(outletID string, start, end
 			COALESCE(SUM(t.tr_total), 0) as total_nominal
 		FROM ac_transaksi t
 		JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan
-		WHERE t.tr_outlet = ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 			AND t.tr_status_order != 'Batal'
 			AND t.tr_created BETWEEN ? AND ?
 	`, outletID, start, end).Scan(&transactionSummary).Error
@@ -186,7 +186,7 @@ func (s *CustomerReportService) getCustomerGrowthRaw(outletID string, start, end
 			t.tr_created as created_at
 		FROM ac_transaksi t
 		LEFT JOIN ac_pelanggan p ON p.pl_id = t.tr_pelanggan
-		WHERE t.tr_outlet = ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 			AND t.tr_status_order != 'Batal'
 			AND t.tr_created BETWEEN ? AND ?
 		ORDER BY t.tr_created DESC
@@ -227,7 +227,7 @@ func (s *CustomerReportService) getTopCustomersRaw(outletID string, start, end s
 		       COALESCE(SUM(t.tr_total), 0) as total_nominal
 		FROM ac_pelanggan p
 		LEFT JOIN ac_transaksi t ON p.pl_id = t.tr_pelanggan
-			AND t.tr_outlet = ?
+			AND t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 			AND t.tr_status_order != 'Batal'
 			AND t.tr_created BETWEEN ? AND ?
 		WHERE p.pl_outlet = ?`
