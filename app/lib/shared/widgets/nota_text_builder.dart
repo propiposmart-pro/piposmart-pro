@@ -1171,7 +1171,24 @@ $wrappedFooter''';
         final qty = item['qty'] ?? 1;
         final keterangan = item['keterangan']?.toString().trim() ?? '';
         final note = keterangan.isNotEmpty ? ' ($keterangan)' : '';
-        lines.add('$itemName $qty pcs$note');
+        final rightText = '$qty pcs';
+        final leftWidth = lineWidth - rightText.length - 1;
+        final leftLines = _wrapTextByWords(
+          '$itemName$note',
+          width: leftWidth > 4 ? leftWidth : lineWidth,
+        );
+        for (var i = 0; i < leftLines.length; i++) {
+          lines.add(
+            i == 0
+                ? _justifyBetween(
+                    leftLines[i],
+                    rightText,
+                    width: lineWidth,
+                    padChar: padChar,
+                  )
+                : leftLines[i],
+          );
+        }
       }
     });
 
