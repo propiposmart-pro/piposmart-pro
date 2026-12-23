@@ -76,7 +76,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
     final daftar = lines.isEmpty ? '- -' : lines.join('\n');
     return 'Cucian yang akan diantar:\n'
         '$daftar\n'
-        'Diantar ke : ${trx.antarAlamat}\n\n'
+        'Diantar ke : ${(trx.antarAlamat ?? '').trim().isEmpty ? '-' : trx.antarAlamat}\n\n'
         '============================\n\n';
   }
 
@@ -118,9 +118,9 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
           'Kami senang bisa melayanimu. Sampai jumpa lagi ya! 😊💖';
     } else {
       // Pesanan yang dijemput lalu diantar: tampilkan cucian yang akan diantar.
-      final antarBlock = (trx.antarAlamat ?? '').trim().isNotEmpty
-          ? _cucianDiantarBlock(trx)
-          : '';
+      final pakaiAntar =
+          (trx.antarAlamat ?? '').trim().isNotEmpty || trx.antarBiaya > 0;
+      final antarBlock = pakaiAntar ? _cucianDiantarBlock(trx) : '';
       isiPesan =
           'Hai $nama, Pesananmu\n'
           'telah $notifiedStatus\n\n'
@@ -294,6 +294,13 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
                       'update_tanggal',
                     )
                 ? () => _pickUbahTanggal(provider, trx)
+                : null,
+            onKirimNotifAntar:
+                !widget.readOnly &&
+                    trx.orderStatus == 'Siap Diambil' &&
+                    ((trx.antarAlamat ?? '').trim().isNotEmpty ||
+                        trx.antarBiaya > 0)
+                ? () => _showKirimNotifDialog(trx, statusLabel: 'Siap Diambil')
                 : null,
             onHapus:
                 (trx.orderStatus == 'Diterima' ||
@@ -837,7 +844,7 @@ class _DetailPesananScreenState extends State<DetailPesananScreen> {
 
 // ─── Helper Classes ──────────────────────────────────────────────────────────
 
-enum _DetailMenuAction { summary, thankYou, ubahTanggal, hapus }
+enum _DetailMenuAction { summary, thankYou, ubahTanggal, kirimAntar, hapus }
 
 class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TransactionModel trx;
@@ -852,11 +859,16 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Menu "Ubah Tanggal Transaksi" (izin transaksi:update_tanggal).
   final VoidCallback? onUbahTanggal;
+
+  /// Diisi hanya saat pesanan Siap Diambil dan memakai layanan antar; menu
+  /// "Kirim Notifikasi Layanan Antar" muncul bila callback ini ada.
+  final VoidCallback? onKirimNotifAntar;
   const _DetailAppBar({
     required this.trx,
     this.onThankYou,
     this.onHapus,
     this.onUbahTanggal,
+    this.onKirimNotifAntar,
   });
 
   @override
@@ -1013,6 +1025,9 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                     case _DetailMenuAction.ubahTanggal:
                       onUbahTanggal?.call();
                       break;
+                    case _DetailMenuAction.kirimAntar:
+                      onKirimNotifAntar?.call();
+                      break;
                     case _DetailMenuAction.hapus:
                       onHapus?.call();
                       break;
@@ -1035,6 +1050,12 @@ class _DetailAppBar extends StatelessWidget implements PreferredSizeWidget {
                       _DetailMenuAction.ubahTanggal,
                       Icons.event_rounded,
                       'Ubah Tanggal Transaksi',
+                    ),
+                  if (onKirimNotifAntar != null)
+                    _menuItem(
+                      _DetailMenuAction.kirimAntar,
+                      Icons.delivery_dining_rounded,
+                      'Kirim Notifikasi Layanan Antar',
                     ),
                   if (onHapus != null)
                     _menuItem(

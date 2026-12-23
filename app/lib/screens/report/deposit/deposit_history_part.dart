@@ -927,6 +927,7 @@ extension DepositHistoryUi on _DepositActivityHistoryScreenState {
     final query = _query.trim().toLowerCase();
     return query.isEmpty ||
         entry.customerName.toLowerCase().contains(query) ||
+        entry.customerKode.toLowerCase().contains(query) ||
         entry.activityType.toLowerCase().contains(query) ||
         entry.createdByName.toLowerCase().contains(query);
   }

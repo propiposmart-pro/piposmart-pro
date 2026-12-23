@@ -79,6 +79,7 @@ class DepositReportEntry {
   final double balanceAfter;
   final String customerId;
   final String customerName;
+  final String customerKode;
   final String referenceId;
   final String referenceType;
   final String paymentMethod;
@@ -97,6 +98,7 @@ class DepositReportEntry {
     required this.balanceAfter,
     required this.customerId,
     required this.customerName,
+    this.customerKode = '',
     required this.referenceId,
     required this.referenceType,
     required this.paymentMethod,
@@ -122,6 +124,7 @@ class DepositReportEntry {
       balanceAfter: (json['balance_after'] as num?)?.toDouble() ?? 0,
       customerId: '${json['customer_id'] ?? ''}',
       customerName: '${json['customer_name'] ?? 'Tanpa Nama'}',
+      customerKode: '${json['customer_kode'] ?? ''}',
       referenceId: '${json['reference_id'] ?? ''}',
       referenceType: '${json['reference_type'] ?? ''}',
       paymentMethod: '${json['payment_method'] ?? ''}',
