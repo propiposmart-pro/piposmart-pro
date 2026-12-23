@@ -195,8 +195,8 @@ class _PlanHeroCard extends StatelessWidget {
     final fg = _onAccent(tone);
     final muted = fg.withValues(alpha: 0.85);
     final pegawai = plan.maxPegawai == 0
-        ? 'Pegawai tanpa batas'
-        : 'Hingga ${plan.maxPegawai} pegawai';
+        ? 'Karyawan tanpa batas'
+        : 'Hingga ${plan.maxPegawai} karyawan';
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
@@ -508,8 +508,8 @@ class _FeatureListState extends State<_FeatureList> {
     final included = plan.features.toSet();
     final accent = _toneAccent(widget.tone);
     final pegawai = plan.maxPegawai == 0
-        ? 'Pegawai tanpa batas'
-        : 'Hingga ${plan.maxPegawai} pegawai';
+        ? 'Karyawan tanpa batas'
+        : 'Hingga ${plan.maxPegawai} karyawan';
     // Yang termasuk paket di atas, yang belum di bawah.
     final rows = [
       (pegawai, true, false),

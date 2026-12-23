@@ -186,7 +186,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
             CustomToast.show(
               context,
               message:
-                  "ID pegawai belum tersedia untuk menyimpan pengaturan gaji",
+                  "ID karyawan belum tersedia untuk menyimpan pengaturan gaji",
               isError: true,
             );
             return;
@@ -209,7 +209,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
             if (isNewAddonPending) {
               _showAddonPendingDialog(
                 res['message']?.toString() ??
-                    'Pegawai ditambahkan sebagai add-on dan belum aktif. Aktifkan untuk mengaktifkannya.',
+                    'Karyawan ditambahkan sebagai add-on dan belum aktif. Aktifkan untuk mengaktifkannya.',
               );
             } else {
               CustomToast.show(context, message: payrollRes['message']);
@@ -233,7 +233,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
         if (isNewAddonPending) {
           _showAddonPendingDialog(
             res['message']?.toString() ??
-                'Pegawai ditambahkan sebagai add-on dan belum aktif. Aktifkan untuk mengaktifkannya.',
+                'Karyawan ditambahkan sebagai add-on dan belum aktif. Aktifkan untuk mengaktifkannya.',
           );
         } else {
           CustomToast.show(context, message: res['message']);
@@ -289,7 +289,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
-          "Pegawai Add-on (Non-aktif)",
+          "Karyawan Add-on (Non-aktif)",
           style: TextStyle(fontWeight: AppFont.w700),
         ),
         content: Text(message),
@@ -374,7 +374,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
             },
           ),
           title: Text(
-            widget.existing != null ? "EDIT PEGAWAI" : "TAMBAH PEGAWAI",
+            widget.existing != null ? "EDIT KARYAWAN" : "TAMBAH KARYAWAN",
             style: const TextStyle(
               color: Colors.black,
               fontSize: 16,
@@ -484,7 +484,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           children: [
             Expanded(
               child: Text(
-                "Informasi Pegawai",
+                "Informasi Karyawan",
                 style: TextStyle(
                   color: _currentStep == 0 ? AppPalette.ink : AppPalette.muted,
                   fontWeight: AppFont.w800,
@@ -520,12 +520,12 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
           children: [
             CustomTextField(
               controller: _namaController,
-              labelText: "NAMA PEGAWAI",
+              labelText: "NAMA KARYAWAN",
               hintText: "Contoh: Budi Santoso",
               isRequired: true,
               textCapitalization: TextCapitalization.words,
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Nama pegawai wajib diisi'
+                  ? 'Nama karyawan wajib diisi'
                   : null,
             ),
             const SizedBox(height: 16),
@@ -673,7 +673,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "INFO KUOTA PEGAWAI",
+                  "INFO KUOTA KARYAWAN",
                   style: TextStyle(
                     fontWeight: AppFont.w700,
                     fontSize: 12,
@@ -682,7 +682,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  "Kuota gratis sudah penuh. Pegawai baru akan otomatis berstatus 'Add-on' dan non-aktif.",
+                  "Kuota gratis sudah penuh. Karyawan baru akan otomatis berstatus 'Add-on' dan non-aktif.",
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.blue[900],
@@ -1041,7 +1041,7 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Text(
-            "PEGAWAI AKTIF",
+            "KARYAWAN AKTIF",
             style: TextStyle(
               fontWeight: AppFont.w800,
               color: Color(0xFF2C3E50),

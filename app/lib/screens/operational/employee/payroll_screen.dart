@@ -103,7 +103,7 @@ class _SalarySettingsScreenState extends State<SalarySettingsScreen>
     setState(() => _showWelcome = false);
     await Navigator.push(
       context,
-      // Pengaturan gaji sudah tersedia di tab kedua Edit Pegawai. Gunakan
+      // Pengaturan gaji sudah tersedia di tab kedua Edit Karyawan. Gunakan
       // satu sumber form agar perubahan tipe gaji tidak punya alur berbeda.
       MaterialPageRoute(
         builder: (_) => const EmployeeListScreen(openSalarySettings: true),

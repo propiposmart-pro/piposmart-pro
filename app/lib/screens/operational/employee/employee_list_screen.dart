@@ -97,7 +97,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                       children: [
                         const Expanded(
                           child: Text(
-                            "Daftar Pegawai",
+                            "Daftar Karyawan",
                             style: TextStyle(
                               fontWeight: AppFont.w800,
                               fontSize: 16,
@@ -131,8 +131,8 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                           child: EmptyStateWidget(
                             imagePath: MascotAssets.emptyPegawai,
                             imageWidth: 200,
-                            title: "Belum ada pegawai",
-                            message: "Silahkan tambahkan pegawai baru.",
+                            title: "Belum ada karyawan",
+                            message: "Silahkan tambahkan karyawan baru.",
                           ),
                         ),
                       )
@@ -308,7 +308,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
     switch (emp.statusType) {
       case EmployeeStatusType.base:
         themeColor = primaryColor;
-        badgeText = "PEGAWAI";
+        badgeText = "KARYAWAN";
         footerText = "Kuota gratis";
         break;
       case EmployeeStatusType.addonActive:
@@ -508,7 +508,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
               Icon(Icons.edit_rounded, color: Colors.green, size: 20),
               SizedBox(width: 12),
               Text(
-                'Edit Pegawai',
+                'Edit Karyawan',
                 style: TextStyle(fontSize: 13, fontWeight: AppFont.w600),
               ),
             ],
@@ -592,7 +592,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      isLimit ? "BELI SLOT PEGAWAI PRO" : "TAMBAH PEGAWAI",
+                      isLimit ? "BELI SLOT KARYAWAN PRO" : "TAMBAH KARYAWAN",
                       maxLines: 1,
                       style: const TextStyle(
                         fontWeight: AppFont.w900,
@@ -617,7 +617,7 @@ class _EmployeeListScreenState extends State<EmployeeListScreen> {
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text(
-          "Hapus Pegawai?",
+          "Hapus Karyawan?",
           style: TextStyle(fontWeight: AppFont.w900),
         ),
         content: Text("Akses '$name' akan dicabut permanen. Lanjutkan?"),

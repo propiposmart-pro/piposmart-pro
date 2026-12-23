@@ -125,7 +125,7 @@ class _PayrollConfirmPaySheetState extends State<_PayrollConfirmPaySheet> {
                       style: TextStyle(color: AppPalette.muted, fontSize: 12.5),
                     ),
                     const SizedBox(height: 18),
-                    _confirmDetailRow('Nama Pegawai', name),
+                    _confirmDetailRow('Nama Karyawan', name),
                     _confirmDetailRow('Periode', period),
                     _confirmDetailRow('Jadwal Bayar', cycleLabel),
                     _confirmDetailRow('Metode Penggajian', methodLabel),

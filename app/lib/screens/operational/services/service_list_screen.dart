@@ -696,7 +696,10 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
               );
               if (res['success']) _refreshData();
             },
-            child: const Text("Ya, Hapus", style: TextStyle(color: Colors.red)),
+            child: Text(
+              "Ya, Hapus",
+              style: TextStyle(color: AppPalette.primary),
+            ),
           ),
         ],
       ),

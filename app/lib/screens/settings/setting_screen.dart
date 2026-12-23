@@ -172,8 +172,8 @@ class _SettingScreenState extends State<SettingScreen> {
                           child: _buildModernInfoCard(
                             iconPath:
                                 'assets/asset_piposmartPro/icons/ic3d_team.webp',
-                            iconColor: Colors.orange,
-                            label: "Tim Pegawai",
+                            iconColor: AppPalette.primary,
+                            label: "Tim Karyawan",
                             value: "${settingProv.totalPegawaiRiil} Orang",
                             valueColor: Colors.black,
                             onTap: () =>

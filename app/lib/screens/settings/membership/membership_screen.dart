@@ -434,7 +434,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
         : _options(sub, selectedProduct);
     final String ctaLabel;
     if (!canManage) {
-      ctaLabel = 'Hanya owner atau pegawai berizin yang bisa membeli';
+      ctaLabel = 'Hanya owner atau karyawan berizin yang bisa membeli';
     } else if (!sub.storeAvailable && !sub.directAvailable) {
       ctaLabel = 'Pembayaran belum aktif';
     } else if (selectedProduct == null) {

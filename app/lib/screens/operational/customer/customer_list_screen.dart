@@ -258,7 +258,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text("Hapus", style: TextStyle(color: Colors.red)),
+            child: Text("Hapus", style: TextStyle(color: AppPalette.primary)),
           ),
         ],
       ),

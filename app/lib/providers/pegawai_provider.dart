@@ -56,7 +56,7 @@ class PegawaiProvider extends ChangeNotifier {
     if (fieldMatch == null || tagMatch == null) return null;
 
     const fieldNames = {
-      'Nama': 'Nama pegawai',
+      'Nama': 'Nama karyawan',
       'Email': 'Email login',
       'Password': 'Password',
       'RoleID': 'Jabatan',
@@ -100,7 +100,7 @@ class PegawaiProvider extends ChangeNotifier {
         _employees = data.map((e) => Pegawai.fromJson(e)).toList();
       } else {
         if (requestGeneration != _employeeFetchGeneration) return;
-        _errorMessage = body['message'] ?? "Gagal mengambil data pegawai";
+        _errorMessage = body['message'] ?? "Gagal mengambil data karyawan";
         _employees = [];
       }
     } catch (e) {
@@ -181,7 +181,7 @@ class PegawaiProvider extends ChangeNotifier {
             'success': true,
             'data': body['data'],
             'message': isNewAddonPending
-                ? 'Pegawai berhasil disimpan, namun non-aktif karena melebihi batas paket. Upgrade paket membership untuk mengaktifkannya.'
+                ? 'Karyawan berhasil disimpan, namun non-aktif karena melebihi batas paket. Upgrade paket membership untuk mengaktifkannya.'
                 : body['message'],
           };
         }
@@ -236,7 +236,7 @@ class PegawaiProvider extends ChangeNotifier {
       return {
         'success': false,
         'message': _normalizeErrorMessage(
-          body['message'] ?? 'Gagal memperbarui status pegawai',
+          body['message'] ?? 'Gagal memperbarui status karyawan',
         ),
       };
     } catch (e) {
@@ -262,7 +262,7 @@ class PegawaiProvider extends ChangeNotifier {
       }
       return {
         'success': false,
-        'message': body['message'] ?? 'Gagal menghapus pegawai',
+        'message': body['message'] ?? 'Gagal menghapus karyawan',
       };
     } catch (e) {
       return {'success': false, 'message': 'Terjadi kesalahan sistem'};
@@ -289,7 +289,7 @@ class PegawaiProvider extends ChangeNotifier {
 
       return {
         'success': false,
-        'message': body['message'] ?? 'Gagal memaksa logout pegawai',
+        'message': body['message'] ?? 'Gagal memaksa logout karyawan pegawai',
       };
     } catch (e) {
       return {'success': false, 'message': 'Terjadi kesalahan sistem'};

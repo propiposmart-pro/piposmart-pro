@@ -190,7 +190,7 @@ class AuthProvider extends ChangeNotifier {
           final roleName =
               userData['role_name'] ??
               roleData['nama'] ??
-              (storedActorType == 'user' ? 'Owner' : 'Pegawai');
+              (storedActorType == 'user' ? 'Owner' : 'Karyawan');
 
           await _setSessionData(
             storedActorType == 'user' ? null : roleData['permission'],
@@ -219,7 +219,7 @@ class AuthProvider extends ChangeNotifier {
   ) async {
     _actorId = await _storage.read(key: 'actor_id');
     _actorType = actorType;
-    _userRole = roleName ?? (actorType == 'user' ? 'Owner' : 'Pegawai');
+    _userRole = roleName ?? (actorType == 'user' ? 'Owner' : 'Karyawan');
 
     if (actorType == 'user') {
       _userPermissions = {
@@ -328,7 +328,7 @@ class AuthProvider extends ChangeNotifier {
             data['actor_type'] ??
             (user.containsKey('usr_id') ? 'user' : 'pegawai');
         final String roleName =
-            user['role_name'] ?? (type == 'user' ? 'Owner' : 'Pegawai');
+            user['role_name'] ?? (type == 'user' ? 'Owner' : 'Karyawan');
 
         _userName = user['usr_nama'] ?? user['nama'] ?? 'User';
         _userPhoto = user['usr_foto']?.toString();
@@ -1062,7 +1062,7 @@ class AuthProvider extends ChangeNotifier {
       final roleData = userData['role'] is Map
           ? Map<String, dynamic>.from(userData['role'])
           : <String, dynamic>{};
-      final roleName = userData['role_name'] ?? roleData['nama'] ?? 'Pegawai';
+      final roleName = userData['role_name'] ?? roleData['nama'] ?? 'Karyawan';
       await _setSessionData(
         roleData['permission'],
         actorType,

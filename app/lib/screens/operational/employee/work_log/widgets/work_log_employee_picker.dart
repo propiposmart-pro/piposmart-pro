@@ -66,7 +66,7 @@ class WorkLogEmployeePicker extends StatelessWidget {
           if (workLog.errorMessage != null && workLog.employees.isEmpty)
             WorkLogInfoState(
               icon: Icons.cloud_off_rounded,
-              title: 'Data pegawai tidak dapat dimuat',
+              title: 'Data karyawan tidak dapat dimuat',
               message: workLog.errorMessage!,
             )
           else if (workLog.employees.isEmpty)

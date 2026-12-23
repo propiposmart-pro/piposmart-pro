@@ -173,7 +173,7 @@ class _ActionText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Pengaturan Gaji Pegawai',
+          'Pengaturan Gaji Karyawan',
           style: TextStyle(
             color: AppPalette.ink,
             fontWeight: AppFont.w700,
@@ -182,7 +182,7 @@ class _ActionText extends StatelessWidget {
         ),
         SizedBox(height: 3),
         Text(
-          'Atur skema gaji per pegawai',
+          'Atur skema gaji per karyawan',
           style: TextStyle(color: AppPalette.muted, fontSize: 12),
         ),
       ],

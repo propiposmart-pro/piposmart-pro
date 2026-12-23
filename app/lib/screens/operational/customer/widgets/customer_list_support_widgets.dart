@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/theme/app_palette.dart';
 part of '../customer_list_screen.dart';
 
 class _CustomerAccessDenied extends StatelessWidget {
@@ -315,7 +316,7 @@ class _ImportResultSheet extends StatelessWidget {
               _SummaryBadge(
                 label: 'Skip',
                 value: '$skippedCount',
-                color: Colors.orange,
+                color: AppPalette.primary,
               ),
               _SummaryBadge(
                 label: 'Gagal',

@@ -31,9 +31,9 @@ const _resetOptions = [
     value: 'full',
     label: 'Reset Penuh',
     description:
-        'Kembalikan outlet ke kondisi awal: transaksi, pelanggan, deposit, pegawai, dan data master default',
+        'Kembalikan outlet ke kondisi awal: transaksi, pelanggan, deposit, karyawan, dan data master default',
     warning:
-        'Semua transaksi, pelanggan, pegawai, layanan, item, parfum, metode pembayaran, dan kategori pengeluaran akan dihapus. Data master akan dikembalikan ke default.',
+        'Semua transaksi, pelanggan, karyawan, layanan, item, parfum, metode pembayaran, dan kategori pengeluaran akan dihapus. Data master akan dikembalikan ke default.',
   ),
   _ResetOption(
     value: 'transactions_only',
