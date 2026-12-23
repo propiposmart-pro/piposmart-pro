@@ -9,6 +9,7 @@ import 'package:piposmart_pro/core/utils/report_export_builder.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/providers/inventory_provider.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_movement_detail_sheet.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
@@ -247,7 +248,15 @@ class _InventoryGlobalHistoryScreenState
                         padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
                         itemCount: rows.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (_, i) => _movement(rows[i]),
+                        itemBuilder: (_, i) => GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => showInventoryMovementDetail(
+                            context,
+                            rows[i],
+                            unit: rows[i]['item_unit']?.toString() ?? '',
+                          ),
+                          child: _movement(rows[i]),
+                        ),
                       ),
                     ),
             ),

@@ -11,6 +11,7 @@ import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.d
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_export.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:piposmart_pro/screens/inventory/inventory_item_detail_screen.dart';
+import 'package:piposmart_pro/screens/inventory/inventory_archived_items_screen.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'package:flutter/material.dart';
@@ -241,6 +242,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
       ('out', 'Habis'),
       ('low', 'Hampir Habis'),
       ('safe', 'Aman'),
+      ('archived', 'Dihapus'),
     ];
     return SizedBox(
       height: 42,
@@ -250,7 +252,10 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
         child: Row(
           children: [
             ...options.map((option) {
-              final selected = option.$1 == null
+              final isArchived = option.$1 == 'archived';
+              final selected = isArchived
+                  ? false
+                  : option.$1 == null
                   ? _statuses.isEmpty
                   : _statuses.length == 1 && _statuses.contains(option.$1);
               final count = option.$1 == null
@@ -262,9 +267,21 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
                   selected: selected,
-                  onSelected: (_) => setState(() {
-                    _statuses = option.$1 == null ? {} : {option.$1!};
-                  }),
+                  onSelected: (_) {
+                    if (isArchived) {
+                      // Barang yang dihapus punya layar sendiri (dengan riwayat stoknya).
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const InventoryArchivedItemsScreen(),
+                        ),
+                      );
+                      return;
+                    }
+                    setState(() {
+                      _statuses = option.$1 == null ? {} : {option.$1!};
+                    });
+                  },
                   showCheckmark: false,
                   side: BorderSide.none,
                   shape: const StadiumBorder(),
@@ -275,29 +292,31 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(option.$2),
-                      const SizedBox(width: 6),
-                      Container(
-                        constraints: const BoxConstraints(minWidth: 20),
-                        height: 18,
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? Colors.white
-                              : const Color(0xFFE9ECEF),
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Text(
-                          count > 99 ? '99+' : '$count',
-                          style: TextStyle(
+                      if (!isArchived) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 20),
+                          height: 18,
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
                             color: selected
-                                ? AppPalette.primary
-                                : AppPalette.muted,
-                            fontSize: 10,
-                            fontWeight: AppFont.w700,
+                                ? Colors.white
+                                : const Color(0xFFE9ECEF),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Text(
+                            count > 99 ? '99+' : '$count',
+                            style: TextStyle(
+                              color: selected
+                                  ? AppPalette.primary
+                                  : AppPalette.muted,
+                              fontSize: 10,
+                              fontWeight: AppFont.w700,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                   labelStyle: TextStyle(

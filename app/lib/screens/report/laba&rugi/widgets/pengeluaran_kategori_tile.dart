@@ -111,14 +111,20 @@ class _PengeluaranKategoriTileState extends State<PengeluaranKategoriTile> {
             child: Row(
               children: [
                 Container(
-                  width: 4,
-                  height: 18,
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: AppPalette.danger,
-                    borderRadius: BorderRadius.circular(2),
+                    color: AppPalette.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 16,
+                    color: AppPalette.primary,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     widget.kategori,
@@ -200,14 +206,20 @@ class _PengeluaranKategoriTileState extends State<PengeluaranKategoriTile> {
             child: Row(
               children: [
                 Container(
-                  width: 2,
-                  height: 16,
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(1),
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.receipt_outlined,
+                    size: 13,
+                    color: Colors.black45,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     nama.toString().isNotEmpty ? nama.toString() : '-',

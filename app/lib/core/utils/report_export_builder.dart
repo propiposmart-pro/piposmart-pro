@@ -1163,6 +1163,26 @@ class ReportExportBuilder {
         10: const pw.FlexColumnWidth(0.92),
       };
     }
+    // Riwayat inventory: lebar kolom diatur agar semua data muat di halaman.
+    if (table.headers.length >= 9 &&
+        table.headers[0] == 'Tanggal' &&
+        table.headers[1] == 'Barang' &&
+        table.headers[3] == 'Aktivitas' &&
+        table.headers[table.headers.length - 2] == 'Petugas') {
+      final withPurchase = table.headers.length == 10;
+      return <int, pw.TableColumnWidth>{
+        0: const pw.FlexColumnWidth(1.3),
+        1: const pw.FlexColumnWidth(1.2),
+        2: const pw.FlexColumnWidth(1.1),
+        3: const pw.FlexColumnWidth(0.95),
+        4: const pw.FlexColumnWidth(0.85),
+        5: const pw.FlexColumnWidth(0.85),
+        6: const pw.FlexColumnWidth(0.85),
+        if (withPurchase) 7: const pw.FlexColumnWidth(1.0),
+        table.headers.length - 2: const pw.FlexColumnWidth(0.95),
+        table.headers.length - 1: const pw.FlexColumnWidth(1.25),
+      };
+    }
     if (table.headers.length == 10 &&
         table.headers[0] == 'Nota' &&
         table.headers[6] == 'Metode') {

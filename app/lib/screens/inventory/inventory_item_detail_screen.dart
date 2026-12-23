@@ -1,6 +1,7 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_filter_parts.dart';
+import 'package:piposmart_pro/screens/inventory/widgets/inventory_movement_detail_sheet.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_stock_form_sheet.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/inventory_quantity_formatter.dart';
@@ -444,7 +445,12 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
                 ),
               )
             else
-              for (final row in movements) _movement(row, item),
+              for (final row in movements)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _showMovementDetail(row, item),
+                  child: _movement(row, item),
+                ),
           ],
         ),
       ),
@@ -744,6 +750,15 @@ class _InventoryItemDetailScreenState extends State<InventoryItemDetailScreen> {
         ),
       ),
     ),
+  );
+
+  Future<void> _showMovementDetail(
+    Map<String, dynamic> row,
+    Map<String, dynamic> item,
+  ) => showInventoryMovementDetail(
+    context,
+    row,
+    unit: item['unit']?.toString() ?? '',
   );
 
   String _actorName(Map<String, dynamic> row) {
