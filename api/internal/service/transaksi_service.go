@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -356,7 +357,7 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 	err := s.db.Raw(`
 		SELECT t.tr_id
 		FROM ac_transaksi t
-		WHERE t.tr_outlet = ?
+		WHERE t.tr_outlet = ? AND t.tr_hapus_at IS NULL
 		ORDER BY t.tr_created DESC
 		LIMIT ? OFFSET ?`, outletID, limit, offset).Scan(&ids).Error
 	if err != nil {
@@ -1388,4 +1389,64 @@ func validateRakOutlet(tx *gorm.DB, rakID string, outletID string) error {
 		return errors.New("rak tidak ditemukan di outlet ini")
 	}
 	return nil
+}
+
+// UpdateTanggal mengubah tanggal transaksi (dipakai laporan). Jam dan menit
+// tetap seperti semula; tanggal baru tidak boleh di masa depan.
+// HapusPesanan menyembunyikan pesanan dari daftar. Efek keuangannya sama dengan
+// Batal (pengembalian dana tercatat sebagai pengeluaran), dan pesanan tetap
+// tersimpan dengan jejak siapa, kapan, serta alasannya.
+func (s *TransaksiService) HapusPesanan(trxID, outletID, alasan, actorID, actorType string) error {
+	alasan = strings.TrimSpace(alasan)
+	if n := utf8.RuneCountInString(alasan); n < 5 || n > 500 {
+		return fmt.Errorf("alasan hapus wajib 5-500 karakter")
+	}
+	var cek int64
+	if err := s.db.Model(&model.Transaksi{}).
+		Where("tr_id = ? AND tr_outlet = ? AND tr_hapus_at IS NULL", trxID, outletID).
+		Count(&cek).Error; err != nil {
+		return err
+	}
+	if cek == 0 {
+		return fmt.Errorf("pesanan tidak ditemukan atau sudah dihapus")
+	}
+
+	if err := s.UpdateStatus([]string{trxID}, outletID, "Batal", actorID, actorType, alasan); err != nil {
+		return err
+	}
+	now := time.Now()
+	return s.db.Model(&model.Transaksi{}).
+		Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).
+		Updates(map[string]interface{}{
+			"tr_hapus_at":     now,
+			"tr_hapus_by":     actorID,
+			"tr_hapus_alasan": alasan,
+		}).Error
+}
+
+func (s *TransaksiService) UpdateTanggal(trxID, outletID, tanggal, actorID, actorType string) error {
+	day, err := time.ParseInLocation("2006-01-02", tanggal, time.Local)
+	if err != nil {
+		return fmt.Errorf("format tanggal harus YYYY-MM-DD")
+	}
+
+	var trx model.Transaksi
+	if err := transaksiByIDInOutlet(s.db, trxID, outletID).First(&trx).Error; err != nil {
+		return fmt.Errorf("transaksi tidak ditemukan")
+	}
+
+	orig := trx.CreatedAt.In(time.Local)
+	newTime := time.Date(day.Year(), day.Month(), day.Day(),
+		orig.Hour(), orig.Minute(), orig.Second(), orig.Nanosecond(), time.Local)
+	if newTime.After(time.Now()) {
+		return fmt.Errorf("tanggal transaksi tidak boleh di masa depan")
+	}
+
+	return s.db.Model(&model.Transaksi{}).
+		Where("tr_id = ? AND tr_outlet = ?", trxID, outletID).
+		Updates(map[string]interface{}{
+			"tr_created":         newTime,
+			"tr_userupdate":      actorID,
+			"tr_userupdate_type": actorType,
+		}).Error
 }

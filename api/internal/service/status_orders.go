@@ -98,7 +98,7 @@ func orderDateExpr(dateType string) string {
 // orderWhere menyusun klausa WHERE bersama untuk daftar & hitungan.
 // includeStatus=false dipakai hitungan per tab (status dihitung terpisah).
 func orderWhere(outletID string, f OrderListFilter, includeStatus bool) (string, []interface{}) {
-	where := []string{"t.tr_outlet = ?"}
+	where := []string{"t.tr_outlet = ?", "t.tr_hapus_at IS NULL"}
 	args := []interface{}{outletID}
 
 	if f.Category != "" {

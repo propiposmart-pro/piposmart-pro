@@ -455,3 +455,63 @@ func emptyIDToNil(id *string) *string {
 	}
 	return id
 }
+
+// UpdateTanggal mengubah tanggal transaksi. Izin: transaksi:update_tanggal
+// (default hanya owner; bisa diberikan lewat role).
+func (ctrl *TransaksiController) UpdateTanggal(c *gin.Context) {
+	outletID, _ := c.Get("outlet_id")
+	actorID := c.MustGet("actor_id").(string)
+	actorType := c.MustGet("actor_type").(string)
+
+	var req struct {
+		ID      string `json:"id" binding:"required"`
+		Tanggal string `json:"tanggal" binding:"required"` // YYYY-MM-DD
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")
+		return
+	}
+
+	if err := ctrl.svc.UpdateTanggal(req.ID, outletID.(string), req.Tanggal, actorID, actorType); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	// Semua laporan dan ekspor yang membaca tanggal transaksi ikut dibersihkan.
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("status:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern("pelanggan:*")
+	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
+	utils.JSONResponse(c, http.StatusOK, "Tanggal transaksi diperbarui", nil)
+}
+
+// HapusPesanan menyembunyikan pesanan (izin transaksi:delete, default owner).
+func (ctrl *TransaksiController) HapusPesanan(c *gin.Context) {
+	outletID, _ := c.Get("outlet_id")
+	actorID := c.MustGet("actor_id").(string)
+	actorType := c.MustGet("actor_type").(string)
+
+	var req struct {
+		ID     string `json:"id" binding:"required"`
+		Alasan string `json:"alasan" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Data tidak valid")
+		return
+	}
+	if err := ctrl.svc.HapusPesanan(req.ID, outletID.(string), req.Alasan, actorID, actorType); err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("status:*:%s:*", outletID.(string)))
+	database.ClearCacheByPattern(fmt.Sprintf("summary:aggregated*:%s*", outletID.(string)))
+	database.ClearCacheByPattern("report:*")
+	database.ClearCacheByPattern("customer:report:*")
+	database.ClearCacheByPattern("pelanggan:*")
+	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
+	utils.JSONResponse(c, http.StatusOK, "Pesanan dihapus", nil)
+}
