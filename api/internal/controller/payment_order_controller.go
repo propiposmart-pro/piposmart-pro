@@ -37,6 +37,17 @@ func (ctrl *SubscriptionController) UpgradeQuote(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", q)
 }
 
+// GET /subscriptions/min-duration?outlet_id= — durasi minimal yang boleh
+// dibeli outlet (mengikuti pembelian berbayar terakhir).
+func (ctrl *SubscriptionController) MinDuration(c *gin.Context) {
+	outletID := ctrl.outletFromQuery(c)
+	if !ctrl.canAccessOutlet(c, outletID) {
+		utils.ErrorResponse(c, http.StatusForbidden, "Tidak punya akses ke outlet ini")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", ctrl.svc.MinDuration(outletID))
+}
+
 // POST /subscriptions/orders — buat order Duitku atau transfer manual.
 func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 	var req struct {

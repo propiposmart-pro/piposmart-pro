@@ -384,11 +384,15 @@ class _MembershipScreenState extends State<MembershipScreen> {
     if (mounted) _reload();
   }
 
-  /// Durasi yang dijual paket ini, urut naik.
+  /// Durasi yang boleh dibeli dari paket ini, urut naik. Durasi di bawah
+  /// langganan terakhir outlet disembunyikan (server juga menolaknya).
   List<PlanProduct> _planProducts(SubscriptionPlan? plan) {
     if (plan == null) return const [];
-    return [...plan.products]
+    final all = [...plan.products]
       ..sort((a, b) => a.durationMonths.compareTo(b.durationMonths));
+    final min = context.read<SubscriptionProvider>().minDurationMonths;
+    final allowed = all.where((p) => p.durationMonths >= min).toList();
+    return allowed.isEmpty ? all : allowed;
   }
 
   void _pickPlan(SubscriptionPlan plan) {
@@ -419,6 +423,10 @@ class _MembershipScreenState extends State<MembershipScreen> {
     final selectedIndex = plans.indexWhere((p) => p.code == selectedCode);
     final tone = selectedIndex < 0 ? 0 : selectedIndex;
     final products = _planProducts(selected);
+    if (products.isNotEmpty &&
+        !products.any((p) => p.durationMonths == _months)) {
+      _months = products.first.durationMonths;
+    }
     final selectedProduct = products
         .where((p) => p.durationMonths == _months)
         .firstOrNull;
@@ -589,6 +597,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ),
               const SizedBox(height: 22),
               const _SectionTitle('Pilih durasi'),
+              if (sub.minDurationMonths > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Minimal ${sub.minDurationMonths} bulan, mengikuti langganan terakhirmu.',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF6B6F76),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               _DurationList(
                 choices: [
