@@ -13,7 +13,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 /// link nota yang dikirim atau dipindai berisi alamat dan catatan. Kalau gagal,
 /// snapshot dikembalikan apa adanya (link lama, hanya ringkasan).
 Future<Map> resolveNotaToken(Map snapshot) async {
-  if ((snapshot['nota_token']?.toString() ?? '').isNotEmpty) return snapshot;
+  // Token dan rincian deposit diambil bersama dari server. Lewati hanya jika
+  // keduanya sudah ada di snapshot.
+  final hasToken = (snapshot['nota_token']?.toString() ?? '').isNotEmpty;
+  if (hasToken && snapshot['deposit_info'] is Map) return snapshot;
   final trxId =
       snapshot['tr_id']?.toString() ??
       snapshot['transaction_id']?.toString() ??
@@ -28,11 +31,20 @@ Future<Map> resolveNotaToken(Map snapshot) async {
     final body = jsonDecode(response.body);
     final data = body is Map<String, dynamic> ? body['data'] : null;
     final token = data is Map<String, dynamic> ? data['token'] : null;
+    final deposit = data is Map<String, dynamic> ? data['deposit'] : null;
+    final merged = <String, dynamic>{...snapshot};
     if (token is String && token.isNotEmpty) {
-      return {...snapshot, 'nota_token': token};
+      merged['nota_token'] = token;
     }
+    if (deposit is Map && deposit['tipe'] != null) {
+      merged['deposit_info'] = deposit;
+      merged['metode_pembayaran_nama'] = deposit['tipe'] == 'KG'
+          ? 'Deposit Kg'
+          : 'Deposit Rupiah';
+    }
+    return merged;
   } catch (_) {
-    // Abaikan: pakai link lama.
+    // Abaikan: pakai data yang sudah ada.
   }
   return snapshot;
 }

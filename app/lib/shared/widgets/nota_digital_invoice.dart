@@ -460,12 +460,16 @@ class NotaDigitalInvoice extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Text(
-                        'Jumlah',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: _ink,
+                      const SizedBox(
+                        width: 60,
+                        child: Text(
+                          'Jumlah',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                          ),
                         ),
                       ),
                     ],
@@ -511,12 +515,16 @@ class NotaDigitalInvoice extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Text(
-                            '${_qty(_d(item['qty']))} pcs',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: _ink,
+                          SizedBox(
+                            width: 60,
+                            child: Text(
+                              '${_qty(_d(item['qty']))} pcs',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: _ink,
+                              ),
                             ),
                           ),
                         ],
@@ -653,7 +661,7 @@ class NotaDigitalInvoice extends StatelessWidget {
     ),
   );
 
-  static const _flex = [2, 5, 4, 3, 4, 4];
+  static const _flex = [2, 4, 4, 3, 5, 5];
 
   Widget _tableRow(List<String> cells, {bool header = false}) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -683,8 +691,10 @@ class NotaDigitalInvoice extends StatelessWidget {
 
   /// Kolom Harga dan Subtotal: "Rp." di kiri, angka rata kanan, seperti
   /// ringkasan pembayaran di bawah.
+  /// Header Harga/Subtotal memakai tata letak yang sama dengan isinya, dengan
+  /// "Rp." tak terlihat, agar judul rata kanan tepat di atas angka.
   bool _isMoneyCell(String text, int index, bool header) =>
-      !header && index >= 4 && text.startsWith('Rp. ');
+      index >= 4 && (header || text.startsWith('Rp. '));
 
   Widget _moneyCell(String text, bool header) {
     final style = TextStyle(
@@ -692,16 +702,20 @@ class NotaDigitalInvoice extends StatelessWidget {
       color: _ink,
       fontWeight: header ? FontWeight.w800 : FontWeight.w500,
     );
+    final value = header ? text : text.substring(4);
+    // "Rp." selalu di posisi kiri yang sama, angka selalu rata kanan di tepi
+    // yang sama, walau nominalnya berbeda panjang.
     return Row(
       children: [
-        Text('Rp.', style: style),
-        const SizedBox(width: 4),
-        Expanded(
+        SizedBox(
+          width: 16,
           child: Text(
-            text.substring(4),
-            textAlign: TextAlign.right,
-            style: style,
+            'Rp.',
+            style: header ? style.copyWith(color: Colors.transparent) : style,
           ),
+        ),
+        Expanded(
+          child: Text(value, textAlign: TextAlign.right, style: style),
         ),
       ],
     );

@@ -219,16 +219,13 @@ class _HistoryItem extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Badge oval: ikon berada di tengah dengan jarak dari tepi,
-              // tidak menempel ke garis pinggir.
+              // Badge bulat: ikon di tengah dengan jarak dari tepi.
               Container(
-                width: 62,
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                width: 55,
+                height: 55,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.all(
-                    Radius.elliptical(31, 24),
-                  ),
+                  shape: BoxShape.circle,
                   color: AppColors.primaryLight,
                   border: Border.all(color: AppColors.primary, width: 2),
                 ),
