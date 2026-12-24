@@ -379,9 +379,6 @@ class NotaTextBuilder {
                 '')
             .toString()
             .trim();
-    final alamat = (snapshot['jemput_alamat'] ?? snapshot['antar_alamat'] ?? '')
-        .toString()
-        .trim();
 
     final out = StringBuffer();
     out.writeln('Aplikasi Piposmart Laundry');
@@ -400,7 +397,27 @@ class NotaTextBuilder {
     out.writeln(
       'Selesai : ${isSelesai ? fmtDate(snapshot['tr_lastupdate'] ?? snapshot['updated_at']) : '-'}',
     );
+    final parfumNama =
+        (snapshot['parfum_nama'] ?? snapshot['nama_parfum'] ?? '')
+            .toString()
+            .trim();
+    final rakNama = (snapshot['rak_nama'] ?? '').toString().trim();
+    final jemputAlamat = (snapshot['jemput_alamat'] ?? '').toString().trim();
+    final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
+    final catatan = (snapshot['catatan'] ?? snapshot['notes'] ?? '')
+        .toString()
+        .trim();
+    final jemputBiaya = _toDouble(snapshot['jemput_biaya']);
+    final antarBiaya = _toDouble(snapshot['antar_biaya']);
+
     out.writeln();
+    if (parfumNama.isNotEmpty) out.writeln('Parfum : $parfumNama');
+    if (rakNama.isNotEmpty) out.writeln('Rak : $rakNama');
+    if (jemputAlamat.isNotEmpty) out.writeln('Jemput : $jemputAlamat');
+    if (antarAlamat.isNotEmpty) out.writeln('Antar : $antarAlamat');
+    if (catatan.isNotEmpty && (nota?.cnSettKeterangan ?? true)) {
+      out.writeln('Catatan : $catatan');
+    }
     out.writeln();
     out.writeln('Untuk Customer');
     out.writeln(customerName);
@@ -427,12 +444,14 @@ class NotaTextBuilder {
       out.writeln(name);
       final durasi = d['duration'] ?? d['durasi'] ?? d['dtr_durasi'];
       final durasiSatuan =
-          (d['duration_unit'] ??
+          (d['durationUnit'] ??
+                  d['duration_unit'] ??
                   d['durasi_satuan'] ??
                   d['dtr_durasi_satuan'] ??
                   '')
               .toString();
-      if (durasi != null &&
+      if ((nota?.cnSettDurasi ?? true) &&
+          durasi != null &&
           durasi.toString().isNotEmpty &&
           durasi.toString() != '0') {
         out.writeln('$durasi $durasiSatuan'.trim());
@@ -442,12 +461,43 @@ class NotaTextBuilder {
       );
       out.writeln();
     }
+    final washed = nota?.cnSettItemCuci == true
+        ? ((snapshot['optional_items'] ?? snapshot['items']) is List
+              ? (snapshot['optional_items'] ?? snapshot['items']) as List
+              : const [])
+        : const [];
+    final washedRows = washed.whereType<Map>().where(
+      (e) => (e['name'] ?? '').toString().trim().isNotEmpty,
+    );
+    if (washedRows.isNotEmpty) {
+      out.writeln(sep);
+      out.writeln('Item yang dicuci :');
+      final byService = <String, List<Map>>{};
+      for (final w in washedRows) {
+        final svc = (w['service_name'] ?? '').toString().trim();
+        byService.putIfAbsent(svc, () => []).add(w);
+      }
+      byService.forEach((svc, rows) {
+        if (svc.isNotEmpty) out.writeln(svc);
+        for (final w in rows) {
+          final ket = (w['keterangan'] ?? '').toString().trim();
+          out.writeln(
+            '- ${w['name']} ${w['qty'] ?? 1} pcs${ket.isNotEmpty ? ' ($ket)' : ''}',
+          );
+        }
+      });
+    }
     out.writeln(sep);
+    if (jemputBiaya > 0) {
+      out.writeln('Jemput : ${_rupiahWithoutPrefix(jemputBiaya)}');
+    }
+    if (antarBiaya > 0) {
+      out.writeln('Antar : ${_rupiahWithoutPrefix(antarBiaya)}');
+    }
     out.writeln('Total : ${_rupiahWithoutPrefix(grandTotal)}');
     if (metode.isNotEmpty) out.writeln('Pembayaran : $metode');
     out.writeln('Status Bayar : ${isLunas ? 'Lunas' : 'Belum Lunas'}');
     if (sisa > 0) out.writeln('Sisa : ${_rupiahWithoutPrefix(sisa)}');
-    if (alamat.isNotEmpty) out.writeln('Alamat  : $alamat');
     if (footer.trim().isNotEmpty) {
       out.writeln(sep);
       out.writeln(footer.trim());

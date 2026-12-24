@@ -38,26 +38,41 @@ Future<Map<String, dynamic>> _getData(
   return (body['data'] as Map<String, dynamic>?) ?? <String, dynamic>{};
 }
 
-/// Ambil ringkasan periode dan seluruh nota (semua halaman) pada rentang.
+/// Ambil ringkasan dan seluruh nota (semua halaman) pada rentang, dengan
+/// filter yang sama dengan layar Laporan Penjualan (summary dan detail).
 Future<SalesExportData> loadSalesExportData({
   required String token,
   required String start,
   required String end,
+  String? statusBayar,
+  String? statusPesanan,
+  String? metode,
+  String? pelangganId,
 }) async {
-  final startStr = start;
-  final endStr = end;
+  final filters = <String, String>{};
+  void put(String key, String? value) {
+    if (value != null && value.trim().isNotEmpty) filters[key] = value;
+  }
 
-  final summary = await _getData(ApiEndpoints.reportOmsetPeriodSummary, {
-    'start_date': startStr,
-    'end_date': endStr,
+  put('status_pembayaran', statusBayar);
+  put('status_pesanan', statusPesanan);
+  put('metode', metode);
+  put('pelanggan_id', pelangganId);
+
+  // Ringkasan memakai endpoint yang sama dengan layar (mendukung filter).
+  final summary = await _getData(ApiEndpoints.reportOmsetSummary, {
+    'date': start,
+    'end_date': end,
+    ...filters,
   }, token);
 
   final rows = <Map<String, dynamic>>[];
   var page = 1;
   while (true) {
     final data = await _getData(ApiEndpoints.reportOmsetDetail, {
-      'date': startStr,
-      'end_date': endStr,
+      'date': start,
+      'end_date': end,
+      ...filters,
       'page': '$page',
       'limit': '100',
     }, token);

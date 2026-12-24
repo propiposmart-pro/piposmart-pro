@@ -5,13 +5,32 @@ extension LaporanApi on LaporanProvider {
     required String token,
     required String start,
     required String end,
+    String? statusBayar,
+    String? statusPesanan,
+    String? metode,
+    String? pelangganId,
   }) {
-    final key = '$start|$end';
+    final key = [
+      start,
+      end,
+      statusBayar,
+      statusPesanan,
+      metode,
+      pelangganId,
+    ].map((e) => e ?? '').join('|');
     if (_salesExportKey == key && _salesExportFuture != null) {
       return _salesExportFuture!;
     }
     _salesExportKey = key;
-    final future = loadSalesExportData(token: token, start: start, end: end);
+    final future = loadSalesExportData(
+      token: token,
+      start: start,
+      end: end,
+      statusBayar: statusBayar,
+      statusPesanan: statusPesanan,
+      metode: metode,
+      pelangganId: pelangganId,
+    );
     _salesExportFuture = future;
     // Jika gagal, cache dibuang supaya panggilan berikutnya mencoba lagi.
     future.then<void>(
