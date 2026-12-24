@@ -461,10 +461,24 @@ func (s *InventoryService) RestoreItem(outletID, itemID string) error {
 }
 
 func (s *InventoryService) PermanentlyDeleteItem(outletID, itemID string) error {
-	return s.db.Transaction(func(tx *gorm.DB) error {
+	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var item model.InventoryItem
 		if err := tx.Where("ii_id = ? AND ii_outlet = ? AND ii_status = 0", itemID, outletID).First(&item).Error; err != nil {
 			return fmt.Errorf("barang arsip tidak ditemukan")
+		}
+		// Pengeluaran dari pembelian stok barang ini ikut dihapus, supaya
+		// Total Pengeluaran dan laporan terkait tidak lagi memuat nominalnya.
+		var movementIDs []string
+		if err := tx.Model(&model.InventoryStockMovement{}).
+			Where("ism_outlet = ? AND ism_item_id = ?", outletID, itemID).
+			Pluck("ism_id", &movementIDs).Error; err != nil {
+			return err
+		}
+		if len(movementIDs) > 0 {
+			if err := tx.Where("pg_outlet = ? AND pg_source_type = ? AND pg_source_id IN ?", outletID, "inventory", movementIDs).
+				Delete(&model.Pengeluaran{}).Error; err != nil {
+				return err
+			}
 		}
 		if err := tx.Where("ism_outlet = ? AND ism_item_id = ?", outletID, itemID).
 			Delete(&model.InventoryStockMovement{}).Error; err != nil {
@@ -481,6 +495,13 @@ func (s *InventoryService) PermanentlyDeleteItem(outletID, itemID string) error 
 			"Barang dihapus permanen dari arsip inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
 			pengeluaranSourceHapusBarang, false)
 	})
+	if err != nil {
+		return err
+	}
+	// Total pengeluaran berubah: hapus cache laporan agar langsung terhitung ulang.
+	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID))
+	database.ClearCacheByPattern(fmt.Sprintf("finance:*:%s:*", outletID))
+	return nil
 }
 
 func (s *InventoryService) AdjustStock(outletID, itemID, movementType string, quantity float64, note, actorID, actorType string) (model.InventoryItem, error) {
