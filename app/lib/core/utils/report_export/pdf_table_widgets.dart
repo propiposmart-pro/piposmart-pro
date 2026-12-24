@@ -85,11 +85,20 @@ class PdfTableWidgets {
     final verticalPadding = isWideTable ? 7.0 : 9.0;
     final columnWidths = _columnWidthsForPdfTable(table);
 
+    final alignments = <int, pw.Alignment>{
+      for (var i = 0; i < table.headers.length; i++)
+        i: table.leftAlignedColumns.contains(i)
+            ? pw.Alignment.centerLeft
+            : pw.Alignment.center,
+    };
+
     return pw.TableHelper.fromTextArray(
       headers: table.headers,
       data: table.rows,
       columnWidths: columnWidths,
       cellAlignment: pw.Alignment.center,
+      cellAlignments: alignments,
+      headerAlignments: alignments,
       headerStyle: pw.TextStyle(
         color: PdfColors.white,
         fontWeight: pw.FontWeight.bold,

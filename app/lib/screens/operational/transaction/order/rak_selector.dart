@@ -236,7 +236,7 @@ class _RakSelectorState extends State<RakSelector> {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            provider.setRakId(id);
+            provider.setRakId(id, nama: label);
             Navigator.pop(sheetContext);
           },
           child: Container(

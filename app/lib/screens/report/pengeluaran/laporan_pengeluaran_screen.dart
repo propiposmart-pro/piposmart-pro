@@ -309,6 +309,9 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
             'Diinput Oleh',
             'Nominal',
           ],
+          // Nama, kategori, dan penginput rata kiri supaya tidak ada spasi
+          // melebar saat teksnya panjang.
+          leftAlignedColumns: const {1, 2, 3},
           rows: detailItems
               .map(
                 (item) => [

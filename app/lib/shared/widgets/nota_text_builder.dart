@@ -9,6 +9,10 @@ import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 
 class NotaTextBuilder {
+  /// Baris "Label: nilai". WhatsApp memakai font proporsional, jadi spasi
+  /// penyejajar tidak akan rata; cukup titik dua tanpa padding.
+  static String _kv(String label, String value) => '$label: $value';
+
   static String _pad(String label, {int width = 11}) {
     return label.padRight(width);
   }
@@ -385,17 +389,23 @@ class NotaTextBuilder {
     if (outletName.trim().isNotEmpty) out.writeln(outletName.trim());
     if (outletAddress.trim().isNotEmpty) out.writeln(outletAddress.trim());
     if (kontakOutlet.trim().isNotEmpty) out.writeln(kontakOutlet.trim());
-    out.writeln('Kode struk : $trxCode');
-    if (showKasir) out.writeln('Kasir : $kasir');
+    out.writeln(sep);
+    out.writeln(_kv('Kode struk', trxCode));
+    if (showKasir) out.writeln(_kv('Kasir', kasir));
     out.writeln(
-      'Terima : ${fmtDate(snapshot['tr_created'] ?? snapshot['created_at'])}',
+      _kv('Terima', fmtDate(snapshot['tr_created'] ?? snapshot['created_at'])),
     );
     final readyRaw = details.isNotEmpty && details.first is Map
         ? (details.first['ready_at'] ?? details.first['dtr_ready_at'])
         : null;
-    out.writeln('Est.Ambil : ${fmtDate(readyRaw)}');
+    out.writeln(_kv('Est.Ambil', fmtDate(readyRaw)));
     out.writeln(
-      'Selesai : ${isSelesai ? fmtDate(snapshot['tr_lastupdate'] ?? snapshot['updated_at']) : '-'}',
+      _kv(
+        'Selesai',
+        isSelesai
+            ? fmtDate(snapshot['tr_lastupdate'] ?? snapshot['updated_at'])
+            : '-',
+      ),
     );
     final parfumNama =
         (snapshot['parfum_nama'] ?? snapshot['nama_parfum'] ?? '')
@@ -411,12 +421,12 @@ class NotaTextBuilder {
     final antarBiaya = _toDouble(snapshot['antar_biaya']);
 
     out.writeln();
-    if (parfumNama.isNotEmpty) out.writeln('Parfum : $parfumNama');
-    if (rakNama.isNotEmpty) out.writeln('Rak : $rakNama');
-    if (jemputAlamat.isNotEmpty) out.writeln('Jemput : $jemputAlamat');
-    if (antarAlamat.isNotEmpty) out.writeln('Antar : $antarAlamat');
+    if (parfumNama.isNotEmpty) out.writeln(_kv('Parfum', parfumNama));
+    if (rakNama.isNotEmpty) out.writeln(_kv('Rak', rakNama));
+    if (jemputAlamat.isNotEmpty) out.writeln(_kv('Jemput', jemputAlamat));
+    if (antarAlamat.isNotEmpty) out.writeln(_kv('Antar', antarAlamat));
     if (catatan.isNotEmpty && (nota?.cnSettKeterangan ?? true)) {
-      out.writeln('Catatan : $catatan');
+      out.writeln(_kv('Catatan', catatan));
     }
     out.writeln();
     out.writeln('Untuk Customer');
@@ -461,11 +471,9 @@ class NotaTextBuilder {
       );
       out.writeln();
     }
-    final washed = nota?.cnSettItemCuci == true
-        ? ((snapshot['optional_items'] ?? snapshot['items']) is List
-              ? (snapshot['optional_items'] ?? snapshot['items']) as List
-              : const [])
-        : const [];
+    // Item cuci selalu ditampilkan di teks WhatsApp bila ada.
+    final washedRaw = snapshot['optional_items'] ?? snapshot['items'];
+    final washed = washedRaw is List ? washedRaw : const [];
     final washedRows = washed.whereType<Map>().where(
       (e) => (e['name'] ?? '').toString().trim().isNotEmpty,
     );
@@ -489,15 +497,15 @@ class NotaTextBuilder {
     }
     out.writeln(sep);
     if (jemputBiaya > 0) {
-      out.writeln('Jemput : ${_rupiahWithoutPrefix(jemputBiaya)}');
+      out.writeln(_kv('Jemput', _rupiahWithoutPrefix(jemputBiaya)));
     }
     if (antarBiaya > 0) {
-      out.writeln('Antar : ${_rupiahWithoutPrefix(antarBiaya)}');
+      out.writeln(_kv('Antar', _rupiahWithoutPrefix(antarBiaya)));
     }
-    out.writeln('Total : ${_rupiahWithoutPrefix(grandTotal)}');
-    if (metode.isNotEmpty) out.writeln('Pembayaran : $metode');
-    out.writeln('Status Bayar : ${isLunas ? 'Lunas' : 'Belum Lunas'}');
-    if (sisa > 0) out.writeln('Sisa : ${_rupiahWithoutPrefix(sisa)}');
+    out.writeln(_kv('Total', _rupiahWithoutPrefix(grandTotal)));
+    if (metode.isNotEmpty) out.writeln(_kv('Pembayaran', metode));
+    out.writeln(_kv('Status Bayar', isLunas ? 'Lunas' : 'Belum Lunas'));
+    if (sisa > 0) out.writeln(_kv('Sisa', _rupiahWithoutPrefix(sisa)));
     if (footer.trim().isNotEmpty) {
       out.writeln(sep);
       out.writeln(footer.trim());

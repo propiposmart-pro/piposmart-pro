@@ -119,7 +119,7 @@ func (s *EmailService) SendOwnerDailyReport(email, ownerName, outletName string,
 	}
 	tile := func(label, value string) string {
 		return fmt.Sprintf(
-			`<td width="50%%" style="padding:6px"><div style="background:#FFF7F8;border:1px solid #FFD7E0;border-radius:14px;padding:14px"><div style="font-size:11px;color:#90142E;letter-spacing:.04em">%s</div><div style="margin-top:6px;font-size:18px;font-weight:800;color:#C91C39">%s</div></div></td>`,
+			`<td width="50%%" valign="top" style="padding:6px;word-break:break-word"><div style="background:#FFF7F8;border:1px solid #FFD7E0;border-radius:14px;padding:14px"><div style="font-size:11px;color:#90142E;letter-spacing:.04em">%s</div><div style="margin-top:6px;font-size:18px;font-weight:800;color:#C91C39">%s</div></div></td>`,
 			label, value,
 		)
 	}
@@ -134,7 +134,7 @@ func (s *EmailService) SendOwnerDailyReport(email, ownerName, outletName string,
     </div>
     <div style="padding:24px 28px">
       <p style="margin:0 0 16px;font-size:14px;line-height:1.7;color:#475569">Halo %[3]s, berikut ringkasan operasional outlet Anda untuk <strong>%[2]s</strong>.</p>
-      <table width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:0 -6px 8px">
+      <table width="100%%" cellpadding="0" cellspacing="0" style="border-collapse:separate;table-layout:fixed;margin:0 0 8px">
         <tr>%[4]s%[5]s</tr>
         <tr>%[6]s%[7]s</tr>
       </table>

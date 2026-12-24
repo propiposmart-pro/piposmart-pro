@@ -204,8 +204,18 @@ class _ServiceListScreenState extends State<ServiceListScreen> {
         if (prod.unit.isNotEmpty) units.add(prod.unit);
       }
     }
+    // Urutan tetap: Semua, KG, PCS, M². Satuan lain menyusul sesuai abjad.
+    const unitOrder = ['SEMUA', 'KG', 'PCS', 'M²'];
+    int rank(String u) {
+      final i = unitOrder.indexOf(u.toUpperCase());
+      return i >= 0 ? i : unitOrder.length;
+    }
+
     final sortedUnits = units.toList()
-      ..sort((a, b) => a == 'Semua' ? -1 : a.compareTo(b));
+      ..sort((a, b) {
+        final byRank = rank(a).compareTo(rank(b));
+        return byRank != 0 ? byRank : a.compareTo(b);
+      });
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),

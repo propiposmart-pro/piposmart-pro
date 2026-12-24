@@ -57,7 +57,7 @@ class OperationalGrid extends StatelessWidget {
     ),
     _HomeMenu(
       label: 'Absensi & Payroll',
-      icon: '$_pp/icons/ic3d_team.webp',
+      icon: '$_pp/illustrations/illustration_employee.webp',
       route: '/pegawai-list',
       hasAccess:
           auth.actorType == 'pegawai' ||
@@ -85,7 +85,7 @@ class OperationalGrid extends StatelessWidget {
     ),
     _HomeMenu(
       label: 'Chat Pipo',
-      icon: '$_pp/icons/ic3d_support.webp',
+      icon: '$_pp/illustrations/support_cs_agent.webp',
       route: '/support-chat',
       hasAccess: auth.actorType == 'user',
       subscriptionExempt: true,
@@ -124,7 +124,7 @@ class OperationalGrid extends StatelessWidget {
       ),
       _HomeMenu(
         label: 'Pelanggan',
-        icon: '$_pp/illustrations/illustration_employee.webp',
+        icon: '$_pp/illustrations/illustration_pelanggan.webp',
         route: '/customer-list',
         hasAccess: auth.canAccess('pelanggan', 'read'),
         subscriptionExempt: true,
@@ -583,37 +583,45 @@ class _MenuTile extends StatelessWidget {
                 child: SizedBox(
                   width: constraints.maxWidth + 12,
                   height: _labelHeight,
+                  // Semua label rata atas: baris pertama setiap menu di satu
+                  // baris yang sama, baris kedua (kalau ada) turun ke bawah.
                   child: menu.label.contains(' ')
-                      ? Text(
-                          menu.label,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            fontSize: _labelFontSize(
-                              menu.label,
-                              constraints.maxWidth + 12,
-                              MediaQuery.textScalerOf(context),
+                      ? Align(
+                          alignment: Alignment.topCenter,
+                          child: Text(
+                            menu.label,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              fontSize: _labelFontSize(
+                                menu.label,
+                                constraints.maxWidth + 12,
+                                MediaQuery.textScalerOf(context),
+                              ),
+                              height: 1.2,
+                              fontWeight: AppFont.w600,
+                              color: AppPalette.ink,
                             ),
-                            height: 1.2,
-                            fontWeight: AppFont.w600,
-                            color: AppPalette.ink,
                           ),
                         )
                       // Satu kata (mis. "Membership", "Pengeluaran") tidak boleh
                       // dipatahkan: diperkecil mengikuti lebar label.
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            menu.label,
-                            maxLines: 1,
-                            softWrap: false,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: AppFont.size(12.5),
-                              height: 1.2,
-                              fontWeight: AppFont.w600,
-                              color: AppPalette.ink,
+                      : Align(
+                          alignment: Alignment.topCenter,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              menu.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: AppFont.size(12.5),
+                                height: 1.2,
+                                fontWeight: AppFont.w600,
+                                color: AppPalette.ink,
+                              ),
                             ),
                           ),
                         ),

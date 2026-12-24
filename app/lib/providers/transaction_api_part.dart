@@ -668,6 +668,7 @@ extension TransactionApi on TransactionProvider {
       'parfum_nama': _selectedParfum?.nama ?? '-',
       'diskon': _selectedDiskon,
       'payment_method': _selectedPaymentMethod,
+      'metode_pembayaran_nama': getPaymentMethodNama(),
       'payment_display': getPaymentDisplayText(),
       'payment_detail': getPaymentDetailText(),
       'cart_items': List<CartItem>.from(_cartItems),
@@ -718,6 +719,7 @@ extension TransactionApi on TransactionProvider {
       'created_at': DateTime.now(),
       'tr_code': '',
       'tr_id': '',
+      'rak_nama': _selectedRakNama ?? '',
       'jemput_alamat': _jemputAntar.jemputEnabled
           ? _jemputAntar.jemputAlamat
           : '',
@@ -945,6 +947,10 @@ extension TransactionApi on TransactionProvider {
       'sisa_bayar': raw['sisa_bayar'] ?? raw['tr_sisa'],
       'payment_history_full': paymentHistory,
       'optional_items': optionalItems,
+      'rak_nama':
+          (raw['rak'] as Map?)?['nama']?.toString() ??
+          raw['rak_nama']?.toString() ??
+          '',
       'jemput_alamat': raw['jemput_alamat'],
       'jemput_biaya': (raw['jemput_biaya'] as num?)?.toDouble() ?? 0.0,
       'antar_alamat': raw['antar_alamat'],

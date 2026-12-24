@@ -30,11 +30,15 @@ class ReportPdfTable {
   final List<String> headers;
   final List<List<String>> rows;
 
+  /// Indeks kolom yang dibuat rata kiri (kolom lain rata tengah).
+  final Set<int> leftAlignedColumns;
+
   const ReportPdfTable({
     required this.title,
     this.subtitle,
     required this.headers,
     required this.rows,
+    this.leftAlignedColumns = const {},
   });
 }
 

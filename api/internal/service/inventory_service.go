@@ -389,38 +389,51 @@ func (s *InventoryService) DeleteItem(outletID, itemID string) error {
 			return err
 		}
 		// Pembelian stok yang sudah tercatat sebagai pengeluaran tetap dibiarkan
-		// (uangnya sudah keluar). Di sini hanya dicatat riwayat penghapusannya,
+		// (uangnya sudah keluar). Di sini hanya dicatat riwayat pengarsipannya,
 		// tanpa mengubah total pengeluaran. Satu barang hanya dicatat sekali.
-		var exists int64
-		if err := tx.Model(&model.Pengeluaran{}).
-			Where("pg_source_type = ? AND pg_source_id = ?", pengeluaranSourceHapusBarang, itemID).
-			Count(&exists).Error; err != nil {
-			return err
-		}
-		if exists > 0 {
-			return nil
-		}
-		kategoriID, err := kategoriLainLainID(tx, outletID)
-		if err != nil {
-			return err
-		}
-		return tx.Create(&model.Pengeluaran{
-			ID:         utils.GenPengeluaranID(tx, outletID),
-			KategoriID: kategoriID,
-			OutletID:   outletID,
-			Tanggal:    time.Now(),
-			Total:      0,
-			Judul:      "Barang dihapus: " + item.Name,
-			Keterangan: "Barang dihapus dari inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
-			SourceType: pengeluaranSourceHapusBarang,
-			SourceID:   itemID,
-		}).Error
+		return catatRiwayatBarangInventory(tx, outletID, itemID, item.Name,
+			"Barang diarsipkan: ",
+			"Barang dipindahkan ke arsip inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
+			pengeluaranSourceArsipBarang)
 	})
 }
 
-// pengeluaranSourceHapusBarang menandai riwayat penghapusan barang inventory
-// (tanpa mengubah nominal pengeluaran).
-const pengeluaranSourceHapusBarang = "inventory_hapus"
+// catatRiwayatBarangInventory menulis baris riwayat (nominal Rp0) ke pengeluaran
+// untuk satu barang inventory. Satu barang hanya dicatat sekali per jenis.
+func catatRiwayatBarangInventory(tx *gorm.DB, outletID, itemID, itemName, judulPrefix, keterangan, sourceType string) error {
+	var exists int64
+	if err := tx.Model(&model.Pengeluaran{}).
+		Where("pg_source_type = ? AND pg_source_id = ?", sourceType, itemID).
+		Count(&exists).Error; err != nil {
+		return err
+	}
+	if exists > 0 {
+		return nil
+	}
+	kategoriID, err := kategoriLainLainID(tx, outletID)
+	if err != nil {
+		return err
+	}
+	return tx.Create(&model.Pengeluaran{
+		ID:         utils.GenPengeluaranID(tx, outletID),
+		KategoriID: kategoriID,
+		OutletID:   outletID,
+		Tanggal:    time.Now(),
+		Total:      0,
+		Judul:      judulPrefix + itemName,
+		Keterangan: keterangan,
+		SourceType: sourceType,
+		SourceID:   itemID,
+	}).Error
+}
+
+// Jenis riwayat barang inventory di pengeluaran (tanpa mengubah nominal).
+const (
+	// Barang dipindahkan ke arsip (masih bisa dipulihkan).
+	pengeluaranSourceArsipBarang = "inventory_arsip"
+	// Barang dihapus permanen dari arsip.
+	pengeluaranSourceHapusBarang = "inventory_hapus"
+)
 
 func (s *InventoryService) RestoreItem(outletID, itemID string) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
@@ -457,7 +470,10 @@ func (s *InventoryService) PermanentlyDeleteItem(outletID, itemID string) error 
 		if err := tx.Delete(&item).Error; err != nil {
 			return err
 		}
-		return nil
+		return catatRiwayatBarangInventory(tx, outletID, itemID, item.Name,
+			"Barang dihapus: ",
+			"Barang dihapus permanen dari arsip inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
+			pengeluaranSourceHapusBarang)
 	})
 }
 
