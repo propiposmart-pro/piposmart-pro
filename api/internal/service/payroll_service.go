@@ -513,18 +513,9 @@ func (s *PayrollService) generateItems(outletID string) (*PayrollSummary, error)
 						// Sebelumnya hanya jumlah hari yang diperbarui sehingga
 						// nilai lama (mis. dibagi hadir + Alfa) tetap tersimpan.
 						{
+							// Potongan ALFA tidak otomatis: hanya berlaku jika owner menyetujuinya
+							// (ditambahkan manual lewat komponen). Jumlah hari ALFA tetap tercatat.
 							deduction := 0.0
-							periodDays := s.effectiveWorkingDays(tx, outletID, windowStart, period.EndDate)
-							if cfg.SalaryType == "weekly" {
-								periodDays = 7
-							}
-							if periodDays > 0 {
-								dailyRate := cfg.Amount / float64(periodDays)
-								deduction = dailyRate * float64(latest.alfaDays)
-							}
-							if deduction > cfg.Amount {
-								deduction = cfg.Amount
-							}
 							existing.DeductionAmount = deduction
 							if err := tx.Model(&existing).Updates(map[string]any{
 								"pi_deduction_amount": deduction,
@@ -533,15 +524,7 @@ func (s *PayrollService) generateItems(outletID string) (*PayrollSummary, error)
 							}
 							// Ganti komponen Alfa lama agar nilai manual yang
 							// tersimpan tidak menimpa perhitungan terbaru.
-							tx.Where("pic_item = ? AND pic_type = ? AND LOWER(pic_name) LIKE ?", existing.ID, "deduction", "%alfa%").Delete(&model.PayrollItemComponent{})
-							if deduction > 0 {
-								if err := tx.Create(&model.PayrollItemComponent{
-									ID: utils.GenNotifID(), ItemID: existing.ID, Type: "deduction",
-									Name: fmt.Sprintf("Potongan ALFA %d hari", latest.alfaDays), Amount: deduction, Source: "attendance",
-								}).Error; err != nil {
-									return err
-								}
-							}
+							tx.Where("pic_item = ? AND pic_type = ? AND LOWER(pic_name) LIKE ? AND pic_source = ?", existing.ID, "deduction", "%alfa%", "attendance").Delete(&model.PayrollItemComponent{})
 						}
 						// Refresh bonus lembur juga. Sebelumnya hanya menit lembur
 						// yang diperbarui, sehingga total tetap sama dengan gaji pokok.
@@ -655,23 +638,11 @@ func (s *PayrollService) generateItems(outletID string) (*PayrollSummary, error)
 								return end
 							}(),
 						)
-						dailyRate := 0.0
-						if workingDays > 0 {
-							dailyRate = cfg.Amount / float64(workingDays)
-						}
 						// Gaji bulanan tetap menjadi gaji pokok penuh; alfa
-						// dipotong satu kali menggunakan tarif harian.
+						// tidak memotong otomatis (menunggu persetujuan owner).
 						base = cfg.Amount
-						deduction = dailyRate * float64(acc.alfaDays)
-						if deduction > base {
-							deduction = base
-						}
-						if acc.alfaDays > 0 {
-							autoComps = append(autoComps, model.PayrollItemComponent{
-								Type: "deduction", Name: fmt.Sprintf("Potongan ALFA %d hari", acc.alfaDays),
-								Amount: deduction, Source: "attendance",
-							})
-						}
+						// Potongan ALFA tidak otomatis: hanya berlaku jika owner menyetujuinya.
+						deduction = 0.0
 						bonus = shiftBasedOvertimeAmount(acc.overtimeMinutes, cfg.Amount, workingDays, s.configuredShiftMinutes(tx, outletID))
 						if bonus > 0 {
 							autoComps = append(autoComps, model.PayrollItemComponent{
@@ -701,16 +672,8 @@ func (s *PayrollService) generateItems(outletID string) (*PayrollSummary, error)
 						// Gaji mingguan tetap menjadi nominal mingguan penuh;
 						// alfa dipotong satu kali dari nominal tersebut.
 						base = cfg.Amount
-						deduction = dailyRate * float64(acc.alfaDays)
-						if deduction > base {
-							deduction = base
-						}
-						if acc.alfaDays > 0 {
-							autoComps = append(autoComps, model.PayrollItemComponent{
-								Type: "deduction", Name: fmt.Sprintf("Potongan ALFA %d hari", acc.alfaDays),
-								Amount: deduction, Source: "attendance",
-							})
-						}
+						// Potongan ALFA tidak otomatis: hanya berlaku jika owner menyetujuinya.
+						deduction = 0.0
 						bonus = s.overtimeAmount(tx, outletID, acc.overtimeMinutes, dailyRate)
 						if bonus > 0 {
 							autoComps = append(autoComps, model.PayrollItemComponent{
@@ -964,13 +927,9 @@ func (s *PayrollService) generateItems(outletID string) (*PayrollSummary, error)
 				acc := s.attendanceAccrual(tx, outletID, cfg.PegawaiID, accrualStart, now.AddDate(0, 0, 1))
 				if cfg.SalaryType == "daily" {
 					base = cfg.Amount * float64(acc.workDays)
-				} else if workingDays := s.effectiveWorkingDays(tx, outletID, accrualStart, now); workingDays > 0 {
-					dailyRate := 0.0
-					if workingDays > 0 {
-						dailyRate = cfg.Amount / float64(workingDays)
-					}
+				} else {
+					// Potongan ALFA tidak otomatis; menunggu persetujuan owner.
 					base = cfg.Amount
-					deduction = dailyRate * float64(acc.alfaDays)
 				}
 				if deduction > base {
 					deduction = base
@@ -983,14 +942,8 @@ func (s *PayrollService) generateItems(outletID string) (*PayrollSummary, error)
 					accrualStart = cfgCreatedDay
 				}
 				acc := s.attendanceAccrual(tx, outletID, cfg.PegawaiID, accrualStart, due.AddDate(0, 0, 1))
-				if workingDays := 7; workingDays > 0 {
-					dailyRate := 0.0
-					if workingDays > 0 {
-						dailyRate = cfg.Amount / float64(workingDays)
-					}
-					base = cfg.Amount
-					deduction = dailyRate * float64(acc.alfaDays)
-				}
+				// Potongan ALFA tidak otomatis; menunggu persetujuan owner.
+				base = cfg.Amount
 				if deduction > base {
 					deduction = base
 				}

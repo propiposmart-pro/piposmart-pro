@@ -4,6 +4,7 @@ import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
+import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 import 'package:qr_flutter/qr_flutter.dart';
