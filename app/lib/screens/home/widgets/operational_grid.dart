@@ -674,20 +674,21 @@ double _menuTileExtent(BuildContext context) {
 /// dari kotak, agar ikon dengan kanvas kosong tidak tampak lebih kecil.
 double _menuIconScale(String icon) {
   const scales = {
-    'ic3d_support.webp': 0.83,
-    'ic3d_team.webp': 1.04,
-    'icon_coin_withdrawal.webp': 0.82,
-    'icon_delivery_cart.webp': 0.92,
-    'icon_inventory.webp': 1.02,
-    'icon_report_search.webp': 1.03,
-    'icon_support_24_7.webp': 1.03,
-    'icon_tutorial.webp': 1.02,
-    'menu_layanan.webp': 0.87,
-    'illustration_employee.webp': 0.80,
-    'illustration_laundry_worker.webp': 1.03,
-    'icon_more_dots.webp': 1.02,
-    'menu_outlet_storefront.webp': 0.90,
-    'badge_reward.webp': 1.02,
+    'ic3d_support.webp': 0.86,
+    'ic3d_team.webp': 1.12,
+    'icon_coin_withdrawal.webp': 0.8,
+    'icon_delivery_cart.webp': 0.89,
+    'icon_inventory.webp': 1.03,
+    'icon_report_search.webp': 0.98,
+    'icon_support_24_7.webp': 1.01,
+    'icon_tutorial.webp': 1.1,
+    'menu_layanan.webp': 0.86,
+    'illustration_employee.webp': 0.82,
+    'illustration_laundry_worker.webp': 1.1,
+    'illustration_pelanggan.webp': 1.1,
+    'icon_more_dots.webp': 1.0,
+    'menu_outlet_storefront.webp': 0.88,
+    'badge_reward.webp': 1.0,
   };
   final name = icon.split('/').last;
   return scales[name] ?? 1.0;

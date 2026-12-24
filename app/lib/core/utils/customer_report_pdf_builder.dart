@@ -430,8 +430,16 @@ class CustomerReportPdfBuilder {
       headerDecoration: pw.BoxDecoration(
         color: PdfColor.fromHex(AppPalette.primaryHex),
       ),
-      headerAlignment: pw.Alignment.center,
+      headerAlignments: _customerTableAlignments(_customerHeaderAlign),
       cellStyle: pw.TextStyle(color: PdfColor.fromHex(_ink), fontSize: 6.5),
+      // Rata per sel: angka 0 tetap di tengah, angka lain rata kanan.
+      cellBuilder: (index, data, rowNum) => pw.Align(
+        alignment: _customerCellAlign(index, '$data'),
+        child: pw.Text(
+          '$data',
+          style: pw.TextStyle(color: PdfColor.fromHex(_ink), fontSize: 6.5),
+        ),
+      ),
       oddRowDecoration: pw.BoxDecoration(
         color: PdfColor.fromHex(AppPalette.primaryPaleHex),
       ),
@@ -456,16 +464,31 @@ class CustomerReportPdfBuilder {
         6: const pw.FlexColumnWidth(1.5),
         7: const pw.FlexColumnWidth(1.9),
       },
-      cellAlignments: {
-        0: pw.Alignment.center,
-        3: pw.Alignment.center,
-        4: pw.Alignment.center,
-        5: pw.Alignment.centerRight,
-        6: pw.Alignment.center,
-        7: pw.Alignment.centerRight,
-      },
+      cellAlignments: _customerTableAlignments(
+        (i) => _customerCellAlign(i, '1'),
+      ),
     );
   }
+
+  /// Rata kiri untuk teks, kanan untuk angka, tengah untuk nomor urut.
+  static pw.Alignment _customerHeaderAlign(int index) {
+    if (index == 0) return pw.Alignment.center;
+    if (index <= 3) return pw.Alignment.centerLeft;
+    return pw.Alignment.centerRight;
+  }
+
+  static pw.Alignment _customerCellAlign(int index, String value) {
+    if (index == 0) return pw.Alignment.center;
+    if (index <= 3) return pw.Alignment.centerLeft;
+    final angka = value.replaceAll(RegExp(r'[^0-9]'), '');
+    // Nilai nol tetap di tengah seperti kolom lainnya.
+    if (angka.isEmpty || int.tryParse(angka) == 0) return pw.Alignment.center;
+    return pw.Alignment.centerRight;
+  }
+
+  static Map<int, pw.Alignment> _customerTableAlignments(
+    pw.Alignment Function(int index) align,
+  ) => {for (var i = 0; i < 8; i++) i: align(i)};
 
   static pw.Widget _disclaimer() {
     const lines = [

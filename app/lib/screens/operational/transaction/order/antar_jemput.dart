@@ -510,7 +510,6 @@ class _JemputAntarWidgetState extends State<JemputAntarWidget> {
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
       ),
       child: TextField(
         controller: controller,
@@ -549,9 +548,6 @@ class _JemputAntarWidgetState extends State<JemputAntarWidget> {
       decoration: BoxDecoration(
         color: readOnly ? AppPalette.primarySoft : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: readOnly ? AppPalette.primaryBorder : Colors.grey.shade200,
-        ),
       ),
       child: TextField(
         controller: controller,
