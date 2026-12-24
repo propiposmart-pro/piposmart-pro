@@ -1030,10 +1030,11 @@ class _OutletPickerSheet extends StatelessWidget {
                                 children: [
                                   Text(
                                     o.nama,
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 14.5,
+                                      height: 1.25,
                                       fontWeight: AppFont.w700,
                                       color: _kInk,
                                     ),
