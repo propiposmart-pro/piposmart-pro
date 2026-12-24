@@ -319,7 +319,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
     if (useRemainder && remainder != null) {
       if (method == _PayMethod.wallet) {
         if (sub.walletBalance < remainder.amount) {
-          await _openWallet();
+          if (await _openWallet(
+            need: remainder.amount,
+            purpose: 'upgrade ke ${plan.nama}',
+          )) {
+            await _checkout(plan, product);
+          }
           return;
         }
         final (ok, message) = await sub.payWithWallet(
@@ -356,7 +361,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
     if (method == _PayMethod.wallet) {
       if (sub.walletBalance < product.priceIdr) {
-        await _openWallet();
+        if (await _openWallet(
+          need: product.priceIdr,
+          purpose: 'membership ${plan.nama}',
+        )) {
+          await _checkout(plan, product);
+        }
         return;
       }
       final (ok, message) = await sub.payWithWallet(
@@ -399,14 +409,23 @@ class _MembershipScreenState extends State<MembershipScreen> {
     );
   }
 
-  Future<void> _openWallet() async {
+  /// Buka Saldo. Dengan [need], langsung ke top up dan mengembalikan `true`
+  /// bila saldo sudah cukup supaya checkout bisa dilanjutkan.
+  Future<bool> _openWallet({int? need, String? purpose}) async {
     final outletId = _outletId;
-    if (outletId == null) return;
-    await Navigator.push(
+    if (outletId == null) return false;
+    final ok = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => WalletScreen(outletId: outletId)),
+      MaterialPageRoute(
+        builder: (_) => WalletScreen(
+          outletId: outletId,
+          needAmount: need,
+          purpose: purpose,
+        ),
+      ),
     );
-    if (mounted) _reload();
+    if (mounted) await _reload();
+    return ok == true && mounted;
   }
 
   /// Klaim ulang pembelian store yang sudah dibayar tapi belum aktif.
