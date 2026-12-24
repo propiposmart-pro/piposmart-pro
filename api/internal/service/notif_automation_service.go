@@ -86,6 +86,7 @@ func (s *NotifAutomationService) runSweep() {
 	defer utils.Recover("notif_automation")
 
 	s.runBirthdaySweep()
+	s.runPayrollDueSweep()
 	s.reconcileConversions()
 	var rules []model.LifecycleAutomationRule
 	if err := s.db.Where("laru_is_active = ?", true).Order("laru_priority DESC").Find(&rules).Error; err != nil {
@@ -387,4 +388,98 @@ func (s *NotifAutomationService) reconcileConversions() {
 			s.db.Model(&r).Update("lar_converted_at", &now)
 		}
 	}
+}
+
+// runPayrollDueSweep mengingatkan owner tentang gaji yang belum dibayar dan
+// jatuh tempo hari ini atau besok. Satu notifikasi per outlet per hari dan per
+// jenis pengingat, jadi tidak berulang saat sweep berjalan lagi.
+func (s *NotifAutomationService) runPayrollDueSweep() {
+	defer utils.Recover("payroll_due_reminder")
+
+	var outlets []model.Outlet
+	if err := s.db.Where("ot_status = ?", 1).Find(&outlets).Error; err != nil {
+		log.Printf("payroll due reminder gagal mengambil outlet: %v", err)
+		return
+	}
+	for _, outlet := range outlets {
+		if err := s.dispatchPayrollDue(outlet); err != nil {
+			log.Printf("payroll due reminder outlet %s gagal: %v", outlet.ID, err)
+		}
+	}
+}
+
+func (s *NotifAutomationService) dispatchPayrollDue(outlet model.Outlet) error {
+	now := time.Now().In(outlet.GetLocation())
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	tomorrow := today.AddDate(0, 0, 1)
+
+	var items []model.PayrollItem
+	if err := s.db.Preload("Pegawai").
+		Where("pi_outlet = ? AND pi_status = ? AND DATE(pi_due_date) BETWEEN ? AND ?",
+			outlet.ID, "unpaid", today.Format("2006-01-02"), tomorrow.Format("2006-01-02")).
+		Find(&items).Error; err != nil {
+		return err
+	}
+	if len(items) == 0 {
+		return nil
+	}
+
+	// Kelompokkan per "hari ini" dan "besok" supaya satu outlet cukup satu notifikasi per tahap.
+	type group struct {
+		label string
+		names []string
+		total int
+	}
+	groups := map[string]*group{}
+	for _, item := range items {
+		key, label := "besok", "besok"
+		if item.DueDate.Format("2006-01-02") == today.Format("2006-01-02") {
+			key, label = "hari_ini", "hari ini"
+		}
+		g := groups[key]
+		if g == nil {
+			g = &group{label: label}
+			groups[key] = g
+		}
+		g.total++
+		if item.Pegawai != nil && len(g.names) < 3 && strings.TrimSpace(item.Pegawai.Nama) != "" {
+			g.names = append(g.names, item.Pegawai.Nama)
+		}
+	}
+
+	for key, g := range groups {
+		reminderKey := fmt.Sprintf("payroll_due|%s|%s|%s", outlet.ID, key, today.Format("2006-01-02"))
+		var exists int64
+		if err := s.db.Model(&model.NotifMaster{}).
+			Where("nm_type = ? AND nm_payload LIKE ?", "payroll_due_reminder", "%"+reminderKey+"%").
+			Count(&exists).Error; err != nil {
+			return err
+		}
+		if exists > 0 {
+			continue
+		}
+
+		title := fmt.Sprintf("Gaji jatuh tempo %s", g.label)
+		message := fmt.Sprintf("%d pegawai belum dibayar gajinya", g.total)
+		if len(g.names) > 0 {
+			message = fmt.Sprintf("%s: %s", message, strings.Join(g.names, ", "))
+			if g.total > len(g.names) {
+				message = fmt.Sprintf("%s dan %d lainnya", message, g.total-len(g.names))
+			}
+		}
+		message += ". Tandai sudah dibayar setelah transfer atau pembayaran tunai."
+
+		payload := map[string]interface{}{
+			"target":            "notification_detail",
+			"cta_label":         "Lihat Gaji",
+			"notification_type": "payroll_due_reminder",
+			"reminder_key":      reminderKey,
+		}
+		if err := s.db.Transaction(func(tx *gorm.DB) error {
+			return notifier.CreateOutletNotification(tx, outlet.ID, "PAYROLL", title, message, payload)
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

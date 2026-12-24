@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
@@ -42,6 +43,13 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
     _searchController.dispose();
     super.dispose();
   }
+
+  // Format harga sama dengan kartu Tambah Cepat ("Rp 6.000").
+  static final _priceFormatter = NumberFormat.currency(
+    locale: 'id',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -123,8 +131,18 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
         if (prod.unit.isNotEmpty) units.add(prod.unit.toUpperCase());
       }
     }
+    // Urutan tetap: SEMUA, KG, PCS, M². Satuan lain menyusul sesuai abjad.
+    const unitOrder = ['SEMUA', 'KG', 'PCS', 'M²'];
+    int rank(String u) {
+      final i = unitOrder.indexOf(u);
+      return i >= 0 ? i : unitOrder.length;
+    }
+
     final sortedUnits = units.toList()
-      ..sort((a, b) => a == 'SEMUA' ? -1 : a.compareTo(b));
+      ..sort((a, b) {
+        final byRank = rank(a).compareTo(rank(b));
+        return byRank != 0 ? byRank : a.compareTo(b);
+      });
 
     return Row(
       children: [
@@ -256,7 +274,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                     ),
                     child: LayananIconImage(
                       path: product.iconPath,
-                      size: 40,
+                      size: 28,
                       placeholderColor: AppPalette.primary,
                     ),
                   ),
@@ -290,7 +308,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           product.name,
                           maxLines: 2,
@@ -301,19 +319,7 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                             color: AppPalette.ink,
                           ),
                         ),
-                        if (minOrder != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            'Min ${_fmtQty(minOrder)} $unit',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: AppPalette.muted,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             const Icon(
@@ -322,9 +328,10 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                               color: AppPalette.muted,
                             ),
                             const SizedBox(width: 4),
-                            Expanded(
+                            Flexible(
                               child: Text(
-                                '${product.duration} ${product.durationUnit}',
+                                '${product.duration} ${product.durationUnit}'
+                                '${minOrder != null && minOrder > 0 ? '  ·  Min ${TransactionProvider.formatServiceQty(minOrder)} $unit' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -335,9 +342,9 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
                         Text(
-                          '${CurrencyFormatter.formatToRupiah(product.price)} / $unit',
+                          '${_priceFormatter.format(product.price)} / $unit',
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: AppFont.w800,
@@ -348,148 +355,21 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  if (!selected)
-                    _buildCardAction(categoryName, product, trx, inCart, unit),
+                  // Sama seperti kartu Tambah Cepat: ceklis jika sudah dipilih,
+                  // plus jika belum. Jumlah diubah lewat ketuk kartu.
+                  Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.add_circle_rounded,
+                    size: 28,
+                    color: AppPalette.primary,
+                  ),
                 ],
               ),
-              if (selected) ...[
-                const SizedBox(height: 14),
-                _buildQtyBar(categoryName, product, trx, inCart, unit),
-              ],
             ],
           ),
         ),
       ),
-    );
-  }
-
-  /// Bar jumlah di bawah kartu saat layanan sudah dipilih, dengan label
-  /// "Ubah jumlah" supaya jelas bahwa jumlahnya bisa diedit.
-  Widget _buildQtyBar(
-    String categoryName,
-    ServiceProduct product,
-    TransactionProvider trx,
-    double inCart,
-    String unit,
-  ) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F6F8),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Text(
-              'Ubah jumlah',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: AppFont.w700,
-                color: AppPalette.muted,
-              ),
-            ),
-          ),
-          _buildCardAction(categoryName, product, trx, inCart, unit),
-        ],
-      ),
-    );
-  }
-
-  /// Aksi di kanan kartu: tombol "Tambah" jika belum dipilih,
-  /// atau stepper − qty + jika sudah ada di keranjang.
-  Widget _buildCardAction(
-    String categoryName,
-    ServiceProduct product,
-    TransactionProvider trx,
-    double inCart,
-    String unit,
-  ) {
-    if (inCart <= 0) {
-      return const Padding(
-        padding: EdgeInsets.all(4),
-        child: Icon(
-          Icons.add_circle_rounded,
-          size: 32,
-          color: AppPalette.primary,
-        ),
-      );
-    }
-
-    final index = trx.cartItems.indexWhere((i) => i.productId == product.id);
-
-    void change(double delta) {
-      if (index < 0) return;
-      try {
-        trx.updateCartItemQuantity(index, trx.cartItems[index].qty + delta);
-      } on ArgumentError catch (error) {
-        CustomToast.show(
-          context,
-          message: error.message.toString(),
-          isError: true,
-        );
-      }
-    }
-
-    final double? minOrder = product.minimalOrder;
-    final bool atMin = minOrder != null && inCart <= minOrder;
-
-    Widget roundBtn(IconData icon, VoidCallback? onTap, {required bool solid}) {
-      return InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 34,
-          height: 34,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: solid ? AppPalette.primary : Colors.white,
-            shape: BoxShape.circle,
-            border: solid ? null : Border.all(color: const Color(0xFFD9DEE7)),
-          ),
-          child: Icon(
-            icon,
-            size: 18,
-            color: solid
-                ? Colors.white
-                : (onTap == null
-                      ? const Color(0xFFB8BFCC)
-                      : const Color(0xFF6B7280)),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        roundBtn(
-          Icons.remove_rounded,
-          atMin ? null : () => change(-1),
-          solid: false,
-        ),
-        const SizedBox(width: 8),
-        Container(
-          constraints: const BoxConstraints(minWidth: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFD9DEE7)),
-          ),
-          child: Text(
-            '${_fmtQty(inCart)} $unit',
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: AppFont.w800,
-              color: AppPalette.ink,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        roundBtn(Icons.add_rounded, () => change(1), solid: true),
-      ],
     );
   }
 
@@ -562,12 +442,6 @@ class _ServiceSelectionScreenState extends State<ServiceSelectionScreen> {
         ),
       ),
     );
-  }
-
-  String _fmtQty(num value) {
-    // Pakai formatter yang sama dengan layar order agar desimal (sampai 4 digit)
-    // tidak dibulatkan menjadi 1 digit.
-    return TransactionProvider.formatServiceQty(value.toDouble());
   }
 
   void _showQtyModal(String categoryName, ServiceProduct product) {

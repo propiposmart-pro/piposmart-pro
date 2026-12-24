@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/operational/outlet/outlet_list_screen.dart';
 import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
@@ -16,8 +17,6 @@ import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/setting_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:piposmart_pro/core/utils/api_client.dart';
-import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
 import 'edit_profile_owner_screen.dart';
 import 'outlet/list_konfigurasi.dart';
 import 'role/role_list_screen.dart';
@@ -203,6 +202,7 @@ class _SettingScreenState extends State<SettingScreen> {
                             builder: (_) => const KonfigurasiProfilOutletPage(),
                           ),
                         ),
+                        titleAction: _buildSwitchOutletIcon(),
                       ),
                       _buildMenuItem(
                         'assets/asset_piposmartPro/icons/ic3d_role.webp',
@@ -400,58 +400,34 @@ class _SettingScreenState extends State<SettingScreen> {
         decoration: AppDecorations.card(radius: 24, shadow: AppShadows.card),
         child: Row(
           children: [
-            // Logo default: logo Piposmart Pro (inisial nama jika gagal muat).
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              clipBehavior: Clip.antiAlias,
+            // Logo aplikasi Piposmart Pro (tanpa lingkaran).
+            SizedBox(
+              width: 42,
+              height: 42,
               // File logo punya banyak ruang putih; diperbesar agar penuh.
               // Badge PRO di pojok kanan atas harus tetap masuk lingkaran,
               // jadi diperbesar sedikit dan digeser ke kiri agar seimbang.
-              child: (auth.userPhoto ?? '').isNotEmpty
-                  ? AppCachedNetworkImage(
-                      imageUrl: ApiClient.resolveUploadUrl(auth.userPhoto),
-                      width: 52,
-                      height: 52,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 104,
-                      memCacheHeight: 104,
-                      errorWidget: Center(
-                        child: Text(
-                          initial,
-                          style: const TextStyle(
-                            color: AppPalette.primary,
-                            fontSize: 20,
-                            fontWeight: AppFont.w900,
-                          ),
-                        ),
-                      ),
-                    )
-                  : Transform.translate(
-                      offset: const Offset(-2.5, 0),
-                      child: Transform.scale(
-                        scale: 1.15,
-                        child: Image.asset(
-                          'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
-                          fit: BoxFit.cover,
-                          cacheWidth: 160,
-                          errorBuilder: (_, _, _) => Center(
-                            child: Text(
-                              initial,
-                              style: const TextStyle(
-                                color: AppPalette.primary,
-                                fontSize: 20,
-                                fontWeight: AppFont.w900,
-                              ),
-                            ),
-                          ),
+              child: Transform.translate(
+                offset: const Offset(-2.5, 0),
+                child: Transform.scale(
+                  scale: 1.15,
+                  child: Image.asset(
+                    'assets/asset_piposmartPro/logos/logo_apk_pro_master.png',
+                    fit: BoxFit.cover,
+                    cacheWidth: 160,
+                    errorBuilder: (_, _, _) => Center(
+                      child: Text(
+                        initial,
+                        style: const TextStyle(
+                          color: AppPalette.primary,
+                          fontSize: 20,
+                          fontWeight: AppFont.w900,
                         ),
                       ),
                     ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -616,6 +592,26 @@ class _SettingScreenState extends State<SettingScreen> {
     );
   }
 
+  /// Ikon tukar saja di tile Outlet untuk pindah outlet (misalnya saat
+  /// mengaktifkan membership). Ketuk ikon ini membuka daftar outlet.
+  Widget _buildSwitchOutletIcon() {
+    return InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const OutletListScreen()),
+      ),
+      child: const Padding(
+        padding: EdgeInsets.all(2),
+        child: Icon(
+          Icons.swap_horiz_rounded,
+          size: 20,
+          color: AppPalette.primary,
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 12),
@@ -629,6 +625,7 @@ class _SettingScreenState extends State<SettingScreen> {
     String sub, {
     required VoidCallback onTap,
     Widget? leadingIcon,
+    Widget? titleAction,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -649,10 +646,24 @@ class _SettingScreenState extends State<SettingScreen> {
             vertical: 4,
           ),
           leading: leadingIcon ?? _buildLeadingIcon(iconPath),
-          title: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(title, maxLines: 1, style: _menuTitleStyle(context)),
+          title: Row(
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: _menuTitleStyle(context),
+                  ),
+                ),
+              ),
+              if (titleAction != null) ...[
+                const SizedBox(width: 16),
+                titleAction,
+              ],
+            ],
           ),
           subtitle: Text(sub, style: _menuSubtitleStyle(context)),
           trailing: const Icon(

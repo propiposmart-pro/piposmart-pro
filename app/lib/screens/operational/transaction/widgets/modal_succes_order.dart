@@ -588,7 +588,7 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
   Widget _buildInfoCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
@@ -610,7 +610,25 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
             wrapValue: true,
           ),
           _buildOrderItems(),
-          _buildDetailRow('Parfume', widget.perfume),
+          _buildWashedItems(),
+          if (widget.perfume.trim().isNotEmpty && widget.perfume.trim() != '-')
+            _buildDetailRow('Parfume', widget.perfume),
+          if (_snapshotText('rak_nama').isNotEmpty)
+            _buildDetailRow('Rak', _snapshotText('rak_nama')),
+          if (_snapshotText('jemput_alamat').isNotEmpty)
+            _buildDetailRow(
+              'Jemput',
+              _snapshotText('jemput_alamat'),
+              wrapValue: true,
+            ),
+          if (_snapshotText('antar_alamat').isNotEmpty)
+            _buildDetailRow(
+              'Antar',
+              _snapshotText('antar_alamat'),
+              wrapValue: true,
+            ),
+          if (_snapshotText('notes').isNotEmpty)
+            _buildDetailRow('Catatan', _snapshotText('notes'), wrapValue: true),
           _buildDetailRow('Tgl Masuk', widget.entryDate),
           _buildDetailRow('Est Selesai', widget.estimatedDate),
           _buildDetailRow(
@@ -739,48 +757,51 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
     Color? valueColor,
     bool wrapValue = false,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 6,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 6,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          flex: 5,
-          child: wrapValue
-              ? Text(
-                  value,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: valueColor ?? Colors.black87,
-                  ),
-                )
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 5,
+            child: wrapValue
+                ? Text(
                     value,
-                    maxLines: 1,
-                    softWrap: false,
+                    textAlign: TextAlign.right,
                     style: TextStyle(
                       fontSize: 13,
                       color: valueColor ?? Colors.black87,
                     ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: valueColor ?? Colors.black87,
+                      ),
+                    ),
                   ),
-                ),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -919,6 +940,93 @@ class _OrderSuccessModalState extends State<OrderSuccessModal> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  String _snapshotText(String key) =>
+      (widget.snapshot[key] ??
+              widget.snapshot[key == 'notes' ? 'catatan' : key] ??
+              '')
+          .toString()
+          .trim();
+
+  /// Item cuci (baju, celana, dst.) dikelompokkan per layanan, sama seperti
+  /// teks WhatsApp.
+  Widget _buildWashedItems() {
+    final raw = widget.snapshot['optional_items'] ?? widget.snapshot['items'];
+    final rows = (raw is List ? raw : const [])
+        .whereType<Map>()
+        .where((e) => (e['name'] ?? '').toString().trim().isNotEmpty)
+        .toList();
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    final byService = <String, List<Map>>{};
+    for (final w in rows) {
+      final svc = (w['service_name'] ?? '').toString().trim();
+      byService.putIfAbsent(svc, () => []).add(w);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 6, bottom: 10),
+            child: Text(
+              'ITEM YANG DICUCI',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: AppFont.w800,
+                letterSpacing: 1.1,
+                color: Color(0xFF9AA4B2),
+              ),
+            ),
+          ),
+          ...byService.entries.expand((entry) sync* {
+            if (entry.key.isNotEmpty) {
+              yield Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  entry.key,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: AppFont.w700,
+                    color: AppPalette.primary,
+                  ),
+                ),
+              );
+            }
+            for (final w in entry.value) {
+              final ket = (w['keterangan'] ?? '').toString().trim();
+              yield Padding(
+                padding: const EdgeInsets.only(left: 8, bottom: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '• ${w['name']}${ket.isNotEmpty ? ' ($ket)' : ''}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${w['qty'] ?? 1} pcs',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+          }),
         ],
       ),
     );

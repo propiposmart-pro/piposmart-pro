@@ -540,6 +540,18 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
     return ('safe', 'AMAN', const Color(0xFF22B573));
   }
 
+  /// Urutan satuan: KG, PCS, M² lebih dulu, sisanya sesuai abjad.
+  static int _compareUnit(String a, String b) {
+    const order = ['KG', 'PCS', 'M²'];
+    int rank(String u) {
+      final i = order.indexOf(u.toUpperCase());
+      return i >= 0 ? i : order.length;
+    }
+
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.compareTo(b);
+  }
+
   Future<void> _showFilter() async {
     final provider = context.read<InventoryProvider>();
     if (provider.units.isEmpty) provider.fetchUnits();
@@ -557,7 +569,7 @@ class _InventoryItemsScreenState extends State<InventoryItemsScreen> {
             for (final i in ctx.watch<InventoryProvider>().items)
               if ((i['unit']?.toString() ?? '').isNotEmpty)
                 i['unit'].toString(),
-          }.toList()..sort();
+          }.toList()..sort(_compareUnit);
           final hasFilter =
               (!_isCategoryScope && category != null) ||
               unit != null ||

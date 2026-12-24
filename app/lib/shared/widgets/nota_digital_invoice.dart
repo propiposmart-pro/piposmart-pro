@@ -147,7 +147,9 @@ class NotaDigitalInvoice extends StatelessWidget {
     final jemputAlamat = (snapshot['jemput_alamat'] ?? '').toString().trim();
     final antarBiaya = _d(snapshot['antar_biaya']);
     final rakNama = (snapshot['rak_nama'] ?? '').toString().trim();
-    final metodeBayar = (snapshot['payment_method'] ?? '').toString().trim();
+    final metodeBayar = (snapshot['metode_pembayaran_nama'] ?? '')
+        .toString()
+        .trim();
     final rounding = _d(snapshot['tr_rounding']);
     final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
     final rawWashedItems = snapshot['optional_items'] ?? snapshot['items'];
@@ -636,21 +638,49 @@ class NotaDigitalInvoice extends StatelessWidget {
           flex: _flex[i],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              cells[i],
-              textAlign: i >= 3 ? TextAlign.right : TextAlign.left,
-              // Kolom "No" tidak boleh terpotong ke baris kedua.
-              softWrap: i != 0,
-              style: TextStyle(
-                fontSize: 10.5,
-                color: _ink,
-                fontWeight: header ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
+            child: _isMoneyCell(cells[i], i, header)
+                ? _moneyCell(cells[i], header)
+                : Text(
+                    cells[i],
+                    textAlign: i >= 3 ? TextAlign.right : TextAlign.left,
+                    // Kolom "No" tidak boleh terpotong ke baris kedua.
+                    softWrap: i != 0,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: _ink,
+                      fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+                    ),
+                  ),
           ),
         ),
     ],
   );
+
+  /// Kolom Harga dan Subtotal: "Rp." di kiri, angka rata kanan, seperti
+  /// ringkasan pembayaran di bawah.
+  bool _isMoneyCell(String text, int index, bool header) =>
+      !header && index >= 4 && text.startsWith('Rp. ');
+
+  Widget _moneyCell(String text, bool header) {
+    final style = TextStyle(
+      fontSize: 10.5,
+      color: _ink,
+      fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+    );
+    return Row(
+      children: [
+        Text('Rp.', style: style),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            text.substring(4),
+            textAlign: TextAlign.right,
+            style: style,
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _box(Color bg, List<Widget> rows) => Container(
     width: double.infinity,

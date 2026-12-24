@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/constants/mascot_assets.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
 import 'dart:convert';
@@ -145,6 +146,10 @@ class _FeatureRequestScreenState extends State<FeatureRequestScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: const Text(
           'Request Fitur',
           style: TextStyle(fontSize: 17, fontWeight: AppFont.w700),
