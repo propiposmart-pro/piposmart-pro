@@ -14,6 +14,12 @@ class _CheckoutSheet extends StatefulWidget {
   final String storeName;
   final int walletBalance;
   final Color accent;
+  final RemainderQuote? remainder;
+  final String fromPlanName;
+  final int newDays;
+  final int carryDays;
+  final int? normalPrice;
+  final String outletName;
 
   const _CheckoutSheet({
     required this.planName,
@@ -27,6 +33,12 @@ class _CheckoutSheet extends StatefulWidget {
     required this.storeName,
     this.walletBalance = 0,
     this.accent = AppPalette.primary,
+    this.remainder,
+    this.fromPlanName = '',
+    this.newDays = 0,
+    this.carryDays = 0,
+    this.normalPrice,
+    this.outletName = '-',
   });
 
   @override
@@ -34,13 +46,136 @@ class _CheckoutSheet extends StatefulWidget {
 }
 
 class _CheckoutSheetState extends State<_CheckoutSheet> {
-  late _PayMethod _method = widget.options.first.method;
+  // Upgrade sisa masa aktif dipilih lebih dulu karena bayarnya lebih ringan.
+  late bool _remainder = widget.remainder != null && _remainderOpts.isNotEmpty;
+  late _PayMethod _method = _opts.first.method;
+
+  List<_PayOption> get _remainderOpts {
+    final r = widget.remainder;
+    if (r == null) return const [];
+    return [
+      for (final o in widget.options)
+        if (o.method == _PayMethod.wallet ||
+            o.method == _PayMethod.manual ||
+            (o.method == _PayMethod.duitku && r.amount >= 10000))
+          _PayOption(
+            method: o.method,
+            price: r.amount.toDouble(),
+            priceLabel: _idr(r.amount),
+          ),
+    ];
+  }
+
+  bool get _canChoose => widget.remainder != null && _remainderOpts.isNotEmpty;
+
+  String? get _remainderEnd {
+    final e = widget.remainder?.expiresAt;
+    return e == null ? null : widget.dateFmt.format(e);
+  }
+
+  String get _durationLabel => widget.bonusMonths > 0
+      ? '${widget.months} + ${widget.bonusMonths} bulan'
+      : '${widget.months} bulan';
+
+  List<_PayOption> get _opts => _remainder ? _remainderOpts : widget.options;
 
   _PayOption get _selected =>
-      widget.options.firstWhere((o) => o.method == _method);
+      _opts.firstWhere((o) => o.method == _method, orElse: () => _opts.first);
 
   _PayOption _selectedOr(_PayMethod m) =>
-      widget.options.firstWhere((o) => o.method == m);
+      _opts.firstWhere((o) => o.method == m, orElse: () => _opts.first);
+
+  void _setMode(bool remainder) => setState(() {
+    _remainder = remainder;
+    if (!_opts.any((o) => o.method == _method)) _method = _opts.first.method;
+  });
+
+  /// Satu pilihan cara upgrade, ditampilkan berdampingan (dua kolom).
+  Widget _modeTile({
+    required bool on,
+    required String title,
+    required String price,
+    required String until,
+    required VoidCallback onTap,
+  }) {
+    final accent = widget.accent;
+    return Material(
+      color: on ? accent.withValues(alpha: 0.07) : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: on ? accent : _kLine,
+              width: on ? 1.6 : 1.1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: AppFont.w700,
+                        color: on ? accent : _kMuted,
+                      ),
+                    ),
+                  ),
+                  _radio(on),
+                ],
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  price,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: AppFont.w900,
+                    color: _kInk,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                until,
+                style: const TextStyle(fontSize: 11.5, color: _kMuted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _radio(bool on) => Container(
+    width: 18,
+    height: 18,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: on ? widget.accent : const Color(0xFFC9CDD3),
+        width: on ? 5.5 : 1.6,
+      ),
+    ),
+  );
+
+  /// Harga normal hanya tampil bila ada potongan nyata (bukan mode bayar
+  /// selisih upgrade).
+  int? get _normal {
+    final n = widget.normalPrice;
+    if (_remainder || n == null || n <= _selected.price) return null;
+    return n;
+  }
 
   bool _walletShort(_PayOption o) =>
       o.method == _PayMethod.wallet && widget.walletBalance < o.price;
@@ -56,8 +191,8 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
       Icons.account_balance_wallet_rounded,
       'Saldo',
       _walletShort(_selectedOr(m))
-          ? 'Saldo ${_idr(widget.walletBalance)}, kurang ${_idr(_selectedOr(m).price - widget.walletBalance)}'
-          : 'Saldo ${_idr(widget.walletBalance)} · aktif seketika',
+          ? '${_idr(widget.walletBalance)} · kurang ${_idr(_selectedOr(m).price - widget.walletBalance)}'
+          : '${_idr(widget.walletBalance)} · aktif seketika',
     ),
     _PayMethod.store => (
       Icons.shop_rounded,
@@ -66,13 +201,13 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     ),
     _PayMethod.duitku => (
       Icons.qr_code_2_rounded,
-      'QRIS, Virtual Account, e-wallet',
-      'Lewat Duitku · aktif otomatis setelah bayar',
+      'QRIS, VA, e-wallet',
+      'Aktif otomatis setelah bayar',
     ),
     _PayMethod.manual => (
       Icons.account_balance_rounded,
-      'Transfer bank manual',
-      'Ada kode unik · aktif setelah diverifikasi admin',
+      'Transfer bank',
+      'Pakai kode unik · aktif setelah dicek admin',
     ),
   };
 
@@ -109,98 +244,151 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Ringkasan pembelian',
-                style: TextStyle(
+              Text(
+                _canChoose
+                    ? 'Upgrade ke ${widget.planName}'
+                    : 'Ringkasan pembelian',
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: AppFont.w800,
                   color: _kInk,
                 ),
               ),
+              if (_canChoose) ...[
+                const SizedBox(height: 12),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _modeTile(
+                          on: _remainder,
+                          title: 'Bayar selisih',
+                          price: _idr(widget.remainder!.amount),
+                          until: 'Sampai ${_remainderEnd ?? '-'}',
+                          onTap: () => _setMode(true),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _modeTile(
+                          on: !_remainder,
+                          title: 'Tambah durasi',
+                          price: widget.options.first.priceLabel,
+                          until:
+                              'Sampai ± ${widget.dateFmt.format(widget.estimatedEnd)}',
+                          onTap: () => _setMode(false),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _remainder
+                      ? 'Paket langsung jadi ${widget.planName}. Tanggal berakhir tetap, '
+                            'kamu hanya bayar selisih harga untuk sisa ${widget.remainder!.remainingDays} hari.'
+                      : 'Dapat ${widget.planName} $_durationLabel. '
+                            '${widget.extraDays > 0 ? 'Sisa paket ${widget.fromPlanName} jadi bonus +${widget.extraDays} hari.' : 'Masa aktif dihitung mulai hari ini.'}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: _kMuted,
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F8FA),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
                   children: [
-                    _summaryRow('Paket', widget.planName),
+                    _summaryRow('Outlet', widget.outletName),
                     _summaryRow(
-                      'Durasi',
-                      widget.bonusMonths > 0
-                          ? '${widget.months} + ${widget.bonusMonths} bulan'
-                          : '${widget.months} bulan',
+                      'Paket',
+                      _canChoose && widget.fromPlanName.isNotEmpty
+                          ? '${widget.fromPlanName} → ${widget.planName}'
+                          : widget.planName,
                     ),
-                    if (widget.extraDays > 0)
+                    if (_remainder)
                       _summaryRow(
-                        'Dari sisa paket lama',
-                        '+${widget.extraDays} hari',
+                        'Aktif sampai',
+                        '${_remainderEnd ?? '-'} (tetap)',
+                      )
+                    else ...[
+                      _summaryRow(
+                        'Durasi paket',
+                        '$_durationLabel · ${widget.newDays} hari',
                       ),
-                    _summaryRow(
-                      'Aktif sampai',
-                      '± ${widget.dateFmt.format(widget.estimatedEnd)}',
-                    ),
+                      if (widget.carryDays > 0)
+                        _summaryRow(
+                          'Sisa membership sebelumnya',
+                          '+${widget.carryDays} hari',
+                        ),
+                      if (widget.extraDays > 0)
+                        _summaryRow(
+                          'Bonus dari sisa ${widget.fromPlanName}',
+                          '+${widget.extraDays} hari',
+                        ),
+                      _summaryRow(
+                        'Total masa aktif',
+                        '${widget.newDays + widget.carryDays + widget.extraDays} hari',
+                      ),
+                      _summaryRow(
+                        'Aktif sampai',
+                        '± ${widget.dateFmt.format(widget.estimatedEnd)}',
+                      ),
+                    ],
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 6),
+                      padding: EdgeInsets.symmetric(vertical: 5),
                       child: Divider(height: 1, color: _kLine),
                     ),
+                    if (_normal != null) ...[
+                      _summaryRow('Harga normal', _idr(_normal!)),
+                      _summaryRow(
+                        'Diskon',
+                        '- ${_idr(_normal! - selected.price)}',
+                        positive: true,
+                      ),
+                    ],
                     _summaryRow(
                       selected.method == _PayMethod.manual
-                          ? 'Total (+ kode unik)'
-                          : 'Total',
+                          ? 'Bayar (+ kode unik)'
+                          : 'Bayar',
                       selected.priceLabel,
                       strong: true,
                     ),
                   ],
                 ),
               ),
-              if (widget.upgradeNote != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppPalette.success.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.upgrade_rounded,
-                        color: AppPalette.success,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          widget.upgradeNote!,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.35,
-                            color: _kInk,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               const Text(
-                'Metode pembayaran',
+                'Bayar dengan',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: AppFont.w800,
                   color: _kInk,
                 ),
               ),
-              const SizedBox(height: 10),
-              for (final o in widget.options) ...[
-                _methodTile(o),
-                const SizedBox(height: 8),
-              ],
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _kLine),
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < _opts.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, indent: 56, color: _kLine),
+                      _methodTile(_opts[i]),
+                    ],
+                  ],
+                ),
+              ),
               const SizedBox(height: 10),
               SizedBox(
                 height: 54,
@@ -216,7 +404,8 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                   ),
-                  onPressed: () => Navigator.pop(context, _method),
+                  onPressed: () =>
+                      Navigator.pop(context, (_method, _remainder)),
                   child: Row(
                     children: [
                       Expanded(
@@ -251,107 +440,89 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     );
   }
 
-  Widget _summaryRow(String label, String value, {bool strong = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: strong ? 14 : 13,
-                fontWeight: strong ? AppFont.w800 : AppFont.w500,
-                color: strong ? _kInk : _kMuted,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontSize: strong ? 16 : 13.5,
-                  fontWeight: strong ? AppFont.w900 : AppFont.w700,
-                  color: _kInk,
-                ),
-              ),
-            ),
-          ],
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool strong = false,
+    bool positive = false,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: strong ? 14 : 13,
+            fontWeight: strong ? AppFont.w800 : AppFont.w500,
+            color: strong ? _kInk : _kMuted,
+          ),
         ),
-      );
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: strong ? 16 : 13.5,
+              fontWeight: strong ? AppFont.w900 : AppFont.w700,
+              color: positive ? AppPalette.success : _kInk,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _methodTile(_PayOption o) {
     final on = o.method == _method;
     final short = _walletShort(o);
     final accent = widget.accent;
     final (icon, title, detail) = _describe(o.method);
-    return Material(
-      color: on ? accent.withValues(alpha: 0.06) : Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() => _method = o.method),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: on ? accent : _kLine,
-              width: on ? 1.6 : 1.1,
+    return InkWell(
+      onTap: () => setState(() => _method = o.method),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 11, 14, 11),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: on
+                    ? accent.withValues(alpha: 0.12)
+                    : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: on ? accent : _kInk),
             ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: on
-                      ? accent.withValues(alpha: 0.12)
-                      : const Color(0xFFF3F4F6),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 20, color: on ? accent : _kInk),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: AppFont.w800,
-                        color: _kInk,
-                      ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: AppFont.w700,
+                      color: _kInk,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      detail,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.3,
-                        color: short ? AppPalette.danger : _kMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: on ? accent : const Color(0xFFC9CDD3),
-                    width: on ? 6 : 1.6,
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    detail,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.3,
+                      color: short ? AppPalette.danger : _kMuted,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 10),
+            _radio(on),
+          ],
         ),
       ),
     );

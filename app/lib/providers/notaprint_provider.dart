@@ -89,8 +89,17 @@ class NotaPrintProvider extends ChangeNotifier {
       final body = jsonDecode(response.body);
       final data = body is Map<String, dynamic> ? body['data'] : null;
       final token = data is Map<String, dynamic> ? data['token'] : null;
+      final deposit = data is Map<String, dynamic> ? data['deposit'] : null;
       if (token is String && token.isNotEmpty) {
-        return {...snapshot, 'nota_token': token};
+        return {
+          ...snapshot,
+          'nota_token': token,
+          if (deposit is Map) 'deposit_info': deposit,
+          if (deposit is Map)
+            'metode_pembayaran_nama': deposit['tipe'] == 'KG'
+                ? 'Deposit Kg'
+                : 'Deposit Rupiah',
+        };
       }
     } catch (_) {
       // Abaikan: pakai link lama.

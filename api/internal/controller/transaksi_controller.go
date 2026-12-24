@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"piposmart/internal/database"
@@ -109,6 +110,14 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	// Mengirim RoundingMode ke Service untuk kalkulasi final
 	result, err := ctrl.svc.Create(trx, details, items, req.DPAmount, req.MetodePembayaranID, req.MetodePembayaranSisaID, req.RoundingMode)
 	if err != nil {
+		if errors.Is(err, service.ErrDailyTxLimit) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"status":  false,
+				"code":    "DAILY_TX_LIMIT",
+				"message": "Batas 3 transaksi per hari tercapai karena masa langganan sudah habis. Perpanjang paket untuk transaksi tanpa batas.",
+			})
+			return
+		}
 		status := http.StatusInternalServerError
 		msg := "Gagal proses transaksi: " + err.Error()
 		if strings.Contains(strings.ToLower(err.Error()), "trial outlet sudah habis") ||
@@ -401,7 +410,11 @@ func (ctrl *TransaksiController) NotaToken(c *gin.Context) {
 		utils.ErrorResponse(c, 404, "Transaksi tidak ditemukan")
 		return
 	}
-	utils.JSONResponse(c, 200, "Success", gin.H{"token": NotaTokenFor(id)})
+	// Rincian deposit ikut dikirim agar teks WhatsApp bisa menampilkannya.
+	utils.JSONResponse(c, 200, "Success", gin.H{
+		"token":   NotaTokenFor(id),
+		"deposit": ctrl.svc.DepositUsageForNota(id),
+	})
 }
 
 // UploadPhoto: foto cucian sebelum/sesudah dicuci (multipart: id, jenis, foto).
@@ -515,4 +528,15 @@ func (ctrl *TransaksiController) HapusPesanan(c *gin.Context) {
 	database.ClearCacheByPattern("pelanggan:*")
 	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
 	utils.JSONResponse(c, http.StatusOK, "Pesanan dihapus", nil)
+}
+
+// ListDeletions: GET /transactions/deletions — riwayat transaksi yang dihapus (untuk owner).
+func (ctrl *TransaksiController) ListDeletions(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	items, err := ctrl.svc.ListDeletedTransaksi(outletID)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil riwayat penghapusan")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", items)
 }

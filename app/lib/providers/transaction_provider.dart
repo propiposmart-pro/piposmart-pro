@@ -80,6 +80,7 @@ class TransactionProvider extends ChangeNotifier {
   Parfum? _selectedParfum;
   String? _selectedParfumId;
   String? _selectedRakId;
+  String? _selectedRakNama;
   Diskon? _selectedDiskon;
   PaymentMethod? _selectedPaymentMethod;
   // Metode untuk sisa tagihan setelah deposit dipakai sebagian.
@@ -179,9 +180,11 @@ class TransactionProvider extends ChangeNotifier {
   Parfum? get selectedParfum => _selectedParfum;
   String? get selectedParfumId => _selectedParfumId;
   String? get selectedRakId => _selectedRakId;
+  String? get selectedRakNama => _selectedRakNama;
 
-  void setRakId(String? id) {
+  void setRakId(String? id, {String? nama}) {
     _selectedRakId = id;
+    _selectedRakNama = id == null ? null : nama;
     notifyListeners();
   }
 
@@ -410,6 +413,26 @@ class TransactionProvider extends ChangeNotifier {
           return '$qty ${displayUnitLabel(item.unit)} x $price | ${item.serviceName} (${item.duration} ${item.durationUnit})';
         })
         .join('\n');
+  }
+
+  /// Nama singkat metode untuk nota: nama bank, nama e-wallet, CASH, atau nama metode.
+  String getPaymentMethodNama() {
+    final m = _selectedPaymentMethod;
+    if (m == null) return '';
+    final category = m.category.toLowerCase();
+    if (category == 'deposit') {
+      return m.id.trim().toUpperCase() == 'DEPOSIT_KG'
+          ? 'Deposit Kg'
+          : 'Deposit Rupiah';
+    }
+    if (category == 'transfer' && (m.bankName ?? '').trim().isNotEmpty) {
+      return m.bankName!.trim();
+    }
+    if (category == 'e-wallet' && (m.ewalletProvider ?? '').trim().isNotEmpty) {
+      return m.ewalletProvider!.trim();
+    }
+    if (category == 'cash') return 'CASH';
+    return m.name;
   }
 
   String getPaymentDisplayText() {
@@ -734,11 +757,15 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   void clearCart() {
+    // Pesanan pelunasan lama (is_from_detail) tidak boleh terbawa ke pesanan
+    // baru: potongan dan total lama akan ikut terhitung.
+    _pendingOrder = null;
     _selectedCustomer = null;
     _cartItems = [];
     _selectedParfum = null;
     _selectedParfumId = null;
     _selectedRakId = null;
+    _selectedRakNama = null;
     _roundingMode = RoundingMode.none;
     _selectedDiskon = null;
     _selectedPaymentMethod = null;
@@ -1077,6 +1104,7 @@ class TransactionProvider extends ChangeNotifier {
       'diskon': _selectedDiskon,
       'payment_method_id': _selectedPaymentMethod?.id,
       'payment_method': _selectedPaymentMethod,
+      'metode_pembayaran_nama': getPaymentMethodNama(),
       'subtotal': subtotalRaw,
       'discount_amount': discountAmount,
       'rounding_amount': roundingAmount,
@@ -1088,6 +1116,7 @@ class TransactionProvider extends ChangeNotifier {
       'change_amount': changeAmount,
       'optional_items': optionalItemsPayload,
       'optional_items_by_service': optionalItemsByServicePayload,
+      'rak_nama': _selectedRakNama ?? '',
       'cart_items': List.from(_cartItems),
       'items_payload': _cartItems
           .map(

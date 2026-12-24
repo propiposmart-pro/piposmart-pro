@@ -577,12 +577,17 @@ class PaymentMethodModal extends StatelessWidget {
           onTap: () => _openDepositTopUp(context),
         ),
       if (selectedId == 'DEPOSIT_RUPIAH' && rupiahEnabled && !rupiahFull) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: _line)),
+          ),
           child: Text(
-            'Sisa ${_formatRupiah(totalToPay - deposit.balanceRupiah)} dibayar dengan',
+            'SISA ${_formatRupiah(totalToPay - deposit.balanceRupiah)} DIBAYAR DENGAN',
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 11,
+              letterSpacing: 0.8,
               fontWeight: AppFont.w700,
               color: _muted,
             ),
@@ -709,43 +714,25 @@ class PaymentMethodModal extends StatelessWidget {
       iconPath = PaymentAssetUtil.getCategoryImage(category);
     }
 
+    // Ikon tanpa kartu latar, ukuran seragam dengan laporan lain.
     return Container(
+      alignment: Alignment.center,
       width: 48,
       height: 48,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: _getIconBackgroundColor(category),
-        borderRadius: BorderRadius.circular(8),
-      ),
       child: Image.asset(
         iconPath,
+        width: PaymentAssetUtil.displaySize(iconPath, 37),
+        height: PaymentAssetUtil.displaySize(iconPath, 37),
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) {
           return Icon(
             _getFallbackIcon(category),
-            size: 24,
+            size: 18,
             color: _getIconColor(category),
           );
         },
       ),
     );
-  }
-
-  Color _getIconBackgroundColor(String category) {
-    switch (category.toLowerCase()) {
-      case 'cash':
-        return const Color(0xFFE8F5E9);
-      case 'transfer':
-        return const Color(0xFFE3F2FD);
-      case 'e-wallet':
-        return const Color(0xFFF3E5F5);
-      case 'qris':
-        return const Color(0xFFFFF3E0);
-      case 'deposit':
-        return const Color(0xFFFFF0E8);
-      default:
-        return Colors.grey.shade100;
-    }
   }
 
   Color _getIconColor(String category) {

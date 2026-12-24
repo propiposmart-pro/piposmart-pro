@@ -10,6 +10,11 @@ class OutletAccess {
   final int daysLeft;
   final bool canTransact;
 
+  /// Batas transaksi per hari saat langganan habis (0 = tanpa batas) dan
+  /// jumlah transaksi hari ini.
+  final int dailyTxLimit;
+  final int txToday;
+
   const OutletAccess({
     required this.outletId,
     required this.status,
@@ -20,7 +25,13 @@ class OutletAccess {
     required this.expiresAt,
     required this.daysLeft,
     required this.canTransact,
+    this.dailyTxLimit = 0,
+    this.txToday = 0,
   });
+
+  /// Sisa transaksi hari ini; null bila tanpa batas.
+  int? get txRemaining =>
+      dailyTxLimit > 0 ? (dailyTxLimit - txToday).clamp(0, dailyTxLimit) : null;
 
   bool get isTrial => status == 'TRIAL';
   bool get isActive => status == 'ACTIVE';
@@ -43,6 +54,8 @@ class OutletAccess {
       )?.toLocal(),
       daysLeft: (json['days_left'] as num?)?.toInt() ?? 0,
       canTransact: json['can_transact'] == true,
+      dailyTxLimit: (json['daily_tx_limit'] as num?)?.toInt() ?? 0,
+      txToday: (json['tx_today'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -284,7 +297,7 @@ class PaymentOrder {
     _ => status,
   };
 
-  String get methodLabel => isManual ? 'Transfer bank' : 'Duitku';
+  String get methodLabel => isManual ? 'Transfer bank' : 'QRIS / VA / e-wallet';
 
   factory PaymentOrder.fromJson(Map<String, dynamic> json) => PaymentOrder(
     id: json['id']?.toString() ?? '',
@@ -426,5 +439,27 @@ class WalletSummary {
         .whereType<Map>()
         .map((e) => WalletEntry.fromJson(Map<String, dynamic>.from(e)))
         .toList(),
+  );
+}
+
+/// Biaya upgrade sisa masa aktif: paket naik, tanggal habis tetap.
+class RemainderQuote {
+  final bool available;
+  final int amount;
+  final int remainingDays;
+  final DateTime? expiresAt;
+
+  const RemainderQuote({
+    required this.available,
+    required this.amount,
+    required this.remainingDays,
+    this.expiresAt,
+  });
+
+  factory RemainderQuote.fromJson(Map<String, dynamic> j) => RemainderQuote(
+    available: j['available'] == true,
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    remainingDays: (j['remaining_days'] as num?)?.toInt() ?? 0,
+    expiresAt: DateTime.tryParse(j['expires_at']?.toString() ?? '')?.toLocal(),
   );
 }

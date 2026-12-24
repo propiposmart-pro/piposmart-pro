@@ -129,9 +129,13 @@ func (s *ReportService) GetAllTransactionReport(outletID string, start, end stri
 				FROM ac_dp_transaksi dp2
 				WHERE dp2.dptr_transaksi = t.tr_id) as tanggal_pembayaran,
 
-			COALESCE((SELECT mp.mp_nama_metode 
+			COALESCE((SELECT CASE dp.dptr_metode_pembayaran
+					WHEN 'DEPOSIT_RUPIAH' THEN 'Deposit Rupiah'
+					WHEN 'DEPOSIT_KG' THEN 'Deposit Kg'
+					ELSE mp.mp_nama_metode
+				END
 				FROM ac_dp_transaksi dp 
-				JOIN ac_metode_pembayaran mp ON mp.mp_id = dp.dptr_metode_pembayaran 
+				LEFT JOIN ac_metode_pembayaran mp ON mp.mp_id = dp.dptr_metode_pembayaran 
 				WHERE dp.dptr_transaksi = t.tr_id 
 				ORDER BY dp.dptr_tanggal_dp DESC 
 				LIMIT 1), '') as metode_pembayaran,

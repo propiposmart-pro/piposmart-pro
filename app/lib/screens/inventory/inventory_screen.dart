@@ -21,6 +21,7 @@ import 'package:piposmart_pro/screens/inventory/widgets/inventory_item_editor_sh
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_loading_shimmer.dart';
 import 'package:piposmart_pro/screens/inventory/widgets/inventory_content_state.dart';
 import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 part 'widgets/inventory_screen_presentational.dart';
 
@@ -245,7 +246,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
     }
   }
 
-  Future<void> _showExportSheet() => showInventoryExportDialog(context);
+  Future<void> _showExportSheet() => blockExportIfExpired(context)
+      ? Future<void>.value()
+      : showInventoryExportDialog(context);
 
   Future<void> _showItemEditor({Map<String, dynamic>? item}) async {
     final provider = context.read<InventoryProvider>();

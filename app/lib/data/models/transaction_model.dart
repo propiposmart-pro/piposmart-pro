@@ -473,6 +473,16 @@ class OrderLog {
   bool get isValid => isStatusLog || isPaymentLog;
 }
 
+String _metodePembayaranNama(PaymentMethod? m) {
+  if (m == null) return '';
+  if (m.category.toLowerCase() == 'deposit') {
+    return m.id.trim().toUpperCase() == 'DEPOSIT_KG'
+        ? 'Deposit Kg'
+        : 'Deposit Rupiah';
+  }
+  return m.name;
+}
+
 class TransactionModel {
   final String? id;
   final String? outletId;
@@ -705,6 +715,7 @@ class TransactionModel {
     'parfum_nama': parfum?.nama,
     'rak_nama': rakNama,
     'payment_method': paymentMethod?.name,
+    'metode_pembayaran_nama': _metodePembayaranNama(paymentMethod),
   };
 }
 

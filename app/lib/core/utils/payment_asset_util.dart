@@ -1,6 +1,11 @@
 class PaymentAssetUtil {
   PaymentAssetUtil._();
 
+  /// Ikon kategori (Tunai, QRIS, Transfer, E-Wallet) berisi blok warna padat,
+  /// sehingga dikecilkan agar terlihat sebanding dengan logo bank.
+  static double displaySize(String path, double size) =>
+      path.startsWith('assets/icons/') ? size * 0.85 : size;
+
   static String? getBankLogo(String? bankName) {
     if (bankName == null) return null;
     final bank = bankName.toLowerCase();

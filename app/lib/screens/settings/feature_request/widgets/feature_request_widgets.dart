@@ -1073,7 +1073,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          EmptyArt(icon: Icons.lightbulb_outline_rounded),
+          EmptyArt(asset: MascotAssets.emptyNotifikasi, size: 170),
           const SizedBox(height: 12),
           Text(
             title,

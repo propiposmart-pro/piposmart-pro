@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/transaksi/widgets/transaksi_deletion_sheet.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'dart:async';
@@ -317,11 +318,14 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
       final countsQuery = _countsQuery();
       // Jumlah hanya diambil ulang jika filternya berubah atau ada perubahan status.
       final fetchCounts = forceCounts || countsQuery != _countsKey;
-      final listFuture = ApiClient.getWithCache(
+      // Daftar selalu dari server. Jangan pakai cache lokal sebagai cadangan:
+      // bila dulu tersimpan daftar kosong, layar bisa tampil kosong saat
+      // koneksi lambat padahal transaksi sudah ada.
+      final listFuture = ApiClient.get(
         '/status/orders?${_query(_tab, 1)}',
         token: token,
-        timeout: const Duration(seconds: 5),
-      );
+        dedupe: false,
+      ).timeout(const Duration(seconds: 12));
       final countsFuture = fetchCounts
           ? ApiClient.getWithCache(
               '/status/orders/counts?$countsQuery',
@@ -733,6 +737,13 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                           tooltip: 'Filter',
                         ),
                       ],
+                      const SizedBox(width: 8),
+                      _SquareButton(
+                        icon: Icons.history_rounded,
+                        active: false,
+                        onTap: () => showTransaksiDeletionSheet(context),
+                        tooltip: 'Riwayat hapus',
+                      ),
                       const SizedBox(width: 8),
                       _SquareButton(
                         icon: _selecting

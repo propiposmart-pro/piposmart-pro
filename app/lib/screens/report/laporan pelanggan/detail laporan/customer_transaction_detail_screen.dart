@@ -21,6 +21,7 @@ import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_common.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_row.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_section.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class CustomerTransactionDetailScreen extends StatefulWidget {
   final TopCustomerItem customer;
@@ -132,6 +133,7 @@ class _CustomerTransactionDetailScreenState
   }
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     if (_transactions.isEmpty) {
       CustomToast.show(
         context,

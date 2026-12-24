@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/subscription_model.dart';
+import '../../../providers/app_provider.dart';
 import '../../../providers/subscription_provider.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'payment_order_screen.dart';
@@ -19,7 +20,18 @@ const Color _line = Color(0xFFEEF0F3);
 class WalletScreen extends StatefulWidget {
   final String outletId;
 
-  const WalletScreen({super.key, required this.outletId});
+  /// Dibuka dari checkout saat saldo kurang: nominal yang dibutuhkan dan
+  /// keperluannya. Layar langsung membuka lembar top up dan kembali (pop
+  /// `true`) begitu saldo sudah cukup.
+  final int? needAmount;
+  final String? purpose;
+
+  const WalletScreen({
+    super.key,
+    required this.outletId,
+    this.needAmount,
+    this.purpose,
+  });
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -36,10 +48,37 @@ class _WalletScreenState extends State<WalletScreen> {
   String? _packageId;
   _TopupMethod? _method;
 
+  bool _returned = false;
+
+  int get _need => widget.needAmount ?? 0;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _reload();
+      if (!mounted || _need <= 0) return;
+      final sub = context.read<SubscriptionProvider>();
+      final short = _need - sub.wallet.balance;
+      if (short <= 0 || sub.wallet.packages.isEmpty) return;
+      // Pilih nominal terkecil yang menutup kekurangan (termasuk bonus).
+      final pkgs = [...sub.wallet.packages]
+        ..sort((a, b) => a.amount.compareTo(b.amount));
+      final fit = pkgs.where((p) => p.amount + p.bonus >= short);
+      _packageId = (fit.isNotEmpty ? fit.first : pkgs.last).id;
+      await _openTopupSheet(sub);
+    });
+  }
+
+  /// Saldo sudah cukup untuk keperluan dari checkout → kembali ke sana.
+  void _maybeReturn(int balance) {
+    if (_returned || _need <= 0 || balance < _need) return;
+    _returned = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      CustomToast.show(context, message: 'Saldo cukup, lanjutkan pembayaran');
+      Navigator.pop(context, true);
+    });
   }
 
   Future<void> _reload() async {
@@ -51,9 +90,10 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   List<_TopupMethod> _methods(SubscriptionProvider sub) => [
+    // Transfer bank di urutan pertama (diminta tim).
     if (sub.topupViaStore) _TopupMethod.store,
-    if (sub.duitkuAvailable) _TopupMethod.duitku,
     if (sub.manualAvailable) _TopupMethod.manual,
+    if (sub.duitkuAvailable) _TopupMethod.duitku,
   ];
 
   Future<void> _topup(SubscriptionProvider sub, TopupPackage pkg) async {
@@ -139,6 +179,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     final sub = context.watch<SubscriptionProvider>();
     final wallet = sub.wallet;
+    _maybeReturn(wallet.balance);
     final dayFmt = DateFormat('EEEE, d MMM yyyy', 'id_ID');
     final timeFmt = DateFormat('HH:mm', 'id_ID');
 
@@ -168,6 +209,15 @@ class _WalletScreenState extends State<WalletScreen> {
               onTopup: sub.topupAvailable ? () => _openTopupSheet(sub) : null,
               onUse: () => Navigator.maybePop(context),
             ),
+            if (_need > wallet.balance) ...[
+              const SizedBox(height: 12),
+              _Note(
+                text:
+                    'Butuh ${_rupiah.format(_need - wallet.balance)} lagi'
+                    '${widget.purpose == null ? '' : ' untuk ${widget.purpose}'}. '
+                    'Setelah saldo masuk, kamu langsung kembali ke pembayaran.',
+              ),
+            ],
             if (!sub.topupAvailable) ...[
               const SizedBox(height: 12),
               const _Note(
@@ -510,21 +560,30 @@ class _TopupSheetState extends State<_TopupSheet> {
                 ),
               ),
               const SizedBox(height: 18),
-              Row(
-                children: [
-                  for (var i = 0; i < widget.packages.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    Expanded(
-                      child: _AmountChip(
-                        label: _short(widget.packages[i].amount),
-                        bonus: widget.packages[i].bonus > 0,
-                        selected: widget.packages[i].id == _packageId,
-                        onTap: () =>
-                            setState(() => _packageId = widget.packages[i].id),
-                      ),
-                    ),
-                  ],
-                ],
+              // Maksimal 4 nominal per baris supaya tidak sesak.
+              LayoutBuilder(
+                builder: (context, c) {
+                  final perRow = widget.packages.length <= 5
+                      ? widget.packages.length.clamp(1, 5)
+                      : 4;
+                  final w = (c.maxWidth - 6 * (perRow - 1)) / perRow;
+                  return Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in widget.packages)
+                        SizedBox(
+                          width: w,
+                          child: _AmountChip(
+                            label: _short(p.amount),
+                            bonus: p.bonus > 0,
+                            selected: p.id == _packageId,
+                            onTap: () => setState(() => _packageId = p.id),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 22),
               const _Title('Bayar dengan'),
@@ -788,6 +847,13 @@ class _OpenTopup extends StatelessWidget {
 }
 
 class _EntryRow extends StatelessWidget {
+  static String _outletName(BuildContext context, String id) {
+    for (final o in context.read<AppProvider>().outlets) {
+      if (o.id == id && o.nama.isNotEmpty) return o.nama;
+    }
+    return 'Outlet $id';
+  }
+
   final WalletEntry entry;
   final String amount;
   final String date;
@@ -837,7 +903,10 @@ class _EntryRow extends StatelessWidget {
                 Text(
                   [
                     entry.typeLabel,
-                    if (entry.outletId.isNotEmpty) 'Outlet ${entry.outletId}',
+                    // Saldo milik owner: outlet hanya disebut untuk pembelian
+                    // membership (outlet mana yang diaktifkan), pakai namanya.
+                    if (entry.type == 'PURCHASE' && entry.outletId.isNotEmpty)
+                      _outletName(context, entry.outletId),
                     if (date.isNotEmpty) date,
                   ].join(' · '),
                   style: const TextStyle(fontSize: 11.5, color: _muted),

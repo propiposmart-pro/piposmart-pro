@@ -9,6 +9,10 @@ import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 
 class NotaTextBuilder {
+  /// Baris "Label: nilai". WhatsApp memakai font proporsional, jadi spasi
+  /// penyejajar tidak akan rata; cukup titik dua tanpa padding.
+  static String _kv(String label, String value) => '$label: $value';
+
   static String _pad(String label, {int width = 11}) {
     return label.padRight(width);
   }
@@ -97,6 +101,24 @@ class NotaTextBuilder {
     final dt = raw == null ? null : DateTime.tryParse(raw)?.toLocal();
     if (dt == null) return null;
     return DateFormat('dd/MM/yyyy HH:mm').format(dt);
+  }
+
+  /// Label metode bayar untuk nota. Membuang teks Dart mentah ("Instance of ...")
+  /// dari snapshot lama, lalu memakai label deposit bila pembayarannya deposit.
+  static String resolveMetodeBayarLabel(Map snapshot) {
+    final candidates = [
+      snapshot['metode_pembayaran_nama'],
+      snapshot['payment_method_name'],
+      snapshot['metode_nama'],
+    ];
+    for (final c in candidates) {
+      final v = (c ?? '').toString().trim();
+      if (v.isNotEmpty && !v.contains('Instance of')) return v;
+    }
+    final dep = _depositPayment(snapshot);
+    if (dep.id == 'DEPOSIT_KG') return 'Deposit Kg';
+    if (dep.id == 'DEPOSIT_RUPIAH') return 'Deposit Rupiah';
+    return '';
   }
 
   static ({String id, double usage}) _depositPayment(Map snapshot) {
@@ -372,35 +394,52 @@ class NotaTextBuilder {
             .trim();
     final isSelesai = orderStatus == 'selesai';
 
-    final metode =
-        (snapshot['metode_pembayaran_nama'] ??
-                snapshot['payment_method_name'] ??
-                snapshot['metode_nama'] ??
-                '')
-            .toString()
-            .trim();
-    final alamat = (snapshot['jemput_alamat'] ?? snapshot['antar_alamat'] ?? '')
-        .toString()
-        .trim();
+    final metode = resolveMetodeBayarLabel(snapshot);
 
     final out = StringBuffer();
     out.writeln('Aplikasi Piposmart Laundry');
     if (outletName.trim().isNotEmpty) out.writeln(outletName.trim());
     if (outletAddress.trim().isNotEmpty) out.writeln(outletAddress.trim());
     if (kontakOutlet.trim().isNotEmpty) out.writeln(kontakOutlet.trim());
-    out.writeln('Kode struk : $trxCode');
-    if (showKasir) out.writeln('Kasir : $kasir');
+    out.writeln(sep);
+    out.writeln(_kv('Kode struk', trxCode));
+    if (showKasir) out.writeln(_kv('Kasir', kasir));
     out.writeln(
-      'Terima : ${fmtDate(snapshot['tr_created'] ?? snapshot['created_at'])}',
+      _kv('Terima', fmtDate(snapshot['tr_created'] ?? snapshot['created_at'])),
     );
     final readyRaw = details.isNotEmpty && details.first is Map
         ? (details.first['ready_at'] ?? details.first['dtr_ready_at'])
         : null;
-    out.writeln('Est.Ambil : ${fmtDate(readyRaw)}');
+    out.writeln(_kv('Est.Ambil', fmtDate(readyRaw)));
     out.writeln(
-      'Selesai : ${isSelesai ? fmtDate(snapshot['tr_lastupdate'] ?? snapshot['updated_at']) : '-'}',
+      _kv(
+        'Selesai',
+        isSelesai
+            ? fmtDate(snapshot['tr_lastupdate'] ?? snapshot['updated_at'])
+            : '-',
+      ),
     );
+    final parfumNama =
+        (snapshot['parfum_nama'] ?? snapshot['nama_parfum'] ?? '')
+            .toString()
+            .trim();
+    final rakNama = (snapshot['rak_nama'] ?? '').toString().trim();
+    final jemputAlamat = (snapshot['jemput_alamat'] ?? '').toString().trim();
+    final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
+    final catatan = (snapshot['catatan'] ?? snapshot['notes'] ?? '')
+        .toString()
+        .trim();
+    final jemputBiaya = _toDouble(snapshot['jemput_biaya']);
+    final antarBiaya = _toDouble(snapshot['antar_biaya']);
+
     out.writeln();
+    if (parfumNama.isNotEmpty) out.writeln(_kv('Parfum', parfumNama));
+    if (rakNama.isNotEmpty) out.writeln(_kv('Rak', rakNama));
+    if (jemputAlamat.isNotEmpty) out.writeln(_kv('Jemput', jemputAlamat));
+    if (antarAlamat.isNotEmpty) out.writeln(_kv('Antar', antarAlamat));
+    if (catatan.isNotEmpty && (nota?.cnSettKeterangan ?? true)) {
+      out.writeln(_kv('Catatan', catatan));
+    }
     out.writeln();
     out.writeln('Untuk Customer');
     out.writeln(customerName);
@@ -427,12 +466,14 @@ class NotaTextBuilder {
       out.writeln(name);
       final durasi = d['duration'] ?? d['durasi'] ?? d['dtr_durasi'];
       final durasiSatuan =
-          (d['duration_unit'] ??
+          (d['durationUnit'] ??
+                  d['duration_unit'] ??
                   d['durasi_satuan'] ??
                   d['dtr_durasi_satuan'] ??
                   '')
               .toString();
-      if (durasi != null &&
+      if ((nota?.cnSettDurasi ?? true) &&
+          durasi != null &&
           durasi.toString().isNotEmpty &&
           durasi.toString() != '0') {
         out.writeln('$durasi $durasiSatuan'.trim());
@@ -442,12 +483,51 @@ class NotaTextBuilder {
       );
       out.writeln();
     }
+    // Item cuci selalu ditampilkan di teks WhatsApp bila ada.
+    final washedRaw = snapshot['optional_items'] ?? snapshot['items'];
+    final washed = washedRaw is List ? washedRaw : const [];
+    final washedRows = washed.whereType<Map>().where(
+      (e) => (e['name'] ?? '').toString().trim().isNotEmpty,
+    );
+    if (washedRows.isNotEmpty) {
+      out.writeln(sep);
+      out.writeln('Item yang dicuci :');
+      final byService = <String, List<Map>>{};
+      for (final w in washedRows) {
+        final svc = (w['service_name'] ?? '').toString().trim();
+        byService.putIfAbsent(svc, () => []).add(w);
+      }
+      byService.forEach((svc, rows) {
+        if (svc.isNotEmpty) out.writeln(svc);
+        for (final w in rows) {
+          final ket = (w['keterangan'] ?? '').toString().trim();
+          out.writeln(
+            '- ${w['name']} ${w['qty'] ?? 1} pcs${ket.isNotEmpty ? ' ($ket)' : ''}',
+          );
+        }
+      });
+    }
     out.writeln(sep);
-    out.writeln('Total : ${_rupiahWithoutPrefix(grandTotal)}');
-    if (metode.isNotEmpty) out.writeln('Pembayaran : $metode');
-    out.writeln('Status Bayar : ${isLunas ? 'Lunas' : 'Belum Lunas'}');
-    if (sisa > 0) out.writeln('Sisa : ${_rupiahWithoutPrefix(sisa)}');
-    if (alamat.isNotEmpty) out.writeln('Alamat  : $alamat');
+    if (jemputBiaya > 0) {
+      out.writeln(_kv('Jemput', _rupiahWithoutPrefix(jemputBiaya)));
+    }
+    if (antarBiaya > 0) {
+      out.writeln(_kv('Antar', _rupiahWithoutPrefix(antarBiaya)));
+    }
+    out.writeln(_kv('Total', _rupiahWithoutPrefix(grandTotal)));
+    if (metode.isNotEmpty) out.writeln(_kv('Pembayaran', metode));
+    final deposit = snapshot['deposit_info'];
+    if (deposit is Map) {
+      final isKg = deposit['tipe'] == 'KG';
+      String fmt(Object? v) => isKg
+          ? '${_toDouble(v).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} kg'
+          : _rupiahWithoutPrefix(_toDouble(v));
+      out.writeln(_kv('Deposit Awal', fmt(deposit['awal'])));
+      out.writeln(_kv('Pemakaian', fmt(deposit['pemakaian'])));
+      out.writeln(_kv('Sisa Deposit', fmt(deposit['sisa'])));
+    }
+    out.writeln(_kv('Status Bayar', isLunas ? 'Lunas' : 'Belum Lunas'));
+    if (sisa > 0) out.writeln(_kv('Sisa', _rupiahWithoutPrefix(sisa)));
     if (footer.trim().isNotEmpty) {
       out.writeln(sep);
       out.writeln(footer.trim());

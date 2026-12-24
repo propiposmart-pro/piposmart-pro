@@ -1139,19 +1139,27 @@ class _BayarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Lebar sama dengan tombol Lanjutkan Proses di kartu status (margin 16 + padding 16).
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: OutlinedButton(
-        onPressed: onBayar,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary, width: 1.5),
-          minimumSize: const Size(double.infinity, 48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: onBayar,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30),
+            ),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 14, fontWeight: AppFont.w700),
           ),
         ),
-        child: Text(label, style: const TextStyle(fontWeight: AppFont.w700)),
       ),
     );
   }

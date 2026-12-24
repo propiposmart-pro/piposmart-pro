@@ -49,7 +49,7 @@ func openSubscriptionTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&model.User{}, &model.Outlet{}, &model.Plan{}, &model.PlanProduct{}, &model.SubscriptionPurchase{}, &model.PaymentOrder{}, &model.PaymentBankAccount{}, &model.TopupPackage{}, &model.Wallet{}, &model.WalletEntry{}); err != nil {
+	if err := db.AutoMigrate(&model.User{}, &model.Outlet{}, &model.Plan{}, &model.PlanProduct{}, &model.SubscriptionPurchase{}, &model.PaymentOrder{}, &model.PaymentBankAccount{}, &model.TopupPackage{}, &model.Wallet{}, &model.WalletEntry{}, &model.Transaksi{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, tbl := range []string{"pp_wallet_entries", "pp_wallets", "pp_topup_packages", "pp_bank_accounts", "pp_payment_orders", "pp_subscription_purchases", "pp_plan_products", "pp_plans"} {
@@ -123,8 +123,12 @@ func TestSubscriptionLifecycle(t *testing.T) {
 	if acc.Status != model.SubscriptionStatusExpired || acc.CanTransact || acc.MaxPegawai != 2 {
 		t.Fatalf("expired salah: %+v", acc)
 	}
-	if err := later.EnsureCanTransact(db, "SUBT1"); err == nil {
-		t.Fatal("expired harus menolak transaksi")
+	// Expired tanpa transaksi hari ini: masih boleh (batas 3/hari).
+	if acc.DailyTxLimit != ExpiredDailyTxLimit {
+		t.Fatalf("expired harus punya batas harian: %+v", acc)
+	}
+	if err := later.EnsureCanTransact(db, "SUBT1"); err != nil {
+		t.Fatalf("expired tanpa transaksi hari ini harus boleh: %v", err)
 	}
 
 	// Verifikasi gagal tidak mengubah apa pun.

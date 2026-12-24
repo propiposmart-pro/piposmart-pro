@@ -715,7 +715,7 @@ class _SearchField extends StatelessWidget {
                 disabledBorder: InputBorder.none,
                 errorBorder: InputBorder.none,
                 focusedErrorBorder: InputBorder.none,
-                hintText: 'Cari nama pelanggan / nomor nota',
+                hintText: 'Cari nama, ID pelanggan, atau nomor nota',
                 hintStyle: TextStyle(color: AppPalette.muted, fontSize: 13),
               ),
             ),

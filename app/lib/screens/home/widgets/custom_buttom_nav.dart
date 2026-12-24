@@ -65,7 +65,7 @@ class CustomBottomNav extends StatelessWidget {
                 ),
               ),
             ),
-            _item(2, '$_navIconRoot/icon_nav_status.webp', 'Status'),
+            _item(2, '$_navIconRoot/nav/nav_status.webp', 'Status'),
             _item(3, '$_navIconRoot/icon_user_filled.webp', 'Akun'),
           ],
         ),
@@ -113,18 +113,14 @@ class CustomBottomNav extends StatelessWidget {
                     : (active ? AppPalette.primarySoft : Colors.transparent),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: label == 'Status'
-                  ? Icon(Icons.access_time_rounded, size: 28, color: color)
-                  : AppAssetImage(
-                      iconPath,
-                      width: _navIconSize(label),
-                      height: _navIconSize(label),
-                      color: label == 'Beranda' ? null : color,
-                      colorBlendMode: label == 'Beranda'
-                          ? null
-                          : BlendMode.srcIn,
-                      filterQuality: FilterQuality.high,
-                    ),
+              child: AppAssetImage(
+                iconPath,
+                width: _navIconSize(label),
+                height: _navIconSize(label),
+                color: label == 'Beranda' ? null : color,
+                colorBlendMode: label == 'Beranda' ? null : BlendMode.srcIn,
+                filterQuality: FilterQuality.high,
+              ),
             ),
             const SizedBox(height: 4),
             _label(label, color: color, bold: active),
@@ -138,9 +134,9 @@ class CustomBottomNav extends StatelessWidget {
 /// Ukuran visual tiap ikon navbar. Aset punya ruang kosong berbeda,
 /// jadi ukurannya disesuaikan agar terlihat sama besar.
 double _navIconSize(String label) => switch (label) {
-  'Beranda' => 52,
+  'Beranda' => 30,
   'Transaksi' => 28,
-  'Akun' => 26,
+  'Akun' => 28,
   _ => 28,
 };
 

@@ -24,6 +24,7 @@ import 'widgets/laba_rugi_payment_section.dart';
 import 'widgets/laba_rugi_expense_section.dart';
 import 'laba_rugi_export_data.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class LaporanLabaRugiScreen extends StatefulWidget {
   final String token;
@@ -172,6 +173,7 @@ class _LaporanLabaRugiScreenState extends State<LaporanLabaRugiScreen> {
   };
 
   Future<void> _showExportSheet(LaporanProvider provider) async {
+    if (blockExportIfExpired(context)) return;
     final report = provider.profitLossReport;
     if (report == null) {
       CustomToast.show(

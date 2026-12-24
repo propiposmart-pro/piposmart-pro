@@ -4,6 +4,7 @@ import 'package:piposmart_pro/data/models/customer_model.dart';
 import 'package:piposmart_pro/core/utils/api_client.dart';
 import 'package:piposmart_pro/data/models/setting_nota_model.dart';
 import 'package:piposmart_pro/shared/widgets/app_cached_network_image.dart';
+import 'package:piposmart_pro/shared/widgets/currency_formatter.dart';
 import 'package:piposmart_pro/shared/widgets/nota_text_builder.dart';
 import 'package:piposmart_pro/shared/widgets/nota_qr.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -147,12 +148,17 @@ class NotaDigitalInvoice extends StatelessWidget {
     final jemputAlamat = (snapshot['jemput_alamat'] ?? '').toString().trim();
     final antarBiaya = _d(snapshot['antar_biaya']);
     final rakNama = (snapshot['rak_nama'] ?? '').toString().trim();
-    final metodeBayar = (snapshot['payment_method'] ?? '').toString().trim();
+    final metodeBayar = NotaTextBuilder.resolveMetodeBayarLabel(snapshot);
     final rounding = _d(snapshot['tr_rounding']);
     final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
-    final washedItems =
-        (snapshot['optional_items'] ?? snapshot['items'] ?? []) is List
-        ? ((snapshot['optional_items'] ?? snapshot['items']) as List)
+    final hasPengiriman =
+        jemputBiaya > 0 ||
+        jemputAlamat.isNotEmpty ||
+        antarBiaya > 0 ||
+        antarAlamat.isNotEmpty;
+    final rawWashedItems = snapshot['optional_items'] ?? snapshot['items'];
+    final washedItems = rawWashedItems is List
+        ? rawWashedItems
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .where((e) => (e['name'] ?? '').toString().trim().isNotEmpty)
@@ -310,37 +316,70 @@ class NotaDigitalInvoice extends StatelessWidget {
                               _kv('Rak', rakNama, labelW: 84),
                             if (metodeBayar.isNotEmpty)
                               _kv('Metode bayar', metodeBayar, labelW: 84),
+                            if (snapshot['deposit_info'] is Map) ...[
+                              _kv(
+                                'Deposit awal',
+                                _depositText(
+                                  snapshot['deposit_info']['awal'],
+                                  snapshot['deposit_info']['tipe'],
+                                ),
+                                labelW: 84,
+                              ),
+                              _kv(
+                                'Pemakaian',
+                                _depositText(
+                                  snapshot['deposit_info']['pemakaian'],
+                                  snapshot['deposit_info']['tipe'],
+                                ),
+                                labelW: 84,
+                              ),
+                              _kv(
+                                'Sisa deposit',
+                                _depositText(
+                                  snapshot['deposit_info']['sisa'],
+                                  snapshot['deposit_info']['tipe'],
+                                ),
+                                labelW: 84,
+                              ),
+                            ],
                             if (catatan.isNotEmpty)
                               _kv('Catatan', catatan, labelW: 84),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (jemputBiaya > 0 || jemputAlamat.isNotEmpty) ...[
-                              _kv(
-                                'Jemput',
-                                'Rp. ${_rp(jemputBiaya)}',
-                                labelW: 84,
-                              ),
-                              if (jemputAlamat.isNotEmpty)
-                                _kv('Alamat jemput', jemputAlamat, labelW: 84),
+                      if (hasPengiriman) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (jemputBiaya > 0 ||
+                                  jemputAlamat.isNotEmpty) ...[
+                                _kv(
+                                  'Jemput',
+                                  'Rp. ${_rp(jemputBiaya)}',
+                                  labelW: 84,
+                                ),
+                                if (jemputAlamat.isNotEmpty)
+                                  _kv(
+                                    'Alamat jemput',
+                                    jemputAlamat,
+                                    labelW: 84,
+                                  ),
+                              ],
+                              if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
+                                _kv(
+                                  'Antar',
+                                  'Rp. ${_rp(antarBiaya)}',
+                                  labelW: 84,
+                                ),
+                                if (antarAlamat.isNotEmpty)
+                                  _kv('Alamat antar', antarAlamat, labelW: 84),
+                              ],
                             ],
-                            if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
-                              _kv(
-                                'Antar',
-                                'Rp. ${_rp(antarBiaya)}',
-                                labelW: 84,
-                              ),
-                              if (antarAlamat.isNotEmpty)
-                                _kv('Alamat antar', antarAlamat, labelW: 84),
-                            ],
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -433,12 +472,16 @@ class NotaDigitalInvoice extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Text(
-                        'Jumlah',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: _ink,
+                      const SizedBox(
+                        width: 60,
+                        child: Text(
+                          'Jumlah',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                          ),
                         ),
                       ),
                     ],
@@ -484,12 +527,16 @@ class NotaDigitalInvoice extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Text(
-                            '${_qty(_d(item['qty']))} pcs',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: _ink,
+                          SizedBox(
+                            width: 60,
+                            child: Text(
+                              '${_qty(_d(item['qty']))} pcs',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: _ink,
+                              ),
                             ),
                           ),
                         ],
@@ -626,7 +673,7 @@ class NotaDigitalInvoice extends StatelessWidget {
     ),
   );
 
-  static const _flex = [1, 6, 4, 3, 4, 4];
+  static const _flex = [2, 4, 4, 3, 5, 5];
 
   Widget _tableRow(List<String> cells, {bool header = false}) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,19 +683,55 @@ class NotaDigitalInvoice extends StatelessWidget {
           flex: _flex[i],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              cells[i],
-              textAlign: i >= 3 ? TextAlign.right : TextAlign.left,
-              style: TextStyle(
-                fontSize: 10.5,
-                color: _ink,
-                fontWeight: header ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
+            child: _isMoneyCell(cells[i], i, header)
+                ? _moneyCell(cells[i], header)
+                : Text(
+                    cells[i],
+                    textAlign: i >= 3 ? TextAlign.right : TextAlign.left,
+                    // Kolom "No" tidak boleh terpotong ke baris kedua.
+                    softWrap: i != 0,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: _ink,
+                      fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+                    ),
+                  ),
           ),
         ),
     ],
   );
+
+  /// Kolom Harga dan Subtotal: "Rp." di kiri, angka rata kanan, seperti
+  /// ringkasan pembayaran di bawah.
+  /// Header Harga/Subtotal memakai tata letak yang sama dengan isinya, dengan
+  /// "Rp." tak terlihat, agar judul rata kanan tepat di atas angka.
+  bool _isMoneyCell(String text, int index, bool header) =>
+      index >= 4 && (header || text.startsWith('Rp. '));
+
+  Widget _moneyCell(String text, bool header) {
+    final style = TextStyle(
+      fontSize: 10.5,
+      color: _ink,
+      fontWeight: header ? FontWeight.w800 : FontWeight.w500,
+    );
+    final value = header ? text : text.substring(4);
+    // "Rp." selalu di posisi kiri yang sama, angka selalu rata kanan di tepi
+    // yang sama, walau nominalnya berbeda panjang.
+    return Row(
+      children: [
+        SizedBox(
+          width: 16,
+          child: Text(
+            'Rp.',
+            style: header ? style.copyWith(color: Colors.transparent) : style,
+          ),
+        ),
+        Expanded(
+          child: Text(value, textAlign: TextAlign.right, style: style),
+        ),
+      ],
+    );
+  }
 
   Widget _box(Color bg, List<Widget> rows) => Container(
     width: double.infinity,
@@ -680,4 +763,14 @@ class NotaDigitalInvoice extends StatelessWidget {
       ),
     );
   }
+}
+
+String _depositText(Object? value, Object? tipe) {
+  final number = value is num
+      ? value.toDouble()
+      : double.tryParse('$value') ?? 0;
+  if ('$tipe' == 'KG') {
+    return '${number.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} kg';
+  }
+  return CurrencyFormatter.formatToRupiah(number);
 }

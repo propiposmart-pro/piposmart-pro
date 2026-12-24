@@ -208,6 +208,12 @@ func (s *SubscriptionService) CreatePaymentOrder(in CreatePaymentOrderInput) (Pa
 			BaseAmount: pkg.Amount, Amount: pkg.Amount, Bonus: pkg.Bonus,
 		}
 		invName = "Top up saldo " + formatRupiah(pkg.Amount)
+	} else if strings.EqualFold(strings.TrimSpace(in.Kind), model.PaymentKindUpgrade) {
+		var err error
+		order, invName, err = s.upgradeOrder(in, outlet, now)
+		if err != nil {
+			return PaymentOrderResult{}, err
+		}
 	} else {
 		var err error
 		order, invName, err = s.membershipOrder(in, outlet, now)
@@ -512,6 +518,26 @@ func (s *SubscriptionService) markPaid(orderID, actor, gatewayRef, raw string) e
 		if order.Kind == model.PaymentKindTopup {
 			if err := s.creditTopupTx(tx, order.OwnerUserID, "TOPUP-"+order.ID, order.OutletID,
 				order.BaseAmount, order.Bonus, actor); err != nil && !errors.Is(err, errWalletRefUsed) {
+				return err
+			}
+		} else if order.Kind == model.PaymentKindUpgrade {
+			purchase = model.SubscriptionPurchase{
+				TransactionID: order.Method + "-" + order.ID,
+				OwnerUserID:   order.OwnerUserID,
+				Store:         order.Method,
+				PurchasedAt:   now,
+				Actor:         actor,
+				RawPayload:    raw,
+			}
+			err := s.applyRemainderUpgradeTx(tx, order.OutletID, order.PlanCode, order.ProductID, &purchase)
+			if errors.Is(err, ErrUpgradeChanged) {
+				// Paket sudah berubah/habis sebelum dibayar: uang jadi saldo.
+				if err := s.creditTopupTx(tx, order.OwnerUserID, "UPGRADE-"+order.ID, order.OutletID,
+					order.BaseAmount, 0, actor); err != nil && !errors.Is(err, errWalletRefUsed) {
+					return err
+				}
+				order.Kind = model.PaymentKindTopup
+			} else if err != nil && !errors.Is(err, errPurchaseRecorded) {
 				return err
 			}
 		} else {

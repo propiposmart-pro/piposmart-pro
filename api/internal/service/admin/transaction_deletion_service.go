@@ -177,6 +177,13 @@ func (s *AdminTransactionService) DeleteTransaction(outlet, invoice, reason, exp
 				return err
 			}
 		}
+		// Pengeluaran "Pengembalian pembatalan" dicatat dengan nomor transaksi
+		// sebagai sumbernya. Ikut dihapus agar transaksi yang dihapus benar-benar
+		// tidak meninggalkan catatan di laporan pengeluaran.
+		if err := tx.Where("pg_outlet = ? AND pg_source_type = ? AND pg_source_id = ?", outlet, "transaksi_batal", invoice).
+			Delete(&model.Pengeluaran{}).Error; err != nil {
+			return err
+		}
 		result := tx.Where("tr_id = ? AND tr_outlet = ?", invoice, outlet).Delete(&model.Transaksi{})
 		if result.Error != nil {
 			return result.Error

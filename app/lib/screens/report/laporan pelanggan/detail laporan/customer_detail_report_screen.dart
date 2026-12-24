@@ -28,6 +28,7 @@ import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20lapora
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_transaction_card.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_filter_sheet.dart';
 import 'package:piposmart_pro/screens/report/laporan%20pelanggan/detail%20laporan/widgets/customer_new_list_card.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class CustomerDetailReportScreen extends StatefulWidget {
   const CustomerDetailReportScreen({super.key});
@@ -522,6 +523,7 @@ class _CustomerDetailReportScreenState
   // -------------------------------------------------------------- export
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

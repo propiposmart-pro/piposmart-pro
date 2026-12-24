@@ -26,6 +26,7 @@ import 'widgets/piutang_empty_state.dart';
 import 'widgets/piutang_hero_card.dart';
 import 'widgets/piutang_rincian_card.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class LaporanPiutangScreen extends StatefulWidget {
   final String token;
@@ -248,6 +249,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   }
 
   Future<void> _showExportSheet(List<PiutangReport> items) async {
+    if (blockExportIfExpired(context)) return;
     if (items.isEmpty) {
       CustomToast.show(
         context,
@@ -652,7 +654,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   // saat ada teks, dan daftar lama tetap tampil sampai hasil baru datang.
   Widget _searchField() => AppSearchField(
     controller: _searchController,
-    hintText: 'Cari nama pelanggan',
+    hintText: 'Cari nama atau ID pelanggan',
     showClear: _searchController.text.isNotEmpty,
     onClear: () {
       _searchController.clear();

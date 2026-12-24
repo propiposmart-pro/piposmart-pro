@@ -159,6 +159,24 @@ class SubscriptionProvider with ChangeNotifier {
     }
   }
 
+  /// Biaya upgrade sisa masa aktif ke [toPlan]. Null kalau tidak tersedia.
+  Future<RemainderQuote?> remainderQuote(String outletId, String toPlan) async {
+    try {
+      final res = await ApiClient.get(
+        '/subscriptions/upgrade-remainder?outlet_id=$outletId&to_plan=$toPlan',
+        token: AuthStorage.token,
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode != 200 || data['status'] != true) return null;
+      final q = RemainderQuote.fromJson(
+        Map<String, dynamic>.from(data['data'] ?? {}),
+      );
+      return q.available ? q : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Buat order `DUITKU` atau `MANUAL`. Mengembalikan order atau pesan error.
   Future<(PaymentOrder?, String)> createOrder({
     required String outletId,
@@ -764,6 +782,7 @@ class SubscriptionProvider with ChangeNotifier {
   Future<(bool, String)> payWithWallet({
     required String outletId,
     required String productId,
+    String kind = 'MEMBERSHIP',
   }) async {
     _isPurchasing = true;
     notifyListeners();
@@ -771,7 +790,7 @@ class SubscriptionProvider with ChangeNotifier {
       final res = await ApiClient.post(
         '/subscriptions/wallet/pay',
         token: AuthStorage.token,
-        body: {'outlet_id': outletId, 'product_id': productId},
+        body: {'outlet_id': outletId, 'product_id': productId, 'kind': kind},
       );
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data['status'] == true) {

@@ -454,35 +454,28 @@ class _PaymentMethodSectionState extends State<PaymentMethodSection> {
 
   Widget _buildPaymentIcon(PaymentMethod? method, String? selectedCategory) {
     String imagePath;
-    Color bgColor;
 
     if (method != null) {
       imagePath = _resolveIconPath(method);
-      bgColor = PaymentColors.getColor(method.category).withValues(alpha: 0.1);
     } else if (selectedCategory != null) {
       imagePath = PaymentAssetUtil.getCategoryImage(selectedCategory);
-      bgColor = PaymentColors.getColor(selectedCategory).withValues(alpha: 0.1);
     } else {
       imagePath = 'assets/icons/icon_cash.webp';
-      bgColor = Colors.grey.shade100;
     }
 
+    // Ikon tanpa kartu latar, ukuran seragam dengan laporan lain.
     return Container(
+      alignment: Alignment.center,
       width: 48,
       height: 48,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(10),
-      ),
       child: AppAssetImage(
         imagePath,
-        width: 32,
-        height: 32,
+        width: PaymentAssetUtil.displaySize(imagePath, 37),
+        height: PaymentAssetUtil.displaySize(imagePath, 37),
         fit: BoxFit.contain,
         errorWidget: Icon(
           PaymentIconHelper.getIcon(method?.category ?? selectedCategory ?? ''),
-          size: 22,
+          size: 18,
           color: method != null
               ? PaymentColors.getColor(method.category)
               : selectedCategory != null

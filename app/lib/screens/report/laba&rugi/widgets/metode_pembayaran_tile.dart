@@ -1,6 +1,7 @@
 import 'package:piposmart_pro/core/theme/app_font.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 
 class MetodePembayaranTile extends StatelessWidget {
   final String nama;
@@ -80,63 +81,39 @@ class MetodePembayaranTile extends StatelessWidget {
     );
   }
 
+  // Ikon tanpa kartu latar: logo langsung ditampilkan dengan ukuran seragam.
   Widget _buildIconWidget() {
-    const iconSize = 44.0;
-    const imageFitSize = 28.0;
+    const iconSize = 37.0;
 
     if (logoAsset != null && logoAsset!.isNotEmpty) {
       return Container(
+        alignment: Alignment.center,
         width: iconSize,
         height: iconSize,
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        padding: const EdgeInsets.all(8),
-        child: Center(
-          child: Image.asset(
-            logoAsset!,
-            width: imageFitSize,
-            height: imageFitSize,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-            errorBuilder: (context, error, stackTrace) {
-              return Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.payment,
-                  size: 20,
-                  color: Colors.black54,
-                ),
-              );
-            },
-          ),
+        child: Image.asset(
+          logoAsset!,
+          width: PaymentAssetUtil.displaySize(logoAsset!, iconSize),
+          height: PaymentAssetUtil.displaySize(logoAsset!, iconSize),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (context, error, stackTrace) =>
+              const Icon(Icons.payment, size: 18, color: Colors.black54),
         ),
       );
     }
 
     if (icon != null) {
-      return Container(
+      return SizedBox(
         width: iconSize,
         height: iconSize,
-        decoration: BoxDecoration(
-          color: iconBgColor ?? const Color(0xFFF0F0F0),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Icon(icon!, size: 22, color: Colors.black54),
+        child: Icon(icon!, size: 18, color: iconBgColor ?? Colors.black54),
       );
     }
 
-    return Container(
+    return const SizedBox(
       width: iconSize,
       height: iconSize,
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Icon(Icons.payment, size: 20, color: Colors.black54),
+      child: Icon(Icons.payment, size: 18, color: Colors.black54),
     );
   }
 }

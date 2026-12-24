@@ -11,7 +11,6 @@ import 'package:piposmart_pro/core/utils/layanan_icon_resolver.dart';
 import 'package:piposmart_pro/core/utils/report_export_service.dart';
 import 'package:piposmart_pro/shared/widgets/report_download_sheet.dart';
 import 'package:piposmart_pro/screens/report/omset/sales_export_actions.dart';
-import 'package:piposmart_pro/screens/report/omset/sales_export_data.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/shared/widgets/layanan_icon_image.dart';
 import 'package:piposmart_pro/screens/report/omset/omset_detail_page.dart';
@@ -22,6 +21,7 @@ import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 /// Ringkasan penjualan satu tanggal: tab Keuangan & Transaksi, lalu tombol ke
 /// Riwayat Transaksi.
@@ -66,23 +66,12 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   int _tab = 0;
   OmsetFilterResult? _filter;
 
-  Future<SalesExportData>? _exportFuture;
   bool _exporting = false;
 
   @override
   void initState() {
     super.initState();
     _load();
-    final start = widget.exportStart, end = widget.exportEnd;
-    if (start != null && end != null) {
-      // Data ekspor dimuat di latar belakang, jadi klik export tidak perlu
-      // menunggu panggilan baru.
-      _exportFuture = context.read<LaporanProvider>().getSalesExport(
-        token: widget.token,
-        start: start,
-        end: end,
-      )..ignore();
-    }
   }
 
   /// Membuka sheet filter. Hasilnya disimpan dan ikut dipakai saat membuka
@@ -109,6 +98,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   }
 
   void _showExportSheet() {
+    if (blockExportIfExpired(context)) return;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -129,20 +119,25 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
 
   Future<void> _export({required bool pdf}) async {
     if (_exporting) return;
-    final start = widget.exportStart ?? widget.date;
-    final end = widget.exportEnd ?? widget.date;
-    final filterLabel = widget.statusPembayaran?.trim().isNotEmpty == true
-        ? widget.statusPembayaran!
+    // Export memakai rentang dan filter yang sedang tampil di layar.
+    final f = _filter;
+    final start = _activeDate;
+    final end = _activeEndDate;
+    final statusBayar = f != null ? f.statusBayar : widget.statusPembayaran;
+    final filterLabel = (statusBayar?.trim().isNotEmpty ?? false)
+        ? statusBayar!
         : 'Semua Status';
     setState(() => _exporting = true);
     try {
-      final data =
-          await (_exportFuture ??
-              context.read<LaporanProvider>().getSalesExport(
-                token: widget.token,
-                start: start,
-                end: end,
-              ));
+      final data = await context.read<LaporanProvider>().getSalesExport(
+        token: widget.token,
+        start: start,
+        end: end,
+        statusBayar: statusBayar,
+        statusPesanan: f?.statusPesanan,
+        metode: f?.metode,
+        pelangganId: f?.pelangganId,
+      );
       if (!mounted) return;
       if (pdf) {
         final logo = await ReportExportService.loadLogoBytes();

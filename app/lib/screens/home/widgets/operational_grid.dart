@@ -57,7 +57,7 @@ class OperationalGrid extends StatelessWidget {
     ),
     _HomeMenu(
       label: 'Absensi & Payroll',
-      icon: '$_pp/icons/ic3d_team.webp',
+      icon: '$_pp/illustrations/illustration_employee.webp',
       route: '/pegawai-list',
       hasAccess:
           auth.actorType == 'pegawai' ||
@@ -85,7 +85,7 @@ class OperationalGrid extends StatelessWidget {
     ),
     _HomeMenu(
       label: 'Chat Pipo',
-      icon: '$_pp/icons/ic3d_support.webp',
+      icon: '$_pp/illustrations/support_cs_agent.webp',
       route: '/support-chat',
       hasAccess: auth.actorType == 'user',
       subscriptionExempt: true,
@@ -124,7 +124,7 @@ class OperationalGrid extends StatelessWidget {
       ),
       _HomeMenu(
         label: 'Pelanggan',
-        icon: '$_pp/illustrations/illustration_employee.webp',
+        icon: '$_pp/illustrations/illustration_pelanggan.webp',
         route: '/customer-list',
         hasAccess: auth.canAccess('pelanggan', 'read'),
         subscriptionExempt: true,
@@ -583,37 +583,45 @@ class _MenuTile extends StatelessWidget {
                 child: SizedBox(
                   width: constraints.maxWidth + 12,
                   height: _labelHeight,
+                  // Semua label rata atas: baris pertama setiap menu di satu
+                  // baris yang sama, baris kedua (kalau ada) turun ke bawah.
                   child: menu.label.contains(' ')
-                      ? Text(
-                          menu.label,
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            fontSize: _labelFontSize(
-                              menu.label,
-                              constraints.maxWidth + 12,
-                              MediaQuery.textScalerOf(context),
+                      ? Align(
+                          alignment: Alignment.topCenter,
+                          child: Text(
+                            menu.label,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              fontSize: _labelFontSize(
+                                menu.label,
+                                constraints.maxWidth + 12,
+                                MediaQuery.textScalerOf(context),
+                              ),
+                              height: 1.2,
+                              fontWeight: AppFont.w600,
+                              color: AppPalette.ink,
                             ),
-                            height: 1.2,
-                            fontWeight: AppFont.w600,
-                            color: AppPalette.ink,
                           ),
                         )
                       // Satu kata (mis. "Membership", "Pengeluaran") tidak boleh
                       // dipatahkan: diperkecil mengikuti lebar label.
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            menu.label,
-                            maxLines: 1,
-                            softWrap: false,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: AppFont.size(12.5),
-                              height: 1.2,
-                              fontWeight: AppFont.w600,
-                              color: AppPalette.ink,
+                      : Align(
+                          alignment: Alignment.topCenter,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              menu.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: AppFont.size(12.5),
+                                height: 1.2,
+                                fontWeight: AppFont.w600,
+                                color: AppPalette.ink,
+                              ),
                             ),
                           ),
                         ),
@@ -666,19 +674,21 @@ double _menuTileExtent(BuildContext context) {
 /// dari kotak, agar ikon dengan kanvas kosong tidak tampak lebih kecil.
 double _menuIconScale(String icon) {
   const scales = {
-    'ic3d_support.webp': 0.83,
-    'ic3d_team.webp': 1.04,
-    'icon_coin_withdrawal.webp': 0.92,
-    'icon_delivery_cart.webp': 0.92,
-    'icon_inventory.webp': 1.02,
-    'icon_report_search.webp': 1.03,
-    'icon_support_24_7.webp': 1.03,
-    'icon_tutorial.webp': 1.02,
-    'menu_layanan.webp': 0.87,
-    'illustration_employee.webp': 1.33,
-    'illustration_laundry_worker.webp': 1.40,
-    'menu_outlet_storefront.webp': 0.90,
-    'badge_reward.webp': 1.02,
+    'ic3d_support.webp': 0.86,
+    'ic3d_team.webp': 1.12,
+    'icon_coin_withdrawal.webp': 0.8,
+    'icon_delivery_cart.webp': 0.89,
+    'icon_inventory.webp': 1.03,
+    'icon_report_search.webp': 0.98,
+    'icon_support_24_7.webp': 1.01,
+    'icon_tutorial.webp': 1.1,
+    'menu_layanan.webp': 0.86,
+    'illustration_employee.webp': 0.82,
+    'illustration_laundry_worker.webp': 1.1,
+    'illustration_pelanggan.webp': 1.1,
+    'icon_more_dots.webp': 1.0,
+    'menu_outlet_storefront.webp': 0.88,
+    'badge_reward.webp': 1.0,
   };
   final name = icon.split('/').last;
   return scales[name] ?? 1.0;

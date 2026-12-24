@@ -27,6 +27,7 @@ import 'package:piposmart_pro/data/models/finance_model.dart';
 import 'package:piposmart_pro/providers/laporan_provider.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class CustomerReportScreen extends StatefulWidget {
   const CustomerReportScreen({super.key});
@@ -154,6 +155,7 @@ class _CustomerReportScreenState extends State<CustomerReportScreen> {
   }
 
   Future<void> _showExportSheet(LaporanProvider provider) async {
+    if (blockExportIfExpired(context)) return;
     final hasData = _selectedTab == 0
         ? provider.customerGrowthTableRows.isNotEmpty
         : (provider.customerPodium.isNotEmpty ||

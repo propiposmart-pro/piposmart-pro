@@ -60,7 +60,7 @@ class TotalPendapatanCard extends StatelessWidget {
                     opacity: 0.1,
                     child: Icon(
                       Icons.payments_rounded,
-                      size: 88,
+                      size: 72,
                       color: Colors.white,
                     ),
                   ),

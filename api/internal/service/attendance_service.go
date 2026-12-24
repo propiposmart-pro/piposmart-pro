@@ -348,10 +348,8 @@ func (s *AttendanceService) RequestLeave(outletID, employeeID string, in Attenda
 	if in.DurationDays > 31 {
 		return model.AttendanceLeave{}, errors.New("durasi izin maksimal 31 hari")
 	}
+	// Setiap pengajuan izin harus disetujui owner. Persetujuan otomatis dimatikan.
 	status := "PENDING"
-	if s.leaveAutoApproved(outletID, employeeID) {
-		status = "APPROVED"
-	}
 	leave := model.AttendanceLeave{}
 	for index := 0; index < in.DurationDays; index++ {
 		currentDate := date.AddDate(0, 0, index)
@@ -408,10 +406,6 @@ func (s *AttendanceService) UpdateLeaveStatus(outletID, leaveID, decidedBy strin
 			return leave, errors.New("pengajuan izin tidak ditemukan")
 		}
 		return leave, err
-	}
-
-	if leave.Status == "APPROVED" && status != "APPROVED" {
-		return leave, errors.New("izin yang sudah disetujui tidak dapat dibatalkan")
 	}
 
 	updates := map[string]any{"aal_status": status}

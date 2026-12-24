@@ -302,13 +302,12 @@ var subscriptionExemptPOSTPaths = map[string]bool{
 }
 
 // subscriptionLockedReportPrefixes: laporan yang dikunci saat langganan habis
-// walaupun grup route-nya termasuk pengecualian (penjualan, pengeluaran, dan
-// pelanggan tetap terbuka). Hanya berlaku untuk GET. Deposit tidak masuk daftar
+// walaupun grup route-nya termasuk pengecualian (penjualan, pengeluaran,
+// pelanggan, dan keuntungan tetap terbuka). Hanya berlaku untuk GET. Deposit tidak masuk daftar
 // ini karena endpoint-nya juga dipakai layar deposit pelanggan (kasir).
 var subscriptionLockedReportPrefixes = []string{
 	"/api/v1/finance/report-income",
 	"/api/v1/finance/report-piutang",
-	"/api/v1/finance/report-profit-loss",
 	"/api/v1/finance/omset-growth",
 	"/api/v1/report/services",
 	"/api/v1/report-customer/top",

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_palette.dart';
+import '../../../data/models/outlet_model.dart';
 import '../../../data/models/subscription_model.dart';
 import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -49,7 +50,42 @@ class _MembershipScreenState extends State<MembershipScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reload();
+      final app = context.read<AppProvider>();
+      if (app.outlets.isEmpty) app.fetchUserOutlets().catchError((_) {});
+    });
+  }
+
+  bool _switching = false;
+
+  /// Pindah outlet dari halaman Membership, lalu muat ulang status paketnya.
+  Future<void> _pickOutlet() async {
+    final app = context.read<AppProvider>();
+    final current = app.outlet?.id;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) =>
+          _OutletPickerSheet(outlets: app.outlets, currentId: current),
+    );
+    if (picked == null || picked == current || !mounted) return;
+    setState(() => _switching = true);
+    final res = await app.switchOutlet(picked);
+    if (res['success'] == true) {
+      await app.fetchOutletProfile(force: true);
+      await _reload();
+    }
+    if (!mounted) return;
+    setState(() => _switching = false);
+    CustomToast.show(
+      context,
+      message: res['success'] == true
+          ? 'Pindah ke ${app.outlet?.nama ?? 'outlet'}'
+          : '${res['message']}',
+      isError: res['success'] != true,
+    );
   }
 
   @override
@@ -110,15 +146,15 @@ class _MembershipScreenState extends State<MembershipScreen> {
           price: store.price,
           priceLabel: _rupiah(store.price),
         ),
-      if (direct && sub.duitkuAvailable)
-        _PayOption(
-          method: _PayMethod.duitku,
-          price: product.priceIdr.toDouble(),
-          priceLabel: _rupiah(product.priceIdr),
-        ),
       if (direct && sub.manualAvailable)
         _PayOption(
           method: _PayMethod.manual,
+          price: product.priceIdr.toDouble(),
+          priceLabel: _rupiah(product.priceIdr),
+        ),
+      if (direct && sub.duitkuAvailable)
+        _PayOption(
+          method: _PayMethod.duitku,
           price: product.priceIdr.toDouble(),
           priceLabel: _rupiah(product.priceIdr),
         ),
@@ -183,24 +219,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
   /// Perkiraan tanggal habis setelah membeli: paket yang sama menambah dari
   /// tanggal habis sekarang, paket lain dihitung mulai hari ini.
-  DateTime _estimatedEnd(
-    OutletAccess? access,
-    SubscriptionPlan plan,
-    int total,
-  ) {
-    final now = DateTime.now();
-    var base = now;
-    final exp = access?.expiresAt;
-    if (access != null &&
-        access.isActive &&
-        access.planCode == plan.code &&
-        exp != null &&
-        exp.isAfter(now)) {
-      base = exp;
-    }
-    return DateTime(base.year, base.month + total, base.day);
-  }
-
   // ── Aksi ──
 
   Future<void> _checkout(SubscriptionPlan plan, PlanProduct product) async {
@@ -229,13 +247,36 @@ class _MembershipScreenState extends State<MembershipScreen> {
         return;
       }
     }
+    final remainder = switching
+        ? await sub.remainderQuote(outletId, plan.code)
+        : null;
+    if (!mounted) return;
     final extraDays = quote?.extraDays ?? 0;
-    var estimatedEnd = _estimatedEnd(access, plan, total);
-    if (extraDays > 0) {
-      estimatedEnd = estimatedEnd.add(Duration(days: extraDays));
-    }
+    // Masa aktif dihitung dalam hari: sisa paket sama (diakumulasi) +
+    // durasi paket baru + hari hasil konversi upgrade.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final newDays = DateTime(
+      today.year,
+      today.month + total,
+      today.day,
+    ).difference(today).inDays;
+    final exp = access?.expiresAt;
+    final carryDays =
+        !switching &&
+            access != null &&
+            access.isActive &&
+            access.planCode == plan.code &&
+            exp != null &&
+            exp.isAfter(now)
+        ? exp.difference(now).inDays
+        : 0;
+    final totalDays = carryDays + newDays + extraDays;
+    final estimatedEnd = today.add(Duration(days: totalDays));
+    final compare = _compare(sub, product);
+    final outletName = context.read<AppProvider>().outlet?.nama ?? '-';
 
-    final method = await showModalBottomSheet<_PayMethod>(
+    final picked = await showModalBottomSheet<(_PayMethod, bool)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -258,19 +299,74 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   '${access.planNama} berasal dari masa gratis/bonus, jadi '
                   'tidak dikonversi.',
         extraDays: extraDays,
+        newDays: newDays,
+        carryDays: carryDays,
+        normalPrice: compare,
+        outletName: outletName,
         options: options,
         storeName: Platform.isIOS ? 'App Store' : 'Google Play',
         walletBalance: sub.walletBalance,
         accent: _toneAccent(
           sub.plans.indexWhere((p) => p.code == plan.code).clamp(0, 2),
         ),
+        remainder: remainder,
+        fromPlanName: access?.planNama ?? '',
       ),
     );
-    if (method == null || !mounted) return;
+    if (picked == null || !mounted) return;
+    final (method, useRemainder) = picked;
+
+    if (useRemainder && remainder != null) {
+      if (method == _PayMethod.wallet) {
+        if (sub.walletBalance < remainder.amount) {
+          if (await _openWallet(
+            need: remainder.amount,
+            purpose: 'upgrade ke ${plan.nama}',
+          )) {
+            await _checkout(plan, product);
+          }
+          return;
+        }
+        final (ok, message) = await sub.payWithWallet(
+          outletId: outletId,
+          productId: plan.code,
+          kind: 'UPGRADE',
+        );
+        if (!mounted) return;
+        CustomToast.show(
+          context,
+          message: ok ? 'Paket ${plan.nama} aktif, saldo terpotong' : message,
+          isError: !ok,
+        );
+        return;
+      }
+      final (order, message) = await sub.createOrder(
+        outletId: outletId,
+        productId: plan.code,
+        method: method == _PayMethod.duitku ? 'DUITKU' : 'MANUAL',
+        kind: 'UPGRADE',
+      );
+      if (!mounted) return;
+      if (order == null) {
+        CustomToast.show(context, message: message, isError: true);
+        return;
+      }
+      await _openOrder(
+        order,
+        'Upgrade ke ${plan.nama}',
+        launchDuitku: method == _PayMethod.duitku,
+      );
+      return;
+    }
 
     if (method == _PayMethod.wallet) {
       if (sub.walletBalance < product.priceIdr) {
-        await _openWallet();
+        if (await _openWallet(
+          need: product.priceIdr,
+          purpose: 'membership ${plan.nama}',
+        )) {
+          await _checkout(plan, product);
+        }
         return;
       }
       final (ok, message) = await sub.payWithWallet(
@@ -313,14 +409,23 @@ class _MembershipScreenState extends State<MembershipScreen> {
     );
   }
 
-  Future<void> _openWallet() async {
+  /// Buka Saldo. Dengan [need], langsung ke top up dan mengembalikan `true`
+  /// bila saldo sudah cukup supaya checkout bisa dilanjutkan.
+  Future<bool> _openWallet({int? need, String? purpose}) async {
     final outletId = _outletId;
-    if (outletId == null) return;
-    await Navigator.push(
+    if (outletId == null) return false;
+    final ok = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => WalletScreen(outletId: outletId)),
+      MaterialPageRoute(
+        builder: (_) => WalletScreen(
+          outletId: outletId,
+          needAmount: need,
+          purpose: purpose,
+        ),
+      ),
     );
-    if (mounted) _reload();
+    if (mounted) await _reload();
+    return ok == true && mounted;
   }
 
   /// Klaim ulang pembelian store yang sudah dibayar tapi belum aktif.
@@ -413,6 +518,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
+    final multiOutlet = app.outlets.length > 1;
+    final outletName = app.outlet?.nama ?? '-';
     final sub = context.watch<SubscriptionProvider>();
     final canManage = context.watch<AuthProvider>().canManageMembership;
     final plans = sub.plans.toList();
@@ -535,8 +643,29 @@ class _MembershipScreenState extends State<MembershipScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            if (access != null) ...[
-              _StatusCard(access: access, dateFmt: _dateFmt),
+            // Kartu status disembunyikan saat berakhir: pemilih outlet
+            // tetap tampil sendiri.
+            if (multiOutlet &&
+                !(access != null &&
+                    (access.status == 'ACTIVE' ||
+                        access.status == 'TRIAL'))) ...[
+              _OutletBar(
+                name: outletName,
+                busy: _switching,
+                onTap: _switching ? null : _pickOutlet,
+              ),
+              const SizedBox(height: 10),
+            ],
+            // Membership berakhir: tanpa banner, langsung fokus ke pilihan paket.
+            if (access != null &&
+                (access.status == 'ACTIVE' || access.status == 'TRIAL')) ...[
+              _StatusCard(
+                access: access,
+                dateFmt: _dateFmt,
+                outletName: multiOutlet ? outletName : null,
+                switching: _switching,
+                onSwitch: multiOutlet && !_switching ? _pickOutlet : null,
+              ),
               const SizedBox(height: 12),
             ],
             if (sub.walletAvailable) ...[
@@ -577,17 +706,29 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 onTap: (i) => _pickPlan(plans[plans.length - 1 - i]),
               ),
               const SizedBox(height: 14),
-              _PlanHeroCard(
-                plan: selected,
-                tone: tone,
-                isCurrent: isCurrentPlan,
-                priceLabel: price == null ? null : _rupiah(price),
-                pricePrefix: options.map((o) => o.price).toSet().length > 1
-                    ? 'Mulai dari'
-                    : null,
-                months: selectedProduct?.durationMonths ?? _months,
-                bonusMonths: selectedProduct?.bonusMonths ?? 0,
-                optionCount: products.length,
+              GestureDetector(
+                // Geser kartu ke kiri/kanan untuk pindah paket (urutan tab).
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  if (v.abs() < 250) return;
+                  final tab = plans.length - 1 - selectedIndex;
+                  final next = v < 0 ? tab + 1 : tab - 1;
+                  if (next < 0 || next >= plans.length) return;
+                  _pickPlan(plans[plans.length - 1 - next]);
+                },
+                child: _PlanHeroCard(
+                  plan: selected,
+                  tone: tone,
+                  isCurrent: isCurrentPlan,
+                  priceLabel: price == null ? null : _rupiah(price),
+                  pricePrefix: options.map((o) => o.price).toSet().length > 1
+                      ? 'Mulai dari'
+                      : null,
+                  months: selectedProduct?.durationMonths ?? _months,
+                  bonusMonths: selectedProduct?.bonusMonths ?? 0,
+                  optionCount: products.length,
+                ),
               ),
               const SizedBox(height: 14),
               _FeatureList(

@@ -34,8 +34,9 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
     isCoreLibraryDesugaringEnabled = true
 }
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+
+    buildFeatures {
+        resValues = true
     }
 
     defaultConfig {
@@ -116,6 +117,12 @@ android {
 
 flutter {
     source = "../.."
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }
 
 

@@ -141,7 +141,8 @@ class _CustomerCoverageViewState extends State<CustomerCoverageView> {
             : list.where((r) {
                 final n = (r['nama'] ?? '').toString().toLowerCase();
                 final h = (r['no_hp'] ?? '').toString();
-                return n.contains(q) || h.contains(q);
+                final k = (r['kode'] ?? '').toString().toLowerCase();
+                return n.contains(q) || h.contains(q) || k.contains(q);
               }).toList();
 
         return Column(
@@ -245,7 +246,7 @@ class _CustomerCoverageViewState extends State<CustomerCoverageView> {
             TextField(
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
-                hintText: 'Cari nama atau nomor HP',
+                hintText: 'Cari nama, nomor HP, atau ID pelanggan',
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
                 fillColor: Colors.white,

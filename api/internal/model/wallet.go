@@ -6,6 +6,7 @@ import "time"
 const (
 	PaymentKindMembership = "MEMBERSHIP" // beli paket untuk satu outlet
 	PaymentKindTopup      = "TOPUP"      // isi saldo owner
+	PaymentKindUpgrade    = "UPGRADE"    // upgrade sisa masa aktif (bayar selisih)
 )
 
 // Jenis mutasi saldo owner.

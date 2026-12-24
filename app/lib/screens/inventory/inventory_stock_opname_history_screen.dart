@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 part 'widgets/inventory_stock_opname_presentational.dart';
 
@@ -238,23 +239,25 @@ class _InventoryStockOpnameHistoryScreenState
     });
   }
 
-  Future<void> _showExportSheet() => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => ReportDownloadSheet(
-      isExporting: _isExporting,
-      description:
-          'Export riwayat penyesuaian stok untuk $_rangeLabel. Data mengikuti filter yang aktif.',
-      onExportPdf: () {
-        Navigator.pop(sheetContext);
-        _export(pdf: true);
-      },
-      onExportExcel: () {
-        Navigator.pop(sheetContext);
-        _export(pdf: false);
-      },
-    ),
-  );
+  Future<void> _showExportSheet() => blockExportIfExpired(context)
+      ? Future<void>.value()
+      : showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          builder: (sheetContext) => ReportDownloadSheet(
+            isExporting: _isExporting,
+            description:
+                'Export riwayat penyesuaian stok untuk $_rangeLabel. Data mengikuti filter yang aktif.',
+            onExportPdf: () {
+              Navigator.pop(sheetContext);
+              _export(pdf: true);
+            },
+            onExportExcel: () {
+              Navigator.pop(sheetContext);
+              _export(pdf: false);
+            },
+          ),
+        );
 
   Future<void> _export({required bool pdf}) async {
     final sessions = _filteredSessions;
