@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_font.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/subscription_model.dart';
+import '../../../providers/app_provider.dart';
 import '../../../providers/subscription_provider.dart';
 import '../../../shared/widgets/custom_toast.dart';
 import 'payment_order_screen.dart';
@@ -798,6 +799,13 @@ class _OpenTopup extends StatelessWidget {
 }
 
 class _EntryRow extends StatelessWidget {
+  static String _outletName(BuildContext context, String id) {
+    for (final o in context.read<AppProvider>().outlets) {
+      if (o.id == id && o.nama.isNotEmpty) return o.nama;
+    }
+    return 'Outlet $id';
+  }
+
   final WalletEntry entry;
   final String amount;
   final String date;
@@ -847,7 +855,10 @@ class _EntryRow extends StatelessWidget {
                 Text(
                   [
                     entry.typeLabel,
-                    if (entry.outletId.isNotEmpty) 'Outlet ${entry.outletId}',
+                    // Saldo milik owner: outlet hanya disebut untuk pembelian
+                    // membership (outlet mana yang diaktifkan), pakai namanya.
+                    if (entry.type == 'PURCHASE' && entry.outletId.isNotEmpty)
+                      _outletName(context, entry.outletId),
                     if (date.isNotEmpty) date,
                   ].join(' · '),
                   style: const TextStyle(fontSize: 11.5, color: _muted),
