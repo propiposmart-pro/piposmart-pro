@@ -115,7 +115,7 @@ class _TrustRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final channels = [
       ?storeName,
-      if (duitku) 'Duitku (QRIS, VA, e-wallet)',
+      if (duitku) 'QRIS, VA, e-wallet',
       if (manual) 'transfer bank',
     ];
     Widget item(IconData icon, String text) => Row(
@@ -161,7 +161,19 @@ class _StatusCard extends StatelessWidget {
   final OutletAccess access;
   final DateFormat dateFmt;
 
-  const _StatusCard({required this.access, required this.dateFmt});
+  /// Diisi bila owner punya lebih dari satu outlet: nama outlet tampil di
+  /// atas judul dan seluruh kartu bisa diketuk untuk ganti outlet.
+  final String? outletName;
+  final bool switching;
+  final VoidCallback? onSwitch;
+
+  const _StatusCard({
+    required this.access,
+    required this.dateFmt,
+    this.outletName,
+    this.switching = false,
+    this.onSwitch,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -198,10 +210,9 @@ class _StatusCard extends StatelessWidget {
       ),
     };
     final soon = access.isActive && access.daysLeft <= 7;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
@@ -221,6 +232,40 @@ class _StatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (outletName != null) ...[
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          outletName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: AppFont.w700,
+                            color: AppPalette.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      switching
+                          ? const SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.6,
+                                color: AppPalette.primary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.expand_more_rounded,
+                              size: 16,
+                              color: AppPalette.primary,
+                            ),
+                    ],
+                  ),
+                  const SizedBox(height: 1),
+                ],
                 Text(
                   title,
                   style: const TextStyle(
@@ -238,6 +283,15 @@ class _StatusCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onSwitch,
+        child: card,
       ),
     );
   }
@@ -339,7 +393,7 @@ class _MembershipHistoryScreen extends StatelessWidget {
     if (s.startsWith('TEST')) return 'Uji coba';
     return switch (s) {
       'WALLET' => 'Saldo',
-      'DUITKU' => 'Duitku',
+      'DUITKU' => 'QRIS / VA / e-wallet',
       'MANUAL' => 'Transfer bank',
       'ADMIN' => 'Dari admin',
       'TRIAL' => 'Trial',
@@ -763,6 +817,255 @@ class _WalletCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Outlet yang sedang diatur membership-nya, dengan tombol ganti outlet.
+class _OutletBar extends StatelessWidget {
+  final String name;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  const _OutletBar({required this.name, required this.busy, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _kLine),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.storefront_rounded,
+                size: 20,
+                color: AppPalette.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Outlet',
+                      style: TextStyle(fontSize: 11.5, color: _kMuted),
+                    ),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w800,
+                        color: _kInk,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppPalette.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppPalette.primary,
+                        ),
+                      )
+                    : const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Ganti',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: AppFont.w800,
+                              color: AppPalette.primary,
+                            ),
+                          ),
+                          SizedBox(width: 2),
+                          Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 16,
+                            color: AppPalette.primary,
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Daftar outlet milik owner; mengembalikan id outlet yang dipilih.
+class _OutletPickerSheet extends StatelessWidget {
+  final List<Outlet> outlets;
+  final String? currentId;
+
+  const _OutletPickerSheet({required this.outlets, required this.currentId});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.7,
+      ),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E5EA),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, 4),
+              child: Text(
+                'Pilih outlet',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: AppFont.w800,
+                  color: _kInk,
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Paket dan masa aktif diatur per outlet.',
+                style: TextStyle(fontSize: 12.5, color: _kMuted),
+              ),
+            ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                itemCount: outlets.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  final o = outlets[i];
+                  final current = o.id == currentId;
+                  final initial = o.nama.trim().isEmpty
+                      ? '?'
+                      : o.nama.trim()[0].toUpperCase();
+                  return Material(
+                    color: current
+                        ? AppPalette.primary.withValues(alpha: 0.05)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.pop(context, o.id),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: current ? AppPalette.primary : _kLine,
+                            width: current ? 1.4 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: current
+                                    ? AppPalette.primary
+                                    : const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Text(
+                                initial,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: AppFont.w800,
+                                  color: current ? Colors.white : _kInk,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    o.nama,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 14.5,
+                                      height: 1.25,
+                                      fontWeight: AppFont.w700,
+                                      color: _kInk,
+                                    ),
+                                  ),
+                                  if (current)
+                                    const Text(
+                                      'Sedang dipakai',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppPalette.primary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              current
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 20,
+                              color: current ? AppPalette.primary : _kLine,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -321,7 +321,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
                       ]
                     : [
                         (
-                          'Bayar di halaman Duitku',
+                          'Lanjut ke halaman pembayaran',
                           'Pilih QRIS, Virtual Account, atau e-wallet.',
                         ),
                         (
@@ -373,14 +373,14 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
             const _Heading('Detail order'),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: _line),
               ),
               child: Column(
-                children: [
+                children: _withDividers([
                   _DetailRow(
                     o.isTopup ? 'Top up' : 'Paket',
                     _orderTitle(o, widget.planName),
@@ -395,7 +395,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
                     _DetailRow('Dibuat', _dateFmt.format(o.createdAt!)),
                   if (o.expiresAt != null && o.isPending)
                     _DetailRow('Bayar sebelum', _dateFmt.format(o.expiresAt!)),
-                ],
+                ]),
               ),
             ),
           ],
@@ -747,6 +747,15 @@ class _Heading extends StatelessWidget {
   );
 }
 
+/// Sisipkan garis tipis di antara baris detail.
+List<Widget> _withDividers(List<Widget> rows) => [
+  for (var i = 0; i < rows.length; i++) ...[
+    if (i > 0) const Divider(height: 1, thickness: 1, color: _line),
+    rows[i],
+  ],
+];
+
+/// Baris detail: label rata kiri, nilai rata kanan.
 class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
@@ -755,34 +764,35 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
+    padding: const EdgeInsets.symmetric(vertical: 12),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 104,
-          child: Text(
-            label,
-            style: const TextStyle(color: _muted, fontSize: 13),
-          ),
-        ),
+        Text(label, style: const TextStyle(color: _muted, fontSize: 13)),
+        const SizedBox(width: 16),
         Expanded(
           child: Text(
             value,
+            textAlign: TextAlign.right,
             style: const TextStyle(
               fontSize: 13,
+              height: 1.3,
               fontWeight: AppFont.w700,
               color: _ink,
             ),
           ),
         ),
-        if (onCopy != null)
+        if (onCopy != null) ...[
+          const SizedBox(width: 6),
           InkWell(
             onTap: onCopy,
+            borderRadius: BorderRadius.circular(6),
             child: const Padding(
-              padding: EdgeInsets.all(4),
+              padding: EdgeInsets.all(2),
               child: Icon(Icons.copy_rounded, size: 16, color: _muted),
             ),
           ),
+        ],
       ],
     ),
   );

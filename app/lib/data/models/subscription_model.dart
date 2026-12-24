@@ -297,7 +297,7 @@ class PaymentOrder {
     _ => status,
   };
 
-  String get methodLabel => isManual ? 'Transfer bank' : 'Duitku';
+  String get methodLabel => isManual ? 'Transfer bank' : 'QRIS / VA / e-wallet';
 
   factory PaymentOrder.fromJson(Map<String, dynamic> json) => PaymentOrder(
     id: json['id']?.toString() ?? '',
