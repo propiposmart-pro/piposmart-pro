@@ -16,6 +16,10 @@ class _CheckoutSheet extends StatefulWidget {
   final Color accent;
   final RemainderQuote? remainder;
   final String fromPlanName;
+  final int newDays;
+  final int carryDays;
+  final int? normalPrice;
+  final String outletName;
 
   const _CheckoutSheet({
     required this.planName,
@@ -31,6 +35,10 @@ class _CheckoutSheet extends StatefulWidget {
     this.accent = AppPalette.primary,
     this.remainder,
     this.fromPlanName = '',
+    this.newDays = 0,
+    this.carryDays = 0,
+    this.normalPrice,
+    this.outletName = '-',
   });
 
   @override
@@ -134,6 +142,14 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
         ),
       ),
     );
+  }
+
+  /// Harga normal hanya tampil bila ada potongan nyata (bukan mode bayar
+  /// selisih upgrade).
+  int? get _normal {
+    final n = widget.normalPrice;
+    if (_remainder || n == null || n <= _selected.price) return null;
+    return n;
   }
 
   bool _walletShort(_PayOption o) =>
@@ -251,6 +267,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 ),
                 child: Column(
                   children: [
+                    _summaryRow('Outlet', widget.outletName),
                     _summaryRow('Paket', widget.planName),
                     if (_remainder) ...[
                       _summaryRow(
@@ -265,16 +282,23 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                       ),
                     ] else ...[
                       _summaryRow(
-                        'Durasi',
-                        widget.bonusMonths > 0
-                            ? '${widget.months} + ${widget.bonusMonths} bulan'
-                            : '${widget.months} bulan',
+                        'Durasi paket',
+                        '${widget.bonusMonths > 0 ? '${widget.months} + ${widget.bonusMonths}' : '${widget.months}'} bulan · ${widget.newDays} hari',
                       ),
+                      if (widget.carryDays > 0)
+                        _summaryRow(
+                          'Sisa membership sebelumnya',
+                          '${widget.carryDays} hari',
+                        ),
                       if (widget.extraDays > 0)
                         _summaryRow(
-                          'Dari sisa paket lama',
+                          'Konversi sisa paket lama',
                           '+${widget.extraDays} hari',
                         ),
+                      _summaryRow(
+                        'Total masa aktif',
+                        '${widget.newDays + widget.carryDays + widget.extraDays} hari',
+                      ),
                       _summaryRow(
                         'Aktif sampai',
                         '± ${widget.dateFmt.format(widget.estimatedEnd)}',
@@ -284,10 +308,18 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Divider(height: 1, color: _kLine),
                     ),
+                    if (_normal != null) ...[
+                      _summaryRow('Harga normal', _idr(_normal!)),
+                      _summaryRow(
+                        'Diskon',
+                        '- ${_idr(_normal! - selected.price)}',
+                        positive: true,
+                      ),
+                    ],
                     _summaryRow(
                       selected.method == _PayMethod.manual
-                          ? 'Total (+ kode unik)'
-                          : 'Total',
+                          ? 'Nominal pembayaran (+ kode unik)'
+                          : 'Nominal pembayaran',
                       selected.priceLabel,
                       strong: true,
                     ),
@@ -390,34 +422,38 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     );
   }
 
-  Widget _summaryRow(String label, String value, {bool strong = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: strong ? 14 : 13,
-                fontWeight: strong ? AppFont.w800 : AppFont.w500,
-                color: strong ? _kInk : _kMuted,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontSize: strong ? 16 : 13.5,
-                  fontWeight: strong ? AppFont.w900 : AppFont.w700,
-                  color: _kInk,
-                ),
-              ),
-            ),
-          ],
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool strong = false,
+    bool positive = false,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: strong ? 14 : 13,
+            fontWeight: strong ? AppFont.w800 : AppFont.w500,
+            color: strong ? _kInk : _kMuted,
+          ),
         ),
-      );
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: strong ? 16 : 13.5,
+              fontWeight: strong ? AppFont.w900 : AppFont.w700,
+              color: positive ? AppPalette.success : _kInk,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _methodTile(_PayOption o) {
     final on = o.method == _method;
