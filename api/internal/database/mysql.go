@@ -307,6 +307,9 @@ func runTrackedDataMigrations(db *gorm.DB) error {
 	if err := applyTrackedMigration(db, topupPackagesMigration, topupPackagesChecksum, seedTopupPackages); err != nil {
 		return err
 	}
+	if err := applyTrackedMigration(db, topupSmallPackagesMigration, topupSmallPackagesChecksum, seedTopupSmallPackages); err != nil {
+		return err
+	}
 	if err := applyTrackedMigration(db, orderStatusTerminologyMigration, orderStatusTerminologyChecksum, migrateOrderStatusTerminology); err != nil {
 		return err
 	}

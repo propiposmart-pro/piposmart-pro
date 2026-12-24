@@ -51,9 +51,10 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   List<_TopupMethod> _methods(SubscriptionProvider sub) => [
+    // Transfer bank di urutan pertama (diminta tim).
     if (sub.topupViaStore) _TopupMethod.store,
-    if (sub.duitkuAvailable) _TopupMethod.duitku,
     if (sub.manualAvailable) _TopupMethod.manual,
+    if (sub.duitkuAvailable) _TopupMethod.duitku,
   ];
 
   Future<void> _topup(SubscriptionProvider sub, TopupPackage pkg) async {
@@ -510,21 +511,30 @@ class _TopupSheetState extends State<_TopupSheet> {
                 ),
               ),
               const SizedBox(height: 18),
-              Row(
-                children: [
-                  for (var i = 0; i < widget.packages.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    Expanded(
-                      child: _AmountChip(
-                        label: _short(widget.packages[i].amount),
-                        bonus: widget.packages[i].bonus > 0,
-                        selected: widget.packages[i].id == _packageId,
-                        onTap: () =>
-                            setState(() => _packageId = widget.packages[i].id),
-                      ),
-                    ),
-                  ],
-                ],
+              // Maksimal 4 nominal per baris supaya tidak sesak.
+              LayoutBuilder(
+                builder: (context, c) {
+                  final perRow = widget.packages.length <= 5
+                      ? widget.packages.length.clamp(1, 5)
+                      : 4;
+                  final w = (c.maxWidth - 6 * (perRow - 1)) / perRow;
+                  return Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in widget.packages)
+                        SizedBox(
+                          width: w,
+                          child: _AmountChip(
+                            label: _short(p.amount),
+                            bonus: p.bonus > 0,
+                            selected: p.id == _packageId,
+                            onTap: () => setState(() => _packageId = p.id),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 22),
               const _Title('Bayar dengan'),

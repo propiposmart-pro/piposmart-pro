@@ -44,3 +44,25 @@ func seedTopupPackages(tx *gorm.DB) (migrationResult, error) {
 	}
 	return migrationResult{RowsAffected: res.RowsAffected}, nil
 }
+
+const topupSmallPackagesMigration = "20261224_topup_packages_small_v1"
+const topupSmallPackagesChecksum = "sha256:topup-packages-small-2026-12-24-v1"
+
+// Nominal kecil untuk owner 1–2 outlet Basic (diminta tim, 24 Des 2026).
+// Urutan lama digeser supaya 100rb dan 300rb tampil paling awal.
+func seedTopupSmallPackages(tx *gorm.DB) (migrationResult, error) {
+	if err := tx.Model(&model.TopupPackage{}).
+		Where("tp_id IN ?", []string{"topup_500k", "topup_1000k", "topup_2000k", "topup_5000k", "topup_10000k"}).
+		Update("tp_sort", gorm.Expr("tp_sort + 2")).Error; err != nil {
+		return migrationResult{}, err
+	}
+	pkgs := []model.TopupPackage{
+		{ID: "topup_100k", Amount: 100_000, IsActive: true, SortOrder: 1, IOSProductID: "id.piposmart.pro.topup_100k"},
+		{ID: "topup_300k", Amount: 300_000, IsActive: true, SortOrder: 2, IOSProductID: "id.piposmart.pro.topup_300k"},
+	}
+	res := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&pkgs)
+	if res.Error != nil {
+		return migrationResult{}, res.Error
+	}
+	return migrationResult{RowsAffected: res.RowsAffected}, nil
+}
