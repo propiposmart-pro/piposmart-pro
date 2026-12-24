@@ -24,6 +24,7 @@ import 'widgets/pendapatan_filter_sheet.dart';
 import 'widgets/pendapatan_filter.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class LaporanPendapatanScreen extends StatefulWidget {
   const LaporanPendapatanScreen({super.key});
@@ -191,6 +192,7 @@ class _LaporanPendapatanScreenState extends State<LaporanPendapatanScreen> {
   }
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     final provider = context.read<LaporanProvider>();
     if (provider.incomeReport.isEmpty) {
       CustomToast.show(

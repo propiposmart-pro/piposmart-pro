@@ -126,6 +126,7 @@ extension DepositHistoryUi on _DepositActivityHistoryScreenState {
   );
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

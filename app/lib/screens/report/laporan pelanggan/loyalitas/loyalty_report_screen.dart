@@ -27,6 +27,7 @@ import 'widgets/loyalty_rank_row.dart';
 import 'widgets/loyalty_section_title.dart';
 import 'widgets/loyalty_summary_card.dart';
 import 'widgets/loyalty_report_skeleton.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class LoyaltyReportScreen extends StatefulWidget {
   const LoyaltyReportScreen({super.key});
@@ -167,6 +168,7 @@ class _LoyaltyReportScreenState extends State<LoyaltyReportScreen> {
 
   // ------------------------------------------------------------ export
   Future<void> _showExportSheet(LaporanProvider provider) async {
+    if (blockExportIfExpired(context)) return;
     if (_ranked(provider).isEmpty) {
       CustomToast.show(
         context,

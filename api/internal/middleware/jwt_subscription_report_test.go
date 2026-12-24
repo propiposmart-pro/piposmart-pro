@@ -8,7 +8,7 @@ func TestIsSubscriptionLockedReport(t *testing.T) {
 		want         bool
 	}{
 		{"GET", "/api/v1/finance/report-income/methods", true},
-		{"GET", "/api/v1/finance/report-profit-loss/detail-expense", true},
+		{"GET", "/api/v1/finance/report-profit-loss/detail-expense", false},
 		{"GET", "/api/v1/finance/omset-growth", true},
 		{"GET", "/api/v1/report/services", true},
 		{"GET", "/api/v1/report-customer/top", true},

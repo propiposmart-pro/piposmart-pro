@@ -19,6 +19,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class WorkLogScreen extends StatefulWidget {
   const WorkLogScreen({super.key});
@@ -172,6 +173,7 @@ class _WorkLogScreenState extends State<WorkLogScreen> {
   }
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

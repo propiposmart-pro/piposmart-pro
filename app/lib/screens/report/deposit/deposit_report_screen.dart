@@ -20,6 +20,7 @@ import '../../operational/customer/customer_deposit_history_screen.dart';
 import 'deposit_activity_history_screen.dart';
 import 'deposit_analytics_screen.dart';
 import 'widgets/deposit_report_skeleton.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class DepositReportScreen extends StatefulWidget {
   const DepositReportScreen({super.key});
@@ -113,6 +114,7 @@ class _DepositReportScreenState extends State<DepositReportScreen>
   }
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

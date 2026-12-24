@@ -28,6 +28,7 @@ import 'widgets/deposit_history_filter_sheet.dart';
 import 'widgets/deposit_activity_card.dart';
 import 'widgets/deposit_activity_overview_card.dart';
 import 'package:piposmart_pro/core/constants/mascot_assets.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 part 'deposit_history_part.dart';
 

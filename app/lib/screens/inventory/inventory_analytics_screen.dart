@@ -16,6 +16,7 @@ import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 import 'widgets/inventory_analytics_skeleton.dart';
 import 'widgets/inventory_analytics_period_card.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 enum _InventoryAnalyticsPeriod { all, today, week, month, year, custom }
 
@@ -785,23 +786,25 @@ class _InventoryAnalyticsScreenState extends State<InventoryAnalyticsScreen> {
     ),
   );
 
-  Future<void> _showExportSheet() => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => ReportDownloadSheet(
-      isExporting: _isExporting,
-      description:
-          'Export analitik inventory untuk $_periodLabel. Data mengikuti periode yang aktif.',
-      onExportPdf: () {
-        Navigator.pop(sheetContext);
-        _export(pdf: true);
-      },
-      onExportExcel: () {
-        Navigator.pop(sheetContext);
-        _export(pdf: false);
-      },
-    ),
-  );
+  Future<void> _showExportSheet() => blockExportIfExpired(context)
+      ? Future<void>.value()
+      : showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          builder: (sheetContext) => ReportDownloadSheet(
+            isExporting: _isExporting,
+            description:
+                'Export analitik inventory untuk $_periodLabel. Data mengikuti periode yang aktif.',
+            onExportPdf: () {
+              Navigator.pop(sheetContext);
+              _export(pdf: true);
+            },
+            onExportExcel: () {
+              Navigator.pop(sheetContext);
+              _export(pdf: false);
+            },
+          ),
+        );
 
   Future<void> _export({required bool pdf}) async {
     if (_isExporting || _data.isEmpty) return;

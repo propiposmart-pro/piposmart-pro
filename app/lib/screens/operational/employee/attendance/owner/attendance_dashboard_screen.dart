@@ -25,6 +25,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:piposmart_pro/screens/report/laporan pelanggan/ringkasan/widgets/customer_filter_sheet.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 part 'widgets/attendance_dashboard_support.dart';
 
@@ -369,6 +370,7 @@ class _AttendanceDashboardScreenState extends State<AttendanceDashboardScreen> {
   }
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,

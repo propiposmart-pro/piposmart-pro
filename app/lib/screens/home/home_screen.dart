@@ -14,6 +14,7 @@ import 'package:piposmart_pro/core/utils/app_image_cache.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
 import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/providers/subscription_provider.dart';
 import 'package:piposmart_pro/screens/home/widgets/custom_buttom_nav.dart';
 import 'package:piposmart_pro/screens/home/widgets/home_header.dart';
 import 'package:piposmart_pro/screens/home/widgets/membership_expiry_banner.dart';
@@ -246,6 +247,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startNewOrder() async {
+    // Langganan habis: maksimal 3 transaksi per hari.
+    final sub = context.read<SubscriptionProvider>();
+    if (sub.access?.isExpired == true) {
+      await sub.loadStatus();
+      if (!mounted) return;
+      if (sub.access?.txRemaining == 0) {
+        CustomToast.show(
+          context,
+          message:
+              'Batas ${sub.access!.dailyTxLimit} transaksi hari ini sudah tercapai. '
+              'Perpanjang paket untuk transaksi tanpa batas.',
+          isError: true,
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
     final transactionProv = context.read<TransactionProvider>();
     transactionProv.startNewOrder();
     await Navigator.push(

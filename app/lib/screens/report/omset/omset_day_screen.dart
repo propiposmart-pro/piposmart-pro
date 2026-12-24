@@ -21,6 +21,7 @@ import 'package:piposmart_pro/screens/report/widgets/report_error_view.dart';
 import 'package:piposmart_pro/screens/report/widgets/report_filter_action.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/shared/widgets/custom_toast.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 /// Ringkasan penjualan satu tanggal: tab Keuangan & Transaksi, lalu tombol ke
 /// Riwayat Transaksi.
@@ -97,6 +98,7 @@ class _OmsetDayScreenState extends State<OmsetDayScreen> {
   }
 
   void _showExportSheet() {
+    if (blockExportIfExpired(context)) return;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
