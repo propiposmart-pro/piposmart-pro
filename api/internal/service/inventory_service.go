@@ -394,21 +394,24 @@ func (s *InventoryService) DeleteItem(outletID, itemID string) error {
 		return catatRiwayatBarangInventory(tx, outletID, itemID, item.Name,
 			"Barang diarsipkan: ",
 			"Barang dipindahkan ke arsip inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
-			pengeluaranSourceArsipBarang)
+			pengeluaranSourceArsipBarang, true)
 	})
 }
 
 // catatRiwayatBarangInventory menulis baris riwayat (nominal Rp0) ke pengeluaran
-// untuk satu barang inventory. Satu barang hanya dicatat sekali per jenis.
-func catatRiwayatBarangInventory(tx *gorm.DB, outletID, itemID, itemName, judulPrefix, keterangan, sourceType string) error {
-	var exists int64
-	if err := tx.Model(&model.Pengeluaran{}).
-		Where("pg_source_type = ? AND pg_source_id = ?", sourceType, itemID).
-		Count(&exists).Error; err != nil {
-		return err
-	}
-	if exists > 0 {
-		return nil
+// untuk satu barang inventory. Jika sekaliSaja, satu barang hanya dicatat sekali
+// untuk jenis yang sama.
+func catatRiwayatBarangInventory(tx *gorm.DB, outletID, itemID, itemName, judulPrefix, keterangan, sourceType string, sekaliSaja bool) error {
+	if sekaliSaja {
+		var exists int64
+		if err := tx.Model(&model.Pengeluaran{}).
+			Where("pg_source_type = ? AND pg_source_id = ?", sourceType, itemID).
+			Count(&exists).Error; err != nil {
+			return err
+		}
+		if exists > 0 {
+			return nil
+		}
 	}
 	kategoriID, err := kategoriLainLainID(tx, outletID)
 	if err != nil {
@@ -470,10 +473,13 @@ func (s *InventoryService) PermanentlyDeleteItem(outletID, itemID string) error 
 		if err := tx.Delete(&item).Error; err != nil {
 			return err
 		}
+		// Barang yang dihapus permanen hanya bisa dihapus sekali (barisnya sudah
+		// hilang), jadi tidak perlu cek duplikat. Riwayat arsip lama dengan jenis
+		// hapus tidak boleh menghalangi catatan ini.
 		return catatRiwayatBarangInventory(tx, outletID, itemID, item.Name,
 			"Barang dihapus: ",
 			"Barang dihapus permanen dari arsip inventory. Pembelian stok sebelumnya tetap tercatat di pengeluaran.",
-			pengeluaranSourceHapusBarang)
+			pengeluaranSourceHapusBarang, false)
 	})
 }
 
