@@ -34,6 +34,7 @@ import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_filte
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_report_skeleton.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/widgets/keuntungan_receipt_sheet.dart';
 import 'package:piposmart_pro/screens/report/keuntungan/keuntungan_thermal_text.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class LaporanKeuntunganScreen extends StatefulWidget {
   final String token;
@@ -170,6 +171,7 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
   }
 
   Future<void> _showExport() async {
+    if (blockExportIfExpired(context)) return;
     if (_data == null) return;
     await showModalBottomSheet<void>(
       context: context,

@@ -12,3 +12,18 @@ bool blockIfSubscriptionExpired(BuildContext context) {
   CustomToast.show(context, message: subscriptionExpiredMessage, isError: true);
   return true;
 }
+
+const subscriptionExportLockedMessage =
+    'Export laporan tersedia saat langganan aktif. Laporan tetap bisa dilihat; perpanjang paket untuk mengekspor.';
+
+/// Saat langganan habis, laporan hanya bisa dilihat tanpa export.
+bool blockExportIfExpired(BuildContext context) {
+  final access = context.read<SubscriptionProvider>().access;
+  if (access == null || !access.isExpired) return false;
+  CustomToast.show(
+    context,
+    message: subscriptionExportLockedMessage,
+    isError: true,
+  );
+  return true;
+}

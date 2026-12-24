@@ -24,6 +24,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/core/theme/app_palette.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class AnalisaLaporanScreen extends StatefulWidget {
   final String token;
@@ -233,6 +234,7 @@ class _AnalisaLaporanScreenState extends State<AnalisaLaporanScreen> {
       _currentFilter.tanggalMulai != null;
 
   Future<void> _showExportSheet() async {
+    if (blockExportIfExpired(context)) return;
     final items = context.read<LaporanProvider>().expenseAnalisa;
     if (items.isEmpty) {
       CustomToast.show(

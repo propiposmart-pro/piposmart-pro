@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"piposmart/internal/database"
@@ -109,6 +110,14 @@ func (ctrl *TransaksiController) Create(c *gin.Context) {
 	// Mengirim RoundingMode ke Service untuk kalkulasi final
 	result, err := ctrl.svc.Create(trx, details, items, req.DPAmount, req.MetodePembayaranID, req.MetodePembayaranSisaID, req.RoundingMode)
 	if err != nil {
+		if errors.Is(err, service.ErrDailyTxLimit) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"status":  false,
+				"code":    "DAILY_TX_LIMIT",
+				"message": "Batas 3 transaksi per hari tercapai karena masa langganan sudah habis. Perpanjang paket untuk transaksi tanpa batas.",
+			})
+			return
+		}
 		status := http.StatusInternalServerError
 		msg := "Gagal proses transaksi: " + err.Error()
 		if strings.Contains(strings.ToLower(err.Error()), "trial outlet sudah habis") ||

@@ -5,6 +5,7 @@ extension _LayananExport on _TransaksiPerLayananScreenState {
     List<TransaksiLayananItem> items,
     TransaksiPerLayananHeader header,
   ) async {
+    if (blockExportIfExpired(context)) return;
     if (items.isEmpty) {
       CustomToast.show(
         context,

@@ -56,6 +56,37 @@ type OutletAccess struct {
 	ExpiresAt   *time.Time `json:"expires_at"`
 	DaysLeft    int        `json:"days_left"`
 	CanTransact bool       `json:"can_transact"`
+	// Saat langganan habis: batas transaksi per hari (0 = tanpa batas) dan
+	// jumlah transaksi yang sudah dibuat hari ini (WIB).
+	DailyTxLimit int `json:"daily_tx_limit"`
+	TxToday      int `json:"tx_today"`
+}
+
+// ExpiredDailyTxLimit: transaksi per hari yang masih boleh dibuat outlet
+// setelah trial/paket habis.
+const ExpiredDailyTxLimit = 3
+
+// ErrDailyTxLimit dikembalikan saat batas transaksi harian tercapai.
+var ErrDailyTxLimit = errors.New("batas 3 transaksi per hari tercapai karena masa langganan sudah habis. perpanjang paket untuk transaksi tanpa batas")
+
+var wibZone = func() *time.Location {
+	if loc, err := time.LoadLocation("Asia/Jakarta"); err == nil {
+		return loc
+	}
+	return time.FixedZone("WIB", 7*3600)
+}()
+
+func startOfDayWIB(t time.Time) time.Time {
+	w := t.In(wibZone)
+	return time.Date(w.Year(), w.Month(), w.Day(), 0, 0, 0, 0, wibZone)
+}
+
+func countTxToday(db *gorm.DB, outletID string, now time.Time) (int, error) {
+	var n int64
+	err := db.Model(&model.Transaksi{}).
+		Where("tr_outlet = ? AND tr_created >= ?", outletID, startOfDayWIB(now)).
+		Count(&n).Error
+	return int(n), err
 }
 
 // HasFeature: trial & PRO membuka semua fitur, selain itu cek daftar plan.
@@ -129,6 +160,12 @@ func (s *SubscriptionService) evaluate(db *gorm.DB, outlet model.Outlet) (Outlet
 	acc.MaxPegawai = plan.MaxPegawai
 	acc.ExpiresAt = expires
 	acc.CanTransact = acc.Status != model.SubscriptionStatusExpired
+	if !acc.CanTransact {
+		acc.DailyTxLimit = ExpiredDailyTxLimit
+		if n, err := countTxToday(db, outlet.ID, now); err == nil {
+			acc.TxToday = n
+		}
+	}
 	if expires != nil && expires.After(now) {
 		acc.DaysLeft = int(expires.Sub(now).Hours()/24) + 1
 	}
@@ -144,14 +181,20 @@ func (s *SubscriptionService) CheckFeatureAccess(outletID, featureLink string) (
 	return acc.HasFeature(featureLink), nil
 }
 
-// EnsureCanTransact dipakai di dalam transaksi DB pembuatan order.
+// EnsureCanTransact dipakai di dalam transaksi DB pembuatan order. Saat
+// langganan habis, outlet masih boleh membuat [ExpiredDailyTxLimit]
+// transaksi per hari. Baris outlet dikunci supaya order bersamaan tidak
+// melewati batas.
 func (s *SubscriptionService) EnsureCanTransact(tx *gorm.DB, outletID string) error {
+	if err := tx.Exec("SELECT ot_id FROM ac_outlet WHERE ot_id = ? FOR UPDATE", outletID).Error; err != nil {
+		return err
+	}
 	acc, err := s.accessFor(tx, outletID)
 	if err != nil {
 		return err
 	}
-	if !acc.CanTransact {
-		return errors.New("masa aktif outlet sudah habis. silakan perpanjang langganan terlebih dahulu")
+	if acc.DailyTxLimit > 0 && acc.TxToday >= acc.DailyTxLimit {
+		return ErrDailyTxLimit
 	}
 	return nil
 }

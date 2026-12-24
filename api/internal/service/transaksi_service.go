@@ -372,9 +372,11 @@ func (s *TransaksiService) GetAll(outletID string, limit, offset int) ([]model.T
 func (s *TransaksiService) Create(input model.Transaksi, inputDetails []model.DetailTransaksi, inputItems []model.ItemTransaksi, dpAmount float64, metodeBayarID string, metodeSisaID string, roundingMode string) (model.Transaksi, error) {
 	dpAmount = transactionMoney(dpAmount)
 	err := s.db.Transaction(func(tx *gorm.DB) error {
-		// Transaksi operasional tetap diizinkan saat trial/paket berakhir.
-		// Status membership ditampilkan di aplikasi, tetapi tidak memblokir
-		// pencatatan pesanan dan pendapatan outlet.
+		// Saat trial/paket berakhir outlet masih boleh mencatat
+		// ExpiredDailyTxLimit transaksi per hari.
+		if err := NewSubscriptionServiceWith(tx, nil, time.Now).EnsureCanTransact(tx, input.OutletID); err != nil {
+			return err
+		}
 		now := time.Now()
 
 		trxID, err := utils.GenTransaksiID(tx, input.OutletID)

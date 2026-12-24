@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:provider/provider.dart';
+import 'package:piposmart_pro/core/utils/subscription_guard.dart';
 
 class InventoryGlobalHistoryScreen extends StatefulWidget {
   const InventoryGlobalHistoryScreen({super.key, this.initialType = ''});
@@ -687,23 +688,25 @@ class _InventoryGlobalHistoryScreenState
       ? ReportExportBuilder.formatDateRange(_startDate!, _endDate!)
       : 'Semua Periode';
 
-  Future<void> _showExportSheet() => showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => ReportDownloadSheet(
-      isExporting: _isExporting,
-      description:
-          'Export $_typeLabel untuk $_rangeLabel. Data mengikuti filter yang sedang aktif.',
-      onExportPdf: () {
-        Navigator.pop(sheetContext);
-        _export(pdf: true);
-      },
-      onExportExcel: () {
-        Navigator.pop(sheetContext);
-        _export(pdf: false);
-      },
-    ),
-  );
+  Future<void> _showExportSheet() => blockExportIfExpired(context)
+      ? Future<void>.value()
+      : showModalBottomSheet<void>(
+          context: context,
+          backgroundColor: Colors.transparent,
+          builder: (sheetContext) => ReportDownloadSheet(
+            isExporting: _isExporting,
+            description:
+                'Export $_typeLabel untuk $_rangeLabel. Data mengikuti filter yang sedang aktif.',
+            onExportPdf: () {
+              Navigator.pop(sheetContext);
+              _export(pdf: true);
+            },
+            onExportExcel: () {
+              Navigator.pop(sheetContext);
+              _export(pdf: false);
+            },
+          ),
+        );
 
   Future<void> _export({required bool pdf}) async {
     if (_isExporting) return;
