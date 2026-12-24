@@ -310,6 +310,32 @@ class NotaDigitalInvoice extends StatelessWidget {
                               _kv('Rak', rakNama, labelW: 84),
                             if (metodeBayar.isNotEmpty)
                               _kv('Metode bayar', metodeBayar, labelW: 84),
+                            if (snapshot['deposit_info'] is Map) ...[
+                              _kv(
+                                'Deposit awal',
+                                _depositText(
+                                  snapshot['deposit_info']['awal'],
+                                  snapshot['deposit_info']['tipe'],
+                                ),
+                                labelW: 84,
+                              ),
+                              _kv(
+                                'Pemakaian',
+                                _depositText(
+                                  snapshot['deposit_info']['pemakaian'],
+                                  snapshot['deposit_info']['tipe'],
+                                ),
+                                labelW: 84,
+                              ),
+                              _kv(
+                                'Sisa deposit',
+                                _depositText(
+                                  snapshot['deposit_info']['sisa'],
+                                  snapshot['deposit_info']['tipe'],
+                                ),
+                                labelW: 84,
+                              ),
+                            ],
                             if (catatan.isNotEmpty)
                               _kv('Catatan', catatan, labelW: 84),
                           ],
@@ -710,4 +736,14 @@ class NotaDigitalInvoice extends StatelessWidget {
       ),
     );
   }
+}
+
+String _depositText(Object? value, Object? tipe) {
+  final number = value is num
+      ? value.toDouble()
+      : double.tryParse('$value') ?? 0;
+  if ('$tipe' == 'KG') {
+    return '${number.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} kg';
+  }
+  return CurrencyFormatter.formatToRupiah(number);
 }

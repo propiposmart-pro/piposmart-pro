@@ -401,7 +401,11 @@ func (ctrl *TransaksiController) NotaToken(c *gin.Context) {
 		utils.ErrorResponse(c, 404, "Transaksi tidak ditemukan")
 		return
 	}
-	utils.JSONResponse(c, 200, "Success", gin.H{"token": NotaTokenFor(id)})
+	// Rincian deposit ikut dikirim agar teks WhatsApp bisa menampilkannya.
+	utils.JSONResponse(c, 200, "Success", gin.H{
+		"token":   NotaTokenFor(id),
+		"deposit": ctrl.svc.DepositUsageForNota(id),
+	})
 }
 
 // UploadPhoto: foto cucian sebelum/sesudah dicuci (multipart: id, jenis, foto).
@@ -515,4 +519,15 @@ func (ctrl *TransaksiController) HapusPesanan(c *gin.Context) {
 	database.ClearCacheByPattern("pelanggan:*")
 	database.InvalidateCache(fmt.Sprintf("summary:dashboard:%s", outletID.(string)))
 	utils.JSONResponse(c, http.StatusOK, "Pesanan dihapus", nil)
+}
+
+// ListDeletions: GET /transactions/deletions — riwayat transaksi yang dihapus (untuk owner).
+func (ctrl *TransaksiController) ListDeletions(c *gin.Context) {
+	outletID := c.MustGet("outlet_id").(string)
+	items, err := ctrl.svc.ListDeletedTransaksi(outletID)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, "Gagal mengambil riwayat penghapusan")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", items)
 }

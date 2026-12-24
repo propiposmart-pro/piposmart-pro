@@ -516,6 +516,16 @@ class NotaTextBuilder {
     }
     out.writeln(_kv('Total', _rupiahWithoutPrefix(grandTotal)));
     if (metode.isNotEmpty) out.writeln(_kv('Pembayaran', metode));
+    final deposit = snapshot['deposit_info'];
+    if (deposit is Map) {
+      final isKg = deposit['tipe'] == 'KG';
+      String fmt(Object? v) => isKg
+          ? '${_toDouble(v).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} kg'
+          : _rupiahWithoutPrefix(_toDouble(v));
+      out.writeln(_kv('Deposit Awal', fmt(deposit['awal'])));
+      out.writeln(_kv('Pemakaian', fmt(deposit['pemakaian'])));
+      out.writeln(_kv('Sisa Deposit', fmt(deposit['sisa'])));
+    }
     out.writeln(_kv('Status Bayar', isLunas ? 'Lunas' : 'Belum Lunas'));
     if (sisa > 0) out.writeln(_kv('Sisa', _rupiahWithoutPrefix(sisa)));
     if (footer.trim().isNotEmpty) {

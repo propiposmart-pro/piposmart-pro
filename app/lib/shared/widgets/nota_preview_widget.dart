@@ -421,6 +421,36 @@ class NotaPreviewWidget extends StatelessWidget {
                 bold: true,
               ),
 
+              // Metode bayar dan rincian deposit (jika dibayar pakai deposit).
+              if (NotaTextBuilder.resolveMetodeBayarLabel(snapshot).isNotEmpty)
+                _row(
+                  'Metode bayar',
+                  NotaTextBuilder.resolveMetodeBayarLabel(snapshot),
+                ),
+              if (snapshot['deposit_info'] is Map) ...[
+                _row(
+                  'Deposit Awal',
+                  _depositValue(
+                    snapshot['deposit_info']['awal'],
+                    snapshot['deposit_info']['tipe'],
+                  ),
+                ),
+                _row(
+                  'Pemakaian',
+                  _depositValue(
+                    snapshot['deposit_info']['pemakaian'],
+                    snapshot['deposit_info']['tipe'],
+                  ),
+                ),
+                _row(
+                  'Sisa Deposit',
+                  _depositValue(
+                    snapshot['deposit_info']['sisa'],
+                    snapshot['deposit_info']['tipe'],
+                  ),
+                ),
+              ],
+
               if (isDPBelumLunas) ...[
                 _row('DP Dibayar', CurrencyFormatter.formatToRupiah(nominalDP)),
               ],
@@ -885,4 +915,14 @@ class _OptionalItemsWidget extends StatelessWidget {
       children: widgets,
     );
   }
+}
+
+String _depositValue(Object? value, Object? tipe) {
+  final number = value is num
+      ? value.toDouble()
+      : double.tryParse('$value') ?? 0;
+  if ('$tipe' == 'KG') {
+    return '${number.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} kg';
+  }
+  return CurrencyFormatter.formatToRupiah(number);
 }

@@ -14,6 +14,7 @@ class ApiEndpoints {
   static String get notaLogo => '/nota-setting/logo';
 
   static String notaPublic(String encodedId) => '/nota/public/$encodedId';
+  static const transaksiDeletions = '/transactions/deletions';
   static String notaToken(String trxId) =>
       '/transactions/nota-token?id=${Uri.encodeQueryComponent(trxId)}';
 

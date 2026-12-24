@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/screens/transaksi/widgets/transaksi_deletion_sheet.dart';
 import 'package:piposmart_pro/providers/auth_provider.dart';
 import 'package:piposmart_pro/shared/widgets/header_brand_logo.dart';
 import 'dart:async';
@@ -736,6 +737,13 @@ class _TransaksiScreenState extends State<TransaksiScreen> {
                           tooltip: 'Filter',
                         ),
                       ],
+                      const SizedBox(width: 8),
+                      _SquareButton(
+                        icon: Icons.history_rounded,
+                        active: false,
+                        onTap: () => showTransaksiDeletionSheet(context),
+                        tooltip: 'Riwayat hapus',
+                      ),
                       const SizedBox(width: 8),
                       _SquareButton(
                         icon: _selecting

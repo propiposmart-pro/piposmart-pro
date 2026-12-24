@@ -28,6 +28,7 @@ func RegisterTransaksiRoutes(rg *gin.RouterGroup, db *gorm.DB) {
 		trx.GET("/performance", middleware.AuthPermission("transaksi", "read"), ctrl.GetAll)
 		trx.GET("/detail", middleware.AuthPermission("transaksi", "read"), ctrl.GetByID)
 		trx.GET("/nota-token", middleware.AuthPermission("transaksi", "read"), ctrl.NotaToken)
+		trx.GET("/deletions", middleware.AuthPermission("transaksi", "read"), ctrl.ListDeletions)
 		trx.POST("/payment", middleware.AuthPermission("transaksi", "create"), Idempotency(), ctrl.ProcessPayment)
 		trx.POST("/qris/nobu", middleware.AuthPermission("transaksi", "create"), controller.NewNobuController(service.NewNobuPaymentService(db)).GenerateQR)
 		trx.GET("/qris/nobu", middleware.AuthPermission("transaksi", "read"), controller.NewNobuController(service.NewNobuPaymentService(db)).QRStatus)
