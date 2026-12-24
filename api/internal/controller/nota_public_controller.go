@@ -79,9 +79,21 @@ func (ctrl *NotaPublicController) respondNota(c *gin.Context, rawID string, lega
 
 	notaConfig, _ := ctrl.notaSvc.GetSetting(trx.OutletID)
 
+	// Pembayaran deposit tidak punya baris metode di tabel metode pembayaran,
+	// jadi labelnya diambil dari jenis deposit yang dipakai.
+	deposit := ctrl.svc.DepositUsageForNota(trx.ID)
+	if deposit != nil {
+		if deposit.Tipe == "KG" {
+			trx.MetodePembayaran = "Deposit Kg"
+		} else {
+			trx.MetodePembayaran = "Deposit Rupiah"
+		}
+	}
+
 	utils.JSONResponse(c, http.StatusOK, "Success", gin.H{
 		"transaction": trx,
 		"nota_config": notaConfig,
 		"partial":     legacy,
+		"deposit":     deposit,
 	})
 }

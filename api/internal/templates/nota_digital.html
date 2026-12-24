@@ -462,6 +462,18 @@
                     <div class="label">Metode bayar</div>
                     <div class="value" id="metodeName">-</div>
                 </div>
+                <div class="info-item" id="depositAwalItem" style="display:none">
+                    <div class="label">Deposit Awal</div>
+                    <div class="value" id="depositAwalVal">-</div>
+                </div>
+                <div class="info-item" id="depositPemakaianItem" style="display:none">
+                    <div class="label">Pemakaian</div>
+                    <div class="value" id="depositPemakaianVal">-</div>
+                </div>
+                <div class="info-item" id="depositSisaItem" style="display:none">
+                    <div class="label">Sisa Deposit</div>
+                    <div class="value" id="depositSisaVal">-</div>
+                </div>
                 <div class="info-item info-wide" id="catatanItem" style="display:none">
                     <div class="label">Catatan</div>
                     <div class="value" id="catatanText">-</div>
@@ -675,6 +687,18 @@
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         }
 
+        function renderDeposit(dep) {
+            if (!dep) return;
+            const fmtDep = (v) => dep.tipe === 'KG'
+                ? `${Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 })} kg`
+                : fmt(v);
+            document.getElementById('depositAwalVal').textContent = fmtDep(dep.awal);
+            document.getElementById('depositPemakaianVal').textContent = fmtDep(dep.pemakaian);
+            document.getElementById('depositSisaVal').textContent = fmtDep(dep.sisa);
+            ['depositAwalItem', 'depositPemakaianItem', 'depositSisaItem']
+                .forEach((id) => document.getElementById(id).style.display = '');
+        }
+
         async function pollStatus() {
             if (!encodedId) return;
             try {
@@ -703,6 +727,7 @@
                 if (!trx) { showError(); return; }
 
                 renderNota(trx, config, encodedId);
+                renderDeposit(json.data?.deposit);
 
                 const terminal = ['Selesai', 'Batal'];
                 if (!terminal.includes(trx.status_order)) {
