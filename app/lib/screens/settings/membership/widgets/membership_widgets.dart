@@ -969,47 +969,97 @@ class _OutletPickerSheet extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'Membership diatur per outlet.',
+                'Paket dan masa aktif diatur per outlet.',
                 style: TextStyle(fontSize: 12.5, color: _kMuted),
               ),
             ),
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 itemCount: outlets.length,
-                separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: _kLine, indent: 56),
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
                   final o = outlets[i];
                   final current = o.id == currentId;
-                  return ListTile(
-                    onTap: () => Navigator.pop(context, o.id),
-                    leading: CircleAvatar(
-                      backgroundColor: AppPalette.primary.withValues(
-                        alpha: 0.08,
-                      ),
-                      child: const Icon(
-                        Icons.storefront_rounded,
-                        color: AppPalette.primary,
-                        size: 20,
+                  final initial = o.nama.trim().isEmpty
+                      ? '?'
+                      : o.nama.trim()[0].toUpperCase();
+                  return Material(
+                    color: current
+                        ? AppPalette.primary.withValues(alpha: 0.05)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.pop(context, o.id),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: current ? AppPalette.primary : _kLine,
+                            width: current ? 1.4 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: current
+                                    ? AppPalette.primary
+                                    : const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Text(
+                                initial,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: AppFont.w800,
+                                  color: current ? Colors.white : _kInk,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    o.nama,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: AppFont.w700,
+                                      color: _kInk,
+                                    ),
+                                  ),
+                                  if (current)
+                                    const Text(
+                                      'Sedang dipakai',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppPalette.primary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              current
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              size: 20,
+                              color: current ? AppPalette.primary : _kLine,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    title: Text(
-                      o.nama,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: AppFont.w700,
-                        color: _kInk,
-                      ),
-                    ),
-                    trailing: current
-                        ? const Icon(
-                            Icons.check_circle_rounded,
-                            color: AppPalette.success,
-                          )
-                        : null,
                   );
                 },
               ),
