@@ -434,34 +434,39 @@ class _DurationList extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        // Bonus ikut di judul ("12 + 1 bulan") supaya tidak
-                        // butuh chip terpisah yang memakan lebar.
-                        Text.rich(
-                          TextSpan(
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: AppFont.w800,
-                              color: _kInk,
+                    // Satu baris: di layar sempit diperkecil, tidak turun.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Bonus ikut di judul ("12 + 1 bulan") supaya tidak
+                          // butuh chip terpisah yang memakan lebar.
+                          Text.rich(
+                            TextSpan(
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: AppFont.w800,
+                                color: _kInk,
+                              ),
+                              children: [
+                                TextSpan(text: '${c.months}'),
+                                if (c.bonusMonths > 0)
+                                  TextSpan(
+                                    text: ' + ${c.bonusMonths}',
+                                    style: const TextStyle(color: _kGreen),
+                                  ),
+                                const TextSpan(text: ' bulan'),
+                              ],
                             ),
-                            children: [
-                              TextSpan(text: '${c.months}'),
-                              if (c.bonusMonths > 0)
-                                TextSpan(
-                                  text: ' + ${c.bonusMonths}',
-                                  style: const TextStyle(color: _kGreen),
-                                ),
-                              const TextSpan(text: ' bulan'),
-                            ],
                           ),
-                        ),
-                        if (c.savingPercent > 0)
-                          _pill('Hemat ${c.savingPercent}%', accent),
-                      ],
+                          if (c.savingPercent > 0) ...[
+                            const SizedBox(width: 6),
+                            _pill('Hemat ${c.savingPercent}%', accent),
+                          ],
+                        ],
+                      ),
                     ),
                     if (c.perMonth != null) ...[
                       const SizedBox(height: 3),
