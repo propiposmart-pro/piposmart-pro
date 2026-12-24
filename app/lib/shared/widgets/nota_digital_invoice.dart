@@ -151,6 +151,11 @@ class NotaDigitalInvoice extends StatelessWidget {
     final metodeBayar = NotaTextBuilder.resolveMetodeBayarLabel(snapshot);
     final rounding = _d(snapshot['tr_rounding']);
     final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
+    final hasPengiriman =
+        jemputBiaya > 0 ||
+        jemputAlamat.isNotEmpty ||
+        antarBiaya > 0 ||
+        antarAlamat.isNotEmpty;
     final rawWashedItems = snapshot['optional_items'] ?? snapshot['items'];
     final washedItems = rawWashedItems is List
         ? rawWashedItems
@@ -342,32 +347,39 @@ class NotaDigitalInvoice extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (jemputBiaya > 0 || jemputAlamat.isNotEmpty) ...[
-                              _kv(
-                                'Jemput',
-                                'Rp. ${_rp(jemputBiaya)}',
-                                labelW: 84,
-                              ),
-                              if (jemputAlamat.isNotEmpty)
-                                _kv('Alamat jemput', jemputAlamat, labelW: 84),
+                      if (hasPengiriman) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (jemputBiaya > 0 ||
+                                  jemputAlamat.isNotEmpty) ...[
+                                _kv(
+                                  'Jemput',
+                                  'Rp. ${_rp(jemputBiaya)}',
+                                  labelW: 84,
+                                ),
+                                if (jemputAlamat.isNotEmpty)
+                                  _kv(
+                                    'Alamat jemput',
+                                    jemputAlamat,
+                                    labelW: 84,
+                                  ),
+                              ],
+                              if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
+                                _kv(
+                                  'Antar',
+                                  'Rp. ${_rp(antarBiaya)}',
+                                  labelW: 84,
+                                ),
+                                if (antarAlamat.isNotEmpty)
+                                  _kv('Alamat antar', antarAlamat, labelW: 84),
+                              ],
                             ],
-                            if (antarBiaya > 0 || antarAlamat.isNotEmpty) ...[
-                              _kv(
-                                'Antar',
-                                'Rp. ${_rp(antarBiaya)}',
-                                labelW: 84,
-                              ),
-                              if (antarAlamat.isNotEmpty)
-                                _kv('Alamat antar', antarAlamat, labelW: 84),
-                            ],
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
