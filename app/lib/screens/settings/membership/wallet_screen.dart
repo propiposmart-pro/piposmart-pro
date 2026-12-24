@@ -20,7 +20,18 @@ const Color _line = Color(0xFFEEF0F3);
 class WalletScreen extends StatefulWidget {
   final String outletId;
 
-  const WalletScreen({super.key, required this.outletId});
+  /// Dibuka dari checkout saat saldo kurang: nominal yang dibutuhkan dan
+  /// keperluannya. Layar langsung membuka lembar top up dan kembali (pop
+  /// `true`) begitu saldo sudah cukup.
+  final int? needAmount;
+  final String? purpose;
+
+  const WalletScreen({
+    super.key,
+    required this.outletId,
+    this.needAmount,
+    this.purpose,
+  });
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -37,10 +48,37 @@ class _WalletScreenState extends State<WalletScreen> {
   String? _packageId;
   _TopupMethod? _method;
 
+  bool _returned = false;
+
+  int get _need => widget.needAmount ?? 0;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _reload();
+      if (!mounted || _need <= 0) return;
+      final sub = context.read<SubscriptionProvider>();
+      final short = _need - sub.wallet.balance;
+      if (short <= 0 || sub.wallet.packages.isEmpty) return;
+      // Pilih nominal terkecil yang menutup kekurangan (termasuk bonus).
+      final pkgs = [...sub.wallet.packages]
+        ..sort((a, b) => a.amount.compareTo(b.amount));
+      final fit = pkgs.where((p) => p.amount + p.bonus >= short);
+      _packageId = (fit.isNotEmpty ? fit.first : pkgs.last).id;
+      await _openTopupSheet(sub);
+    });
+  }
+
+  /// Saldo sudah cukup untuk keperluan dari checkout → kembali ke sana.
+  void _maybeReturn(int balance) {
+    if (_returned || _need <= 0 || balance < _need) return;
+    _returned = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      CustomToast.show(context, message: 'Saldo cukup, lanjutkan pembayaran');
+      Navigator.pop(context, true);
+    });
   }
 
   Future<void> _reload() async {
@@ -141,6 +179,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     final sub = context.watch<SubscriptionProvider>();
     final wallet = sub.wallet;
+    _maybeReturn(wallet.balance);
     final dayFmt = DateFormat('EEEE, d MMM yyyy', 'id_ID');
     final timeFmt = DateFormat('HH:mm', 'id_ID');
 
@@ -170,6 +209,15 @@ class _WalletScreenState extends State<WalletScreen> {
               onTopup: sub.topupAvailable ? () => _openTopupSheet(sub) : null,
               onUse: () => Navigator.maybePop(context),
             ),
+            if (_need > wallet.balance) ...[
+              const SizedBox(height: 12),
+              _Note(
+                text:
+                    'Butuh ${_rupiah.format(_need - wallet.balance)} lagi'
+                    '${widget.purpose == null ? '' : ' untuk ${widget.purpose}'}. '
+                    'Setelah saldo masuk, kamu langsung kembali ke pembayaran.',
+              ),
+            ],
             if (!sub.topupAvailable) ...[
               const SizedBox(height: 12),
               const _Note(

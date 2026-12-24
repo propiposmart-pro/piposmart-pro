@@ -72,6 +72,8 @@ func main() {
 	attendanceAutomationSvc.Start()
 	inventoryReminderSvc := service.NewInventoryReminderService(db)
 	inventoryReminderSvc.Start()
+	membershipReminderSvc := service.NewMembershipReminderService(db)
+	membershipReminderSvc.Start()
 
 	middleware.SharedCounter = database.IncrWindow
 

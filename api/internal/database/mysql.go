@@ -81,6 +81,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 		&model.PaymentBankAccount{},
 		&model.TopupPackage{},
 		&model.Wallet{},
+		&model.MembershipReminder{},
 		&model.WalletEntry{},
 		&model.OutletHistoryNama{}, // Riwayat perubahan nama outlet
 		&model.Role{},
