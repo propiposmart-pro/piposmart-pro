@@ -183,24 +183,6 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
   /// Perkiraan tanggal habis setelah membeli: paket yang sama menambah dari
   /// tanggal habis sekarang, paket lain dihitung mulai hari ini.
-  DateTime _estimatedEnd(
-    OutletAccess? access,
-    SubscriptionPlan plan,
-    int total,
-  ) {
-    final now = DateTime.now();
-    var base = now;
-    final exp = access?.expiresAt;
-    if (access != null &&
-        access.isActive &&
-        access.planCode == plan.code &&
-        exp != null &&
-        exp.isAfter(now)) {
-      base = exp;
-    }
-    return DateTime(base.year, base.month + total, base.day);
-  }
-
   // ── Aksi ──
 
   Future<void> _checkout(SubscriptionPlan plan, PlanProduct product) async {
@@ -234,10 +216,29 @@ class _MembershipScreenState extends State<MembershipScreen> {
         : null;
     if (!mounted) return;
     final extraDays = quote?.extraDays ?? 0;
-    var estimatedEnd = _estimatedEnd(access, plan, total);
-    if (extraDays > 0) {
-      estimatedEnd = estimatedEnd.add(Duration(days: extraDays));
-    }
+    // Masa aktif dihitung dalam hari: sisa paket sama (diakumulasi) +
+    // durasi paket baru + hari hasil konversi upgrade.
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final newDays = DateTime(
+      today.year,
+      today.month + total,
+      today.day,
+    ).difference(today).inDays;
+    final exp = access?.expiresAt;
+    final carryDays =
+        !switching &&
+            access != null &&
+            access.isActive &&
+            access.planCode == plan.code &&
+            exp != null &&
+            exp.isAfter(now)
+        ? exp.difference(now).inDays
+        : 0;
+    final totalDays = carryDays + newDays + extraDays;
+    final estimatedEnd = today.add(Duration(days: totalDays));
+    final compare = _compare(sub, product);
+    final outletName = context.read<AppProvider>().outlet?.nama ?? '-';
 
     final picked = await showModalBottomSheet<(_PayMethod, bool)>(
       context: context,
@@ -262,6 +263,10 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   '${access.planNama} berasal dari masa gratis/bonus, jadi '
                   'tidak dikonversi.',
         extraDays: extraDays,
+        newDays: newDays,
+        carryDays: carryDays,
+        normalPrice: compare,
+        outletName: outletName,
         options: options,
         storeName: Platform.isIOS ? 'App Store' : 'Google Play',
         walletBalance: sub.walletBalance,
@@ -580,7 +585,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
-            if (access != null) ...[
+            // Membership berakhir: tanpa banner, langsung fokus ke pilihan paket.
+            if (access != null &&
+                (access.status == 'ACTIVE' || access.status == 'TRIAL')) ...[
               _StatusCard(access: access, dateFmt: _dateFmt),
               const SizedBox(height: 12),
             ],
@@ -622,17 +629,29 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 onTap: (i) => _pickPlan(plans[plans.length - 1 - i]),
               ),
               const SizedBox(height: 14),
-              _PlanHeroCard(
-                plan: selected,
-                tone: tone,
-                isCurrent: isCurrentPlan,
-                priceLabel: price == null ? null : _rupiah(price),
-                pricePrefix: options.map((o) => o.price).toSet().length > 1
-                    ? 'Mulai dari'
-                    : null,
-                months: selectedProduct?.durationMonths ?? _months,
-                bonusMonths: selectedProduct?.bonusMonths ?? 0,
-                optionCount: products.length,
+              GestureDetector(
+                // Geser kartu ke kiri/kanan untuk pindah paket (urutan tab).
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragEnd: (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  if (v.abs() < 250) return;
+                  final tab = plans.length - 1 - selectedIndex;
+                  final next = v < 0 ? tab + 1 : tab - 1;
+                  if (next < 0 || next >= plans.length) return;
+                  _pickPlan(plans[plans.length - 1 - next]);
+                },
+                child: _PlanHeroCard(
+                  plan: selected,
+                  tone: tone,
+                  isCurrent: isCurrentPlan,
+                  priceLabel: price == null ? null : _rupiah(price),
+                  pricePrefix: options.map((o) => o.price).toSet().length > 1
+                      ? 'Mulai dari'
+                      : null,
+                  months: selectedProduct?.durationMonths ?? _months,
+                  bonusMonths: selectedProduct?.bonusMonths ?? 0,
+                  optionCount: products.length,
+                ),
               ),
               const SizedBox(height: 14),
               _FeatureList(
