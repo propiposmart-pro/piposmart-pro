@@ -643,13 +643,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
               _StatusCard(
                 access: access,
                 dateFmt: _dateFmt,
-                trailing: multiOutlet
-                    ? _OutletChip(
-                        name: outletName,
-                        busy: _switching,
-                        onTap: _switching ? null : _pickOutlet,
-                      )
-                    : null,
+                outletName: multiOutlet ? outletName : null,
+                switching: _switching,
+                onSwitch: multiOutlet && !_switching ? _pickOutlet : null,
               ),
               const SizedBox(height: 12),
             ],

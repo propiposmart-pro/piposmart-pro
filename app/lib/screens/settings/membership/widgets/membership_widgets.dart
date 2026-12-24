@@ -161,12 +161,18 @@ class _StatusCard extends StatelessWidget {
   final OutletAccess access;
   final DateFormat dateFmt;
 
-  final Widget? trailing;
+  /// Diisi bila owner punya lebih dari satu outlet: nama outlet tampil di
+  /// atas judul dan seluruh kartu bisa diketuk untuk ganti outlet.
+  final String? outletName;
+  final bool switching;
+  final VoidCallback? onSwitch;
 
   const _StatusCard({
     required this.access,
     required this.dateFmt,
-    this.trailing,
+    this.outletName,
+    this.switching = false,
+    this.onSwitch,
   });
 
   @override
@@ -204,10 +210,9 @@ class _StatusCard extends StatelessWidget {
       ),
     };
     final soon = access.isActive && access.daysLeft <= 7;
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
@@ -227,6 +232,40 @@ class _StatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (outletName != null) ...[
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          outletName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: AppFont.w700,
+                            color: AppPalette.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      switching
+                          ? const SizedBox(
+                              width: 12,
+                              height: 12,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.6,
+                                color: AppPalette.primary,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.expand_more_rounded,
+                              size: 16,
+                              color: AppPalette.primary,
+                            ),
+                    ],
+                  ),
+                  const SizedBox(height: 1),
+                ],
                 Text(
                   title,
                   style: const TextStyle(
@@ -243,8 +282,16 @@ class _StatusCard extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
         ],
+      ),
+    );
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onSwitch,
+        child: card,
       ),
     );
   }
@@ -968,73 +1015,6 @@ class _OutletPickerSheet extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Tombol ringkas ganti outlet, ditaruh di kanan kartu status.
-class _OutletChip extends StatelessWidget {
-  final String name;
-  final bool busy;
-  final VoidCallback? onTap;
-
-  const _OutletChip({required this.name, required this.busy, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppPalette.primary.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 112),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Outlet',
-                      style: TextStyle(fontSize: 10.5, color: _kMuted),
-                    ),
-                    const SizedBox(width: 4),
-                    busy
-                        ? const SizedBox(
-                            width: 12,
-                            height: 12,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 1.6,
-                              color: AppPalette.primary,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.swap_horiz_rounded,
-                            size: 14,
-                            color: AppPalette.primary,
-                          ),
-                  ],
-                ),
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: AppFont.w800,
-                    color: AppPalette.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
