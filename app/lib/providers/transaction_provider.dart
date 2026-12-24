@@ -420,6 +420,11 @@ class TransactionProvider extends ChangeNotifier {
     final m = _selectedPaymentMethod;
     if (m == null) return '';
     final category = m.category.toLowerCase();
+    if (category == 'deposit') {
+      return m.id.trim().toUpperCase() == 'DEPOSIT_KG'
+          ? 'Deposit Kg'
+          : 'Deposit Rupiah';
+    }
     if (category == 'transfer' && (m.bankName ?? '').trim().isNotEmpty) {
       return m.bankName!.trim();
     }

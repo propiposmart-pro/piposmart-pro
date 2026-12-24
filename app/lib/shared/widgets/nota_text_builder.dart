@@ -103,6 +103,24 @@ class NotaTextBuilder {
     return DateFormat('dd/MM/yyyy HH:mm').format(dt);
   }
 
+  /// Label metode bayar untuk nota. Membuang teks Dart mentah ("Instance of ...")
+  /// dari snapshot lama, lalu memakai label deposit bila pembayarannya deposit.
+  static String resolveMetodeBayarLabel(Map snapshot) {
+    final candidates = [
+      snapshot['metode_pembayaran_nama'],
+      snapshot['payment_method_name'],
+      snapshot['metode_nama'],
+    ];
+    for (final c in candidates) {
+      final v = (c ?? '').toString().trim();
+      if (v.isNotEmpty && !v.contains('Instance of')) return v;
+    }
+    final dep = _depositPayment(snapshot);
+    if (dep.id == 'DEPOSIT_KG') return 'Deposit Kg';
+    if (dep.id == 'DEPOSIT_RUPIAH') return 'Deposit Rupiah';
+    return '';
+  }
+
   static ({String id, double usage}) _depositPayment(Map snapshot) {
     String id = _paymentMethodId(snapshot['payment_method']);
     double usage = 0;
@@ -376,13 +394,7 @@ class NotaTextBuilder {
             .trim();
     final isSelesai = orderStatus == 'selesai';
 
-    final metode =
-        (snapshot['metode_pembayaran_nama'] ??
-                snapshot['payment_method_name'] ??
-                snapshot['metode_nama'] ??
-                '')
-            .toString()
-            .trim();
+    final metode = resolveMetodeBayarLabel(snapshot);
 
     final out = StringBuffer();
     out.writeln('Aplikasi Piposmart Laundry');

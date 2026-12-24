@@ -147,9 +147,7 @@ class NotaDigitalInvoice extends StatelessWidget {
     final jemputAlamat = (snapshot['jemput_alamat'] ?? '').toString().trim();
     final antarBiaya = _d(snapshot['antar_biaya']);
     final rakNama = (snapshot['rak_nama'] ?? '').toString().trim();
-    final metodeBayar = (snapshot['metode_pembayaran_nama'] ?? '')
-        .toString()
-        .trim();
+    final metodeBayar = NotaTextBuilder.resolveMetodeBayarLabel(snapshot);
     final rounding = _d(snapshot['tr_rounding']);
     final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
     final rawWashedItems = snapshot['optional_items'] ?? snapshot['items'];
