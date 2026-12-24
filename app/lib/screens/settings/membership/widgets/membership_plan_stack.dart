@@ -30,9 +30,9 @@ const Color _kGreen = Color(0xFF16A34A);
 /// Warna utama per tingkat paket, bernuansa logam: Basic perunggu,
 /// Business perak, Pro emas.
 Color _toneAccent(int tone) => switch (tone % 3) {
-  0 => const Color(0xFFA8461A),
-  1 => const Color(0xFF6F6757),
-  _ => const Color(0xFF9A7209),
+  0 => const Color(0xFF9C5428),
+  1 => const Color(0xFF7A766A),
+  _ => const Color(0xFFA27411),
 };
 
 /// Bayangan tipis supaya teks putih tetap terbaca di atas kilap logam.
@@ -46,26 +46,29 @@ Color _onAccent(int tone) => Colors.white;
 /// Gradasi logam kartu & tab paket: gelap di tepi, kilap di tengah.
 LinearGradient _toneGradient(int tone) {
   final colors = switch (tone % 3) {
+    // Perunggu
     0 => const [
-      Color(0xFF8E3410),
-      Color(0xFFB0531F),
-      Color(0xFFC9763E),
-      Color(0xFFB4501E),
-      Color(0xFF8A2E0E),
+      Color(0xFF94502A),
+      Color(0xFFB8733F),
+      Color(0xFFD99A68),
+      Color(0xFFBC7A47),
+      Color(0xFF8E4B26),
     ],
+    // Perak
     1 => const [
-      Color(0xFF5E5748),
-      Color(0xFF746C5B),
-      Color(0xFFA79F8C),
-      Color(0xFF7D7462),
-      Color(0xFF5A5344),
+      Color(0xFF7F7B6F),
+      Color(0xFF9F9B8E),
+      Color(0xFFCBC8BC),
+      Color(0xFFA6A295),
+      Color(0xFF79756A),
     ],
+    // Emas
     _ => const [
-      Color(0xFF8A6206),
-      Color(0xFFA77D10),
-      Color(0xFFD8AE3C),
-      Color(0xFFB8860B),
-      Color(0xFF7F5A05),
+      Color(0xFFA27411),
+      Color(0xFFC99A22),
+      Color(0xFFEBC64F),
+      Color(0xFFD0A12C),
+      Color(0xFF9A6D0E),
     ],
   };
   return LinearGradient(
@@ -149,6 +152,10 @@ class _PlanTabs extends StatelessWidget {
                         offset: const Offset(0, 3),
                       ),
                     ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: const CustomPaint(painter: _ShinePainter()),
                   ),
                 ),
               ),
@@ -334,6 +341,9 @@ class _PlanHeroCard extends StatelessWidget {
             ),
           ),
           const Positioned.fill(
+            child: IgnorePointer(child: CustomPaint(painter: _ShinePainter())),
+          ),
+          const Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(painter: _TrendLinePainter()),
             ),
@@ -342,6 +352,41 @@ class _PlanHeroCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kilap logam minimalis: satu pita cahaya miring yang lembut dan garis
+/// terang tipis di tepi atas, tanpa mengganggu teks.
+class _ShinePainter extends CustomPainter {
+  const _ShinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final band = Path()
+      ..moveTo(w * 0.30, 0)
+      ..lineTo(w * 0.46, 0)
+      ..lineTo(w * 0.30, h)
+      ..lineTo(w * 0.14, h)
+      ..close();
+    canvas.drawPath(
+      band,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0),
+            Colors.white.withValues(alpha: 0.22),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromLTWH(w * 0.14, 0, w * 0.32, h)),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, 1.2),
+      Paint()..color = Colors.white.withValues(alpha: 0.35),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Garis tren samar di kanan bawah kartu paket.
