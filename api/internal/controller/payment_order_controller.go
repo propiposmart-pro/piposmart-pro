@@ -37,6 +37,17 @@ func (ctrl *SubscriptionController) UpgradeQuote(c *gin.Context) {
 	utils.JSONResponse(c, http.StatusOK, "Success", q)
 }
 
+// GET /subscriptions/upgrade-remainder?outlet_id=&to_plan= — biaya upgrade
+// sisa masa aktif (bayar selisih, tanggal habis tetap).
+func (ctrl *SubscriptionController) UpgradeRemainder(c *gin.Context) {
+	outletID := ctrl.outletFromQuery(c)
+	if !ctrl.canAccessOutlet(c, outletID) {
+		utils.ErrorResponse(c, http.StatusForbidden, "Tidak punya akses ke outlet ini")
+		return
+	}
+	utils.JSONResponse(c, http.StatusOK, "Success", ctrl.svc.RemainderUpgradeQuote(outletID, c.Query("to_plan")))
+}
+
 // GET /subscriptions/min-duration?outlet_id= — durasi minimal yang boleh
 // dibeli outlet (mengikuti pembelian berbayar terakhir).
 func (ctrl *SubscriptionController) MinDuration(c *gin.Context) {
@@ -54,7 +65,7 @@ func (ctrl *SubscriptionController) CreateOrder(c *gin.Context) {
 		OutletID  string `json:"outlet_id" binding:"required"`
 		ProductID string `json:"product_id" binding:"required"`
 		Method    string `json:"method" binding:"required"`
-		Kind      string `json:"kind"` // MEMBERSHIP (default) atau TOPUP
+		Kind      string `json:"kind"` // MEMBERSHIP (default), TOPUP, atau UPGRADE (product_id = kode paket tujuan)
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "outlet_id, product_id dan method wajib diisi")

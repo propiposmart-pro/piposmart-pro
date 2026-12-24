@@ -576,6 +576,9 @@ func (s *SubscriptionService) notifyMembership(outletID string, p *model.Subscri
 	if p.Store == "ADMIN" {
 		msg = fmt.Sprintf("Membership Paket %s %d bulan telah ditambahkan. Aktif sampai %s.", planName, p.DurationMonths, until)
 	}
+	if p.DurationMonths == 0 {
+		msg = fmt.Sprintf("Upgrade ke Paket %s berhasil. Aktif sampai %s.", planName, until)
+	}
 	_ = notifier.CreateOwnerNotification(s.db, outlet, "MEMBERSHIP", title, msg, map[string]interface{}{
 		"action": "membership",
 	})

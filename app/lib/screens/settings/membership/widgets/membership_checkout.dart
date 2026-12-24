@@ -14,6 +14,8 @@ class _CheckoutSheet extends StatefulWidget {
   final String storeName;
   final int walletBalance;
   final Color accent;
+  final RemainderQuote? remainder;
+  final String fromPlanName;
 
   const _CheckoutSheet({
     required this.planName,
@@ -27,6 +29,8 @@ class _CheckoutSheet extends StatefulWidget {
     required this.storeName,
     this.walletBalance = 0,
     this.accent = AppPalette.primary,
+    this.remainder,
+    this.fromPlanName = '',
   });
 
   @override
@@ -34,13 +38,103 @@ class _CheckoutSheet extends StatefulWidget {
 }
 
 class _CheckoutSheetState extends State<_CheckoutSheet> {
-  late _PayMethod _method = widget.options.first.method;
+  // Upgrade sisa masa aktif dipilih lebih dulu karena bayarnya lebih ringan.
+  late bool _remainder = widget.remainder != null && _remainderOpts.isNotEmpty;
+  late _PayMethod _method = _opts.first.method;
+
+  List<_PayOption> get _remainderOpts {
+    final r = widget.remainder;
+    if (r == null) return const [];
+    return [
+      for (final o in widget.options)
+        if (o.method == _PayMethod.wallet ||
+            o.method == _PayMethod.manual ||
+            (o.method == _PayMethod.duitku && r.amount >= 10000))
+          _PayOption(
+            method: o.method,
+            price: r.amount.toDouble(),
+            priceLabel: _idr(r.amount),
+          ),
+    ];
+  }
+
+  List<_PayOption> get _opts => _remainder ? _remainderOpts : widget.options;
 
   _PayOption get _selected =>
-      widget.options.firstWhere((o) => o.method == _method);
+      _opts.firstWhere((o) => o.method == _method, orElse: () => _opts.first);
 
   _PayOption _selectedOr(_PayMethod m) =>
-      widget.options.firstWhere((o) => o.method == m);
+      _opts.firstWhere((o) => o.method == m, orElse: () => _opts.first);
+
+  void _setMode(bool remainder) => setState(() {
+    _remainder = remainder;
+    if (!_opts.any((o) => o.method == _method)) _method = _opts.first.method;
+  });
+
+  Widget _modeTile({
+    required bool on,
+    required String title,
+    required String detail,
+    required String price,
+    required VoidCallback onTap,
+  }) {
+    final accent = widget.accent;
+    return Material(
+      color: on ? accent.withValues(alpha: 0.06) : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: on ? accent : _kLine,
+              width: on ? 1.6 : 1.1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: AppFont.w800,
+                        color: _kInk,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      detail,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        color: _kMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                price,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: AppFont.w900,
+                  color: _kInk,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   bool _walletShort(_PayOption o) =>
       o.method == _PayMethod.wallet && widget.walletBalance < o.price;
@@ -109,6 +203,37 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.remainder != null && _remainderOpts.isNotEmpty) ...[
+                const Text(
+                  'Pilih cara upgrade',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: AppFont.w800,
+                    color: _kInk,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _modeTile(
+                  on: _remainder,
+                  title: 'Upgrade sisa masa aktif',
+                  detail:
+                      'Bayar selisih saja, ${widget.planName} sampai '
+                      '${widget.remainder!.expiresAt == null ? '-' : widget.dateFmt.format(widget.remainder!.expiresAt!)}',
+                  price: _idr(widget.remainder!.amount),
+                  onTap: () => _setMode(true),
+                ),
+                const SizedBox(height: 8),
+                _modeTile(
+                  on: !_remainder,
+                  title: 'Upgrade + perpanjang',
+                  detail:
+                      '${widget.planName} ${widget.bonusMonths > 0 ? '${widget.months} + ${widget.bonusMonths}' : '${widget.months}'} bulan'
+                      '${widget.extraDays > 0 ? ' + ${widget.extraDays} hari' : ''}, sampai ± ${widget.dateFmt.format(widget.estimatedEnd)}',
+                  price: widget.options.first.priceLabel,
+                  onTap: () => _setMode(false),
+                ),
+                const SizedBox(height: 18),
+              ],
               const Text(
                 'Ringkasan pembelian',
                 style: TextStyle(
@@ -127,21 +252,34 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 child: Column(
                   children: [
                     _summaryRow('Paket', widget.planName),
-                    _summaryRow(
-                      'Durasi',
-                      widget.bonusMonths > 0
-                          ? '${widget.months} + ${widget.bonusMonths} bulan'
-                          : '${widget.months} bulan',
-                    ),
-                    if (widget.extraDays > 0)
+                    if (_remainder) ...[
                       _summaryRow(
-                        'Dari sisa paket lama',
-                        '+${widget.extraDays} hari',
+                        'Sisa masa aktif',
+                        '${widget.remainder!.remainingDays} hari',
                       ),
-                    _summaryRow(
-                      'Aktif sampai',
-                      '± ${widget.dateFmt.format(widget.estimatedEnd)}',
-                    ),
+                      _summaryRow(
+                        'Aktif sampai',
+                        widget.remainder!.expiresAt == null
+                            ? '-'
+                            : '${widget.dateFmt.format(widget.remainder!.expiresAt!)} (tetap)',
+                      ),
+                    ] else ...[
+                      _summaryRow(
+                        'Durasi',
+                        widget.bonusMonths > 0
+                            ? '${widget.months} + ${widget.bonusMonths} bulan'
+                            : '${widget.months} bulan',
+                      ),
+                      if (widget.extraDays > 0)
+                        _summaryRow(
+                          'Dari sisa paket lama',
+                          '+${widget.extraDays} hari',
+                        ),
+                      _summaryRow(
+                        'Aktif sampai',
+                        '± ${widget.dateFmt.format(widget.estimatedEnd)}',
+                      ),
+                    ],
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 6),
                       child: Divider(height: 1, color: _kLine),
@@ -156,7 +294,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   ],
                 ),
               ),
-              if (widget.upgradeNote != null) ...[
+              if (widget.upgradeNote != null && !_remainder) ...[
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -197,7 +335,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                 ),
               ),
               const SizedBox(height: 10),
-              for (final o in widget.options) ...[
+              for (final o in _opts) ...[
                 _methodTile(o),
                 const SizedBox(height: 8),
               ],
@@ -216,7 +354,8 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                   ),
-                  onPressed: () => Navigator.pop(context, _method),
+                  onPressed: () =>
+                      Navigator.pop(context, (_method, _remainder)),
                   child: Row(
                     children: [
                       Expanded(
