@@ -441,3 +441,25 @@ class WalletSummary {
         .toList(),
   );
 }
+
+/// Biaya upgrade sisa masa aktif: paket naik, tanggal habis tetap.
+class RemainderQuote {
+  final bool available;
+  final int amount;
+  final int remainingDays;
+  final DateTime? expiresAt;
+
+  const RemainderQuote({
+    required this.available,
+    required this.amount,
+    required this.remainingDays,
+    this.expiresAt,
+  });
+
+  factory RemainderQuote.fromJson(Map<String, dynamic> j) => RemainderQuote(
+    available: j['available'] == true,
+    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    remainingDays: (j['remaining_days'] as num?)?.toInt() ?? 0,
+    expiresAt: DateTime.tryParse(j['expires_at']?.toString() ?? '')?.toLocal(),
+  );
+}

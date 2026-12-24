@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"piposmart/internal/service"
 	"piposmart/internal/utils"
@@ -31,6 +32,7 @@ func (ctrl *SubscriptionController) WalletPay(c *gin.Context) {
 	var req struct {
 		OutletID  string `json:"outlet_id" binding:"required"`
 		ProductID string `json:"product_id" binding:"required"`
+		Kind      string `json:"kind"` // UPGRADE: product_id = kode paket tujuan
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		utils.ErrorResponse(c, http.StatusBadRequest, "outlet_id dan product_id wajib diisi")
@@ -41,7 +43,15 @@ func (ctrl *SubscriptionController) WalletPay(c *gin.Context) {
 		return
 	}
 	actor := fmt.Sprintf("%s:%s", c.GetString("actor_type"), c.GetString("actor_id"))
-	res, err := ctrl.svc.PayMembershipWithWallet(owner, req.OutletID, req.ProductID, actor)
+	var (
+		res service.ClaimPurchaseResult
+		err error
+	)
+	if strings.EqualFold(req.Kind, "UPGRADE") {
+		res, err = ctrl.svc.PayUpgradeWithWallet(owner, req.OutletID, req.ProductID, actor)
+	} else {
+		res, err = ctrl.svc.PayMembershipWithWallet(owner, req.OutletID, req.ProductID, actor)
+	}
 	if err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, service.ErrInsufficientBalance) {

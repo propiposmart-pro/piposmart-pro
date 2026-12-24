@@ -229,13 +229,17 @@ class _MembershipScreenState extends State<MembershipScreen> {
         return;
       }
     }
+    final remainder = switching
+        ? await sub.remainderQuote(outletId, plan.code)
+        : null;
+    if (!mounted) return;
     final extraDays = quote?.extraDays ?? 0;
     var estimatedEnd = _estimatedEnd(access, plan, total);
     if (extraDays > 0) {
       estimatedEnd = estimatedEnd.add(Duration(days: extraDays));
     }
 
-    final method = await showModalBottomSheet<_PayMethod>(
+    final picked = await showModalBottomSheet<(_PayMethod, bool)>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -264,9 +268,50 @@ class _MembershipScreenState extends State<MembershipScreen> {
         accent: _toneAccent(
           sub.plans.indexWhere((p) => p.code == plan.code).clamp(0, 2),
         ),
+        remainder: remainder,
+        fromPlanName: access?.planNama ?? '',
       ),
     );
-    if (method == null || !mounted) return;
+    if (picked == null || !mounted) return;
+    final (method, useRemainder) = picked;
+
+    if (useRemainder && remainder != null) {
+      if (method == _PayMethod.wallet) {
+        if (sub.walletBalance < remainder.amount) {
+          await _openWallet();
+          return;
+        }
+        final (ok, message) = await sub.payWithWallet(
+          outletId: outletId,
+          productId: plan.code,
+          kind: 'UPGRADE',
+        );
+        if (!mounted) return;
+        CustomToast.show(
+          context,
+          message: ok ? 'Paket ${plan.nama} aktif, saldo terpotong' : message,
+          isError: !ok,
+        );
+        return;
+      }
+      final (order, message) = await sub.createOrder(
+        outletId: outletId,
+        productId: plan.code,
+        method: method == _PayMethod.duitku ? 'DUITKU' : 'MANUAL',
+        kind: 'UPGRADE',
+      );
+      if (!mounted) return;
+      if (order == null) {
+        CustomToast.show(context, message: message, isError: true);
+        return;
+      }
+      await _openOrder(
+        order,
+        'Upgrade ke ${plan.nama}',
+        launchDuitku: method == _PayMethod.duitku,
+      );
+      return;
+    }
 
     if (method == _PayMethod.wallet) {
       if (sub.walletBalance < product.priceIdr) {
