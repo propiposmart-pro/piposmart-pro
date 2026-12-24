@@ -146,15 +146,15 @@ class _MembershipScreenState extends State<MembershipScreen> {
           price: store.price,
           priceLabel: _rupiah(store.price),
         ),
-      if (direct && sub.duitkuAvailable)
-        _PayOption(
-          method: _PayMethod.duitku,
-          price: product.priceIdr.toDouble(),
-          priceLabel: _rupiah(product.priceIdr),
-        ),
       if (direct && sub.manualAvailable)
         _PayOption(
           method: _PayMethod.manual,
+          price: product.priceIdr.toDouble(),
+          priceLabel: _rupiah(product.priceIdr),
+        ),
+      if (direct && sub.duitkuAvailable)
+        _PayOption(
+          method: _PayMethod.duitku,
           price: product.priceIdr.toDouble(),
           priceLabel: _rupiah(product.priceIdr),
         ),
