@@ -115,7 +115,7 @@ class _TrustRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final channels = [
       ?storeName,
-      if (duitku) 'Duitku (QRIS, VA, e-wallet)',
+      if (duitku) 'QRIS, VA, e-wallet',
       if (manual) 'transfer bank',
     ];
     Widget item(IconData icon, String text) => Row(
@@ -393,7 +393,7 @@ class _MembershipHistoryScreen extends StatelessWidget {
     if (s.startsWith('TEST')) return 'Uji coba';
     return switch (s) {
       'WALLET' => 'Saldo',
-      'DUITKU' => 'Duitku',
+      'DUITKU' => 'QRIS / VA / e-wallet',
       'MANUAL' => 'Transfer bank',
       'ADMIN' => 'Dari admin',
       'TRIAL' => 'Trial',

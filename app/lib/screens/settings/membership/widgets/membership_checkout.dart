@@ -177,7 +177,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     _PayMethod.duitku => (
       Icons.qr_code_2_rounded,
       'QRIS, Virtual Account, e-wallet',
-      'Lewat Duitku · aktif otomatis setelah bayar',
+      'Pembayaran online · aktif otomatis setelah bayar',
     ),
     _PayMethod.manual => (
       Icons.account_balance_rounded,

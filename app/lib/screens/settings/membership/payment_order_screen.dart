@@ -321,7 +321,7 @@ class _PaymentOrderScreenState extends State<PaymentOrderScreen>
                       ]
                     : [
                         (
-                          'Bayar di halaman Duitku',
+                          'Lanjut ke halaman pembayaran',
                           'Pilih QRIS, Virtual Account, atau e-wallet.',
                         ),
                         (

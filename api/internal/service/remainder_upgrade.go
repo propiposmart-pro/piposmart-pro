@@ -205,7 +205,7 @@ func (s *SubscriptionService) upgradeOrder(in CreatePaymentOrderInput, outlet mo
 		return model.PaymentOrder{}, "", err
 	}
 	if in.Method == model.PaymentMethodDuitku && q.Amount < 10000 {
-		return model.PaymentOrder{}, "", errors.New("nominal upgrade di bawah minimum Duitku, bayar dengan saldo atau transfer")
+		return model.PaymentOrder{}, "", errors.New("nominal upgrade di bawah minimum pembayaran online, bayar dengan saldo atau transfer")
 	}
 	plan, err := s.loadPlan(s.db, toPlan)
 	if err != nil || !plan.IsActive {
