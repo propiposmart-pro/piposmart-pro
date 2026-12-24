@@ -4,6 +4,7 @@ import 'package:piposmart_pro/screens/report/pendapatan/laporan_pendapatan_detai
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:piposmart_pro/data/models/finance_model.dart';
+import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 import 'package:piposmart_pro/core/utils/payment_icon_helper.dart';
 import 'package:piposmart_pro/screens/report/pendapatan/widgets/pendapatan_common.dart';
 
@@ -50,25 +51,20 @@ class PendapatanBreakdownItem extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  // Ikon tanpa kartu latar, ukuran seragam dengan laporan lain.
                   Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8F9FA),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        assetPath,
-                        width: 32,
-                        height: 32,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => Icon(
-                          PaymentIconHelper.getFallbackIcon(kategori),
-                          size: 16,
-                          color: Colors.black26,
-                        ),
+                    alignment: Alignment.center,
+                    width: 37,
+                    height: 37,
+                    child: Image.asset(
+                      assetPath,
+                      width: PaymentAssetUtil.displaySize(assetPath, 37),
+                      height: PaymentAssetUtil.displaySize(assetPath, 37),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        PaymentIconHelper.getFallbackIcon(kategori),
+                        size: 18,
+                        color: Colors.black26,
                       ),
                     ),
                   ),

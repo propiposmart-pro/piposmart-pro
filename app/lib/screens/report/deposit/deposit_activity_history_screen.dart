@@ -49,6 +49,7 @@ class DepositActivityHistoryScreen extends StatefulWidget {
 class _DepositActivityHistoryScreenState
     extends State<DepositActivityHistoryScreen> {
   final _searchController = TextEditingController();
+  bool _searchOpen = false;
   final _dateFormat = DateFormat('d MMM yyyy', 'id_ID');
   final _money = NumberFormat.currency(
     locale: 'id_ID',
@@ -101,6 +102,20 @@ class _DepositActivityHistoryScreenState
         onExport: _showExportSheet,
         isExporting: _isExporting,
         actions: [
+          IconButton(
+            tooltip: 'Cari',
+            icon: Icon(
+              _searchOpen ? Icons.close_rounded : Icons.search_rounded,
+            ),
+            onPressed: () => setState(() {
+              // Menutup pencarian juga mengosongkan kata kunci.
+              if (_searchOpen) {
+                _searchController.clear();
+                _query = '';
+              }
+              _searchOpen = !_searchOpen;
+            }),
+          ),
           ReportFilterAction(
             onPressed: _showFilters,
             active: _depositType.isNotEmpty || _selectedCustomer != null,
@@ -147,7 +162,7 @@ class _DepositActivityHistoryScreenState
                   onSummary: () => _showActivitySummary(provider.header),
                 ),
                 const SizedBox(height: 14),
-                _searchField(),
+                if (_searchOpen) _searchField(),
                 if (_depositType.isNotEmpty || _selectedCustomer != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),

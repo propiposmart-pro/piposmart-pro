@@ -211,7 +211,7 @@ class _RingkasanScreenState extends State<RingkasanScreen> {
         title: const Text(
           'Ringkasan Penjualan',
           style: TextStyle(
-            fontSize: 22,
+            fontSize: 16,
             fontWeight: AppFont.w800,
             color: AppPalette.ink,
           ),

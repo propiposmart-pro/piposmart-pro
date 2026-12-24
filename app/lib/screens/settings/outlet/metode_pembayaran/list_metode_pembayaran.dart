@@ -1,3 +1,4 @@
+import 'package:piposmart_pro/core/utils/payment_asset_util.dart';
 import 'package:piposmart_pro/shared/widgets/empty_state_widget.dart';
 import 'package:piposmart_pro/shared/widgets/app_scaffold.dart';
 import 'package:piposmart_pro/core/theme/app_font.dart';
@@ -190,7 +191,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                         child: Icon(
                           Icons.chevron_left,
                           color: Colors.white,
-                          size: 30,
+                          size: 22,
                         ),
                       ),
                     ),
@@ -379,20 +380,30 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
         children: [
           Row(
             children: [
+              // Ikon tanpa kartu latar; redup bila nonaktif.
               Container(
-                width: 44,
-                height: 44,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isActive
-                      ? AppPalette.primarySoft
-                      : const Color(0xFFF1F3F5),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  _getIcon(item.category),
-                  color: isActive ? AppPalette.primary : _muted,
-                  size: 22,
+                width: 52,
+                height: 52,
+                child: Opacity(
+                  opacity: isActive ? 1 : 0.5,
+                  child: Image.asset(
+                    _leadingAsset(item),
+                    width: PaymentAssetUtil.displaySize(
+                      _leadingAsset(item),
+                      37,
+                    ),
+                    height: PaymentAssetUtil.displaySize(
+                      _leadingAsset(item),
+                      37,
+                    ),
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => Icon(
+                      _getIcon(item.category),
+                      color: isActive ? AppPalette.primary : _muted,
+                      size: 18,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -711,6 +722,23 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
         ),
       ),
     );
+  }
+
+  // Logo bank/e-wallet bila dikenali, selain itu ikon kategori dari aset.
+  String _leadingAsset(dynamic item) {
+    final category = item.category.toLowerCase();
+    if (category == 'transfer') {
+      return PaymentAssetUtil.getBankLogo(item.bankName ?? item.name) ??
+          PaymentAssetUtil.getCategoryImage('Transfer');
+    }
+    if (category == 'e-wallet') {
+      return PaymentAssetUtil.getEwalletLogo(item.name) ??
+          PaymentAssetUtil.getCategoryImage('E-Wallet');
+    }
+    if (category == 'qris') {
+      return PaymentAssetUtil.getCategoryImage('QRIS');
+    }
+    return PaymentAssetUtil.getCategoryImage('Cash');
   }
 
   IconData _getIcon(String category) {

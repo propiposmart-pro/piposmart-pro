@@ -150,9 +150,9 @@ class NotaDigitalInvoice extends StatelessWidget {
     final metodeBayar = (snapshot['payment_method'] ?? '').toString().trim();
     final rounding = _d(snapshot['tr_rounding']);
     final antarAlamat = (snapshot['antar_alamat'] ?? '').toString().trim();
-    final washedItems =
-        (snapshot['optional_items'] ?? snapshot['items'] ?? []) is List
-        ? ((snapshot['optional_items'] ?? snapshot['items']) as List)
+    final rawWashedItems = snapshot['optional_items'] ?? snapshot['items'];
+    final washedItems = rawWashedItems is List
+        ? rawWashedItems
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .where((e) => (e['name'] ?? '').toString().trim().isNotEmpty)
@@ -626,7 +626,7 @@ class NotaDigitalInvoice extends StatelessWidget {
     ),
   );
 
-  static const _flex = [1, 6, 4, 3, 4, 4];
+  static const _flex = [2, 5, 4, 3, 4, 4];
 
   Widget _tableRow(List<String> cells, {bool header = false}) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -639,6 +639,8 @@ class NotaDigitalInvoice extends StatelessWidget {
             child: Text(
               cells[i],
               textAlign: i >= 3 ? TextAlign.right : TextAlign.left,
+              // Kolom "No" tidak boleh terpotong ke baris kedua.
+              softWrap: i != 0,
               style: TextStyle(
                 fontSize: 10.5,
                 color: _ink,

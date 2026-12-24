@@ -898,7 +898,7 @@ extension DepositHistoryUi on _DepositActivityHistoryScreenState {
     controller: _searchController,
     onChanged: (value) => setState(() => _query = value),
     decoration: InputDecoration(
-      hintText: 'Cari pelanggan atau mutasi',
+      hintText: 'Cari pelanggan, ID, atau mutasi',
       prefixIcon: const Icon(Icons.search_rounded, size: 20),
       suffixIcon: _query.isEmpty
           ? null

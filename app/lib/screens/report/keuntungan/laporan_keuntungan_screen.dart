@@ -634,19 +634,19 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
           children: [
             Expanded(
               child: KeuntunganMiniTile(
-                label: 'Pendapatan Kotor',
-                value: keuntunganRp.format(d.pendapatanKotor),
-                color: AppPalette.success,
-                valueColor: const Color(0xFF2563EB),
+                label: 'Beban Operasional',
+                value: keuntunganRp.format(d.bebanOperasional),
+                color: const Color(0xFFFF8A1F),
+                valueColor: AppPalette.danger,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: KeuntunganMiniTile(
-                label: 'Beban Operasional',
-                value: keuntunganRp.format(d.bebanOperasional),
-                color: const Color(0xFFFF8A1F),
-                valueColor: AppPalette.danger,
+                label: 'Pendapatan Kotor',
+                value: keuntunganRp.format(d.pendapatanKotor),
+                color: AppPalette.success,
+                valueColor: const Color(0xFF2563EB),
               ),
             ),
           ],
@@ -654,6 +654,15 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
+            Expanded(
+              child: KeuntunganMiniTile(
+                label: 'Piutang Penjualan',
+                value: keuntunganRp.format(d.piutangTotal),
+                color: const Color(0xFFFF8A1F),
+                valueColor: const Color(0xFFEA580C),
+              ),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: KeuntunganMiniTile(
                 label: d.pendapatanBersih < 0
@@ -666,15 +675,6 @@ class _LaporanKeuntunganScreenState extends State<LaporanKeuntunganScreen> {
                 valueColor: d.pendapatanBersih < 0
                     ? AppPalette.danger
                     : const Color(0xFF16A34A),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: KeuntunganMiniTile(
-                label: 'Piutang Penjualan',
-                value: keuntunganRp.format(d.piutangTotal),
-                color: const Color(0xFFFF8A1F),
-                valueColor: const Color(0xFFEA580C),
               ),
             ),
           ],

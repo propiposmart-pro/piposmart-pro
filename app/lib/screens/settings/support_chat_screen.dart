@@ -37,17 +37,24 @@ class SupportChatIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppPalette.primary,
-          borderRadius: BorderRadius.circular(size * .32),
-        ),
-        child: Icon(
-          Icons.headset_mic_rounded,
-          size: size * .5,
-          color: Colors.white,
+    // Ilustrasi agen CS; bila aset gagal dimuat, pakai ikon headset lama.
+    return Image.asset(
+      'assets/asset_piposmartPro/illustrations/support_cs_agent.webp',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => SizedBox.square(
+        dimension: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppPalette.primary,
+            borderRadius: BorderRadius.circular(size * .32),
+          ),
+          child: Icon(
+            Icons.headset_mic_rounded,
+            size: size * .5,
+            color: Colors.white,
+          ),
         ),
       ),
     );

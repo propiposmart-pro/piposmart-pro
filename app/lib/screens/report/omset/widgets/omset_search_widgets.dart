@@ -16,7 +16,7 @@ class OmsetSearchField extends StatelessWidget {
   Widget build(BuildContext context) => AppSearchField(
     controller: controller,
     onChanged: onChanged,
-    hintText: 'Cari nota atau pelanggan',
+    hintText: 'Cari nota, nama, atau ID pelanggan',
     height: 48,
   );
 }

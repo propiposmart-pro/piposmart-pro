@@ -330,10 +330,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               shape: const CircleBorder(
                 side: BorderSide(color: Colors.white, width: 4),
               ),
-              child: const Icon(
-                Icons.qr_code_scanner_rounded,
+              child: Image.asset(
+                'assets/asset_piposmartPro/icons/nav/nav_scan.webp',
+                width: 28,
+                height: 28,
                 color: Colors.white,
-                size: 28,
+                colorBlendMode: BlendMode.srcIn,
+                filterQuality: FilterQuality.high,
               ),
             ),
           ),

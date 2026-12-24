@@ -652,7 +652,7 @@ class _LaporanPiutangScreenState extends State<LaporanPiutangScreen> {
   // saat ada teks, dan daftar lama tetap tampil sampai hasil baru datang.
   Widget _searchField() => AppSearchField(
     controller: _searchController,
-    hintText: 'Cari nama pelanggan',
+    hintText: 'Cari nama atau ID pelanggan',
     showClear: _searchController.text.isNotEmpty,
     onClear: () {
       _searchController.clear();

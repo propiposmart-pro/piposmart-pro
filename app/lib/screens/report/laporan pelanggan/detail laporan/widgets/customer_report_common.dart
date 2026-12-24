@@ -40,7 +40,7 @@ class CrSearchBox extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.autofocus = false,
-    this.hintText = 'Cari nota atau nama pelanggan',
+    this.hintText = 'Cari nota, nama, atau ID pelanggan',
   });
 
   @override

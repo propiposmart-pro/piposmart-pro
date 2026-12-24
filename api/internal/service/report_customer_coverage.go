@@ -10,6 +10,7 @@ type CoverageCustomerRow struct {
 	PelangganID   string  `json:"pelanggan_id"`
 	Nama          string  `json:"nama"`
 	NoHP          string  `json:"no_hp"`
+	Kode          string  `json:"kode"`
 	JumlahNota    int64   `json:"jumlah_nota"`
 	TotalNilai    float64 `json:"total_nilai"`
 	LastPeriode   *string `json:"last_periode"`
@@ -59,6 +60,7 @@ func (s *CustomerReportService) GetCustomerCoverage(outletID, start, end string)
 		SELECT p.pl_id AS pelanggan_id,
 			COALESCE(p.pl_nama, '') AS nama,
 			COALESCE(p.pl_nohp, '') AS no_hp,
+			COALESCE(p.pl_kode, '') AS kode,
 			COALESCE(a.jumlah_nota, 0) AS jumlah_nota,
 			COALESCE(a.total_nilai, 0) AS total_nilai,
 			a.last_periode AS last_periode,
