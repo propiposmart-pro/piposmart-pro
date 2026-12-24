@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_palette.dart';
+import '../../../data/models/outlet_model.dart';
 import '../../../data/models/subscription_model.dart';
 import '../../../providers/app_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -49,7 +50,42 @@ class _MembershipScreenState extends State<MembershipScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reload();
+      final app = context.read<AppProvider>();
+      if (app.outlets.isEmpty) app.fetchUserOutlets().catchError((_) {});
+    });
+  }
+
+  bool _switching = false;
+
+  /// Pindah outlet dari halaman Membership, lalu muat ulang status paketnya.
+  Future<void> _pickOutlet() async {
+    final app = context.read<AppProvider>();
+    final current = app.outlet?.id;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) =>
+          _OutletPickerSheet(outlets: app.outlets, currentId: current),
+    );
+    if (picked == null || picked == current || !mounted) return;
+    setState(() => _switching = true);
+    final res = await app.switchOutlet(picked);
+    if (res['success'] == true) {
+      await app.fetchOutletProfile(force: true);
+      await _reload();
+    }
+    if (!mounted) return;
+    setState(() => _switching = false);
+    CustomToast.show(
+      context,
+      message: res['success'] == true
+          ? 'Pindah ke ${app.outlet?.nama ?? 'outlet'}'
+          : '${res['message']}',
+      isError: res['success'] != true,
+    );
   }
 
   @override
@@ -463,6 +499,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final app = context.watch<AppProvider>();
+    final multiOutlet = app.outlets.length > 1;
+    final outletName = app.outlet?.nama ?? '-';
     final sub = context.watch<SubscriptionProvider>();
     final canManage = context.watch<AuthProvider>().canManageMembership;
     final plans = sub.plans.toList();
@@ -585,10 +624,33 @@ class _MembershipScreenState extends State<MembershipScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
+            // Kartu status disembunyikan saat berakhir: pemilih outlet
+            // tetap tampil sendiri.
+            if (multiOutlet &&
+                !(access != null &&
+                    (access.status == 'ACTIVE' ||
+                        access.status == 'TRIAL'))) ...[
+              _OutletBar(
+                name: outletName,
+                busy: _switching,
+                onTap: _switching ? null : _pickOutlet,
+              ),
+              const SizedBox(height: 10),
+            ],
             // Membership berakhir: tanpa banner, langsung fokus ke pilihan paket.
             if (access != null &&
                 (access.status == 'ACTIVE' || access.status == 'TRIAL')) ...[
-              _StatusCard(access: access, dateFmt: _dateFmt),
+              _StatusCard(
+                access: access,
+                dateFmt: _dateFmt,
+                trailing: multiOutlet
+                    ? _OutletChip(
+                        name: outletName,
+                        busy: _switching,
+                        onTap: _switching ? null : _pickOutlet,
+                      )
+                    : null,
+              ),
               const SizedBox(height: 12),
             ],
             if (sub.walletAvailable) ...[
